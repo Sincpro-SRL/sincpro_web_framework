@@ -5,8 +5,10 @@ import {
   attachmentOf,
   defaultFields,
   holdsFile,
+  holdsRichText,
   installFrameworkCopy,
   renditionUrl,
+  richTextPlainOf,
   SPANISH_FRAMEWORK_COPY,
   storedFileOf,
   textOf,
@@ -86,4 +88,32 @@ test("its thumbnail is the thumb rendition, else the original", () => {
     thumbnail: "/files/dGh1bWI.1763600400.Ab1",
   });
   assert.equal(attachmentOf(undefined), null);
+});
+
+test("formatted text reads as its words where there is one line — never its tags", () => {
+  const meta = defineMeta({
+    aggregate: "Aviso",
+    identity: "id",
+    fields: {
+      id: field.text(),
+      cuerpo: { ...field.text({ label: "Cuerpo" }), widget: "html" },
+    },
+  });
+  assert.equal(holdsRichText(meta.fields["cuerpo"]), true);
+  assert.equal(holdsRichText(meta.fields["id"]), false);
+  assert.equal(
+    textOf(
+      meta,
+      "cuerpo",
+      "<h2>Asamblea</h2><p>Se convoca a la <b>asamblea</b>&nbsp;del jueves &amp; viernes.</p>",
+    ),
+    "Asamblea Se convoca a la asamblea del jueves & viernes.",
+  );
+  assert.equal(
+    richTextPlainOf("<p>a<br>b</p><ul><li>uno</li><li>dos</li></ul>"),
+    "a b uno dos",
+  );
+  assert.equal(richTextPlainOf("&#60;script&#x3E;"), "<script>");
+  // Nothing but tags is nothing.
+  assert.equal(textOf(meta, "cuerpo", "<p></p>"), null);
 });

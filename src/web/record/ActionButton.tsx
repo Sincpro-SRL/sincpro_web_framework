@@ -1,7 +1,7 @@
 "use client";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
-import type { AskForm } from "@sincpro/web-framework/web/record/ask";
+import { type AskForm, unansweredOf } from "@sincpro/web-framework/web/record/ask";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Button, Dialog, Field, FormSection } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";
@@ -65,7 +65,10 @@ function AskDialog<R>({
   const copy = frameworkCopy().command;
   const [values, setValues] = useState<Record<string, unknown>>(() => ({ ...form.initial }));
   const rehearsing = action.rehearse !== undefined;
+  // A required answer left empty keeps it from running — the server would only refuse it.
+  const unanswered = unansweredOf(form, values);
   const confirm = async () => {
+    if (unanswered.length > 0) return;
     if (rehearsing && action.rehearsal === null) {
       await action.rehearse?.(values);
       return;
@@ -79,14 +82,19 @@ function AskDialog<R>({
       {...words}
       onClose={onClose}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          {unanswered.length === 0 ? null : (
+            <p className="mr-auto text-meta text-muted">
+              {frameworkCopy().record.missing(unanswered)}
+            </p>
+          )}
           <Button size="sm" role="secondary" onClick={onClose}>
             {copy.cancel}
           </Button>
           <Button
             size="sm"
             role="primary"
-            disabled={action.busy}
+            disabled={action.busy || unanswered.length > 0}
             onClick={() => void confirm()}
           >
             {rehearsing && action.rehearsal !== null ? copy.confirm : copy.send}
@@ -121,6 +129,7 @@ function AskDialog<R>({
             <Field
               key={field.name}
               label={field.label}
+              required={field.required}
               {...(field.hint === undefined ? {} : { hint: field.hint })}
             >
               {field.draw(control)}

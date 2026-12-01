@@ -369,6 +369,21 @@ built; this file is how to keep it.
   same component's render is from before the answer, and nothing renders again. A criteria that
   depends on the definition keeps it in state and sets it in an effect (`useLookup exclude`).
 
+- **A file reaches the backend through the APPLICATION's Command** (`FrameworkProvider uploads`):
+  sincpro_framework takes no file inside a Command and publishes no route that says which one
+  takes a field's file (#364). The framework sends the bytes (`sendFile` → `uploadTo`) and says a
+  refusal by its `reason`; asking for the upload id, and what the field holds after, are the
+  application's. Without `uploads` a file field is read only.
+- **A transport here forwards EVERY method of client-framework's `Transport`**: `cachedTransport`
+  rebuilt it with `list`, `one`, `read`, `send` and silently dropped `upload` and `download` —
+  behind `SincproApp` no file could be sent. A method client-framework adds is forwarded here too.
+- **`widget: "html"` is read as sincpro_framework's own name** (`Widget.HTML`, #371, not shipped
+  yet), never as an application's registered widget: until the backend names it, an application
+  writes it with `presentation(widgets=…)`, or the screen asks with `as={richTextControl}`.
+- **Sentry's client hands `beforeSend` no `originalException`** when `captureException` is
+  called on the client itself (`sentryReporter`): what depends on the error (its `digest`) is
+  added where the error is in hand — a wrapper of the client's `captureException`.
+
 ## Before you hand it back
 
 ```bash

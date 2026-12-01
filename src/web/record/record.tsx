@@ -3,13 +3,14 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { textOf, valueAt, viewOf } from "@sincpro/web-framework/core/present";
+import { fieldMetaOf, textOf, valueAt, viewOf } from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import {
   entityFor,
   type RelationField,
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
+import { holdsRichText } from "@sincpro/web-framework/core/richText";
 import { useEntityFor, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
@@ -21,6 +22,8 @@ import {
   tonesOver,
 } from "@sincpro/web-framework/web/list/presentation";
 import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/record/person";
+import { RichTextFact } from "@sincpro/web-framework/web/record/richText";
 import {
   type DockAction,
   List,
@@ -69,6 +72,8 @@ export function factsOf<T extends AnyRecord>(
       label: view.label,
       value: own ? (
         own(record)
+      ) : holdsRichText(fieldMetaOf(meta, name)) ? (
+        <RichTextFact value={valueAt(meta, record, name)} />
       ) : relation !== undefined && !relation.many ? (
         <RelationFact
           record={record}
@@ -120,6 +125,17 @@ function RelationFact({
   const held = relation.held
     ? textOf(meta, relation.relation, record[relation.relation], locale)
     : null;
+  // A person reads as their face and name; their card opens their record.
+  if (isPersonEntity(target))
+    return (
+      <PersonValue
+        target={target}
+        id={key}
+        name={held ?? asked ?? key}
+        held={relation.held ? (record[relation.relation] as AnyRecord | null) : null}
+        opening={opening}
+      />
+    );
   return (
     <RelationValue
       name={held ?? asked ?? key}

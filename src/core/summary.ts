@@ -1,5 +1,6 @@
 import type { SummaryFields, SummaryPart } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { renditionUrl, storedFileOf } from "@sincpro/web-framework/core/files";
 import { textOf } from "@sincpro/web-framework/core/present";
 
 /**
@@ -85,7 +86,10 @@ export function summaryOf(
     display === undefined
       ? (record["display_name"] ?? record["name"])
       : textOf(meta, display, record[display], locale);
-  const image = parts.image === undefined ? null : record[parts.image];
+  const held = parts.image === undefined ? null : record[parts.image];
+  // A photo is a link, or a stored picture (`Widget.IMAGE`) seen by its small rendition.
+  const stored = storedFileOf(held);
+  const image = stored === null ? held : renditionUrl(stored, "thumb");
   return {
     id,
     name: shown === undefined || shown === null || shown === "" ? id : String(shown),

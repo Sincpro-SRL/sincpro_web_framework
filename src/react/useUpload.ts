@@ -1,0 +1,103 @@
+"use client";
+
+import {
+  type Published,
+  sendFile,
+  type UploadAbout,
+  uploadRefusalOf,
+  type Uploads,
+} from "@sincpro/web-framework/core/files";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/** A file on its way, as a screen draws it. */
+export type Upload = {
+  /** Whether files can be sent here at all: the application gave `uploads`. */
+  available: boolean;
+  busy: boolean;
+  /** 0 to 1 while it goes; `null` before. */
+  progress: number | null;
+  /** Why the last one was not taken, in the copy's words; `null` when nothing failed. */
+  error: string | null;
+  /** The name of the file being sent, or the last one that failed. */
+  name: string | null;
+  /** Sends it; the answer once its bytes are there, `undefined` when it failed or was cancelled. */
+  send: (file: File) => Promise<Published | undefined>;
+  /** Stops the one on its way: nothing is said, nothing is kept. */
+  cancel: () => void;
+  /** Sends the last file again — a new link is asked for, the old one may have ended. */
+  retry: () => Promise<Published | undefined>;
+};
+
+/**
+ * A file sent to where the application says (`FrameworkProvider uploads`, or `own`): its
+ * progress, a cancel and a retry, and a refusal in the copy table's words — by the backend's
+ * reason (`FILE_TOO_LARGE` and its limit, `FILE_TYPE_NOT_ALLOWED` and what it takes).
+ *
+ *     const upload = useUpload({ entity: "Organo", id, field: "foto" });
+ *     <DropZone onFile={(file) => void upload.send(file)} busy={upload.busy}
+ *       progress={(upload.progress ?? 0) * 100} error={upload.error} onCancel={upload.cancel} />
+ *
+ * Context: the state, never the drawing — `RecordField` of a file and a rich text's pictures draw
+ * it with web-ui, a screen of its own with whatever it likes. Leaving the screen cancels what is
+ * on its way.
+ */
+export function useUpload(about: UploadAbout, own?: Uploads): Upload {
+  const { transport, uploads: given } = useFramework();
+  const uploads = own ?? given;
+  const [state, setState] = useState<{
+    busy: boolean;
+    progress: number | null;
+    error: string | null;
+    name: string | null;
+  }>({ busy: false, progress: null, error: null, name: null });
+  const running = useRef<AbortController | null>(null);
+  const last = useRef<File | null>(null);
+  // The latest of what it is for: a send that starts later reads the record's id now.
+  const now = useRef({ about, uploads, transport });
+  now.current = { about, uploads, transport };
+  useEffect(() => () => running.current?.abort(), []);
+
+  const send = useCallback(async (file: File): Promise<Published | undefined> => {
+    const { about: target, uploads: where, transport: wire } = now.current;
+    if (where === undefined) return undefined;
+    running.current?.abort();
+    const control = new AbortController();
+    running.current = control;
+    last.current = file;
+    setState({ busy: true, progress: 0, error: null, name: file.name });
+    try {
+      const published = await sendFile(wire, where, file, target, {
+        signal: control.signal,
+        onProgress: (fraction) =>
+          !control.signal.aborted &&
+          setState((was) => ({ ...was, progress: Math.min(1, Math.max(0, fraction)) })),
+      });
+      if (control.signal.aborted) return undefined;
+      setState({ busy: false, progress: null, error: null, name: null });
+      return published;
+    } catch (error) {
+      // Cancelled is not a failure: nothing is said.
+      if (control.signal.aborted)
+        setState({ busy: false, progress: null, error: null, name: null });
+      else
+        setState({
+          busy: false,
+          progress: null,
+          error: uploadRefusalOf(error),
+          name: file.name,
+        });
+      return undefined;
+    } finally {
+      if (running.current === control) running.current = null;
+    }
+  }, []);
+
+  const cancel = useCallback(() => running.current?.abort(), []);
+  const retry = useCallback(
+    () => (last.current === null ? Promise.resolve(undefined) : send(last.current)),
+    [send],
+  );
+
+  return { available: uploads !== undefined, ...state, send, cancel, retry };
+}

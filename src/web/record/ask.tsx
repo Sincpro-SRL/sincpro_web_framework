@@ -2,6 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
+import { isEmptyValue } from "@sincpro/web-framework/core/edit";
 import { fieldMetaOf, viewOf } from "@sincpro/web-framework/core/present";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import {
@@ -20,6 +21,7 @@ import type { ReactNode } from "react";
  *       label="Delegar áreas…" ask={["areas"]} />
  *     ask={[{ name: "motivo", label: "Motivo", widget: "textarea" }]}
  *     ask={[{ name: "role", label: "Rol", choices: ROLES, initial: "member", hint: "Lo que podrá hacer" }]}
+ *     ask={[{ name: "observacion", label: "Motivo", widget: "textarea", required: true }]}
  *
  * Context: a Command that needs input could not live among a record's actions, so a screen drew
  * its fields in the record's body with a button of their own. What the dialog shows is the
@@ -29,6 +31,11 @@ import type { ReactNode } from "react";
  * hint, `{ name: "motivo", label, widget }` a field the entity lacks. A control of the
  * application's goes in with `as`, never a widget named in a string (`widget` takes only the
  * framework's own).
+ *
+ * A required answer (`required`, or a field the model marks required) keeps «Confirmar» off
+ * until it is given, and the dialog says what is missing: a reason left empty used to reach the
+ * server only to be refused (422). Only the presence is checked here — how long or what shape an
+ * answer must have is the use case's rule, and its refusal lands on the field.
  */
 export type AskField =
   | string
@@ -50,6 +57,9 @@ export type AskField =
       initial?: unknown;
       /** What is expected, said by the field — over the backend's own help for it. */
       hint?: string;
+      /** It must be answered before the action runs — over the model's `required` for a field of
+       *  the entity. «Confirmar» stays off while it is empty. */
+      required?: boolean;
     };
 
 /** A field ready to draw: its name, its label, its control. */
@@ -58,6 +68,8 @@ export type AskedField = {
   label: string;
   /** What is expected — the action's hint, or the model's help for the field. */
   hint?: string | undefined;
+  /** It must be answered before the action runs. */
+  required: boolean;
   /** It draws its own label — a yes/no, a list of checks —: not wrapped in a `Field`. */
   labelled: boolean;
   draw: (control: FieldControl) => ReactNode;
@@ -117,10 +129,13 @@ export function askFormOf(
     const widget = said.widget ?? field?.widget;
     const label = said.label ?? view?.label ?? said.name;
     const hint = said.hint ?? view?.help;
+    // The model's fixed `required` only: a `required_when` speaks of the record's form.
+    const required = said.required ?? field?.required === true;
     asked.push({
       name,
       label,
       hint,
+      required,
       labelled: said.as === undefined && target === undefined && labels(type, [...choices]),
       draw:
         said.as ??
@@ -147,4 +162,19 @@ export function askFormOf(
     if (start !== undefined) initial[name] = start;
   }
   return { fields: asked, initial };
+}
+
+/**
+ * The labels of the required answers still empty, in the order they are asked: what keeps an
+ * action from running, as the dialog says it.
+ *
+ *     unansweredOf(form, { observacion: "" })   -> ["Motivo"]
+ */
+export function unansweredOf(
+  form: AskForm,
+  values: Readonly<Record<string, unknown>>,
+): string[] {
+  return form.fields
+    .filter((one) => one.required && isEmptyValue(values[one.name]))
+    .map((one) => one.label);
 }

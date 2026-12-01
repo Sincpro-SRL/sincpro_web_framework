@@ -154,6 +154,17 @@ export function changesOf(record: AnyRecord, values: AnyRecord): AnyRecord {
   return changed;
 }
 
+/** Whether a value says nothing: `null`, nothing at all, an empty text or an empty list. What a
+ *  required field may not be — in a record's save and in what an action asks. */
+export function isEmptyValue(value: unknown): boolean {
+  return (
+    value === null ||
+    value === undefined ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
 /** What is missing before it can be saved: a required, visible, editable field left empty. */
 export function missingOf(
   meta: Meta | null | undefined,
@@ -163,13 +174,7 @@ export function missingOf(
   if (!meta) return [];
   return Object.keys(meta.fields).filter((name) => {
     const state = fieldStateOf(meta, name, values, fromServer);
-    const value = values[name];
-    const empty =
-      value === null ||
-      value === undefined ||
-      value === "" ||
-      (Array.isArray(value) && value.length === 0);
-    return state.required && state.visible && !state.readonly && empty;
+    return state.required && state.visible && !state.readonly && isEmptyValue(values[name]);
   });
 }
 

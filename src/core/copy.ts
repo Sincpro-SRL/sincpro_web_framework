@@ -147,9 +147,37 @@ export type FrameworkCopy = {
     /** Leaves for the application's start. */
     home: string;
   };
+  /**
+   * A file a person gives a record (`RecordField` of a file, a picture inside a rich text): why
+   * it was not taken, by the backend's reason. Optional, as `route`: English without it.
+   */
+  upload?: {
+    /** Larger than the backend takes; `max` is its limit as a person reads it, when it said. */
+    tooLarge: (max: string | null) => string;
+    /** A kind of file it does not take; `allowed` its MIME types, when it said them. */
+    typeNotAllowed: (allowed: readonly string[]) => string;
+    empty: string;
+    /** The link to send it to ended, or was used: choosing the file again asks for another. */
+    expired: string;
+    /** Anything else: it did not arrive. */
+    failed: string;
+  };
 };
 
 type RouteCopy = NonNullable<FrameworkCopy["route"]>;
+type UploadCopy = NonNullable<FrameworkCopy["upload"]>;
+
+const ENGLISH_UPLOAD: UploadCopy = {
+  tooLarge: (max) =>
+    max === null ? "The file is too large." : `The file is larger than ${max}.`,
+  typeNotAllowed: (allowed) =>
+    allowed.length === 0
+      ? "This kind of file is not taken."
+      : `This kind of file is not taken (it takes ${allowed.join(", ")}).`,
+  empty: "The file is empty.",
+  expired: "The upload took too long. Choose the file again.",
+  failed: "The file could not be sent.",
+};
 
 const ENGLISH_ROUTE: RouteCopy = {
   broke: "Something went wrong showing this page",
@@ -268,6 +296,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     },
   },
   route: ENGLISH_ROUTE,
+  upload: ENGLISH_UPLOAD,
 };
 
 export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
@@ -382,6 +411,17 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
       internal: "Si vuelve a pasar, avisá a soporte.",
     },
   },
+  upload: {
+    tooLarge: (max) =>
+      max === null ? "El archivo es demasiado grande." : `El archivo pesa más de ${max}.`,
+    typeNotAllowed: (allowed) =>
+      allowed.length === 0
+        ? "Este tipo de archivo no se acepta."
+        : `Este tipo de archivo no se acepta (se acepta ${allowed.join(", ")}).`,
+    empty: "El archivo está vacío.",
+    expired: "La subida tardó demasiado. Elegí el archivo de nuevo.",
+    failed: "No se pudo enviar el archivo.",
+  },
   route: {
     broke: "Algo salió mal al mostrar esta página",
     sentence:
@@ -404,3 +444,6 @@ export const frameworkCopy = (): FrameworkCopy => installed;
 
 /** The words of a page that broke: the installed table's, or English when it has none. */
 export const routeCopy = (): RouteCopy => installed.route ?? ENGLISH_ROUTE;
+
+/** The words of a file not taken: the installed table's, or English when it has none. */
+export const uploadCopy = (): UploadCopy => installed.upload ?? ENGLISH_UPLOAD;

@@ -1,3 +1,7 @@
+import { type Transport, uploadTo } from "@sincpro/client-framework";
+import type { Problem } from "@sincpro/criteria";
+import { uploadCopy } from "@sincpro/web-framework/core/copy";
+
 /**
  * A file a record holds — sincpro_framework's `StoredFile`, as a read answers it: its name as it
  * was sent, its type, its size, a link to see it (`url`), and for a picture its renditions,
@@ -60,4 +64,112 @@ export function storedFileOf(value: unknown): StoredFileValue | null {
  *  none (a file put whole, a picture smaller than the rendition). */
 export function renditionUrl(file: StoredFileValue, name: string): string | undefined {
   return file.renditions?.find((one) => one.name === name)?.url ?? file.url;
+}
+
+/** What a file being sent is for: the field of a record it goes into. */
+export type UploadAbout = {
+  /** The entity's key (`aggregate`): `"Organo"`. */
+  entity: string;
+  /** The record's id — a new one's too, when the framework gave it one —; `null` when none yet. */
+  id: string | null;
+  /** The field it goes into: `"foto"`, or a rich text's `"cuerpo"` for a picture inside it. */
+  field: string;
+};
+
+/** Where a file goes, as the application's Command answered it. */
+export type Published = {
+  /** Where its bytes are sent: the service's `/files/uploads/{id}`, or a bucket's signed URL. */
+  link: string;
+  /** What the field holds once the bytes are there — the id the save's Command names, or the
+   *  file as the record will hold it. Left out when the backend already put it in the record
+   *  (its Command claims the upload): the record is read again. */
+  value?: unknown;
+  /** Where the file is seen — a picture inside a rich text: `/media/…`, a CDN's address. */
+  src?: string;
+  /** What a picture shows, for whoever cannot see it. */
+  alt?: string;
+};
+
+/**
+ * How a file a person chose reaches the backend — the application's, because sincpro_framework
+ * publishes no route for it: a Command of its own asks for an upload id (`ObjectStorage.publish`
+ * with `Access.WRITE`, what it may be, how large), and the next Command names it.
+ *
+ *     uploads={{
+ *       publish: async (file, { entity, id, field }, signal) => {
+ *         const { upload_id } = await media.execute(new CommandStartUpload(entity, id, field, file.name), { signal });
+ *         return { link: `/files/uploads/${upload_id}`, value: upload_id };
+ *       },
+ *     }}
+ */
+export type Uploads = {
+  publish: (file: File, about: UploadAbout, signal: AbortSignal) => Promise<Published>;
+};
+
+/**
+ * A file sent where the application says: asked for its link (`publish`), its bytes sent raw to
+ * it (`uploadTo`, client-framework) with the progress a screen draws and the signal that cancels
+ * it. Answers what was published; a refusal is the transport's (`uploadRefusalOf` says it).
+ *
+ * Context: sincpro_framework takes no file inside a Command (#364): the bytes go to an upload id,
+ * the same request whether they land on the service or on a bucket. One way in for every place a
+ * person gives a file — a record's file field, a picture inside a rich text.
+ */
+export async function sendFile(
+  transport: Transport,
+  uploads: Uploads,
+  file: File,
+  about: UploadAbout,
+  options: { signal: AbortSignal; onProgress?: (fraction: number) => void },
+): Promise<Published> {
+  const published = await uploads.publish(file, about, options.signal);
+  const progress = options.onProgress;
+  await uploadTo(transport, published.link, file, options.signal, {
+    ...(progress === undefined
+      ? {}
+      : {
+          onProgress: ({ loaded, total }: { loaded: number; total: number }) =>
+            progress(total > 0 ? loaded / total : 1),
+        }),
+  });
+  return published;
+}
+
+/** A size as a person reads it: «5 MB», «300 KB». */
+function sizeText(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} B`;
+}
+
+/**
+ * Why a file was not taken, in the copy table's words — by the problem's `reason`, with what it
+ * disclosed (`max_bytes`, `allowed`), never what a screen believes a file may be.
+ *
+ *     uploadRefusalOf(transportError)   -> "El archivo pesa más de 5 MB."
+ */
+export function uploadRefusalOf(error: unknown): string {
+  const copy = uploadCopy();
+  const problem =
+    typeof error === "object" && error !== null && "problem" in error
+      ? (error as { problem: Problem | null }).problem
+      : null;
+  const said = problem?.extensions ?? {};
+  switch (problem?.reason) {
+    case "FILE_TOO_LARGE":
+      return copy.tooLarge(
+        typeof said["max_bytes"] === "number" ? sizeText(said["max_bytes"]) : null,
+      );
+    case "FILE_TYPE_NOT_ALLOWED":
+      return copy.typeNotAllowed(
+        Array.isArray(said["allowed"]) ? said["allowed"].map(String) : [],
+      );
+    case "FILE_EMPTY":
+      return copy.empty;
+    case "PUBLICATION_EXPIRED":
+    case "PUBLICATION_USED_UP":
+      return copy.expired;
+    default:
+      return copy.failed;
+  }
 }

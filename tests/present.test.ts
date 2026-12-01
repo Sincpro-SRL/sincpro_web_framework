@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 
 import { defineMeta, field, installTimeZone } from "@sincpro/client-framework";
 import {
+  amountTextOf,
   currencyNow,
   dateStyleNow,
   defaultFields,
   installCurrency,
   installDateStyle,
   installFrameworkCopy,
+  installRegion,
+  regionNow,
   relatedOf,
   shortTextOf,
   sortKeyOf,
@@ -163,6 +166,49 @@ test("an amount the model draws as money is money: in the business's currency, r
   }
   // The same decimal without the widget is a number with its digits.
   assert.equal(textOf(meta, "monto", "25", "es-BO"), "25");
+});
+
+test("money is written in the business's region, while words keep the language", () => {
+  const meta = defineMeta({
+    aggregate: "Pago",
+    identity: "id",
+    fields: { id: field.text(), monto: field.number({ exact: true, label: "Monto" }) },
+  });
+  const money = {
+    ...meta,
+    fields: { ...meta.fields, monto: { ...meta.fields["monto"]!, widget: "money" } },
+  };
+  installCurrency("BOB");
+  try {
+    // Spanish alone has no region: `Intl` writes the code — the complaint of #42.
+    assert.doesNotMatch(textOf(money, "monto", "1150.5", "es") ?? "", /^Bs/);
+    installRegion("es-BO");
+    assert.equal(regionNow(), "es-BO");
+    assert.match(textOf(money, "monto", "1150.5", "es") ?? "", /^Bs\s?1\.150,50$/);
+    assert.match(textOf(meta, "monto", "1234.5", "es") ?? "", /^1\.234,5$/);
+    // The words are still the language's.
+    assert.equal(textOf(facturaMeta, "state", "paid", "es"), "Pagada");
+  } finally {
+    installRegion(undefined);
+    installCurrency(undefined);
+  }
+});
+
+test("an amount outside a model reads as money: a money in its own, a bare one in the business's", () => {
+  installCurrency("BOB");
+  installRegion("es-BO");
+  try {
+    assert.match(amountTextOf("1150.5", "es") ?? "", /^Bs\s?1\.150,50$/);
+    assert.match(amountTextOf(25, "es") ?? "", /^Bs\s?25,00$/);
+    assert.match(amountTextOf({ amount: "3", currency: "USD" }, "es") ?? "", /3,00/);
+    assert.equal(amountTextOf("", "es"), null);
+    assert.equal(amountTextOf("abc", "es"), null);
+  } finally {
+    installRegion(undefined);
+    installCurrency(undefined);
+  }
+  // Without a currency, rounded to cents and no symbol.
+  assert.equal(amountTextOf("25", "es-BO"), "25,00");
 });
 
 test("where room is short a number reads to the thousand, a money still in its currency", () => {

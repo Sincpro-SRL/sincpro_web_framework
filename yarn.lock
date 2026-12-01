@@ -1282,10 +1282,10 @@
     "@sentry/browser-utils" "11.11.0"
     "@sentry/core" "11.11.0"
 
-"@sincpro/client-framework@^2.6.0":
-  version "2.6.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-2.6.0.tgz#0d2d631195310a062b860c4a55c15fba33c45377"
-  integrity sha512-uOsiAlQzrfHqvNgn5nVqDBhcqNYPU8Q4vVYIEqRbrimbleQn5CrQ1WwXv2lZrIe+zb75S6DURVfoNBjIAoNPJA==
+"@sincpro/client-framework@^2.7.0":
+  version "2.7.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-2.7.0.tgz#02bf4401cd60cc78f87e068f6380fe0e85630e95"
+  integrity sha512-kwpnA+xqiqP3VqLZeu6cY8v0sivre41dnZpaPsjBzp9L/7OUXiMSWGClzIbbrZQiJ+NXzTqmz7WbmfK73xhj1w==
 
 "@sincpro/criteria-react@^2.5.0":
   version "2.5.0"
@@ -1304,10 +1304,10 @@
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
-"@sincpro/web-ui@^2.14.1":
-  version "2.14.2"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.14.2.tgz#7d54c5e2f17b0140bcfdac2ed95b168bf8d21412"
-  integrity sha512-4nkig/CpBjl8VKyQhshlEVdPnXkKrZIsP/g+DkHiWTVU7deQ3VXvAuRMSaQIXPLoRbEPeCPfiI9Cxc2fsemy9Q==
+"@sincpro/web-ui@^2.16.0":
+  version "2.16.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.16.0.tgz#7d5348cb3d41c574a172a9f157e772f26d09de31"
+  integrity sha512-qINUIHWiKQ29177BKhafkDrGG0AbmAIyGtE3l6fNvsYEc1eh6zFy26J5NaQ1XSr+0Cw6S0e61N5fucODyZmUDQ==
   dependencies:
     "@codemirror/lang-json" "^6.0.2"
     "@codemirror/lint" "^6.9.7"
@@ -1316,6 +1316,7 @@
     "@fullcalendar/react" "7.1.3"
     "@internationalized/date" "^3.12.4"
     "@svar-ui/react-gantt" "2.8.2"
+    "@tiptap/extension-image" "^3.32.2"
     "@tiptap/extension-mention" "^3.32.2"
     "@tiptap/extension-table" "^3.32.2"
     "@tiptap/extensions" "^3.32.2"
@@ -1940,6 +1941,11 @@
   version "3.32.2"
   resolved "https://registry.yarnpkg.com/@tiptap/extension-horizontal-rule/-/extension-horizontal-rule-3.32.2.tgz#9eb7fce37fe9b1fa69eb067a1fd5e3e9898141bc"
   integrity sha512-Pl0YRS60R339yHrAWGhPT9WHIlD72BO6SGVdj8lBs2OAaYw5RQL/1BGZi+7UvAyc2yJxaRC4XN9X4jdQHDUq9A==
+
+"@tiptap/extension-image@^3.32.2":
+  version "3.35.1"
+  resolved "https://registry.yarnpkg.com/@tiptap/extension-image/-/extension-image-3.35.1.tgz#fe508393aeb2b8ba9b63efdafb031861e8296607"
+  integrity sha512-0oz+NRunHhh5lDKLL9RKr1ZWTtYzIcyzka/YEFA57FREUVY5J09iyZ+X5Q9sjktek2HiRSapPIK73zS52GjD8Q==
 
 "@tiptap/extension-italic@3.32.2":
   version "3.32.2"

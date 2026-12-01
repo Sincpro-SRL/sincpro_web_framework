@@ -1,9 +1,9 @@
 "use client";
 
 import {
+  amountTextOf,
   dayTextOf,
   instantTextOf,
-  moneyTextOf,
   numberTextOf,
 } from "@sincpro/web-framework/core/present";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -14,16 +14,17 @@ export type ValueTexts = {
   number: (value: unknown) => string | null;
   day: (value: unknown) => string | null;
   instant: (value: unknown) => string | null;
+  /** A money (`{ amount, currency }`), or a bare amount in the business's currency. */
   money: (value: unknown) => string | null;
 };
 
 /**
- * The texts of `numberTextOf`, `dayTextOf`, `instantTextOf` and `moneyTextOf`, in the
+ * The texts of `numberTextOf`, `dayTextOf`, `instantTextOf` and `amountTextOf`, in the
  * provider's locale and on the zone it installed — for what a screen of its own holds outside a
  * model: a total it added up, a balance a use case answered.
  *
  *     const text = useTextOf();
- *     <Stat label="Saldo" value={text.money(balance) ?? "—"} />
+ *     <Stat label="Saldo" value={text.money(balance) ?? "—"} />   // { amount, currency }, or 1150.5
  */
 export function useTextOf(): ValueTexts {
   const { locale } = useFramework();
@@ -32,7 +33,7 @@ export function useTextOf(): ValueTexts {
       number: (value) => numberTextOf(value, locale),
       day: (value) => dayTextOf(value, locale),
       instant: (value) => instantTextOf(value, locale),
-      money: (value) => moneyTextOf(value, locale),
+      money: (value) => amountTextOf(value, locale),
     }),
     [locale],
   );

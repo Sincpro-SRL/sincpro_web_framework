@@ -12,13 +12,16 @@ import {
   type Transport,
 } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
+import type { Uploads } from "@sincpro/web-framework/core/files";
 import { type NameBook, nameBook } from "@sincpro/web-framework/core/names";
 import {
   type DateStyle,
   installCurrency,
   installDateStyle,
+  installRegion,
 } from "@sincpro/web-framework/core/present";
 import { entityFor } from "@sincpro/web-framework/core/relation";
+import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import type { Trail } from "@sincpro/web-framework/core/trail";
 import { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 import {
@@ -79,6 +82,10 @@ type FrameworkContextValue = {
   currency: string | undefined;
   /** Each domain event's definition, by its wire name: what a history calls a fact's fields. */
   events: Readonly<Record<string, Meta>>;
+  /** How a rich text is written and read here (`FrameworkProvider richText`). */
+  richText: RichTextSettings;
+  /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
+  uploads: Uploads | undefined;
 };
 
 const FrameworkContext = createContext<FrameworkContextValue | null>(null);
@@ -91,7 +98,10 @@ export function FrameworkProvider({
   timeZone,
   dateStyle = "numeric",
   currency,
+  region,
   events = NO_EVENTS,
+  richText = NO_RICH_TEXT,
+  uploads,
   changes = processChanges,
   children,
 }: {
@@ -114,9 +124,22 @@ export function FrameworkProvider({
   /** The business's currency (`"BOB"`): an amount the model draws as money (`widget: money`)
    *  travels bare, and is written in it. Without it, rounded to cents with no symbol. */
   currency?: string;
+  /** Where numbers and money are written as the business writes them (`"es-BO"`: «Bs 1.150,50»),
+   *  apart from the language of the words (`locale`). Without it, numbers follow `locale`. */
+  region?: string;
   /** Each domain event's definition, by its wire name — `eventMetasOf(contract)`
    *  (client-framework): a record's history names each fact's own fields in its words. */
   events?: Readonly<Record<string, Meta>>;
+  /** How a field of formatted text (`widget: "html"`) is written and read: the editor's toolbar,
+   *  the video hosts it may embed, whether the backend cleans what it stores. */
+  richText?: RichTextSettings;
+  /**
+   * Where a file a person gives goes — a record's file or image field, a picture inside a rich
+   * text: the application's Command asks the backend for an upload id, and the framework sends
+   * the bytes there with their progress (`Uploads`). Without it, a file field is read only and a
+   * rich text takes no pictures.
+   */
+  uploads?: Uploads;
   /** Where writes are announced — the process's (`processChanges`) unless a test gives another. */
   changes?: ChangeFeed;
   children: ReactNode;
@@ -143,10 +166,12 @@ export function FrameworkProvider({
   // Only a new language says it again.
   useEffect(speak, [locale]);
   const styled = useRef<string | null>(null);
-  if (styled.current !== `${dateStyle}|${currency ?? ""}`) {
+  const style = `${dateStyle}|${currency ?? ""}|${region ?? ""}`;
+  if (styled.current !== style) {
     installDateStyle(dateStyle);
     installCurrency(currency);
-    styled.current = `${dateStyle}|${currency ?? ""}`;
+    installRegion(region);
+    styled.current = style;
   }
   // One store for the provider's life: a new seed object on a re-render must not forget what
   // the screens already learned.
@@ -181,6 +206,8 @@ export function FrameworkProvider({
       dateStyle,
       currency,
       events,
+      richText,
+      uploads,
     }),
     [
       screens,
@@ -194,6 +221,8 @@ export function FrameworkProvider({
       dateStyle,
       currency,
       events,
+      richText,
+      uploads,
     ],
   );
   return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
@@ -201,6 +230,7 @@ export function FrameworkProvider({
 
 const NO_ENTITIES: readonly Entity[] = [];
 const NO_EVENTS: Readonly<Record<string, Meta>> = {};
+const NO_RICH_TEXT: RichTextSettings = {};
 
 export function useFramework(): FrameworkContextValue {
   const value = useContext(FrameworkContext);
