@@ -80,6 +80,27 @@ function Invitar() {
   );
 }
 
+/** An action whose reason is required: «Confirmar» waits for it. */
+function Suspender() {
+  const cuenta = useRecord(cuentas, CUENTA);
+  const [hecho, setHecho] = useState<string | null>(null);
+  if (cuenta.record === null) return <p className="text-meta text-muted">…</p>;
+  return (
+    <div className="flex max-w-md flex-col gap-3 p-6">
+      <p>{String(cuenta.record["nombre"])}</p>
+      <ServiceButton
+        label="Suspender…"
+        entity={cuentas}
+        record={cuenta.record}
+        ask={[{ name: "motivo", label: "Motivo", widget: "textarea", required: true }]}
+        run={async (asked) => asked}
+        onDone={(answer) => setHecho(JSON.stringify(answer))}
+      />
+      {hecho === null ? null : <p className="text-meta text-muted">hecho: {hecho}</p>}
+    </div>
+  );
+}
+
 function Colegio({ children }: { children: React.ReactNode }) {
   const servidor = useMemo(servidorColegio, []);
   return (
@@ -196,6 +217,33 @@ export const EmpiezaDondeLaAccionDiceYExplicaCadaCampo: Story = {
       await canvas.findByText(
         `hecho: ${JSON.stringify({ areas: ["CONTROL_PAGOS"], rol: "miembro" })}`,
       ),
+    ).toBeVisible();
+  },
+};
+
+export const UnMotivoObligatorioEsperaLaRespuesta: Story = {
+  render: () => (
+    <Colegio>
+      <Suspender />
+    </Colegio>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Lucía Choque");
+    await userEvent.click(canvas.getByRole("button", { name: "Suspender…" }));
+    const ventana = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: "Suspender",
+    });
+    await waitFor(() => expect(ventana).toBeVisible());
+    const dialog = within(ventana);
+    // Empty, it cannot go — and the dialog says what is missing, never the server's 422.
+    await expect(dialog.getByRole("button", { name: "Confirmar" })).toBeDisabled();
+    await expect(dialog.getByText("Falta: Motivo.")).toBeVisible();
+    await userEvent.type(dialog.getByRole("textbox", { name: /Motivo/ }), "Deuda pendiente");
+    await expect(dialog.queryByText("Falta: Motivo.")).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
+    await expect(
+      await canvas.findByText(`hecho: ${JSON.stringify({ motivo: "Deuda pendiente" })}`),
     ).toBeVisible();
   },
 };

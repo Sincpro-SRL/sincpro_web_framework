@@ -365,6 +365,58 @@ function InvoiceView({ api, resource }: ViewProps) {
 }
 ```
 
+A field is drawn by what the model says it is, with no `as`: money (`widget: "money"`) is typed
+in its currency — «Bs 1.150,50» —; formatted text (`widget: "html"`, sincpro_framework#371) is
+web-ui's editor written and its cleaned HTML read; a relation to a person (`summary.person`) is
+their face and name; a file or a picture is given right there, its bytes sent where the
+application says. What is the application's is said once, on the provider:
+
+```tsx
+<SincproApp
+  // …
+  currency="BOB"
+  region="es-BO" // numbers and money as the business writes them; words stay in `language`
+  richText={{ toolbar: "full", embeds: ["youtube"], sanitized: true }} // the backend cleans it
+  uploads={{
+    // sincpro_framework takes no file inside a Command (#364): the application's Command asks
+    // for an upload id for this record's field; the framework sends the bytes there, with
+    // progress, and the field holds `value` — what the save's Command names.
+    publish: async (file, { entity, id, field }, signal) => {
+      const { upload_id } = await mediaBoundedContext.execute(
+        new CommandStartUpload({ entity, id, field, name: file.name }),
+        { signal },
+      );
+      return {
+        link: `/files/uploads/${upload_id}`,
+        value: upload_id,
+        src: `/media/${upload_id}`,
+      };
+    },
+  }}
+/>
+```
+
+A refusal is said by its reason in the copy's words (`FILE_TOO_LARGE` and its limit,
+`FILE_TYPE_NOT_ALLOWED` and what it takes); `src` is where a picture inside a rich text is seen.
+Without `uploads` a file field is only read. A field the model does not mark as formatted text
+asks for it by reference — `<RecordField record={notice} name="body" as={richTextControl} />` —,
+a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
+value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a use case answered.
+
+An action that asks before it runs says which answers it needs — «Confirmar» stays off, and the
+dialog says what is missing, until they are given; how long or what shape an answer must be is
+the use case's to refuse:
+
+```tsx
+<CommandButton
+  entity={receipts}
+  command="reject"
+  id={receipt.id}
+  label="Reject…"
+  ask={[{ name: "reason", label: "Reason", widget: "textarea", required: true }]}
+/>
+```
+
 How a record of an entity LOOKS — as a choice, a row, a card, a tile — is said once, around the
 entity, and every place that draws one uses it (`EntityPicker`, `EntityTags`, ⌘K, `EntityList`'s
 rows, board and tiles). Each size answers web-ui's props for it, over the default; give only what changes:
@@ -563,6 +615,13 @@ Next writes the request's own into the page (`experimental.clientTraceMetadata: 
 `<meta name="traceparent">` — on dynamic pages only: a cached page would hand every visitor one
 trace).
 
+A page drawn on the server can hand its trace to the browser: with
+`browserTracer({ …, continueServerTrace: true })` the page's first use case is a child of the
+render's span (`<meta name="traceparent">`), one trace from the request to the first read the
+browser made; what a person does later starts traces of its own. Only on pages rendered per
+request — a cached page (ISR, a static export) carries one meta for every visitor, so leave it
+off where that cannot be told.
+
 A page that broke while drawing shows the route's error screen instead of the framework's generic
 one: plain words, the code the server logged it with (Next's `digest`), «try again» and «home»,
 reported once through the process:
@@ -580,7 +639,8 @@ What fails on the server reaches GlitchTip too, with its real stack — the brow
 Next's generic message and the `digest`. `./errors/server` keeps one Sentry-compatible client per
 process (`@sentry/core`'s server client, not `@sentry/node`, which would set up an OpenTelemetry
 of its own); a request's report carries the same `digest` the visitor sees, its route and its
-trace:
+trace — and the browser's report of it (`RouteError`, through `glitchtipReporter`) is tagged
+with that `digest` too, so the two reports of one failure are found together:
 
 ```ts
 // instrumentation.ts (Next) — once per process, and each request that failed
@@ -638,6 +698,10 @@ hook and draw your own, or go straight to the loose piece.
 | What is each field?              | `Meta` from the server, or `defineMeta`                         | —                                     | `textOf`, `viewOf`, `metaFromSchema`                        |
 | A value outside a model          | —                                                               | `useTextOf`                           | `moneyTextOf`, `dayTextOf`, `instantTextOf`, `numberTextOf` |
 | A file or a photo it holds       | `EntityList`, `RecordField`: by its widget, as a `FileValue`    | —                                     | `attachmentOf`, `storedFileOf`, `renditionUrl`              |
+| A file given in the record       | `RecordField` with `uploads`: `FileControl` (`DropZone`)        | `useUpload`                           | `sendFile`, `uploadRefusalOf`                               |
+| Formatted text                   | `RecordField` (`widget: "html"`), `factsOf`: `RichTextControl`  | —                                     | `richTextPlainOf`, `holdsRichText`                          |
+| A person, read                   | `RecordField`, `factsOf`: `PersonValue` (`UserChip`)            | `useSummaryOf`                        | `isPersonEntity`                                            |
+| A choice's tag outside a list    | `ChoiceTag`                                                     | —                                     | `choiceTagOf`                                               |
 | What is a record, at any size?   | `cardOf`, `relationOf`                                          | `useSummaryOf`                        | `summaryOf`                                                 |
 | How does a record look?          | `presented(entity, { option, row, card, tile })`                | —                                     | `presentationOf`                                            |
 | N records: search, filter, page  | `EntityList`, `EntitySearchBar`                                 | `useListing`, `useGroups`             | `transport.list(route, criteria)`                           |

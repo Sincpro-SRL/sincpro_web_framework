@@ -4,7 +4,7 @@ import { type Entity } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { errorAt } from "@sincpro/web-framework/core/edit";
-import { holdsFile } from "@sincpro/web-framework/core/files";
+import { holdsFile, type UploadAbout } from "@sincpro/web-framework/core/files";
 import { editableLines } from "@sincpro/web-framework/core/lines";
 import {
   fieldAt,
@@ -15,6 +15,7 @@ import {
   viewOf,
 } from "@sincpro/web-framework/core/present";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
+import { holdsRichText } from "@sincpro/web-framework/core/richText";
 import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
@@ -25,10 +26,16 @@ import {
   type FieldControl,
   RelationPicker,
 } from "@sincpro/web-framework/web/record/control";
+import { FileControl } from "@sincpro/web-framework/web/record/fileControl";
 import { type LinesLook, RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
-import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+import {
+  type RecordOpening,
+  useRecordOpening,
+} from "@sincpro/web-framework/web/record/opening";
+import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/record/person";
 import { RecordLines } from "@sincpro/web-framework/web/record/record";
 import { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
+import { RichTextControl } from "@sincpro/web-framework/web/record/richText";
 export type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import {
   Checkbox,
@@ -63,6 +70,35 @@ function KeyValue({
 }: { target: Entity; id: string } & Omit<RelationValueProps, "name">) {
   const name = useNameOf(target, id);
   return <RelationValue name={name ?? id} {...rest} />;
+}
+
+/** Whose a field is, for what is sent apart from the record: the entity, the record's id — a
+ *  new one's too, the id it was given here (`newEntityId`) —, the field. */
+function aboutOf(record: RecordReading<AnyRecord>, name: string): UploadAbout {
+  const { meta, edit } = record;
+  const key = meta?.get_id || meta?.identity || "id";
+  const held = edit.values[key];
+  const id =
+    record.id !== "" ? record.id : held === null || held === undefined ? "" : String(held);
+  return {
+    entity: meta?.aggregate ?? record.entity.key,
+    id: id === "" ? null : id,
+    field: name,
+  };
+}
+
+/** A key alone to a person, read: named by key, drawn with their initials. */
+function KeyPerson({
+  target,
+  id,
+  opening,
+}: {
+  target: Entity;
+  id: string;
+  opening: RecordOpening | null;
+}) {
+  const name = useNameOf(target, id);
+  return <PersonValue target={target} id={id} name={name ?? id} opening={opening} />;
 }
 
 /**
@@ -133,7 +169,7 @@ export function RecordField<T extends Record<string, unknown>>({
   const relation = nested ? undefined : relationFieldOf(meta, name);
   const target = useEntityFor(relation?.target);
   const opening = useRecordOpening();
-  const { metas } = useFramework();
+  const { metas, uploads } = useFramework();
   const settings = useFormStyle() === "settings";
   if (!state.visible) return null;
   // A one2many is a BLOCK, named by a section — never a `Field`: web-ui's controls read the
@@ -255,15 +291,35 @@ export function RecordField<T extends Record<string, unknown>>({
     readonly: state.readonly,
     invalid: error !== undefined,
     label: view.label,
+    about: aboutOf(record, name),
   };
   const field = fieldMetaOf(meta, name);
   if (as === undefined && holdsFile(field)) {
     // A file is ONE value — its picture or its kind, the name it was sent with, its type and
-    // size —, never a section of its parts. Sending another is the upload's, not this field's.
+    // size —, never a section of its parts. Another one is given through the application's
+    // uploads (`FrameworkProvider uploads`); without them, it is only read.
     const file = attachmentOf(value);
+    const editable = !state.readonly && uploads !== undefined && !nested;
     return (
-      <Field label={view.label} {...(view.help === undefined ? {} : { hint: view.help })}>
-        {file === null ? <ReadValue value="—" /> : <FileValue file={file} size="md" />}
+      <Field
+        label={view.label}
+        {...(view.help === undefined ? {} : { hint: view.help })}
+        {...(error === undefined ? {} : { error })}
+      >
+        {editable ? (
+          <FileControl
+            control={control}
+            image={field?.widget === "image"}
+            // Answered no value: the backend already put the file in the record — read it again.
+            onKept={(published) =>
+              published.value === undefined ? record.reload() : control.set(published.value)
+            }
+          />
+        ) : file === null ? (
+          <ReadValue value="—" />
+        ) : (
+          <FileValue file={file} size="md" />
+        )}
       </Field>
     );
   }
@@ -282,6 +338,21 @@ export function RecordField<T extends Record<string, unknown>>({
               onOpenIn: (to: OpenTarget) => opening.open(target.ref(id), to),
               openTargets: opening.targets,
             };
+      // A person reads as their face and name; their card opens their record.
+      if (isPersonEntity(target) && id !== "")
+        return relation.held ? (
+          <PersonValue
+            target={target}
+            id={id}
+            name={
+              textOf(meta, relation.relation, edit.values[relation.relation], locale) ?? id
+            }
+            held={edit.values[relation.relation] as AnyRecord | null | undefined}
+            opening={opening}
+          />
+        ) : (
+          <KeyPerson target={target} id={id} opening={opening} />
+        );
       // A relation held beside its key names itself; a key alone (`EntityID`) asks its name.
       if (!relation.held) return <KeyValue target={target} id={id} {...opens} />;
       return (
@@ -345,6 +416,9 @@ export function RecordField<T extends Record<string, unknown>>({
         as(control)
       ) : relation !== undefined && !relation.many && target !== undefined ? (
         manyToOne()
+      ) : holdsRichText(field) ? (
+        // Formatted text: the editor, or — read only — the HTML cleaned of what runs.
+        <RichTextControl control={control} />
       ) : state.readonly ? (
         <ReadValue value={textOf(meta, name, value, locale) ?? "—"} />
       ) : (
@@ -353,7 +427,8 @@ export function RecordField<T extends Record<string, unknown>>({
           view.type,
           field?.exact === true,
           choices,
-          field?.widget,
+          // A value object of an amount and a currency is a money, whatever it is called.
+          field?.widget ?? (isMoneyDefinition(field?.definition) ? "money" : undefined),
           settings && state.required,
         )
       )}

@@ -36,3 +36,10 @@ export function narrowed(event: SentEvent): SentEvent {
     request: { ...request, ...(request.url ? { url: request.url.split("?")[0] } : {}) },
   };
 }
+
+/** The code a server-rendering framework gave a failure — Next's `digest` — when it gave one. */
+export function digestOf(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null || !("digest" in error)) return undefined;
+  const digest = (error as { digest: unknown }).digest;
+  return typeof digest === "string" && digest !== "" ? digest : undefined;
+}

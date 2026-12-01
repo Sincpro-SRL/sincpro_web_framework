@@ -9,6 +9,7 @@ import {
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { holdsFile, storedFileOf } from "@sincpro/web-framework/core/files";
 import { relatedOf } from "@sincpro/web-framework/core/related";
+import { holdsRichText, richTextPlainOf } from "@sincpro/web-framework/core/richText";
 
 /**
  * How a field is SHOWN, decided once from the model and nowhere else.
@@ -241,10 +242,30 @@ function dateText(date: Date, locale: string | undefined, withTime: boolean): st
     : dateFormat(locale, withTime).format(date);
 }
 
+/**
+ * Where numbers and money are written as the business writes them — `es-BO`: «Bs 1.150,50» —,
+ * apart from the language of the words (`es`). Installed once with the zone and the currency
+ * (`FrameworkProvider region`); without one, numbers follow the language.
+ *
+ * Context: with `locale="es"`, `Intl` wrote money as «1150,50 BOB» — Spanish has no region —,
+ * and an application could not pass `es-BO` as its locale: labels are read by their exact
+ * language key, and every `es` label fell back to the default (#42).
+ */
+let region: string | undefined;
+
+/** Install the region numbers and money are written in (`"es-BO"`); `undefined` forgets it. */
+export function installRegion(code: string | undefined): void {
+  region = code;
+}
+
+/** The region numbers are written in now, if one was installed. */
+export const regionNow = (): string | undefined => region;
+
 function numberFormat(
-  locale: string | undefined,
+  given: string | undefined,
   kept: number | undefined,
 ): Intl.NumberFormat {
+  const locale = region ?? given;
   const key = `n|${locale ?? ""}|${kept ?? ""}`;
   let format = formatters.get(key) as Intl.NumberFormat | undefined;
   if (format === undefined) {
@@ -261,9 +282,10 @@ function numberFormat(
 const unknownCurrencies = new Set<string>();
 
 function currencyFormat(
-  locale: string | undefined,
+  given: string | undefined,
   currency: string,
 ): Intl.NumberFormat | null {
+  const locale = region ?? given;
   const key = `c|${locale ?? ""}|${currency}`;
   if (unknownCurrencies.has(key)) return null;
   let format = formatters.get(key) as Intl.NumberFormat | undefined;
@@ -384,9 +406,25 @@ export const currencyNow = (): string | undefined => currency;
 /** A bare amount drawn as money: in the business's currency, or rounded to cents. */
 function amountText(value: unknown, locale: string | undefined): string | null {
   const amount = typeof value === "number" ? String(value) : value;
-  if (typeof amount !== "string" || Number.isNaN(Number(amount))) return null;
+  if (typeof amount !== "string" || amount.trim() === "" || Number.isNaN(Number(amount)))
+    return null;
   if (currency !== undefined) return moneyText({ amount, currency }, locale);
   return numberFormat(locale, 2).format(Number(amount));
+}
+
+/**
+ * An amount as money, whatever shape it came in: a money (`{ amount, currency }`) in its own
+ * currency, a bare amount (`1150.5`, `"1150.50"`) in the business's — a total a use case
+ * answered, outside any model. `null` when it is neither.
+ *
+ *     amountTextOf("1150.5", "es")    -> "Bs 1.150,50"   (BOB installed, region es-BO)
+ *     amountTextOf({ amount: "3", currency: "USD" }, "es")   -> "US$ 3,00"
+ *
+ * Context: `moneyTextOf` reads only a money, so a panel's «por revisar» — a plain decimal —
+ * was wrapped by hand in `{ amount, currency: currencyNow() }` (#42).
+ */
+export function amountTextOf(value: unknown, locale?: string): string | null {
+  return Money.isMoney(value) ? moneyText(value, locale) : amountText(value, locale);
 }
 
 /** A definition of exactly an amount and a currency: a money, whatever the entity calls it. */
@@ -454,6 +492,10 @@ export function textOf(
   // A file reads as the name it was sent with — never its storage key, never its JSON.
   if (holdsFile(field)) return storedFileOf(value)?.name ?? null;
 
+  // Formatted text reads as its words where there is one line: never its tags.
+  if (holdsRichText(field) && typeof value === "string")
+    return richTextPlainOf(value) || null;
+
   // An amount the model draws as money is money, though it travels bare.
   if (field.widget === "money" && field.kind === "scalar") {
     const amount = amountText(value, locale);
@@ -492,9 +534,10 @@ export function textOf(
 }
 
 function compactFormat(
-  locale: string | undefined,
+  given: string | undefined,
   currency: string | undefined,
 ): Intl.NumberFormat | null {
+  const locale = region ?? given;
   const key = `k|${locale ?? ""}|${currency ?? ""}`;
   let format = formatters.get(key) as Intl.NumberFormat | undefined;
   if (format === undefined) {

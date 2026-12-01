@@ -94,3 +94,33 @@ test("without a model, the record's own keys are read", () => {
 test("a record whose display is empty is called by its identity", () => {
   assert.equal(summaryOf(notaMeta, { id: "N-9", name: "" }).name, "N-9");
 });
+
+test("a photo kept as a stored picture is seen by its small rendition", () => {
+  const meta = { ...contactoMeta };
+  const stored = {
+    key: "fotos/p1.jpg",
+    name: "Ana.jpg",
+    content_type: "image/jpeg",
+    size: 9,
+    url: "/files/original",
+    renditions: [
+      {
+        name: "thumb",
+        key: "k",
+        content_type: "image/webp",
+        size: 1,
+        width: 320,
+        height: 320,
+        url: "/files/thumb",
+      },
+    ],
+  };
+  assert.equal(
+    summaryOf(meta, { id: "P-1", name: "Ana", image: stored }).image,
+    "/files/thumb",
+  );
+  assert.equal(
+    summaryOf(meta, { id: "P-1", name: "Ana", image: { ...stored, renditions: [] } }).image,
+    "/files/original",
+  );
+});

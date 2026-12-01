@@ -62,4 +62,5 @@ export {
 } from "@sincpro/web-framework/react/useServiceReading";
 export { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 export { useTextOf, type ValueTexts } from "@sincpro/web-framework/react/useTextOf";
+export { type Upload, useUpload } from "@sincpro/web-framework/react/useUpload";
 export { useWrites } from "@sincpro/web-framework/react/useWrites";

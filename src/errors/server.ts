@@ -5,7 +5,7 @@ import type {
   TransportRequest,
 } from "@sentry/core";
 import { type ErrorReporter, outcomeOf } from "@sincpro/client-framework";
-import { narrowed, type SentEvent } from "@sincpro/web-framework/errors/narrowed";
+import { digestOf, narrowed, type SentEvent } from "@sincpro/web-framework/errors/narrowed";
 
 /**
  * The server's side of `./errors`: what a server that renders pages — Next.js, TanStack Start,
@@ -246,12 +246,6 @@ async function started(
  */
 export function serverReporter(): ErrorReporter {
   return { report: (error, about) => held().reporter?.report(error, about) };
-}
-
-function digestOf(error: unknown): string | undefined {
-  if (typeof error !== "object" || error === null || !("digest" in error)) return undefined;
-  const digest = (error as { digest: unknown }).digest;
-  return typeof digest === "string" && digest !== "" ? digest : undefined;
 }
 
 /**

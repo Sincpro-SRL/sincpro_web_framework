@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 
-import { BIND, memoryTransport, pathFor, type Transport } from "@sincpro/client-framework";
+import {
+  BIND,
+  memoryTransport,
+  pathFor,
+  type Transport,
+  uploadTo,
+} from "@sincpro/client-framework";
 import { cachedTransport, type CacheOptions } from "@sincpro/web-framework";
 import { test } from "vitest";
 
@@ -210,4 +216,32 @@ test("a write while a read flies: its answer is handed over but never kept", asy
 test("a run binds the cache like any transport of the framework", () => {
   const { transport } = anyServer({});
   assert.equal(typeof (transport as unknown as Record<symbol, unknown>)[BIND], "function");
+});
+
+test("a file's bytes pass through to the transport below, never kept", async () => {
+  const kept: string[] = [];
+  const inner = memoryTransport(
+    {},
+    {
+      upload: (link, file) => {
+        kept.push(link);
+        return { key: "fotos/1.jpg", size: file.size, content_type: "image/jpeg" };
+      },
+    },
+  );
+  const transport = cachedTransport(inner);
+  const photo = new Blob(["\xff\xd8"], { type: "image/jpeg" });
+  // Through SincproApp the screens' transport is this one: without it no file was sent.
+  assert.deepEqual(await uploadTo(transport, "/files/uploads/u1", photo), {
+    key: "fotos/1.jpg",
+    size: photo.size,
+    content_type: "image/jpeg",
+  });
+  await uploadTo(transport, "/files/uploads/u1", photo);
+  assert.deepEqual(kept, ["/files/uploads/u1", "/files/uploads/u1"]);
+  // A transport with no upload says so by name, as client-framework does.
+  await assert.rejects(
+    uploadTo(cachedTransport(memoryTransport({})), "/x", photo),
+    /no upload/,
+  );
 });

@@ -65,7 +65,13 @@ export {
   type AskField,
   type AskForm,
   askFormOf,
+  unansweredOf,
 } from "@sincpro/web-framework/web/record/ask";
+export {
+  ChoiceTag,
+  type ChoiceTagLook,
+  choiceTagOf,
+} from "@sincpro/web-framework/web/record/choice";
 export {
   type CommandActionProps,
   CommandButton,
@@ -80,6 +86,7 @@ export {
 } from "@sincpro/web-framework/web/record/edit";
 export { EntityPicker } from "@sincpro/web-framework/web/record/EntityPicker";
 export { EntityTags } from "@sincpro/web-framework/web/record/EntityTags";
+export { FileControl } from "@sincpro/web-framework/web/record/fileControl";
 export {
   type LineColumn,
   type LineControl,
@@ -91,6 +98,7 @@ export {
   RecordOpeningProvider,
   useRecordOpening,
 } from "@sincpro/web-framework/web/record/opening";
+export { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/record/person";
 export {
   countOf,
   factsOf,
@@ -103,6 +111,11 @@ export {
   useRecordLifecycleActions,
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
 export { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
+export {
+  RichTextControl,
+  richTextControl,
+  RichTextFact,
+} from "@sincpro/web-framework/web/record/richText";
 export {
   type ServiceActionProps,
   ServiceButton,

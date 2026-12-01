@@ -57,7 +57,50 @@ export type BrowserTracerOptions = {
    * as client-framework's (`openTelemetryTracer`'s `recordExceptions`, 2.6+; older ignore it).
    */
   recordExceptions?: boolean;
+  /**
+   * The page's first use case continues the trace of the server that drew the page, when the
+   * page carries it (`<meta name="traceparent" content="00-…">`, which Next writes with
+   * `experimental.clientTraceMetadata`): its span is a child of the render's, one trace from the
+   * request to the first read the browser made. Only the first root span — what the page did
+   * while waking up —; what a person does later starts traces of its own, as OpenTelemetry's
+   * document-load instrumentation does. Default `false`.
+   *
+   * Never on a cached page (ISR, a static export, a CDN's copy): its meta was written once, so
+   * every visitor would continue the same trace, long over. Write the meta on dynamic pages only
+   * (Next writes it on dynamic renders only), and leave this off where that cannot be told.
+   */
+  continueServerTrace?: boolean;
 };
+
+/** The W3C `traceparent` a page was drawn under, read once from its `<meta>`; `undefined` when
+ *  the page carries none, or one that is not a valid sampled-or-not trace context. */
+export function serverTraceOf(
+  document:
+    | {
+        querySelector(selector: string): { getAttribute(name: string): string | null } | null;
+      }
+    | undefined = globalThis.document,
+): Span | undefined {
+  const content = document
+    ?.querySelector('meta[name="traceparent"]')
+    ?.getAttribute("content")
+    ?.trim();
+  const parts =
+    content === undefined
+      ? null
+      : /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/.exec(content);
+  if (parts === null) return undefined;
+  const [, traceId = "", spanId = "", flags = "00"] = parts;
+  // All zeros is no trace (W3C trace-context §3.2.2.3).
+  if (/^0+$/.test(traceId) || /^0+$/.test(spanId)) return undefined;
+  return {
+    traceId,
+    spanId,
+    sampled: (Number.parseInt(flags, 16) & 1) === 1,
+    set: () => undefined,
+    end: () => undefined,
+  };
+}
 
 export type BrowserTracer = Tracer & {
   /** Sends what is buffered now. Called by itself when the page is hidden or left. */
@@ -138,9 +181,17 @@ export function browserTracer(options: BrowserTracerOptions): BrowserTracer {
     }
   })();
 
+  // The server's trace, continued once: by the first root span recorded.
+  let server = options.continueServerTrace === true ? serverTraceOf() : undefined;
   return {
-    start: (name, startOptions) =>
-      ready === null ? SILENT : ready.start(name, startOptions),
+    start: (name, startOptions) => {
+      if (ready === null) return SILENT;
+      if (server === undefined || startOptions.parent !== undefined)
+        return ready.start(name, startOptions);
+      const parent = server;
+      server = undefined;
+      return ready.start(name, { ...startOptions, parent });
+    },
     flush: () => flush(),
   };
 }

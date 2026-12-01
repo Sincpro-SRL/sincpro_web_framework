@@ -2281,3 +2281,74 @@ each named filter AND'd with the others.
   `group`, and a group's header named by its column («Estado», not «status», web-ui #36).
 
 Stories 19 · `ElAgrupadoSeVeEnLaBarra`, `LosFiltrosDeUnGrupoSeSuman`.
+
+## Forms and reading as the model says (2026-12-01, #88; client-framework 2.7, web-ui 2.15–2.16)
+
+Gaps found by an application (customer_cauor) on 3.12.1 with web-ui 2.15. Every item is
+additive: no prop or behaviour that existed changes.
+
+- **A required answer** (`AskField.required`): an action that asks a reason («Rechazar el
+  comprobante») kept «Confirmar» on with the reason empty, and only the server refused it (422).
+  `required` — or the model's fixed `required` for a field of the entity — keeps «Confirmar» off
+  while it is empty, and the dialog says what is missing (the record's own words, `missing`).
+  `unansweredOf(form, values)` is the rule, `isEmptyValue` the emptiness `missingOf` already
+  used. **`minLength` was asked and left out on purpose**: how long an answer must be is the use
+  case's rule; its refusal lands on the field. Story 57 · `UnMotivoObligatorioEsperaLaRespuesta`.
+- **Money edited in its currency**: `controlFor` reads `widget: "money"` (and a value object of
+  an amount and a currency) as web-ui's `NumberInput` with `format` — «Bs 1.150,50» while it is
+  typed, the currency's decimals; a code `Intl` does not know is the unit. A bare exact amount
+  goes back as text, a money whole. One rule for a record's field, a line's cell and an action's
+  dialog. Story 73.
+- **#42, points 1, 4 and 5** (small, so here): `FrameworkProvider region` (`"es-BO"`) writes
+  numbers and money as the business does while words stay in `locale` — `Intl` wrote
+  «1150,50 BOB» for `es`; `useTextOf().money` and `amountTextOf` read a bare amount in the
+  business's currency (a total a use case answered); `ChoiceTag` / `choiceTagOf` draw a choice's
+  word in its declared tone outside a list. Points 2, 3, 6, 7 and 8 of #42 stay open.
+- **Rich text by its widget**: `widget: "html"` is `RichTextControl` — web-ui's editor written,
+  `RichTextValue` read (in `RecordField` and as a record's fact), its plain words in a cell
+  (`textOf`, `richTextPlainOf`). The toolbar, the embeds and `sanitized` are said once
+  (`FrameworkProvider richText`); pictures go through `uploads` with the record's id and the
+  field. **The backend does not name `html` yet**: Sincpro-SRL/sincpro_framework#371 asks for
+  `Widget.HTML`; until it ships, an application names it with `presentation(widgets=…)` — read
+  here as the name sincpro_framework is about to own, never as a registry of strings. A field the
+  model does not mark asks for it by reference: `as={richTextControl}`. Story 74.
+- **A person reads as a person**: a relation to an entity with `summary.person` is web-ui's
+  `UserChip` in a record's field and fact — the photo the related record holds (a link, or a
+  stored picture by its `thumb`), else the initials —; its card's «Abrir» opens the record where
+  the view says, and with nowhere to open it the chip is not a button. A key alone (`EntityID`)
+  is named by key and drawn with its initials: the name book asks names, not photos. Story 75.
+- **The browser's report carries the `digest`**: `glitchtipReporter` tags a failure that carries
+  one (`RouteError` reports Next's error with it), as `./errors/server` already did — the two
+  reports of one failure share the tag. No change in client-framework: the reporter's client
+  adds it. `tests/browserErrorsDigest.test.ts`.
+- **The browser continues the server's trace** (`browserTracer({ continueServerTrace: true })`):
+  the page's first root span is a child of `<meta name="traceparent">` — the render's —, what
+  comes later starts its own traces (OpenTelemetry's document-load does the same). Off by
+  default; never on a cached page (ISR, a static export): every visitor would continue one trace,
+  long over. `serverTraceOf` reads the meta. `tests/telemetryServerTrace.test.ts`.
+- **A file given in the record** (#36, point 2 — unblocked by sincpro_framework#364 and
+  client-framework#68, released in 2.7): sincpro_framework takes no file inside a Command and
+  publishes no route that says which Command takes a field's file, so that step is the
+  application's: `FrameworkProvider uploads.publish(file, { entity, id, field }, signal)` runs
+  its Command for an upload id and answers `{ link, value?, src? }`. The framework sends the
+  bytes (`sendFile` → `uploadTo`) with progress, cancel and retry (`useUpload`), says a refusal
+  by its `reason` and what the backend disclosed (`uploadRefusalOf`, the copy's optional
+  `upload` words), and the field takes `value` — the record dirty, saved by its own Command —, or
+  is read again when the backend already holds it. `FileControl` is web-ui's `DropZone` with the
+  file the record holds. Without `uploads`, a file field is read only, as before. Story 76.
+
+### Found on the way
+
+- **`cachedTransport` dropped `upload` and `download`**: it rebuilt the transport with `list`,
+  `one`, `read` and `send` only, so behind `SincproApp` no file could be sent and no export
+  streamed. Both pass through now, never kept. `tests/cache.test.ts`.
+- **Sentry's client gives `beforeSend` no `originalException`** when `captureException` is
+  called on the client itself (as `sentryReporter` does): the digest is added where the error is
+  still in hand, a wrapper of the client's `captureException`.
+- **Peers raised**: client-framework `^2.7.0` (`uploadTo`), web-ui `^2.15.0` (the rich text's
+  `images`, `embeds` and `sanitized`). Dev: web-ui 2.16.0 — its media pieces (carousel, stories,
+  notification centre, previews, `CheckField`, `PortalNav`) are an application's to draw with;
+  nothing in a list or a record reads them yet.
+- **Not done**: removing a file from a field (web-ui's `DropZone` has no «remove»; an
+  `ImageInput` with its crop for an `image` field is a screen's choice today), and a person's
+  photo for a key alone (the name book would have to carry the record's image).

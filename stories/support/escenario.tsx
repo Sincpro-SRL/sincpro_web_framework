@@ -5,9 +5,14 @@ import {
   type Method,
   restTransport,
   type Transport,
+  type Uploaded,
 } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, Meta, Problem } from "@sincpro/criteria";
-import { FrameworkProvider } from "@sincpro/web-framework";
+import {
+  FrameworkProvider,
+  type RichTextSettings,
+  type Uploads,
+} from "@sincpro/web-framework";
 import { type ReactNode, useMemo, useState } from "react";
 
 import { type Call, restServer } from "./rest";
@@ -28,6 +33,11 @@ export function Escenario({
   metas,
   entities,
   timeZone,
+  currency,
+  region,
+  richText,
+  uploads,
+  upload,
   children,
 }: {
   tables: Readonly<Record<string, { meta: Meta; rows: readonly AnyRecord[] }>>;
@@ -42,6 +52,15 @@ export function Escenario({
   entities?: readonly Entity[];
   /** Where the business is: every date and time on its wall clock. */
   timeZone?: string;
+  /** The business's currency, and the region its numbers are written in. */
+  currency?: string;
+  region?: string;
+  /** How a rich text is written and read. */
+  richText?: RichTextSettings;
+  /** Where a file goes: the application's Command that asks for an upload id. */
+  uploads?: Uploads;
+  /** How the fake service keeps a file's bytes (`PUT /files/uploads/{id}`), or refuses them. */
+  upload?: (link: string, file: Blob) => Uploaded | null | Promise<Uploaded | null>;
   children: ReactNode;
 }) {
   const transport = useMemo(
@@ -52,8 +71,9 @@ export function Escenario({
         ...(handle ? { handle } : {}),
         ...(draft ? { draft } : {}),
         ...(observe ? { observe } : {}),
+        ...(upload ? { upload } : {}),
       }),
-    [tables, latency, refuse, handle, draft, observe],
+    [tables, latency, refuse, handle, draft, observe, upload],
   );
   return (
     <FrameworkProvider
@@ -62,6 +82,10 @@ export function Escenario({
       {...(metas ? { metas } : {})}
       {...(entities ? { entities } : {})}
       {...(timeZone ? { timeZone } : {})}
+      {...(currency ? { currency } : {})}
+      {...(region ? { region } : {})}
+      {...(richText ? { richText } : {})}
+      {...(uploads ? { uploads } : {})}
     >
       <div className="min-h-dvh bg-ground p-6">
         <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">

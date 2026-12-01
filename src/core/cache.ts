@@ -8,6 +8,7 @@ import {
   type One,
   type SendOptions,
   type Transport,
+  type UploadOptions,
 } from "@sincpro/client-framework";
 import type { Criteria, Page } from "@sincpro/criteria";
 import { pathOf, touchedBy, under } from "@sincpro/web-framework/core/changes";
@@ -192,6 +193,19 @@ export function cachedTransport(
       : {
           read: <T>(route: string, signal?: AbortSignal, options?: CallOptions) =>
             transport.read!<T>(route, signal, options),
+        }),
+    // An export streamed and a file's bytes are never an answer to keep: they pass through.
+    ...(transport.download === undefined
+      ? {}
+      : {
+          download: (route: string, signal?: AbortSignal, options?: CallOptions) =>
+            transport.download!(route, signal, options),
+        }),
+    ...(transport.upload === undefined
+      ? {}
+      : {
+          upload: (link: string, file: Blob, signal?: AbortSignal, options?: UploadOptions) =>
+            transport.upload!(link, file, signal, options),
         }),
     async send<T>(
       method: Method,

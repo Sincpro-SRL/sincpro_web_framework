@@ -1,5 +1,5 @@
 import type { ErrorAbout, ErrorReporter } from "@sincpro/client-framework";
-import { narrowed, type SentEvent } from "@sincpro/web-framework/errors/narrowed";
+import { digestOf, narrowed, type SentEvent } from "@sincpro/web-framework/errors/narrowed";
 
 export type { SentEvent };
 export { reportUncaught } from "@sincpro/web-framework/errors/uncaught";
@@ -27,7 +27,9 @@ export { reportUncaught } from "@sincpro/web-framework/errors/uncaught";
  * customer: no breadcrumbs or default integrations, and every event leaves without cookies,
  * headers, request bodies, query strings or the user's address — of the person, only their id,
  * what GlitchTip counts «users affected» by. `beforeSend` is the
- * application's, run after that.
+ * application's, run after that. A failure that carries a `digest` — a page that broke while
+ * drawing on the server, reported by `RouteError` — is tagged with it, as the server's report of
+ * it is (`./errors/server`): the two reports of one failure are found by the same tag.
  */
 export type GlitchtipOptions = {
   /** The application's DSN. Public by nature: it ships to the browser. */
@@ -69,7 +71,18 @@ export function glitchtipReporter(options: GlitchtipOptions): ErrorReporter {
         },
       });
       client.init();
-      ready = sentryReporter(client);
+      ready = sentryReporter({
+        // Tagged with the page's `digest` — the server's report of the same failure has it.
+        captureException: (error, hint) => {
+          const digest = digestOf(error);
+          if (digest === undefined) return client.captureException(error, hint);
+          const said = hint?.captureContext;
+          return client.captureException(error, {
+            ...hint,
+            captureContext: { ...said, tags: { ...said?.tags, digest } },
+          });
+        },
+      });
       for (const [error, about] of waiting.splice(0)) ready.report(error, about);
     } catch (error) {
       failed = true;

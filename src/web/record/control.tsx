@@ -4,10 +4,13 @@ import {
   dayOf,
   type Entity,
   instantOf,
+  Money,
   timeZoneNow,
   wallTimeOf,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import type { UploadAbout } from "@sincpro/web-framework/core/files";
+import { currencyNow } from "@sincpro/web-framework/core/present";
 import { EntityPicker } from "@sincpro/web-framework/web/record/EntityPicker";
 import {
   Checkbox,
@@ -33,6 +36,9 @@ export type FieldControl = {
   /** No `Field` names it — a cell of a table: the control carries its label itself. Inside a
    *  `Field` it must not, or React Aria reads both and names it «Precio Precio». */
   standalone?: boolean;
+  /** Whose field it is — the entity, the record's id, the field —, for what is sent apart from
+   *  the record: a file, a picture inside a rich text. `RecordField` says it. */
+  about?: UploadAbout;
 };
 
 /** A choice answered with one press — a segmented control — instead of a select: up to three
@@ -101,6 +107,7 @@ export function controlFor(
         {...named}
       />
     );
+  if (widget === "money") return moneyInput(control, exact, named);
   switch (type) {
     case "boolean":
       return <Checkbox checked={value === true} onChange={set} label={control.label} />;
@@ -209,6 +216,66 @@ export function RelationPicker({
       ownChooser={ownChooser}
       {...(onClear === undefined ? {} : { onClear })}
       {...(standalone ? { "aria-label": label } : {})}
+    />
+  );
+}
+
+/** Whether `Intl` writes `code` as a currency — an ISO 4217 code —, asked once per code. */
+const knownCurrencies = new Map<string, boolean>();
+function isCurrency(code: string): boolean {
+  let known = knownCurrencies.get(code);
+  if (known === undefined) {
+    try {
+      new Intl.NumberFormat(undefined, { style: "currency", currency: code });
+      known = true;
+    } catch {
+      known = false;
+    }
+    knownCurrencies.set(code, known);
+  }
+  return known;
+}
+
+/**
+ * An amount typed as money — «Bs 1.150,50» while it is typed, grouped and in its currency's
+ * decimals: a money (`{ amount, currency }`) keeps its own currency, a bare amount the model draws
+ * as money is in the business's (`FrameworkProvider currency`). What is typed goes back in the
+ * shape it came: a money whole, its amount as text; a bare exact amount as text — no digit passes
+ * through a float on its way to the server.
+ *
+ * Context: a money field was edited with a plain number input — no currency, no grouping —,
+ * while the same value read beside it as «Bs 1.150,50». web-ui's `NumberInput` types a currency
+ * through `format`; a code `Intl` does not know (a loyalty point) is its unit instead.
+ */
+function moneyInput(
+  control: FieldControl,
+  exact: boolean,
+  named: { "aria-label"?: string },
+): ReactNode {
+  const { value, set } = control;
+  const held = Money.isMoney(value) ? value : null;
+  const code = held?.currency ?? currencyNow();
+  const amount = held === null ? value : held.amount;
+  const typed =
+    amount === null || amount === undefined || amount === "" ? "" : Number(amount);
+  const decimals = code === undefined ? 2 : Money.decimalsOf(code);
+  const known = code !== undefined && isCurrency(code);
+  const format: Intl.NumberFormatOptions = {
+    ...(known ? { style: "currency", currency: code } : {}),
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  };
+  return (
+    <NumberInput
+      value={Number.isNaN(typed) ? "" : typed}
+      format={format}
+      {...(code !== undefined && !known ? { unit: code } : {})}
+      onChange={(next) => {
+        if (next === "") return set(null);
+        if (held !== null) return set({ amount: String(next), currency: held.currency });
+        set(exact ? String(next) : next);
+      }}
+      {...named}
     />
   );
 }

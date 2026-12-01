@@ -30,7 +30,9 @@ import {
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework/core/copy";
+import type { Uploads } from "@sincpro/web-framework/core/files";
 import type { DateStyle } from "@sincpro/web-framework/core/present";
+import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import { FrameworkProvider } from "@sincpro/web-framework/react/context";
 import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
@@ -108,6 +110,9 @@ export function SincproApp({
   timeZone,
   dateStyle,
   currency,
+  region,
+  richText,
+  uploads,
   events,
   workspace: given,
   bar,
@@ -143,6 +148,13 @@ export function SincproApp({
   dateStyle?: DateStyle;
   /** The business's currency (`"BOB"`): an amount the model draws as money is written in it. */
   currency?: string;
+  /** Where numbers and money are written as the business writes them (`"es-BO"`), apart from
+   *  the language of the words. */
+  region?: string;
+  /** How a field of formatted text is written and read (`FrameworkProvider richText`). */
+  richText?: RichTextSettings;
+  /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
+  uploads?: Uploads;
   /** Each domain event's definition by its wire name (`eventMetasOf(contract)`): a history
    *  names each fact's own fields in its words. */
   events?: Readonly<Record<string, Meta>>;
@@ -221,6 +233,9 @@ export function SincproApp({
       {...(timeZone === undefined ? {} : { timeZone })}
       dateStyle={dateStyle ?? (phone ? "literal" : "numeric")}
       {...(currency === undefined ? {} : { currency })}
+      {...(region === undefined ? {} : { region })}
+      {...(richText === undefined ? {} : { richText })}
+      {...(uploads === undefined ? {} : { uploads })}
       {...(events === undefined ? {} : { events })}
     >
       <FrameworkSearch>
