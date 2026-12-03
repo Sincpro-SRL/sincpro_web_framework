@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Doscientos mil movimientos. Por **páginas** (el modo por defecto) la pantalla tiene UNA página y camina el cursor del servidor — keyset, sin `offset`: la página mil cuesta lo que la primera —, y el total lo cuenta el servidor con techo (`10000+`) en vez de contar todo. Con **«cargar más»** la lista deja de crecer en su techo y pide refinar la búsqueda: una tabla que no virtualiza y no para de crecer es una pantalla que se congela. Buscar, filtrar y ordenar son siempre preguntas al servidor. Y el mismo conjunto se mira como **tabla, filas o tablero**.",
+          "Doscientos mil movimientos. Por **páginas** (el modo por defecto) la pantalla tiene UNA página — cuántas filas, se elige tocando el rango — y camina el cursor del servidor — keyset, sin `offset`: la página mil cuesta lo que la primera —, y el total lo cuenta el servidor con techo (`10000+`) en vez de contar todo. Con **«cargar más»** la lista deja de crecer en su techo y pide refinar la búsqueda: una tabla que no virtualiza y no para de crecer es una pantalla que se congela. Buscar, filtrar y ordenar son siempre preguntas al servidor. Y el mismo conjunto se mira como **tabla, filas o tablero**.",
       },
     },
   },
@@ -81,6 +81,15 @@ export const PorPaginas: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Página anterior" }));
     await expect(await canvas.findByText("M-0200000")).toBeVisible();
+
+    // The range is the size control: touched, typed, Enter — another question, on its first
+    // page, asked to the server with the new limit.
+    await userEvent.click(canvas.getByRole("button", { name: /1–50/ }));
+    const size = canvas.getByRole("spinbutton", { name: "Filas por página" });
+    await userEvent.clear(size);
+    await userEvent.type(size, "100{Enter}");
+    await waitFor(() => expect(bodyRows(canvasElement)).toBe(100));
+    await expect(canvas.getByRole("button", { name: /1–100/ })).toBeVisible();
 
     // A search is a question to the server, and starts on its first page.
     await userEvent.type(
