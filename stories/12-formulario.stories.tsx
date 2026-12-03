@@ -364,3 +364,24 @@ export const UnCampoSinSuEtiqueta: Story = {
     await expect(seccion.queryByText("Nota")).toBeNull();
   },
 };
+
+function SinEtiquetaDelModelo() {
+  const factura = useRecord(facturas, NUMERO);
+  if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
+  return (
+    <section aria-label="La nota">
+      <RecordField record={factura} name="notes" bare />
+    </section>
+  );
+}
+
+export const SinEtiquetaSigueNombrado: Story = {
+  render: () => <EscenarioRest>{() => <SinEtiquetaDelModelo />}</EscenarioRest>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Bare, its own control — no label beside it, but still named for whoever cannot see.
+    const seccion = within(await canvas.findByRole("region", { name: "La nota" }));
+    await expect(seccion.getByRole("textbox", { name: "Nota" })).toBeInTheDocument();
+    await expect(seccion.queryByText("Nota")).toBeNull();
+  },
+};

@@ -564,6 +564,8 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
       elsewhere.join(),
       openingIn === undefined,
       dateStyle,
+      // The tags' colours: a new map of tones redraws the table's cells, as it does the sheet's.
+      look.tones,
     ],
   );
 

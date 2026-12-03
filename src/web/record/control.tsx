@@ -36,6 +36,10 @@ export type FieldControl = {
   /** No `Field` names it — a cell of a table: the control carries its label itself. Inside a
    *  `Field` it must not, or React Aria reads both and names it «Precio Precio». */
   standalone?: boolean;
+  /** No `Field` names it, yet it keeps its full look — a `RecordField bare`, inside a section
+   *  that already says what it is: it carries `label` as its accessible name, a textarea still
+   *  a textarea (`standalone` would make it a cell's one-line input). */
+  unlabelled?: boolean;
   /** Whose field it is — the entity, the record's id, the field —, for what is sent apart from
    *  the record: a file, a picture inside a rich text. `RecordField` says it. */
   about?: UploadAbout;
@@ -72,7 +76,10 @@ export function controlFor(
   segmented = false,
 ): ReactNode {
   const { value, set } = control;
-  const named = control.standalone === true ? { "aria-label": control.label } : {};
+  const named =
+    control.standalone === true || control.unlabelled === true
+      ? { "aria-label": control.label }
+      : {};
   // Several of the values at once — a list whose values are a choice: each one a check, the
   // list's label above them.
   if (choices.length > 0 && type.endsWith("[]"))

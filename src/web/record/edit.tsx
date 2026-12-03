@@ -292,6 +292,8 @@ export function RecordField<T extends Record<string, unknown>>({
     invalid: error !== undefined,
     label: view.label,
     about: aboutOf(record, name),
+    // Bare, no `Field` names it: the control carries its label as its accessible name.
+    ...(bare ? { unlabelled: true } : {}),
   };
   const field = fieldMetaOf(meta, name);
   if (as === undefined && holdsFile(field)) {

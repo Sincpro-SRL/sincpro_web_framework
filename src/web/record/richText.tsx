@@ -68,7 +68,9 @@ export function RichTextControl({ control }: { control: FieldControl }) {
       toolbar={richText.toolbar ?? "full"}
       {...(richText.embeds === undefined ? {} : { embeds: richText.embeds })}
       {...(images === undefined ? {} : { images })}
-      {...(control.standalone === true ? { "aria-label": control.label } : {})}
+      {...(control.standalone === true || control.unlabelled === true
+        ? { "aria-label": control.label }
+        : {})}
     />
   );
 }
