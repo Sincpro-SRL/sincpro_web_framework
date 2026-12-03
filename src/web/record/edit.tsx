@@ -403,6 +403,40 @@ export function RecordField<T extends Record<string, unknown>>({
       />
     );
 
+  const input =
+    as !== undefined ? (
+      as(control)
+    ) : relation !== undefined && !relation.many && target !== undefined ? (
+      manyToOne()
+    ) : holdsRichText(field) ? (
+      // Formatted text: the editor, or — read only — the HTML cleaned of what runs.
+      <RichTextControl control={control} />
+    ) : state.readonly ? (
+      <ReadValue value={textOf(meta, name, value, locale) ?? "—"} />
+    ) : (
+      controlFor(
+        control,
+        view.type,
+        field?.exact === true,
+        choices,
+        // A value object of an amount and a currency is a money, whatever it is called.
+        field?.widget ?? (isMoneyDefinition(field?.definition) ? "money" : undefined),
+        settings && state.required,
+      )
+    );
+  // Bare: the section around it already names it — the control takes the whole width, and only
+  // a refusal is said under it.
+  if (bare)
+    return (
+      <div className="flex min-w-0 flex-col gap-1">
+        {input}
+        {error === undefined ? null : (
+          <p role="alert" className="text-meta text-bad">
+            {error}
+          </p>
+        )}
+      </div>
+    );
   return (
     <Field
       label={view.label}
@@ -412,26 +446,7 @@ export function RecordField<T extends Record<string, unknown>>({
       {...(view.help === undefined ? {} : { hint: view.help })}
       {...(error === undefined ? {} : { error })}
     >
-      {as !== undefined ? (
-        as(control)
-      ) : relation !== undefined && !relation.many && target !== undefined ? (
-        manyToOne()
-      ) : holdsRichText(field) ? (
-        // Formatted text: the editor, or — read only — the HTML cleaned of what runs.
-        <RichTextControl control={control} />
-      ) : state.readonly ? (
-        <ReadValue value={textOf(meta, name, value, locale) ?? "—"} />
-      ) : (
-        controlFor(
-          control,
-          view.type,
-          field?.exact === true,
-          choices,
-          // A value object of an amount and a currency is a money, whatever it is called.
-          field?.widget ?? (isMoneyDefinition(field?.definition) ? "money" : undefined),
-          settings && state.required,
-        )
-      )}
+      {input}
     </Field>
   );
 }
@@ -446,10 +461,14 @@ export function dirtyOf<T extends Record<string, unknown>>(
   const { edit, meta, locale } = record;
   if (!edit.dirty) return undefined;
   const missing = edit.missing.map((name) => viewOf(meta, name, locale).label);
+  // How many fields changed: the floating pill writes «3 cambios sin guardar» — the marks of
+  // the fields themselves may be far up the form, out of sight.
+  const changes = Object.keys(edit.changed).length;
   return {
     onSave: () => void edit.save(),
     onDiscard: edit.discard,
     saving: edit.saving,
+    ...(changes === 0 ? {} : { changes }),
     ...(missing.length === 0 ? {} : { blocked: frameworkCopy().record.missing(missing) }),
   };
 }

@@ -332,3 +332,35 @@ export const DescartarBorraElBorradorDelServidor: Story = {
     );
   },
 };
+
+function SinEtiqueta() {
+  const factura = useRecord(facturas, NUMERO);
+  if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
+  return (
+    <section aria-label="La nota">
+      <RecordField
+        record={factura}
+        name="notes"
+        bare
+        as={({ value, set, label }) => (
+          <textarea
+            aria-label={label}
+            value={String(value ?? "")}
+            onChange={(e) => set(e.target.value)}
+          />
+        )}
+      />
+    </section>
+  );
+}
+
+export const UnCampoSinSuEtiqueta: Story = {
+  render: () => <EscenarioRest>{() => <SinEtiqueta />}</EscenarioRest>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // `bare`: the section already names it — its own control, and no label column beside it.
+    const seccion = within(await canvas.findByRole("region", { name: "La nota" }));
+    await expect(seccion.getByRole("textbox", { name: "Nota" })).toBeInTheDocument();
+    await expect(seccion.queryByText("Nota")).toBeNull();
+  },
+};

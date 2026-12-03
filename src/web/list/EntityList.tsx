@@ -619,8 +619,13 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
           id: column.id,
           header: String(column.header),
           ...(column.numeric === true ? { numeric: true } : {}),
+          // A state in a toned tag, as the table draws it — not a painted cell, which is how
+          // a sheet marks a value out of range.
+          ...(look.tones?.[column.id as keyof T & string] === undefined
+            ? {}
+            : { look: "tag" as const }),
         })),
-    [shown],
+    [shown, look.tones],
   );
   const sortStates = useMemo(
     () =>
@@ -988,12 +993,24 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
       <List.Rows<T> row={rowOf} />
       {views.includes("sheet") ? (
         <List.Sheet<T>
+          // The set comes in pages (50 by default): the sheet grows with its page, as the table
+          // does, instead of web-ui's fixed box — which suits a sheet of thousands, not a page.
+          height="auto"
           columns={sheetColumns}
           cell={(row, column) => {
             const value = row[column.id];
             return value === null || value === undefined
               ? null
               : (textOf(meta, column.id, value, locale) ?? String(value));
+          }}
+          // The tones the application gave its choices (`presented(entity, { tones })`): the
+          // same colour a state has in the table, the record and its tag.
+          tone={(row, column) => {
+            const tones = look.tones?.[column.id as keyof T & string];
+            const value = row[column.id];
+            return tones === undefined || value === null || value === undefined
+              ? undefined
+              : (tones[String(value)] ?? "neutral");
           }}
         />
       ) : null}
