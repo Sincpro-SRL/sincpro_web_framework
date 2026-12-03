@@ -33,6 +33,8 @@ export type FrameworkCopy = {
     capped: (shown: number) => string;
     /** Conditions the server could not answer: the list is WIDER than asked. */
     dropped: (fields: readonly string[]) => string;
+    /** A row put in its place by hand was dropped among another group's: nothing was written. */
+    reorderElsewhere: string;
     /** The group of the records that hold no value in the field grouped by. */
     noValue: string;
     /** More groups than shown: narrow the set instead of scrolling them. */
@@ -206,6 +208,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     capped: (shown) => `Showing the first ${shown}. Narrow the search to see the rest.`,
     dropped: (fields) =>
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
+    reorderElsewhere: "A row only moves among the rows of its own group.",
     noValue: "No value",
     groupsCapped: (shown) => `The first ${shown} groups. Narrow the search to see the rest.`,
     groups: (groups, records) =>
@@ -320,6 +323,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
       `Se muestran los primeros ${shown}. Refiná la búsqueda para ver el resto.`,
     dropped: (fields) =>
       `El servidor ignoró una condición sobre ${fields.join(", ")}: la lista muestra más de lo pedido.`,
+    reorderElsewhere: "Una fila solo se mueve entre las de su mismo grupo.",
     noValue: "Sin valor",
     groupsCapped: (shown) =>
       `Los primeros ${shown} grupos. Acotá la búsqueda para ver el resto.`,

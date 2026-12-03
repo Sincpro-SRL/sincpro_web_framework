@@ -1,0 +1,109 @@
+"use client";
+
+import { pathFor } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
+import {
+  movesFor,
+  placed,
+  type Reordering,
+  reorderingOf,
+} from "@sincpro/web-framework/core/reorder";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { useEffect, useMemo, useState } from "react";
+
+/**
+ * A listing's rows put in their order by hand: when they may be dragged (`reorderingOf`), the
+ * rows as the screen shows them while a move travels, and the move itself — one `Edit` of the
+ * record moved through its entity's own edit route, or one per row when its group is respaced.
+ *
+ *     const reorder = useReorder(listing, idOf);
+ *     <List.Table onReorder={reorder.move} />   // absent: no grip
+ *
+ * Context: the rule is `core/reorder.ts`; this only sends it. The row moves on screen at once;
+ * the list is read again when the writes are done — and also when one is refused (someone else
+ * moved it: `StaleAggregate`), so the screen goes back to what is stored and says why.
+ */
+export type Reorder<T> = {
+  /** Where the rows may move — `undefined`: they may not, here and now. */
+  reordering: Reordering | undefined;
+  /** The listing's rows, with a move still travelling already in its place. */
+  rows: readonly T[];
+  /** Puts `id` in front of `before` (`null`: the end). Absent while the rows cannot move. */
+  move?: (id: string, before: string | null) => void;
+  /** The last refusal of a write, until `dismiss`. */
+  error: unknown;
+  /** The last drop landed outside the row's group, and nothing was written. */
+  elsewhere: boolean;
+  dismiss: () => void;
+};
+
+export function useReorder<T extends AnyRecord>(
+  listing: Listing<T>,
+  keyOf: (row: T) => string,
+  /** `false` while the screen does not allow it (grouped, choosing). */
+  allowed = true,
+): Reorder<T> {
+  const { transport } = useFramework();
+  const { entity, meta, order, rows: read } = listing;
+  const route = entity.edit;
+  const reordering = useMemo(
+    () => (allowed && route !== undefined ? reorderingOf(meta, order) : undefined),
+    [allowed, route, meta, order],
+  );
+  const [shown, setShown] = useState<readonly T[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [elsewhere, setElsewhere] = useState(false);
+  // A new reading is what is stored: it replaces the order a move showed ahead of it.
+  useEffect(() => setShown(null), [read]);
+  const rows = shown ?? read;
+
+  const move =
+    reordering === undefined || route === undefined
+      ? undefined
+      : (id: string, before: string | null) => {
+          const moves = movesFor(rows, keyOf, reordering, id, before);
+          if (moves === "elsewhere") {
+            setElsewhere(true);
+            return;
+          }
+          if (moves.length === 0) return;
+          setElsewhere(false);
+          setError(null);
+          setShown(placed(rows, keyOf, id, before));
+          void (async () => {
+            try {
+              for (const one of moves) {
+                const row: AnyRecord =
+                  rows.find((candidate) => keyOf(candidate) === one.id) ?? {};
+                await transport.send(route.method, pathFor(route, one.id, row), {
+                  id: one.id,
+                  values: { [reordering.handle]: one.value },
+                  changed: [reordering.handle],
+                  version: 0,
+                  ...(typeof row["version"] === "number"
+                    ? { origin_version: row["version"] }
+                    : {}),
+                  action: "save",
+                });
+              }
+            } catch (failure) {
+              setError(failure);
+            } finally {
+              listing.reload();
+            }
+          })();
+        };
+
+  return {
+    reordering,
+    rows,
+    ...(move === undefined ? {} : { move }),
+    error,
+    elsewhere,
+    dismiss: () => {
+      setError(null);
+      setElsewhere(false);
+    },
+  };
+}
