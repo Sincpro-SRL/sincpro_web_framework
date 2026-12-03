@@ -93,6 +93,11 @@ export type Listing<T, C extends CommandBodies = CommandBodies> = {
   };
   next: () => void;
   prev: () => void;
+  /** Rows per page from now on — the page's range, touched and typed. Another size is another
+   *  question: it starts on the first page, its search, filter and order kept. Between 1 and
+   *  `maxRows`: a page is what the DOM holds, and a size past that is the frozen screen
+   *  `pages` exists to avoid. */
+  resize: (size: number) => void;
   /** `more` mode reached its ceiling: refine the search instead of loading on. */
   capped: boolean;
 };
@@ -131,6 +136,8 @@ type Narrowing<T> = {
   text: string;
   selection: Expression<T> | undefined;
   order: readonly Sort[];
+  /** Rows per page asked from the range; `undefined` is the listing's own. */
+  size?: number;
 };
 
 export function useListing<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
@@ -196,6 +203,8 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
     if (next.selection !== undefined)
       criteria = merge<T>(criteria, { selection: next.selection });
     if (next.order.length > 0) criteria = merge<T>(criteria, { order: [...next.order] });
+    if (next.size !== undefined)
+      criteria = { ...criteria, pagination: { ...criteria.pagination, limit: next.size } };
     return criteria;
   };
 
@@ -227,6 +236,7 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
   }, [meta]);
 
   const index = cursors.length - 1;
+  const pageSize = narrowing.size ?? size;
   const turn = (to: (string | null)[]) => {
     setCursors(to);
     void reading.refine(resumingFrom(narrowed(narrowing), to[to.length - 1] ?? null));
@@ -279,9 +289,9 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
     paging,
     page: {
       index,
-      size,
-      from: reading.rows.length === 0 ? 0 : index * size + 1,
-      to: index * size + reading.rows.length,
+      size: pageSize,
+      from: reading.rows.length === 0 ? 0 : index * pageSize + 1,
+      to: index * pageSize + reading.rows.length,
       hasPrev: paging === "pages" && index > 0,
       hasNext: paging === "pages" && reading.cursor !== null,
       cursors,
@@ -292,6 +302,11 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
     },
     prev: () => {
       if (paging === "pages" && index > 0) turn(cursors.slice(0, -1));
+    },
+    resize: (next) => {
+      const rows = Math.min(maxRows, Math.max(1, Math.floor(next)));
+      if (!Number.isFinite(rows) || rows === pageSize) return;
+      narrow({ size: rows }, false);
     },
     capped,
   };

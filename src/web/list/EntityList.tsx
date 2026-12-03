@@ -813,6 +813,10 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
         from={page.from}
         to={page.to}
         total={count?.value ?? page.to}
+        /* The range is touched to choose how many rows fit — in both styles. Without these two
+           the modern pill and the plain range drew a size nobody could change. */
+        pageSize={page.size}
+        onPageSizeChange={listing.resize}
         {...(page.hasPrev ? { onPrev: listing.prev } : {})}
         {...(page.hasNext ? { onNext: listing.next } : {})}
       />
