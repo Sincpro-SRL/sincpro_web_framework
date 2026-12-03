@@ -1304,10 +1304,10 @@
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
-"@sincpro/web-ui@^2.19.0":
-  version "2.19.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.19.0.tgz#6d639e0c5bca7a8121a5eb9aa8e81ebf7f16eb92"
-  integrity sha512-A3omHM6GgUHM9fMrT+d+FkZG7MXtZP+pB+7BsbzcB16mOKBjes6jKWSsTnh4job4UkWOwmmsOjIRv042B3e+yw==
+"@sincpro/web-ui@^2.20.0":
+  version "2.20.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.20.0.tgz#8367afb28b64158170aa71e34894acfc9b6659d2"
+  integrity sha512-0LQp57I/4qYxZr/YPfwBMtf+Jm+xmgMyHtp6NQfK6w2NPT3hCkq9oJMPlJfCTi4Q5TvDTsRRaOTiAwDiZ7SSQQ==
   dependencies:
     "@codemirror/lang-json" "^6.0.2"
     "@codemirror/lint" "^6.9.7"
