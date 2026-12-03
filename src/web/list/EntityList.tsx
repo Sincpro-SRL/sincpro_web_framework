@@ -35,6 +35,7 @@ import {
   presentationOf,
   type TileLook,
 } from "@sincpro/web-framework/web/list/presentation";
+import { useReorder } from "@sincpro/web-framework/web/list/reorder";
 import {
   RESTORE,
   type RowCommand,
@@ -790,7 +791,10 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
     offered.length === 0 && askedRowActions === undefined
       ? undefined
       : (row: T) => [...rowCommands.rowActions(row), ...(askedRowActions?.(row) ?? [])];
-  const refused = rowCommands.error === null ? null : explain(rowCommands.error);
+  // Rows put in their order by hand: only on the whole order, never grouped or while choosing.
+  const reorder = useReorder(listing, idOf, !grouped && !choosing);
+  const refusal = rowCommands.error ?? reorder.error;
+  const refused = refusal === null ? null : explain(refusal);
 
   // The way through the set. Inside a record or a panel, only while there is more than what is
   // on screen: «1–5 / 5» repeats the rows.
@@ -853,7 +857,7 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
 
   return (
     <List<T>
-      items={listing.rows}
+      items={reorder.rows}
       keyOf={idOf}
       embedded={embedded}
       present={present}
@@ -861,7 +865,9 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
       {...grouping}
       // The whole order, as web-ui 1.7 shows and sets it: ⇧-click on a header adds a field,
       // the sort menu reorders them — the same list the criteria builder writes.
-      sort={sortStates}
+      // While the rows can be dragged the order shown IS their position: the table gets no column
+      // sort (web-ui turns its grip off under one), the list keeps its order as it is.
+      sort={reorder.move === undefined ? sortStates : []}
       // The faces with no headers (rows, board) sort too, by the fields the model marks
       // sortable — on the server, so no `value` is given. Not inside a record or a panel: a
       // handful of rows has no «Ordenar» to offer, and the table's headers still sort.
@@ -959,6 +965,7 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
           // On the table, as its row actions: on the root a spread drops it silently.
           {...(totalled ? { totals: true } : {})}
           {...(rowActions === undefined ? {} : { rowActions })}
+          {...(reorder.move === undefined ? {} : { onReorder: reorder.move })}
         />
       ) : null}
       {/* Always written, even when not asked for: web-ui draws a NARROW list — a window, a side
@@ -1009,6 +1016,11 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
           {face.render}
         </List.Present>
       ))}
+      {reorder.elsewhere ? (
+        <Callout tone="warn" onDismiss={reorder.dismiss}>
+          {copy.reorderElsewhere}
+        </Callout>
+      ) : null}
       {refused === null ? null : (
         <Callout tone="bad" title={refused.heading}>
           {refused.sentence}

@@ -2352,3 +2352,33 @@ additive: no prop or behaviour that existed changes.
 - **Not done**: removing a file from a field (web-ui's `DropZone` has no «remove»; an
   `ImageInput` with its crop for an `image` field is a screen's choice today), and a person's
   photo for a key alone (the name book would have to carry the record's image).
+
+## Records put in their order by hand (#91)
+
+- **A list whose model marks a position drags its rows.** The field the model marks with the
+  widget `handle` (`presentation(widgets=lambda h: {h.orden: "handle"})`) is the position; when
+  the active order (the Search's, else `default_order`) holds it ascending, `EntityList` passes
+  web-ui's `DataTable` `onReorder` and each row gets its grip (drag, Alt + ↑ / ↓). A drop is
+  **one `Edit`** of the record moved — `values: { orden: n }`, `changed: ["orden"]`, its
+  `origin_version` — through the entity's own edit route: halfway between its neighbours, a
+  `GAP` (1000) past the first or the last; without room (a set never ordered, all `0`) the group
+  on screen is respaced, one Edit per row that changes. The sorts before the handle are the group
+  a row moves within (`album_id,orden`); a drop among another group writes nothing and says so.
+  The row moves at once and the list is read again after the writes, also after a refusal
+  (`StaleAggregate`). Rule in `core/reorder.ts` (`reorderingOf`, `movesFor`, `placed`), sending
+  in `useReorder` (`web/list/reorder.ts`) — a screen of its own can use it without the list.
+  Story 77, `tests/reorder.test.ts`. No reorder Command in the backend: sincpro_framework#390.
+
+### Found on the way
+
+- **web-ui's `DataTable` turns the grip off under any column sort** (web-ui#92): it cannot know
+  that a sort by the handle is the position. So while the rows can be dragged the list gives the
+  table no `sort` — the order shown is the position's, and a header shows no arrow for it.
+- **`DataTable` does not know a group**: a row can be dragged over another group's rows; the
+  list refuses that drop and says why (`copy.reorderElsewhere`). A `groupOf` in web-ui's
+  `useRowReorder` would stop the landing line there instead.
+- **`widget: "handle"` is the application's name until the backend's enum has it**
+  (`Widget.HANDLE`), as `html` was (#371).
+- **Not done**: the phone's rows (`List.Rows`) do not reorder — web-ui keeps the drag to the
+  table. **Peer**: web-ui with `DataTable onReorder` (web-ui#92, after 2.17.0); until it is
+  published this needs the web-ui built from its `main`.

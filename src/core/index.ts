@@ -137,6 +137,16 @@ export {
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
 export {
+  GAP,
+  HANDLE_WIDGET,
+  handleOf,
+  type Move,
+  movesFor,
+  placed,
+  type Reordering,
+  reorderingOf,
+} from "@sincpro/web-framework/core/reorder";
+export {
   holdsRichText,
   RICH_TEXT_WIDGET,
   richTextPlainOf,
