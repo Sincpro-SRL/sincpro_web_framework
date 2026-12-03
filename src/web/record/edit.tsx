@@ -49,7 +49,7 @@ import {
   type RelationValueProps,
   useFormStyle,
 } from "@sincpro/web-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 /** `value` with `path` (`numero`, or `emisor.nit`) set to `next` — a new object, the rest kept. */
 function setAt(value: unknown, path: string, next: unknown): Record<string, unknown> {
@@ -171,6 +171,8 @@ export function RecordField<T extends Record<string, unknown>>({
   const opening = useRecordOpening();
   const { metas, uploads } = useFramework();
   const settings = useFormStyle() === "settings";
+  // Bare, its refusal is said under the control — and tied to it by this id.
+  const refusalId = useId();
   if (!state.visible) return null;
   // A one2many is a BLOCK, named by a section — never a `Field`: web-ui's controls read the
   // id and the label of the `Field` around them, and every cell and the list's search bar
@@ -292,8 +294,11 @@ export function RecordField<T extends Record<string, unknown>>({
     invalid: error !== undefined,
     label: view.label,
     about: aboutOf(record, name),
-    // Bare, no `Field` names it: the control carries its label as its accessible name.
-    ...(bare ? { unlabelled: true } : {}),
+    // Bare, no `Field` names it: the control carries its label as its accessible name, and
+    // what is wrong with it as its description.
+    ...(bare
+      ? { unlabelled: true, ...(error === undefined ? {} : { describedBy: refusalId }) }
+      : {}),
   };
   const field = fieldMetaOf(meta, name);
   if (as === undefined && holdsFile(field)) {
@@ -433,7 +438,7 @@ export function RecordField<T extends Record<string, unknown>>({
       <div className="flex min-w-0 flex-col gap-1">
         {input}
         {error === undefined ? null : (
-          <p role="alert" className="text-meta text-bad">
+          <p id={refusalId} role="alert" className="text-meta text-bad">
             {error}
           </p>
         )}
