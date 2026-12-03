@@ -168,3 +168,31 @@ export const OtroOrdenNoCierraLoAbierto: Story = {
     await expect(sueltos).toHaveLength(0);
   },
 };
+
+export const UnGrupoPorPaginas: Story = {
+  render: () => <Padron />,
+  decorators: escenario,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await agruparPor(canvasElement, "Departamento");
+    // La Paz holds 259: opened, its line says which of them it shows — Odoo's pager.
+    await userEvent.click(await canvas.findByRole("button", { name: /La Paz.*259/ }));
+    const pager = async () =>
+      within(
+        await waitFor(() => {
+          const found = canvasElement.querySelector<HTMLElement>('[data-ui="pile.pager"]');
+          if (found === null) throw new Error("no pager yet");
+          return found;
+        }),
+      );
+    await waitFor(async () => expect((await pager()).getByText(/1–50/)).toBeVisible());
+    // The next page, in place of the first — the group still open, the next rows on screen.
+    await userEvent.click((await pager()).getByRole("button", { name: "Página siguiente" }));
+    await waitFor(async () => expect((await pager()).getByText(/51–100/)).toBeVisible());
+    // And back.
+    await userEvent.click((await pager()).getByRole("button", { name: "Página anterior" }));
+    await waitFor(async () => expect((await pager()).getByText(/1–50/)).toBeVisible());
+    // «Ver más» stays under it, adding the next ones to the page on screen.
+    await expect(canvas.getByRole("button", { name: /^Ver 50 más de/ })).toBeVisible();
+  },
+};

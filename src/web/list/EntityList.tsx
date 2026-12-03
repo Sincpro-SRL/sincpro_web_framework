@@ -755,6 +755,12 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
             const bucket = bucketAt.get(pathKey(pile.path));
             if (bucket !== undefined) groups.more(bucket);
           },
+          // Odoo's pager on an open group's line — «51–100 / 2.328 ‹ ›» — turns its page in
+          // place of its rows (web-ui's `onPage`); «See N more» stays under it.
+          onPage: (pile: Pile<T>, step: 1 | -1) => {
+            const bucket = bucketAt.get(pathKey(pile.path));
+            if (bucket !== undefined) groups.page(bucket, step);
+          },
           // «Ver N grupos más» after the last group of a level: the first level, or the one
           // under an open group — counted by the server (`groups_count`).
           ...(groups.groupsCount === null ? {} : { pilesCount: groups.groupsCount }),

@@ -94,6 +94,12 @@ export type Groups<T> = {
    *  has no next page, or the ceiling was reached), `undefined` while the group is unread.
    *  web-ui's `Pile.more`: «Show 50 more of 49,950», or «Showing 500 of 49,950». */
   brings: (bucket: Bucket<T>) => number | false | undefined;
+  /** Turn a group's page — `1` the next, `-1` the one before — in place of the rows it shows,
+   *  as Odoo's pager on a group's line. Nothing while it reads, or with no page that way. */
+  page: (bucket: Bucket<T>, step: 1 | -1) => void;
+  /** Where the rows shown start among the group's — `0` on its first page —: web-ui's
+   *  `Pile.from`, which its pager reads as «51–100 / 2.328». */
+  fromOf: (bucket: Bucket<T>) => number;
   /** Why reading what a group holds failed — its level below or its rows —, or `null`. */
   errorOf: (bucket: Bucket<T>) => unknown;
 };
@@ -114,6 +120,12 @@ type Read<T> = {
   after: string | null;
   reading: boolean;
   error: unknown;
+  /** Where `rows` start among the group's: `0` on its first page. */
+  from: number;
+  /** The cursor the page on screen was read from (`null`: the first page). */
+  at: string | null;
+  /** The pages turned past, newest last — where each started, to step back to it. */
+  back: readonly { from: number; at: string | null }[];
 };
 
 type Root<T> = {
@@ -124,8 +136,9 @@ type Root<T> = {
   records: number | null;
 };
 
-/** How a page is asked: the first, the one after those in hand, or those in hand again. */
-type Mode = "first" | "more" | "again";
+/** How a page is asked: the first, the one after those in hand added to them, those in hand
+ *  again, or a page turned — the next or the one before — in place of them. */
+type Mode = "first" | "more" | "again" | "next" | "prev";
 
 const IDLE: Root<never> = {
   status: "idle",
@@ -225,7 +238,9 @@ export function useGroups<T extends AnyRecord>(
       const tag = `rows:${key}`;
       if (inFlight.current.has(tag)) return;
       const had = now.current.rows.get(key);
-      if (mode === "more" && (had === undefined || had.after === null)) return;
+      if ((mode === "more" || mode === "next") && (had === undefined || had.after === null))
+        return;
+      if (mode === "prev" && (had === undefined || had.back.length === 0)) return;
       inFlight.current.add(tag);
       const { id, signal } = generation.current;
       // Read again, as many as were on screen: a search does not undo the person's «more».
@@ -234,8 +249,15 @@ export function useGroups<T extends AnyRecord>(
           ? Math.min(maxRows, Math.max(pageSize, had?.rows.length ?? 0))
           : pageSize;
       const first = rowsQuestion(bucket, limit);
-      const criteria =
-        mode === "more" && had !== undefined ? resumingFrom(first, had.after) : first;
+      // The page turned back to: where it started, as it was read then.
+      const before = mode === "prev" ? had?.back.at(-1) : undefined;
+      // Where this reading starts: after the rows in hand («more», «next»), where the page
+      // stepped back to started, or the group's first row.
+      const at =
+        (mode === "more" || mode === "next") && had !== undefined
+          ? had.after
+          : (before?.at ?? null);
+      const criteria = at === null ? first : resumingFrom(first, at);
       if (had !== undefined)
         setRows((map) => new Map(map).set(key, { ...had, reading: true, error: null }));
       transport.list<T>(route, criteria, signal).then(
@@ -243,13 +265,28 @@ export function useGroups<T extends AnyRecord>(
           inFlight.current.delete(tag);
           if (generation.current.id !== id) return;
           setRows((map) => {
-            const before = mode === "more" ? (map.get(key)?.rows ?? []) : [];
+            const held = map.get(key);
+            const kept = mode === "more" ? (held?.rows ?? []) : [];
+            // «more» adds to the page on screen; «next» and «prev» turn it; the rest start over.
+            const place =
+              mode === "more" && held !== undefined
+                ? { from: held.from, at: held.at, back: held.back }
+                : mode === "next" && held !== undefined
+                  ? {
+                      from: held.from + held.rows.length,
+                      at,
+                      back: [...held.back, { from: held.from, at: held.at }],
+                    }
+                  : mode === "prev" && held !== undefined && before !== undefined
+                    ? { from: before.from, at: before.at, back: held.back.slice(0, -1) }
+                    : { from: 0, at: null, back: [] };
             return new Map(map).set(key, {
               path,
-              rows: [...before, ...page.rows],
+              rows: [...kept, ...page.rows],
               after: page.cursor,
               reading: false,
               error: null,
+              ...place,
             });
           });
         },
@@ -258,7 +295,14 @@ export function useGroups<T extends AnyRecord>(
           if (generation.current.id !== id) return;
           setRows((map) =>
             new Map(map).set(key, {
-              ...(map.get(key) ?? { path, rows: [], after: null }),
+              ...(map.get(key) ?? {
+                path,
+                rows: [],
+                after: null,
+                from: 0,
+                at: null,
+                back: [],
+              }),
               reading: false,
               error,
             }),
@@ -554,9 +598,18 @@ export function useGroups<T extends AnyRecord>(
       const read = readOf(bucket);
       if (read === undefined) return undefined;
       if (!hasMore(bucket)) return false;
-      const left = Math.min(maxRows, bucket.count) - read.rows.length;
+      // What is left after the rows shown — a group turned to its third page has left what
+      // follows it, not what precedes it.
+      const left = Math.min(maxRows, bucket.count - read.from) - read.rows.length;
       return Math.max(0, Math.min(pageSize, left));
     },
+    page: (bucket, step) => {
+      const read = readOf(bucket);
+      if (read === undefined || read.reading) return;
+      if (step === 1 ? read.after !== null : read.back.length > 0)
+        readRows(bucket, pathOf(bucket), step === 1 ? "next" : "prev");
+    },
+    fromOf: (bucket) => readOf(bucket)?.from ?? 0,
     errorOf: (bucket) =>
       (isDeepest(bucket) ? readOf(bucket) : levelOf(bucket))?.error ?? null,
   };
