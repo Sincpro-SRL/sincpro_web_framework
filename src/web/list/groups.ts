@@ -72,7 +72,8 @@ function figureOf(value: unknown): number | undefined {
 export type GroupTree<T> = Pick<
   Groups<T>,
   "groupsOf" | "groupsCountOf" | "bringsGroups" | "isDeepest" | "errorOf"
->;
+> &
+  Partial<Pick<Groups<T>, "fromOf">>;
 
 /**
  * The server's groups as piles, with the words a person reads, and each pile's group so that
@@ -167,6 +168,10 @@ export function pilesOf<T extends AnyRecord>(
         count: bucket.count,
         ...summed(bucket),
         items: deepest ? [...(rowsOf(bucket) ?? [])] : [],
+        // Where those rows start among the group's, when a page was turned (web-ui's pager).
+        ...(deepest && (tree?.fromOf?.(bucket) ?? 0) > 0
+          ? { from: tree?.fromOf?.(bucket) }
+          : {}),
         piles: deepest ? [] : walk(below, path, depth + 1),
         ...more(bucket, deepest),
         ...(counted === null || counted === undefined ? {} : { pilesCount: counted }),
