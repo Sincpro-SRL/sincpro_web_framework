@@ -332,3 +332,87 @@ export const DescartarBorraElBorradorDelServidor: Story = {
     );
   },
 };
+
+function SinEtiqueta() {
+  const factura = useRecord(facturas, NUMERO);
+  if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
+  return (
+    <section aria-label="La nota">
+      <RecordField
+        record={factura}
+        name="notes"
+        bare
+        as={({ value, set, label }) => (
+          <textarea
+            aria-label={label}
+            value={String(value ?? "")}
+            onChange={(e) => set(e.target.value)}
+          />
+        )}
+      />
+    </section>
+  );
+}
+
+export const UnCampoSinSuEtiqueta: Story = {
+  render: () => <EscenarioRest>{() => <SinEtiqueta />}</EscenarioRest>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // `bare`: the section already names it — its own control, and no label column beside it.
+    const seccion = within(await canvas.findByRole("region", { name: "La nota" }));
+    await expect(seccion.getByRole("textbox", { name: "Nota" })).toBeInTheDocument();
+    await expect(seccion.queryByText("Nota")).toBeNull();
+  },
+};
+
+function SinEtiquetaDelModelo() {
+  const factura = useRecord(facturas, NUMERO);
+  if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
+  return (
+    <section aria-label="La nota">
+      <RecordField record={factura} name="notes" bare />
+    </section>
+  );
+}
+
+export const SinEtiquetaSigueNombrado: Story = {
+  render: () => <EscenarioRest>{() => <SinEtiquetaDelModelo />}</EscenarioRest>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Bare, its own control — no label beside it, but still named for whoever cannot see.
+    const seccion = within(await canvas.findByRole("region", { name: "La nota" }));
+    await expect(seccion.getByRole("textbox", { name: "Nota" })).toBeInTheDocument();
+    await expect(seccion.queryByText("Nota")).toBeNull();
+  },
+};
+
+function DescuentoSinEtiqueta() {
+  const factura = useRecord(facturas, NUMERO);
+  const dirty = dirtyOf(factura);
+  if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
+  return (
+    <section aria-label="El descuento">
+      <RecordField record={factura} name="discount" bare />
+      {dirty === undefined ? null : (
+        <Button role="primary" onClick={dirty.onSave}>
+          Guardar
+        </Button>
+      )}
+    </section>
+  );
+}
+
+export const SinEtiquetaDiceQueEstaMal: Story = {
+  render: () => <EscenarioRest>{() => <DescuentoSinEtiqueta />}</EscenarioRest>,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Bare and refused: the control says it is wrong, and reads why as its description.
+    const descuento = await canvas.findByRole("textbox", { name: /Descuento/ });
+    await userEvent.clear(descuento);
+    await userEvent.type(descuento, "80");
+    await userEvent.tab();
+    await userEvent.click(await canvas.findByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(descuento).toHaveAttribute("aria-invalid", "true"));
+    await expect(descuento).toHaveAccessibleDescription(/no puede pasar del 50/);
+  },
+};

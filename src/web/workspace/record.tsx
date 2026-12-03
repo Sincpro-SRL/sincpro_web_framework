@@ -137,6 +137,9 @@ export function useRecordScreen<T extends AnyRecord>(
       ? undefined
       : look.tones?.[stateField as keyof T & string]?.[String(reading.record[stateField])];
   const dirty = ready ? dirtyOf(reading) : undefined;
+  // What the application says of this record's moment — while nothing is being edited: then the
+  // pill says the unsaved changes itself.
+  const moment = ready && dirty === undefined ? look.moment?.(reading.record) : undefined;
   const failure = reading.edit.failure;
   // Who, only when the record says it (an author is optional: the line then says only when).
   const stamp = (
@@ -176,6 +179,8 @@ export function useRecordScreen<T extends AnyRecord>(
       // The refusal in words; its heading when the server said nothing more (no detail).
       ...(failure === null || failure === undefined ? {} : { error: refusalOf(failure) }),
     },
+    /** `Record.Dock moment`: the application's word on the record's moment (`presented`). */
+    moment,
     /** `Record.Pager`'s props, when it was opened from a list and nothing is typed. */
     pager:
       place === null
@@ -221,7 +226,7 @@ export function EntityRecord<T extends AnyRecord>({
   actions?: (record: RecordReading<T>) => ScreenActions;
 }) {
   const screen = useRecordScreen(entity, { api, resource }, { title, initial });
-  const { reading, crumbs, history, pager } = screen;
+  const { reading, crumbs, history, pager, moment } = screen;
   const [page, setPage] = useState<string | undefined>(undefined);
   const copy = frameworkCopy().record;
   // On a phone a form is one column, its label over its value: two side by side at 400 px
@@ -271,12 +276,15 @@ export function EntityRecord<T extends AnyRecord>({
         {crumbs.length === 0 &&
         pager === undefined &&
         docked.length === 0 &&
+        moment === undefined &&
         drawn === null ? null : (
           <Record.Rail>
             {crumbs.length === 0 ? null : <Record.Crumbs crumbs={crumbs} />}
             {pager === undefined ? null : <Record.Pager {...pager} />}
             {drawn === null ? null : <Record.Actions>{drawn}</Record.Actions>}
-            {docked.length === 0 ? null : <Record.Dock actions={docked} />}
+            {docked.length === 0 && moment === undefined ? null : (
+              <Record.Dock actions={docked} {...(moment === undefined ? {} : { moment })} />
+            )}
           </Record.Rail>
         )}
         <Record.Paper layout={phone ? "stacked" : "horizontal"}>

@@ -64,3 +64,20 @@ export const SoloLasQueLaPantallaDice: Story = {
     await expect(canvas.queryByLabelText("Tablero")).toBeNull();
   },
 };
+
+export const LaPlanillaMuestraLaPagina: Story = {
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 40 });
+    return <EntityList listing={listing} columns={COLUMNAS} views={["sheet"]} />;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The page is the list's own (40 rows): the spreadsheet grows to hold it, as the table does —
+    // no box of a fixed height with the rest of the page left empty below it.
+    const planilla = await canvas.findByRole("grid");
+    await waitFor(() =>
+      expect(within(planilla).getByText("F-2026-0040")).toBeInTheDocument(),
+    );
+    await expect(planilla.scrollHeight).toBeLessThanOrEqual(planilla.clientHeight + 1);
+  },
+};

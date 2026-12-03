@@ -1,5 +1,5 @@
 import type { ResourceRef } from "@sincpro/web-composer";
-import { entityView, SincproApp } from "@sincpro/web-framework";
+import { entityView, presentationOf, presented, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -137,5 +137,44 @@ export const EnElTelefonoUnaColumna: Story = {
       );
     await waitFor(() => expect(lefts().size).toBe(1));
     await expect(canvas.getByText("Enviado el", { selector: "label" })).toBeVisible();
+  },
+};
+
+/** The same payments, with what their moment means to whoever looks — the application's word. */
+const pagosConMomento = presented(pagos, {
+  ...presentationOf(pagos),
+  moment: (pago) =>
+    pago.estado === "VALIDADO"
+      ? { text: "Pago aprobado", detail: "El recibo ya está emitido.", tone: "good" }
+      : undefined,
+});
+
+function AppConMomento({ start }: { start: ResourceRef }) {
+  const transport = useMemo(servidorPagos, []);
+  const views = useMemo(
+    () => [entityView(pagosConMomento, { transport, name: "Pagos", meta: pagoMeta })],
+    [transport],
+  );
+  return (
+    <SincproApp
+      transport={transport}
+      views={views}
+      start={start}
+      entities={[pagosConMomento]}
+      metas={{ [pagos.key]: pagoMeta, [cuotas.key]: cuotaMeta }}
+      currency="BOB"
+    />
+  );
+}
+
+export const LaPildoraDiceSuMomento: Story = {
+  render: () => <AppConMomento start={pagosConMomento.ref(PAGO)} />,
+  play: async ({ canvasElement }) => {
+    const canvas = await abierto(canvasElement);
+    // What the state means, said in the action pill — the application's, with its tone.
+    // (It rises in: visible once its short entrance is over.)
+    const pildora = within(await canvas.findByRole("toolbar"));
+    await waitFor(() => expect(pildora.getByText("Pago aprobado")).toBeVisible());
+    await expect(pildora.getByText("El recibo ya está emitido.")).toBeVisible();
   },
 };

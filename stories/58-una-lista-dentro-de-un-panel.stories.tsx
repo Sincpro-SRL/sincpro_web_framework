@@ -88,3 +88,25 @@ export const TodoEntraSinPaginador: Story = {
     await expect(canvas.queryByRole("button", { name: /^Ordenar/ })).toBeNull();
   },
 };
+
+/** The same dues as a sheet: every cell a value, a state in the tone it has in the table. */
+function CuotasEnPlanilla() {
+  const listing = useListing(cuotas);
+  return <EntityList listing={listing} embedded search={false} views={["sheet"]} />;
+}
+
+export const LaPlanillaPintaElEstado: Story = {
+  render: () => (
+    <Tablero>
+      <CuotasEnPlanilla />
+    </Tablero>
+  ),
+  play: async ({ canvasElement }) => {
+    const planilla = await within(canvasElement).findByRole("grid");
+    // A state reads as the table draws it: a tag in the application's tone (`presented`).
+    await waitFor(() =>
+      expect(planilla.querySelector('[data-ui="tag"][data-tone="good"]')).not.toBeNull(),
+    );
+    await expect(within(planilla).getAllByText("Pagada").length).toBeGreaterThan(0);
+  },
+};

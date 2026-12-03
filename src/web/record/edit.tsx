@@ -49,7 +49,7 @@ import {
   type RelationValueProps,
   useFormStyle,
 } from "@sincpro/web-ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 /** `value` with `path` (`numero`, or `emisor.nit`) set to `next` — a new object, the rest kept. */
 function setAt(value: unknown, path: string, next: unknown): Record<string, unknown> {
@@ -171,6 +171,8 @@ export function RecordField<T extends Record<string, unknown>>({
   const opening = useRecordOpening();
   const { metas, uploads } = useFramework();
   const settings = useFormStyle() === "settings";
+  // Bare, its refusal is said under the control — and tied to it by this id.
+  const refusalId = useId();
   if (!state.visible) return null;
   // A one2many is a BLOCK, named by a section — never a `Field`: web-ui's controls read the
   // id and the label of the `Field` around them, and every cell and the list's search bar
@@ -292,6 +294,11 @@ export function RecordField<T extends Record<string, unknown>>({
     invalid: error !== undefined,
     label: view.label,
     about: aboutOf(record, name),
+    // Bare, no `Field` names it: the control carries its label as its accessible name, and
+    // what is wrong with it as its description.
+    ...(bare
+      ? { unlabelled: true, ...(error === undefined ? {} : { describedBy: refusalId }) }
+      : {}),
   };
   const field = fieldMetaOf(meta, name);
   if (as === undefined && holdsFile(field)) {
@@ -403,6 +410,40 @@ export function RecordField<T extends Record<string, unknown>>({
       />
     );
 
+  const input =
+    as !== undefined ? (
+      as(control)
+    ) : relation !== undefined && !relation.many && target !== undefined ? (
+      manyToOne()
+    ) : holdsRichText(field) ? (
+      // Formatted text: the editor, or — read only — the HTML cleaned of what runs.
+      <RichTextControl control={control} />
+    ) : state.readonly ? (
+      <ReadValue value={textOf(meta, name, value, locale) ?? "—"} />
+    ) : (
+      controlFor(
+        control,
+        view.type,
+        field?.exact === true,
+        choices,
+        // A value object of an amount and a currency is a money, whatever it is called.
+        field?.widget ?? (isMoneyDefinition(field?.definition) ? "money" : undefined),
+        settings && state.required,
+      )
+    );
+  // Bare: the section around it already names it — the control takes the whole width, and only
+  // a refusal is said under it.
+  if (bare)
+    return (
+      <div className="flex min-w-0 flex-col gap-1">
+        {input}
+        {error === undefined ? null : (
+          <p id={refusalId} role="alert" className="text-meta text-bad">
+            {error}
+          </p>
+        )}
+      </div>
+    );
   return (
     <Field
       label={view.label}
@@ -412,26 +453,7 @@ export function RecordField<T extends Record<string, unknown>>({
       {...(view.help === undefined ? {} : { hint: view.help })}
       {...(error === undefined ? {} : { error })}
     >
-      {as !== undefined ? (
-        as(control)
-      ) : relation !== undefined && !relation.many && target !== undefined ? (
-        manyToOne()
-      ) : holdsRichText(field) ? (
-        // Formatted text: the editor, or — read only — the HTML cleaned of what runs.
-        <RichTextControl control={control} />
-      ) : state.readonly ? (
-        <ReadValue value={textOf(meta, name, value, locale) ?? "—"} />
-      ) : (
-        controlFor(
-          control,
-          view.type,
-          field?.exact === true,
-          choices,
-          // A value object of an amount and a currency is a money, whatever it is called.
-          field?.widget ?? (isMoneyDefinition(field?.definition) ? "money" : undefined),
-          settings && state.required,
-        )
-      )}
+      {input}
     </Field>
   );
 }
@@ -446,10 +468,14 @@ export function dirtyOf<T extends Record<string, unknown>>(
   const { edit, meta, locale } = record;
   if (!edit.dirty) return undefined;
   const missing = edit.missing.map((name) => viewOf(meta, name, locale).label);
+  // How many fields changed: the floating pill writes «3 cambios sin guardar» — the marks of
+  // the fields themselves may be far up the form, out of sight.
+  const changes = Object.keys(edit.changed).length;
   return {
     onSave: () => void edit.save(),
     onDiscard: edit.discard,
     saving: edit.saving,
+    ...(changes === 0 ? {} : { changes }),
     ...(missing.length === 0 ? {} : { blocked: frameworkCopy().record.missing(missing) }),
   };
 }

@@ -5,7 +5,7 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
-import type { PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
+import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
 import type { ComponentProps } from "react";
 
 /**
@@ -76,6 +76,17 @@ export type Presentation<T> = {
    * dictionary per state and passed it to its rows, its record and its cells by hand.
    */
   tones?: ChoiceTones<T>;
+  /**
+   * What a record's action pill says while nothing is being edited — its moment, with its tone:
+   * `(colegiado) => colegiado.situacion === "OBSERVADO" ? { text: "Colegiado observado",
+   * detail: "Su portal está congelado hasta que levantes la observación.", tone: "warn" } :
+   * undefined`. Unsaved changes, saving and «Guardado» are the framework's and say themselves.
+   *
+   * Context: the header's tag already names the state; this is for what the state MEANS for
+   * whoever is looking — what waits, why an action is not there. Nothing by default: a pill
+   * repeating the tag would be the same word twice.
+   */
+  moment?: (record: T) => DockMoment | undefined;
   /** The colour of each kind of fact in its history, by its `name` — whole, or its last part
    *  (`pago_aprobado`) — over the framework's own (`FACT_TONES`). */
   facts?: Readonly<Record<string, Tone>>;
