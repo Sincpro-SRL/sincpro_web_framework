@@ -100,6 +100,16 @@ export type Listing<T, C extends CommandBodies = CommandBodies> = {
   resize: (size: number) => void;
   /** `more` mode reached its ceiling: refine the search instead of loading on. */
   capped: boolean;
+  /**
+   * Stops reading its rows while another reading answers for the same set — the list grouped
+   * (`useGroups` asks the groups, and each group its own rows): `hold(true)`. The question on
+   * screen keeps following the search, the filter and the order, so the groups ask the right
+   * one; `hold(false)` reads it once, if it changed meanwhile.
+   *
+   * Context: grouped, the list kept asking its ungrouped page under the groups on every
+   * narrowing — a request whose answer nobody drew.
+   */
+  hold: (on: boolean) => void;
 };
 
 /**
@@ -190,10 +200,15 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
   // kept, never a reading started over.
   const writes = useWrites(route);
   const askedFor = useRef({ context, writes });
+  // Held while another reading answers for the set (`hold`): what would have been asked is only
+  // marked, and asked once when the hold ends.
+  const held = useRef(false);
+  const stale = useRef(false);
   useEffect(() => {
     if (askedFor.current.context === context && askedFor.current.writes === writes) return;
     askedFor.current = { context, writes };
-    void reading.reload();
+    if (held.current) stale.current = true;
+    else void reading.reload();
   }, [context, writes, reading]);
 
   const narrowed = (next: Narrowing<T>): Criteria<T> => {
@@ -212,7 +227,8 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
     (next: Narrowing<T>) => {
       // Another question starts on its first page: a cursor belongs to one order and one filter.
       setCursors([null]);
-      void reading.refine(narrowed(next));
+      if (held.current) stale.current = true;
+      else void reading.refine(narrowed(next));
     },
     // `base` is the caller's literal: its identity changes every render, its content does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -258,6 +274,15 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
     if (debounce) typing.current = setTimeout(() => latest.current(next), TYPING_PAUSE);
     else refine(next);
   };
+
+  // Stable: a screen holds it from an effect, and reads only refs.
+  const hold = useCallback((on: boolean) => {
+    if (held.current === on) return;
+    held.current = on;
+    if (on || !stale.current) return;
+    stale.current = false;
+    latest.current(now.current);
+  }, []);
 
   return {
     entity,
@@ -309,5 +334,6 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
       narrow({ size: rows }, false);
     },
     capped,
+    hold,
   };
 }

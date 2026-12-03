@@ -1,5 +1,6 @@
-import type { Bucket } from "@sincpro/criteria";
+import type { AnyRecord, Bucket, Criteria, Measure } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import type { GroupLevel } from "@sincpro/web-framework/core/list";
 
 /**
  * Whether an answer to a grouped question holds groups — each with how many records it holds
@@ -24,10 +25,104 @@ export function areGroups(rows: readonly unknown[]): rows is readonly Bucket[] {
   });
 }
 
+/**
+ * Whether the answer to a grouped question of the first level is groups: buckets, and never
+ * none over a set that holds records.
+ *
+ * Context: the groups come with no record beside them (`pagination: { limit: 0 }`), so a backend
+ * that does not group answers an empty page — which `areGroups` reads as «no groups». It counts
+ * the records it was asked to count, though, and records always make at least one group.
+ */
+export function isGroupedAnswer(page: {
+  rows: readonly unknown[];
+  count?: { value: number } | null;
+}): boolean {
+  return areGroups(page.rows) && !(page.rows.length === 0 && (page.count?.value ?? 0) > 0);
+}
+
 /** What a grouped question was answered with when it was not groups: the list's failure. */
 export class NotGrouped extends Error {
   constructor(readonly route: string) {
     super(frameworkCopy().list.notGrouped);
     this.name = "NotGrouped";
   }
+}
+
+/** Where a page of groups starts: the first, or past the groups already in hand. */
+export type GroupPage = { limit: number; offset?: number };
+
+/**
+ * The question for ONE level of groups — the first page of it, or the next.
+ *
+ * `base` is what the groups split: the list's question at the first level, the opened group's
+ * own criteria (`bucket.criteria`) below it. Each level is the first level of its own question,
+ * so every level pages and counts the same way (sincpro_framework#391): the backend pages only
+ * the first level of a grouping and answers `groups_count` for it — asking all the levels at
+ * once brought every sub-group of every group, unpaged.
+ *
+ * No record comes with the groups (`pagination: { limit: 0 }`): a group's rows are read when it
+ * is opened. A page of one record, as before, made the backend read one record per group, all
+ * of them. `counted` asks the total of records beside the groups — the first level's summary
+ * («800 grupos · 2 329 registros»); below it every bucket already says its own `count`.
+ *
+ *     levelQuestion(listing.question, { field: "state" }, { limit: 80 }, { counted: true })
+ *     levelQuestion(bucket.criteria, { field: "month" }, { limit: 80, offset: 80 })
+ */
+export function levelQuestion<T extends AnyRecord>(
+  base: Criteria<T>,
+  level: GroupLevel,
+  page: GroupPage,
+  options: { measures?: Readonly<Record<string, Measure>>; counted?: boolean } = {},
+): Criteria<T> {
+  // What paged, grouped or counted the base means nothing here: a bucket's criteria carries the
+  // question that made it (its empty grouping, its page of no rows).
+  const { pagination: _page, grouping: _grouping, count: _count, ...own } = base;
+  const offset = page.offset ?? 0;
+  return {
+    ...own,
+    count: options.counted === true ? "exact" : "none",
+    grouping: {
+      group_by: [{ ...level }],
+      ...(options.measures === undefined || Object.keys(options.measures).length === 0
+        ? {}
+        : { measures: { ...options.measures } }),
+      pagination: {
+        limit: page.limit,
+        ...(offset > 0 ? { strategy: { rows: offset } } : {}),
+      },
+    },
+    pagination: { limit: 0 },
+  } as Criteria<T>;
+}
+
+/**
+ * The question for the rows of a group of the deepest level: its own criteria, a page of rows.
+ * Whatever grouped or counted it is left out — the rows of a group are a plain list.
+ */
+export function rowsQuestion<T extends AnyRecord>(
+  bucket: Bucket<T>,
+  limit: number,
+): Criteria<T> {
+  const { grouping: _grouping, pagination: _page, count: _count, ...own } = bucket.criteria;
+  return { ...own, count: "none", pagination: { limit } } as Criteria<T>;
+}
+
+/**
+ * What the next «more» of a level brings: how many groups, or `false` when none are left —
+ * web-ui's `morePiles`. `undefined` when nobody counted the level (an older backend): then
+ * web-ui offers no foot, as before.
+ */
+export function nextGroups(
+  shown: number,
+  count: number | null | undefined,
+  pageSize: number,
+): number | false | undefined {
+  if (count === null || count === undefined) return undefined;
+  const left = count - shown;
+  return left <= 0 ? false : Math.min(pageSize, left);
+}
+
+/** A group's value as the text that keys it — the same `pilesOf` writes in a pile's path. */
+export function groupKeyOf(bucket: Pick<Bucket, "value">): string {
+  return bucket.value === null || bucket.value === undefined ? "" : String(bucket.value);
 }

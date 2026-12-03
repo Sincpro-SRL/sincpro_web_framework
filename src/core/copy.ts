@@ -37,7 +37,8 @@ export type FrameworkCopy = {
     reorderElsewhere: string;
     /** The group of the records that hold no value in the field grouped by. */
     noValue: string;
-    /** More groups than shown: narrow the set instead of scrolling them. */
+    /** More groups than shown: narrow the set instead of scrolling them.
+     *  @deprecated The groups are paged («Ver N grupos más», web-ui's); nothing says this now. */
     groupsCapped: (shown: number) => string;
     /** «12 groups · 187 records»: what the grouping split. */
     groups: (groups: number, records: number) => string;

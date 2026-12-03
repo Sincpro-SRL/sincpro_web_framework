@@ -172,16 +172,20 @@ export const PorEstadoYMes: Story = {
     await userEvent.click(await page.findByRole("button", { name: "Fecha" }));
     await userEvent.click(await page.findByRole("button", { name: /^Mes$/, pressed: false }));
     await userEvent.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(agrupado()).toEqual([
-        { field: "state" },
-        { field: "invoice_date", grain: "month" },
-      ]),
-    );
-    // Opening a state shows its months, each with its own count.
-    await userEvent.click(await canvas.findByRole("button", { name: /Pagada.*22/ }));
+    // Each level is the first level of its own question (sincpro_framework#391): the states
+    // first, a page of them; the months of a state when it opens.
+    await expect(await canvas.findByRole("button", { name: /Pagada.*22/ })).toBeVisible();
+    await expect(agrupado()).toEqual([{ field: "state" }]);
+    await expect(canvas.queryAllByRole("button", { name: /2026/ })).toHaveLength(0);
+    // Opening a state asks its months — with the state's own criteria — each with its count.
+    await userEvent.click(canvas.getByRole("button", { name: /Pagada.*22/ }));
     const meses = await canvas.findAllByRole("button", { name: /2026/ });
     await expect(meses.length).toBeGreaterThan(0);
+    await expect(agrupado()).toEqual([{ field: "invoice_date", grain: "month" }]);
+    const mesesDePagadas = [...pedidos]
+      .reverse()
+      .find((one) => one.criteria.grouping?.group_by?.length)!.criteria;
+    await expect(JSON.stringify(mesesDePagadas.selection)).toContain('"paid"');
   },
 };
 
