@@ -1,8 +1,9 @@
 import { type AnyRecord, type Bucket, labelOf, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { explain } from "@sincpro/web-framework/core/explain";
 import { detailOf } from "@sincpro/web-framework/core/measure";
 import { textOf } from "@sincpro/web-framework/core/present";
-import type { GroupLevel } from "@sincpro/web-framework/react/useGroups";
+import type { GroupLevel, Groups } from "@sincpro/web-framework/react/useGroups";
 import {
   dateLabel,
   type GroupableField,
@@ -66,9 +67,21 @@ function figureOf(value: unknown): number | undefined {
   return value === "" || !Number.isFinite(figure) ? undefined : figure;
 }
 
+/** The levels below the first, as `useGroups` reads them: each when its group opens, a page at
+ *  a time. Without it, the levels below are the ones each bucket carries (`bucket.groups`). */
+export type GroupTree<T> = Pick<
+  Groups<T>,
+  "groupsOf" | "groupsCountOf" | "bringsGroups" | "isDeepest" | "errorOf"
+>;
+
 /**
  * The server's groups as piles, with the words a person reads, and each pile's group so that
  * opening one reads its rows. Rows sit only on the deepest level, once read.
+ *
+ * With `tree` (a `useGroups`), the level below a pile is the one read when it opened, and the
+ * pile says how many groups that level makes in all (`pilesCount`) and what its next page
+ * brings (`morePiles`) — web-ui 2.19 draws «Ver N grupos más» from them. A group whose reading
+ * failed says why beside its name.
  *
  * What the server summed for a group is its `totals` — web-ui (2.9) says each figure under its
  * column in a grouped table and a sheet, as Odoo's grouped list — and, in words beside the
@@ -84,6 +97,7 @@ export function pilesOf<T extends AnyRecord>(
   brings?: (bucket: Bucket<T>) => number | false | undefined,
   /** The figures a column on screen already says under itself: not said again in words. */
   underColumns: ReadonlySet<string> = new Set(),
+  tree?: GroupTree<T>,
 ): { piles: Pile<T>[]; bucketAt: ReadonlyMap<string, Bucket<T>>; deepest: number } {
   const bucketAt = new Map<string, Bucket<T>>();
   const none = frameworkCopy().list.noValue;
@@ -110,7 +124,14 @@ export function pilesOf<T extends AnyRecord>(
       }),
     );
     const inWords = measures.filter(([field]) => !underColumns.has(field));
-    const detail = detailOf(meta, Object.fromEntries(inWords), locale);
+    const failure = tree?.errorOf(bucket);
+    const refused =
+      failure === null || failure === undefined
+        ? undefined
+        : (({ heading, sentence }) => [heading, sentence].filter(Boolean).join(". "))(
+            explain(failure),
+          );
+    const detail = refused ?? detailOf(meta, Object.fromEntries(inWords), locale);
     return {
       ...(Object.keys(totals).length === 0 ? {} : { totals }),
       ...(detail === undefined ? {} : { detail }),
@@ -132,7 +153,11 @@ export function pilesOf<T extends AnyRecord>(
         bucket.value === null || bucket.value === undefined ? "" : String(bucket.value);
       const path = [...above, key];
       bucketAt.set(pathKey(path), bucket);
-      const below = bucket.groups ?? [];
+      const deepest =
+        tree === undefined ? (bucket.groups ?? []).length === 0 : tree.isDeepest(bucket);
+      const below = (tree === undefined ? bucket.groups : tree.groupsOf(bucket)) ?? [];
+      const counted = deepest ? undefined : tree?.groupsCountOf(bucket);
+      const next = deepest || tree === undefined ? undefined : tree.bringsGroups(bucket);
       return {
         path,
         depth,
@@ -141,9 +166,11 @@ export function pilesOf<T extends AnyRecord>(
         label: labelFor(bucket, depth, key),
         count: bucket.count,
         ...summed(bucket),
-        items: below.length === 0 ? [...(rowsOf(bucket) ?? [])] : [],
-        piles: walk(below, path, depth + 1),
-        ...more(bucket, below.length === 0),
+        items: deepest ? [...(rowsOf(bucket) ?? [])] : [],
+        piles: deepest ? [] : walk(below, path, depth + 1),
+        ...more(bucket, deepest),
+        ...(counted === null || counted === undefined ? {} : { pilesCount: counted }),
+        ...(next === undefined ? {} : { morePiles: next }),
       };
     });
 

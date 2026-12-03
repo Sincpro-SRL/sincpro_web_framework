@@ -71,11 +71,15 @@ export function restServer(
       // A Search whose criteria groups answers its groups on the same route, written first, and
       // the records the store answers beside them — never the groups IN the records' place.
       const grouped = (criteria.grouping?.group_by?.length ?? 0) > 0;
-      const groups = grouped ? (await engine.list<AnyRecord>(path, criteria)).rows : null;
+      // With how many groups the first level makes in all (`groups_count`, sincpro_framework
+      // 3.44.3): a page of groups is not all of them.
+      const split = grouped ? await engine.list<AnyRecord>(path, criteria) : null;
       const { grouping: _, ...plain } = criteria;
       const page = await engine.list<AnyRecord>(path, grouped ? plain : criteria);
       return json(200, {
-        ...(groups === null ? {} : { groups }),
+        ...(split === null
+          ? {}
+          : { groups: split.rows, groups_count: split.groupsCount ?? null }),
         [name]: page.rows,
         cursor: page.cursor,
         count: page.count,

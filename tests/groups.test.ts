@@ -6,6 +6,9 @@ import {
   areGroups,
   explain,
   installFrameworkCopy,
+  isGroupedAnswer,
+  levelQuestion,
+  nextGroups,
   NotGrouped,
   pilesOf,
   SPANISH_FRAMEWORK_COPY,
@@ -133,4 +136,49 @@ test("records answered to a grouped question are not groups, and say so", () => 
     sentence: "El servidor no contestó con grupos: esta lista no se puede agrupar ahí.",
     retryable: false,
   });
+});
+
+test("each level is the first level of its own question: a page of groups, no record beside", () => {
+  // A bucket's criteria carries the question that made it: its empty grouping, its page of no
+  // rows, its count. None of it reaches the level below.
+  const opened = {
+    selection: { field: "departamento", operator: "=", value: "lp" },
+    grouping: {},
+    pagination: { limit: 0 },
+    count: "exact",
+  } as const;
+  assert.deepEqual(levelQuestion(opened, { field: "apellido_paterno" }, { limit: 80 }), {
+    selection: opened.selection,
+    count: "none",
+    grouping: { group_by: [{ field: "apellido_paterno" }], pagination: { limit: 80 } },
+    pagination: { limit: 0 },
+  });
+  // The next page starts past the groups in hand; the first level counts its records too.
+  const next = levelQuestion(
+    {},
+    { field: "invoice_date", grain: "month" },
+    { limit: 80, offset: 160 },
+    { counted: true, measures: { amount_total: { function: "sum", field: "amount_total" } } },
+  );
+  assert.equal(next.count, "exact");
+  assert.deepEqual(next.grouping, {
+    group_by: [{ field: "invoice_date", grain: "month" }],
+    measures: { amount_total: { function: "sum", field: "amount_total" } },
+    pagination: { limit: 80, strategy: { rows: 160 } },
+  });
+});
+
+test("what the next page of groups brings — and nothing when nobody counted", () => {
+  assert.equal(nextGroups(80, 800, 80), 80);
+  assert.equal(nextGroups(240, 259, 80), 19);
+  assert.equal(nextGroups(259, 259, 80), false);
+  assert.equal(nextGroups(80, null, 80), undefined);
+});
+
+test("no groups over a set that holds records is a server that does not group", () => {
+  // Asked with no record beside the groups, such a server answers an empty page — but it
+  // counted the records, and records always make a group.
+  assert.equal(isGroupedAnswer({ rows: [], count: { value: 64 } }), false);
+  assert.equal(isGroupedAnswer({ rows: [], count: { value: 0 } }), true);
+  assert.equal(isGroupedAnswer({ rows: [], count: null }), true);
 });

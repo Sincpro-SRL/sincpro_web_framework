@@ -1,13 +1,15 @@
 "use client";
 
+import { type AnyRecord, type Bucket, type Measure, resumingFrom } from "@sincpro/criteria";
 import {
-  type AnyRecord,
-  type Bucket,
-  type Criteria,
-  type Measure,
-  resumingFrom,
-} from "@sincpro/criteria";
-import { areGroups, NotGrouped } from "@sincpro/web-framework/core/groups";
+  areGroups,
+  groupKeyOf,
+  isGroupedAnswer,
+  levelQuestion,
+  nextGroups,
+  NotGrouped,
+  rowsQuestion,
+} from "@sincpro/web-framework/core/groups";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { measuresOf, sumsOf } from "@sincpro/web-framework/core/measure";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -16,20 +18,33 @@ import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * The set of a list, split into groups — counted by the SERVER over every row that matches.
+ * The set of a list, split into groups — counted by the SERVER over every row that matches, a
+ * page of groups at a time, each level read when its group is opened.
  *
  * Context: grouping is the same question as filtering («which part of this am I looking at»),
  * and it obeys the same rule: never on the page. Twelve rows on screen cannot say «187 paid»;
  * whoever keeps the set can. So the listing's own question (scope, search, filter) goes to the
- * server with `group_by`, and what comes back is the groups: their value, their real count, the
- * level below, and the criteria that opens each one (sincpro_framework's aggregation; the
- * in-memory server answers the same with criteria's engine). A group's rows are read when it is
- * opened, with that criteria — nobody rebuilds a filter here.
+ * server with `group_by`, and what comes back is the groups: their value, their real count, and
+ * the criteria that opens each one (sincpro_framework's aggregation; the in-memory server
+ * answers the same with criteria's engine). Nobody rebuilds a filter here.
+ *
+ * A register of 2 329 people grouped by surname makes ~800 groups: the first level comes a page
+ * at a time, with how many there are in all (`groups_count`), and «more groups» asks the next.
+ * A level below is asked when its group opens — the opened group's criteria, split by the next
+ * level, paged the same way (sincpro_framework#391). The rows of a group of the deepest level
+ * are read when it opens, a page at a time on the server's cursor.
+ *
+ * What is open stays open while the question changes — a search, a filter, a save —: each open
+ * group whose value is still there is read again, its pages kept, and what was on screen stays
+ * until the answer replaces it.
  *
  *     const groups = useGroups(listing);
  *     groups.group([{ field: "state" }, { field: "invoice_date", grain: "month" }]);
- *     groups.buckets  // [{ field: "state", value: "paid", count: 187, groups: [...] }, ...]
- *     groups.open(bucket); groups.rowsOf(bucket)  // its first page of rows
+ *     groups.buckets          // the first page of the first level
+ *     groups.groupsCount      // how many groups it makes in all
+ *     groups.toggle(bucket)   // opens it: the level below, or its first page of rows
+ *     groups.groupsOf(bucket) // the level below, once read
+ *     groups.rowsOf(bucket)   // its rows, once read (the deepest level)
  */
 export type { GroupLevel };
 
@@ -37,13 +52,37 @@ export type Groups<T> = {
   levels: readonly GroupLevel[];
   /** Split by these levels, outermost first; none is no grouping. */
   group: (levels: readonly GroupLevel[]) => void;
+  /** The first level's reading. */
   status: "idle" | "loading" | "ready" | "failed";
+  /** The groups of the first level read so far — its pages, in order. */
   buckets: readonly Bucket<T>[];
   error: unknown;
-  /** More groups exist than the ceiling shows: narrow the set instead. */
+  /** How many groups the first level makes in all; `null` when the server did not say. */
+  groupsCount: number | null;
+  /** How many records the groups hold in all; `null` when the server did not say. */
+  records: number | null;
+  /**
+   * More groups exist than are read.
+   * @deprecated The groups are paged: ask `bringsGroups(null)` and `moreGroups(null)`.
+   */
   capped: boolean;
-  /** Read the rows of a group — its first page. */
+  /** Read the next page of groups: of the first level (`null`), or below an open group. */
+  moreGroups: (parent: Bucket<T> | null) => void;
+  /** What the next `moreGroups` brings: a number of groups, `false` when none are left,
+   *  `undefined` while the level is unread or nobody counted it — web-ui's `morePiles`. */
+  bringsGroups: (parent: Bucket<T> | null) => number | false | undefined;
+  /** Whether the group is on the deepest level: it holds rows, not groups. */
+  isDeepest: (bucket: Bucket<T>) => boolean;
+  /** Whether the person opened it. */
+  isOpen: (bucket: Bucket<T>) => boolean;
+  /** Opens it and reads what it holds, if not read yet: the level below, or its rows. */
   open: (bucket: Bucket<T>) => void;
+  close: (bucket: Bucket<T>) => void;
+  toggle: (bucket: Bucket<T>) => void;
+  /** The level below a group, once read: its groups so far. `undefined` while unread. */
+  groupsOf: (bucket: Bucket<T>) => readonly Bucket<T>[] | undefined;
+  /** How many groups the level below makes in all, once read; `null` when nobody counted. */
+  groupsCountOf: (bucket: Bucket<T>) => number | null | undefined;
   /** The rows of a group once read; `undefined` while it was never opened or is loading. */
   rowsOf: (bucket: Bucket<T>) => readonly T[] | undefined;
   /** Read the group's next page and append it — on the server's cursor, like the list's «load
@@ -55,21 +94,70 @@ export type Groups<T> = {
    *  has no next page, or the ceiling was reached), `undefined` while the group is unread.
    *  web-ui's `Pile.more`: «Show 50 more of 49,950», or «Showing 500 of 49,950». */
   brings: (bucket: Bucket<T>) => number | false | undefined;
+  /** Why reading what a group holds failed — its level below or its rows —, or `null`. */
+  errorOf: (bucket: Bucket<T>) => unknown;
 };
 
-/** The most groups a level answers: a split into ten thousand groups is a list, not a split. */
-const MAX_GROUPS = 100;
+/** A level read below an open group: its groups so far and how many it makes in all. */
+type Level<T> = {
+  path: readonly string[];
+  buckets: readonly Bucket<T>[];
+  count: number | null;
+  reading: boolean;
+  error: unknown;
+};
 
-/** What was read of a group: its rows, and the cursor of the page after them (`null`: none). */
-type Read<T> = { rows: readonly T[]; after: string | null };
+/** What was read of a group of the deepest level: its rows, and the cursor after them. */
+type Read<T> = {
+  path: readonly string[];
+  rows: readonly T[];
+  after: string | null;
+  reading: boolean;
+  error: unknown;
+};
 
-/** A group is known by its criteria: unique per group, and stable across renders. */
-const keyOf = (bucket: Bucket<AnyRecord>) => JSON.stringify(bucket.criteria);
+type Root<T> = {
+  status: Groups<T>["status"];
+  buckets: readonly Bucket<T>[];
+  error: unknown;
+  groupsCount: number | null;
+  records: number | null;
+};
+
+/** How a page is asked: the first, the one after those in hand, or those in hand again. */
+type Mode = "first" | "more" | "again";
+
+const IDLE: Root<never> = {
+  status: "idle",
+  buckets: [],
+  error: null,
+  groupsCount: null,
+  records: null,
+};
+
+/** A group is known by the values of its path — what survives a new question, unlike its
+ *  criteria, which carries the search. */
+const keyOf = (path: readonly string[]) => JSON.stringify(path);
+
+/** Whether `path` is `above` or lies under it. */
+const within = (path: readonly string[], above: readonly string[]) =>
+  above.length <= path.length && above.every((part, index) => path[index] === part);
+
+const without = <V extends { path: readonly string[] }>(
+  map: ReadonlyMap<string, V>,
+  above: readonly string[],
+): ReadonlyMap<string, V> => {
+  const kept = [...map].filter(([, value]) => !within(value.path, above));
+  return kept.length === map.size ? map : new Map(kept);
+};
 
 export function useGroups<T extends AnyRecord>(
   listing: Listing<T>,
   options: {
+    /** Rows a group reads at a time. 50 by default. */
     pageSize?: number;
+    /** Groups a level reads at a time — 80 by default, as Odoo's grouped list. */
+    groupPageSize?: number;
     /** The fields each group adds up, over every row of it (`detailOf` reads them). Without
      *  it, the figures the model computes (`sumsOf`); `[]` adds nothing up. */
     sums?: readonly string[];
@@ -83,15 +171,12 @@ export function useGroups<T extends AnyRecord>(
   const [levels, setLevels] = useState<readonly GroupLevel[]>(
     () => listing.definition?.groupBy ?? [],
   );
-  const [state, setState] = useState<{
-    status: Groups<T>["status"];
-    buckets: readonly Bucket<T>[];
-    error: unknown;
-  }>({ status: "idle", buckets: [], error: null });
+  const [root, setRoot] = useState<Root<T>>(IDLE as Root<T>);
+  const [below, setBelow] = useState<ReadonlyMap<string, Level<T>>>(new Map());
   const [rows, setRows] = useState<ReadonlyMap<string, Read<T>>>(new Map());
-  // A group being read: a second «more» before the first answer would ask for the same page.
-  const reading = useRef(new Set<string>());
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const pageSize = options.pageSize ?? 50;
+  const groupPageSize = options.groupPageSize ?? 80;
   const maxRows = options.maxRows ?? 500;
 
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
@@ -107,97 +192,372 @@ export function useGroups<T extends AnyRecord>(
   // What adds up by default is read from the model: without it yet, asking now and again when
   // it arrives would be two questions — and the groups on screen replaced under the pointer.
   const waiting = options.sums === undefined && listing.meta === null;
+  const grouped = levels.length > 0;
 
+  // Grouped, the list's own page is nobody's: it waits until the grouping ends.
+  const hold = listing.hold;
   useEffect(() => {
-    setRows(new Map());
-    reading.current.clear();
-    if (levels.length === 0) {
-      setState({ status: "idle", buckets: [], error: null });
-      return;
-    }
-    const aborter = new AbortController();
-    setState((now) => ({ ...now, status: "loading", error: null }));
-    if (waiting) return () => aborter.abort();
-    const criteria: Criteria<T> = {
-      ...(JSON.parse(question) as Criteria<T>),
-      grouping: {
-        group_by: levels.map((level) => ({ ...level })) as never,
-        ...(measured === ""
-          ? {}
-          : { measures: JSON.parse(measured) as Record<string, Measure> }),
-        pagination: { limit: MAX_GROUPS },
-      } as never,
-      // One id per group is the least a grouped answer carries; the rows come on opening.
-      pagination: { limit: 1 },
-    };
-    transport.list<Bucket<T>>(route, criteria as never, aborter.signal).then(
-      (page) => {
-        if (aborter.signal.aborted) return;
-        // Records answered to a grouped question are not groups: the list's failure, never a
-        // table drawing piles without a count.
-        if (!areGroups(page.rows))
-          setState({ status: "failed", buckets: [], error: new NotGrouped(route) });
-        else setState({ status: "ready", buckets: page.rows, error: null });
-      },
-      (error: unknown) => {
-        if (!aborter.signal.aborted) setState({ status: "failed", buckets: [], error });
-      },
-    );
-    return () => aborter.abort();
-  }, [transport, route, question, levels, measured, waiting, context, writes]);
+    hold(grouped);
+    return () => hold(false);
+  }, [hold, grouped]);
 
-  /** One page of a group: the first (`after` null) or the one the cursor points at. */
-  const read = useCallback(
-    (bucket: Bucket<T>, after: string | null) => {
-      const key = keyOf(bucket as Bucket<AnyRecord>);
-      if (reading.current.has(key)) return;
-      reading.current.add(key);
-      const { grouping: _grouping, pagination: _pagination, ...own } = bucket.criteria;
-      const first: Criteria<T> = { ...own, pagination: { limit: pageSize } };
-      void transport.list<T>(route, after === null ? first : resumingFrom(first, after)).then(
+  // What a reading answering later needs NOW — a callback made in an older render would page
+  // from groups no longer on screen.
+  const now = useRef({ levels, below, rows, opened, root, measured });
+  now.current = { levels, below, rows, opened, root, measured };
+  // Where each bucket sits: its values from the first level down, written as it arrives.
+  const paths = useRef(new WeakMap<object, readonly string[]>());
+  // A reading of an older question answers into nothing; each question has its own signal.
+  const generation = useRef({ id: 0, signal: new AbortController().signal });
+  const inFlight = useRef(new Set<string>());
+
+  const pathOf = (bucket: Bucket<T>): readonly string[] =>
+    paths.current.get(bucket) ?? [groupKeyOf(bucket)];
+  const measuresNow = (): Readonly<Record<string, Measure>> | undefined =>
+    now.current.measured === ""
+      ? undefined
+      : (JSON.parse(now.current.measured) as Record<string, Measure>);
+
+  /** Reads the rows of a group of the deepest level: its first page, the next, or again. */
+  const readRows = useCallback(
+    (bucket: Bucket<T>, path: readonly string[], mode: Mode) => {
+      const key = keyOf(path);
+      const tag = `rows:${key}`;
+      if (inFlight.current.has(tag)) return;
+      const had = now.current.rows.get(key);
+      if (mode === "more" && (had === undefined || had.after === null)) return;
+      inFlight.current.add(tag);
+      const { id, signal } = generation.current;
+      // Read again, as many as were on screen: a search does not undo the person's «more».
+      const limit =
+        mode === "again"
+          ? Math.min(maxRows, Math.max(pageSize, had?.rows.length ?? 0))
+          : pageSize;
+      const first = rowsQuestion(bucket, limit);
+      const criteria =
+        mode === "more" && had !== undefined ? resumingFrom(first, had.after) : first;
+      if (had !== undefined)
+        setRows((map) => new Map(map).set(key, { ...had, reading: true, error: null }));
+      transport.list<T>(route, criteria, signal).then(
         (page) => {
-          reading.current.delete(key);
-          setRows((now) => {
-            const before = after === null ? [] : (now.get(key)?.rows ?? []);
-            return new Map(now).set(key, {
+          inFlight.current.delete(tag);
+          if (generation.current.id !== id) return;
+          setRows((map) => {
+            const before = mode === "more" ? (map.get(key)?.rows ?? []) : [];
+            return new Map(map).set(key, {
+              path,
               rows: [...before, ...page.rows],
               after: page.cursor,
+              reading: false,
+              error: null,
             });
           });
         },
         (error: unknown) => {
-          reading.current.delete(key);
-          setState((now) => ({ ...now, error }));
+          inFlight.current.delete(tag);
+          if (generation.current.id !== id) return;
+          setRows((map) =>
+            new Map(map).set(key, {
+              ...(map.get(key) ?? { path, rows: [], after: null }),
+              reading: false,
+              error,
+            }),
+          );
         },
       );
     },
-    [transport, route, pageSize],
+    [transport, route, pageSize, maxRows],
   );
-  const open = useCallback((bucket: Bucket<T>) => read(bucket, null), [read]);
-  const readOf = (bucket: Bucket<T>) => rows.get(keyOf(bucket as Bucket<AnyRecord>));
+
+  /**
+   * What arrived at a level, under `above`: each bucket learns its path, an open one reads what
+   * it holds again, and a closed one forgets it — reopened later, it reads it fresh.
+   */
+  const arrived = useRef<(buckets: readonly Bucket<T>[], above: readonly string[]) => void>(
+    () => {},
+  );
+
+  /** Reads a level below an open group: its first page of groups, the next, or again. */
+  const readLevel = useCallback(
+    (bucket: Bucket<T>, path: readonly string[], mode: Mode) => {
+      const key = keyOf(path);
+      const tag = `level:${key}`;
+      const level = now.current.levels[path.length];
+      if (level === undefined || inFlight.current.has(tag)) return;
+      const had = now.current.below.get(key);
+      if (mode === "more" && had === undefined) return;
+      inFlight.current.add(tag);
+      const { id, signal } = generation.current;
+      const limit =
+        mode === "again" ? Math.max(groupPageSize, had?.buckets.length ?? 0) : groupPageSize;
+      const offset = mode === "more" ? (had?.buckets.length ?? 0) : 0;
+      const measures = measuresNow();
+      const criteria = levelQuestion(
+        bucket.criteria,
+        level,
+        { limit, offset },
+        measures === undefined ? {} : { measures },
+      );
+      setBelow((map) =>
+        new Map(map).set(key, {
+          ...(had ?? { path, buckets: [], count: null }),
+          reading: true,
+          error: null,
+        }),
+      );
+      transport.list<Bucket<T>>(route, criteria as never, signal).then(
+        (page) => {
+          inFlight.current.delete(tag);
+          if (generation.current.id !== id) return;
+          if (!areGroups(page.rows)) {
+            const error = new NotGrouped(route);
+            setBelow((map) =>
+              new Map(map).set(key, {
+                ...(map.get(key) ?? { path, buckets: [], count: null }),
+                reading: false,
+                error,
+              }),
+            );
+            return;
+          }
+          const arriving = page.rows as readonly Bucket<T>[];
+          setBelow((map) => {
+            const before = mode === "more" ? (map.get(key)?.buckets ?? []) : [];
+            return new Map(map).set(key, {
+              path,
+              buckets: [...before, ...arriving],
+              count: page.groupsCount ?? null,
+              reading: false,
+              error: null,
+            });
+          });
+          arrived.current(arriving, path);
+        },
+        (error: unknown) => {
+          inFlight.current.delete(tag);
+          if (generation.current.id !== id) return;
+          setBelow((map) =>
+            new Map(map).set(key, {
+              ...(map.get(key) ?? { path, buckets: [], count: null }),
+              reading: false,
+              error,
+            }),
+          );
+        },
+      );
+    },
+    [transport, route, groupPageSize],
+  );
+
+  arrived.current = (buckets, above) => {
+    const deepest = above.length === now.current.levels.length - 1;
+    const closed: (readonly string[])[] = [];
+    for (const bucket of buckets) {
+      const path = [...above, groupKeyOf(bucket)];
+      paths.current.set(bucket, path);
+      if (!now.current.opened.has(keyOf(path))) closed.push(path);
+      else if (deepest) readRows(bucket, path, "again");
+      else readLevel(bucket, path, "again");
+    }
+    if (closed.length === 0) return;
+    setBelow((map) => closed.reduce((kept, path) => without(kept, path), map));
+    setRows((map) => closed.reduce((kept, path) => without(kept, path), map));
+  };
+
+  // Another split starts closed; the same split under another question keeps what is open.
+  const split = JSON.stringify(levels);
+  const shownSplit = useRef(split);
+
+  useEffect(() => {
+    const fresh = shownSplit.current !== split;
+    shownSplit.current = split;
+    const aborter = new AbortController();
+    generation.current = { id: generation.current.id + 1, signal: aborter.signal };
+    const { id } = generation.current;
+    inFlight.current.clear();
+    if (fresh) {
+      setOpened(new Set());
+      setBelow(new Map());
+      setRows(new Map());
+    }
+    const first = now.current.levels[0];
+    if (first === undefined) {
+      setRoot(IDLE as Root<T>);
+      return () => aborter.abort();
+    }
+    setRoot((was) => ({
+      ...(fresh ? (IDLE as Root<T>) : was),
+      status: "loading",
+      error: null,
+    }));
+    if (waiting) return () => aborter.abort();
+    // As many groups as were on screen: a search does not undo the person's «more groups».
+    const shown = fresh ? 0 : now.current.root.buckets.length;
+    const measures = measuresNow();
+    const criteria = levelQuestion(
+      JSON.parse(question) as typeof listing.question,
+      first,
+      { limit: Math.max(groupPageSize, shown) },
+      { counted: true, ...(measures === undefined ? {} : { measures }) },
+    );
+    transport.list<Bucket<T>>(route, criteria as never, aborter.signal).then(
+      (page) => {
+        if (generation.current.id !== id) return;
+        // Records answered to a grouped question are not groups: the list's failure, never a
+        // table drawing piles without a count.
+        if (!isGroupedAnswer(page)) {
+          setRoot({ ...(IDLE as Root<T>), status: "failed", error: new NotGrouped(route) });
+          return;
+        }
+        const buckets = page.rows as readonly Bucket<T>[];
+        setRoot({
+          status: "ready",
+          buckets,
+          error: null,
+          groupsCount: page.groupsCount ?? null,
+          records: page.count?.value ?? null,
+        });
+        arrived.current(buckets, []);
+      },
+      (error: unknown) => {
+        if (generation.current.id === id)
+          setRoot({ ...(IDLE as Root<T>), status: "failed", error });
+      },
+    );
+    return () => aborter.abort();
+    // `listing.question` is read through `question`, its content.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transport, route, question, split, measured, waiting, context, writes, groupPageSize]);
+
+  /** The first page of the root, more of it: offset past what is in hand. */
+  const moreRoot = () => {
+    const first = levels[0];
+    const tag = "level:[]";
+    if (first === undefined || root.status !== "ready" || inFlight.current.has(tag)) return;
+    if (!nextGroups(root.buckets.length, root.groupsCount, groupPageSize)) return;
+    inFlight.current.add(tag);
+    const { id, signal } = generation.current;
+    const measures = measuresNow();
+    const criteria = levelQuestion(
+      JSON.parse(question) as typeof listing.question,
+      first,
+      { limit: groupPageSize, offset: root.buckets.length },
+      measures === undefined ? {} : { measures },
+    );
+    setRoot((was) => ({ ...was, status: "loading" }));
+    transport.list<Bucket<T>>(route, criteria as never, signal).then(
+      (page) => {
+        inFlight.current.delete(tag);
+        if (generation.current.id !== id) return;
+        if (!areGroups(page.rows)) {
+          setRoot((was) => ({ ...was, status: "failed", error: new NotGrouped(route) }));
+          return;
+        }
+        const arriving = page.rows as readonly Bucket<T>[];
+        setRoot((was) => ({
+          ...was,
+          status: "ready",
+          buckets: [...was.buckets, ...arriving],
+          groupsCount: page.groupsCount ?? was.groupsCount,
+        }));
+        arrived.current(arriving, []);
+      },
+      (error: unknown) => {
+        inFlight.current.delete(tag);
+        if (generation.current.id === id)
+          setRoot((was) => ({ ...was, status: "ready", error }));
+      },
+    );
+  };
+
+  const isDeepest = (bucket: Bucket<T>) => pathOf(bucket).length >= levels.length;
+  const levelOf = (bucket: Bucket<T>) => below.get(keyOf(pathOf(bucket)));
+  const readOf = (bucket: Bucket<T>) => rows.get(keyOf(pathOf(bucket)));
   const hasMore = (bucket: Bucket<T>) => {
-    const now = readOf(bucket);
-    return now !== undefined && now.after !== null && now.rows.length < maxRows;
+    const read = readOf(bucket);
+    return read !== undefined && read.after !== null && read.rows.length < maxRows;
+  };
+  const open = (bucket: Bucket<T>) => {
+    const path = pathOf(bucket);
+    const key = keyOf(path);
+    if (!opened.has(key)) setOpened((was) => new Set(was).add(key));
+    // Read once; a reading that failed is tried again when the group is opened again.
+    const unread = (read: { error: unknown } | undefined) =>
+      read === undefined || (read.error !== null && read.error !== undefined);
+    if (isDeepest(bucket)) {
+      if (unread(rows.get(key))) readRows(bucket, path, "first");
+    } else if (unread(below.get(key))) readLevel(bucket, path, "first");
+  };
+  const close = (bucket: Bucket<T>) => {
+    const key = keyOf(pathOf(bucket));
+    setOpened((was) => {
+      if (!was.has(key)) return was;
+      const next = new Set(was);
+      next.delete(key);
+      return next;
+    });
   };
 
   return {
     levels,
     group: setLevels,
-    ...state,
-    capped: state.buckets.length >= MAX_GROUPS,
+    status: root.status,
+    buckets: root.buckets,
+    error: root.error,
+    groupsCount: root.groupsCount,
+    records: root.records,
+    capped:
+      nextGroups(root.buckets.length, root.groupsCount, groupPageSize) !== false &&
+      root.groupsCount !== null,
+    moreGroups: (parent) => {
+      if (parent === null) return moreRoot();
+      const level = levelOf(parent);
+      if (level === undefined || level.reading) return;
+      if (!nextGroups(level.buckets.length, level.count, groupPageSize)) return;
+      readLevel(parent, pathOf(parent), "more");
+    },
+    bringsGroups: (parent) => {
+      if (parent === null)
+        return root.status === "idle" || root.status === "failed"
+          ? undefined
+          : nextGroups(root.buckets.length, root.groupsCount, groupPageSize);
+      const level = levelOf(parent);
+      return level === undefined
+        ? undefined
+        : nextGroups(level.buckets.length, level.count, groupPageSize);
+    },
+    isDeepest,
+    isOpen: (bucket) => opened.has(keyOf(pathOf(bucket))),
     open,
-    rowsOf: (bucket) => readOf(bucket)?.rows,
+    close,
+    toggle: (bucket) => (opened.has(keyOf(pathOf(bucket))) ? close(bucket) : open(bucket)),
+    groupsOf: (bucket) => {
+      const level = levelOf(bucket);
+      // Still unread: nothing to draw yet — a group never opens onto an empty level.
+      return level === undefined || (level.buckets.length === 0 && level.count === null)
+        ? undefined
+        : level.buckets;
+    },
+    groupsCountOf: (bucket) => levelOf(bucket)?.count,
+    rowsOf: (bucket) => {
+      const read = readOf(bucket);
+      // Unread until the first page answered: a group that failed holds no rows.
+      return read === undefined || (read.rows.length === 0 && read.reading)
+        ? undefined
+        : read.rows;
+    },
     more: (bucket) => {
-      const now = readOf(bucket);
-      if (now !== undefined && hasMore(bucket)) read(bucket, now.after);
+      if (hasMore(bucket)) readRows(bucket, pathOf(bucket), "more");
     },
     hasMore,
     brings: (bucket) => {
-      const now = readOf(bucket);
-      if (now === undefined) return undefined;
+      const read = readOf(bucket);
+      if (read === undefined) return undefined;
       if (!hasMore(bucket)) return false;
-      const left = Math.min(maxRows, bucket.count) - now.rows.length;
+      const left = Math.min(maxRows, bucket.count) - read.rows.length;
       return Math.max(0, Math.min(pageSize, left));
     },
+    errorOf: (bucket) =>
+      (isDeepest(bucket) ? readOf(bucket) : levelOf(bucket))?.error ?? null,
   };
 }

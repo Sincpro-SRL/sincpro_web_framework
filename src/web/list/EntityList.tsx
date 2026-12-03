@@ -692,9 +692,10 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
   const cardOfRow = cardFrom(look.card);
   const tileOfRow = cardFrom(look.tile, "tile");
 
-  // Grouped: the SERVER counts the groups; a group's rows are read when it is opened, so every
-  // group starts closed. Every face of web-ui (1.4) draws these piles, the table included, and
-  // each says what its next «more» brings (1.5).
+  // Grouped: the SERVER counts the groups, a page of them at a time; a level below and a group's
+  // rows are read when it is opened, so every group starts closed. Every face of web-ui (1.4)
+  // draws these piles, the table included; each says what its next «more» brings (1.5), and a
+  // level that holds fewer groups than it counts offers the next page of them (2.19).
   const groups = useGroups(listing, sums === undefined ? {} : { sums: sums || [] });
   const grouped = groups.levels.length > 0;
   // A table and a sheet say a group's sums under their columns (web-ui 2.9): beside the group's
@@ -717,23 +718,23 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
     groups.rowsOf,
     groups.brings,
     underColumns,
+    groups,
   );
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  useEffect(() => setOpened(new Set()), [groups.buckets]);
-  const collapsed = [...bucketAt.keys()].filter((key) => !opened.has(key));
+  // What is open is the groups' (it survives a search); a group above another is drawn open
+  // only once its level arrived — an empty open group would read as one with no rows.
+  const collapsed = [...bucketAt].flatMap(([key, bucket]) =>
+    groups.isOpen(bucket) &&
+    (groups.isDeepest(bucket) || groups.groupsOf(bucket) !== undefined)
+      ? []
+      : [key],
+  );
   const toggle = (key: string) => {
-    const next = new Set(opened);
-    if (next.has(key)) next.delete(key);
-    else {
-      next.add(key);
-      const bucket = bucketAt.get(key);
-      const deepest = bucket !== undefined && (bucket.groups ?? []).length === 0;
-      if (deepest && groups.rowsOf(bucket) === undefined) groups.open(bucket);
-    }
-    setOpened(next);
+    const bucket = bucketAt.get(key);
+    if (bucket !== undefined) groups.toggle(bucket);
   };
   const failure =
     grouped && groups.status === "failed" ? explain(groups.error) : grouped ? null : failed;
+  const morePiles = groups.bringsGroups(null);
   const grouping = grouped
     ? {
         group: {
@@ -747,10 +748,21 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
             const bucket = bucketAt.get(pathKey(pile.path));
             if (bucket !== undefined) groups.more(bucket);
           },
+          // «Ver N grupos más» after the last group of a level: the first level, or the one
+          // under an open group — counted by the server (`groups_count`).
+          ...(groups.groupsCount === null ? {} : { pilesCount: groups.groupsCount }),
+          ...(morePiles === undefined ? {} : { morePiles }),
+          onMorePiles: (parent: Pile<T> | null) => {
+            if (parent === null) return groups.moreGroups(null);
+            const bucket = bucketAt.get(pathKey(parent.path));
+            if (bucket !== undefined) groups.moreGroups(bucket);
+          },
         },
       }
     : {};
-  const records = groups.buckets.reduce((sum, bucket) => sum + bucket.count, 0);
+  // How many groups and records the SERVER counted — never the sum of the groups in hand.
+  const records =
+    groups.records ?? groups.buckets.reduce((sum, bucket) => sum + bucket.count, 0);
   // The foot adds up what the model says adds up (`total`) — over the rows in hand, never a
   // grouped set (each group says its own, counted by the server). While the rows are not the
   // whole set the list says the figures are this page's (`pageTotals`): the server's total over
@@ -802,9 +814,7 @@ export function EntityList<T extends AnyRecord, C extends CommandBodies = Comman
   const through = grouped ? (
     groups.status !== "ready" ? null : (
       <span className="text-meta text-muted">
-        {groups.capped
-          ? copy.groupsCapped(groups.buckets.length)
-          : copy.groups(groups.buckets.length, records)}
+        {copy.groups(groups.groupsCount ?? groups.buckets.length, records)}
       </span>
     )
   ) : fits ? null : listing.paging === "pages" ? (

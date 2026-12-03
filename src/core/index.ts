@@ -56,7 +56,16 @@ export {
   type Uploads,
 } from "@sincpro/web-framework/core/files";
 export { type FormLayout, formOf } from "@sincpro/web-framework/core/form";
-export { areGroups, NotGrouped } from "@sincpro/web-framework/core/groups";
+export {
+  areGroups,
+  groupKeyOf,
+  type GroupPage,
+  isGroupedAnswer,
+  levelQuestion,
+  nextGroups,
+  NotGrouped,
+  rowsQuestion,
+} from "@sincpro/web-framework/core/groups";
 export {
   FACT_TONES,
   type FactTone,

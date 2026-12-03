@@ -195,7 +195,8 @@ aggregate's lines) and [#230](https://github.com/Sincpro-SRL/sincpro_framework/i
 Grouping a list is data management, not a dashboard: it was in phase 5 together with the
 dashboards and never arrived. Now «Agrupar por», in the bar's panel, offers the meta's `groupable`
 fields (a date with its cuts) and the list shows the groups **counted by the server** over the
-whole set (`useGroups`: the list's question + `group_by`, with a ceiling of 100 groups). A group
+whole set (`useGroups`: the list's question + `group_by` — paged since #95, see «Grouped lists,
+paged»). A group
 starts closed and its rows are asked for when it opens, with the group's own criteria. The
 in-memory server also answers groups (criteria's `answerGroups`), like the backend. Stories
 `19 · Agrupar` and `15 · AgruparDoscientosMil` (four groups of 50 000, fifty rows when opening
@@ -2382,3 +2383,37 @@ additive: no prop or behaviour that existed changes.
 - **Not done**: the phone's rows (`List.Rows`) do not reorder — web-ui keeps the drag to the
   table. **Peer**: web-ui with `DataTable onReorder` (web-ui#92, after 2.17.0); until it is
   published this needs the web-ui built from its `main`.
+
+## Grouped lists, paged (#95)
+
+- **A register of 2 329 people grouped by surname is 800 groups, and every one is reached.**
+  Each level is the first level of its own question (`levelQuestion`, sincpro_framework#391 /
+  3.44.3): a page of 80 groups, how many there are in all (`groups_count` → criteria 2.5.1's
+  `Page.groupsCount`), and «Ver 80 grupos más de 720» after the last one (web-ui 2.19's
+  `pilesCount` / `morePiles` / `onMorePiles`), at the first level and under an open group alike.
+  A level below is asked when its group opens — the group's criteria, split by the next level —,
+  never every sub-group of every group at once.
+- **No record comes with the groups** (`pagination: { limit: 0 }`): a page of one made the
+  backend read one record per group, all of them. The summary is the server's `groups_count` and
+  `count`, never the sum of the groups in hand. A server that does not group answers an empty
+  page now, so it is told by its count (`isGroupedAnswer`): records always make a group.
+- **What is open stays open across a new question** (a search, a filter, an order, a write):
+  `useGroups` keeps the open groups by the values of their path — a bucket's criteria carries
+  the search, so it is not a key — and reads each again with as many groups and rows as were
+  shown; what was on screen stays until the answer. A closed group forgets what it read.
+- **Grouped, the list does not read its own page** (`Listing.hold`): it kept asking the
+  ungrouped page under the groups on every narrowing. It follows the question and reads once
+  when the grouping ends.
+- Story 78 (three scenes over `support/colegiados.ts`), story 19 updated (the months of a state
+  are asked when it opens), `tests/groups.test.ts`.
+
+### Found on the way
+
+- **web-ui's `Pile` has no place for a group's own failure**: a group whose level or rows could
+  not be read says why in its `detail`, beside its name. A `Pile.error` would draw it as one.
+- **criteria's engine still sorts each group's rows under `pagination: { limit: 0 }`**
+  (`pageOfIds` reads a page as asked when there is a limit at all): the ids come out empty, as
+  the backend's, but the work is done. In memory only; worth a `limit > 0` check in criteria.
+- **Peers**: @sincpro/criteria ^2.5.1 (`groupsCount`), @sincpro/web-ui ^2.19.0 (piles paging),
+  sincpro_framework 3.44.3 on the server. Against an older backend the groups still come — the
+  first page of them, with no «more» —, since nobody counts them.

@@ -1287,15 +1287,15 @@
   resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-2.7.0.tgz#02bf4401cd60cc78f87e068f6380fe0e85630e95"
   integrity sha512-kwpnA+xqiqP3VqLZeu6cY8v0sivre41dnZpaPsjBzp9L/7OUXiMSWGClzIbbrZQiJ+NXzTqmz7WbmfK73xhj1w==
 
-"@sincpro/criteria-react@^2.5.0":
-  version "2.5.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/criteria-react/-/criteria-react-2.5.0.tgz#3d3b49991c7492da8b5cfc560294c4408605faac"
-  integrity sha512-s8hWIIASPPJ/cB4DUPI6BH2VWSWBPT4fb0e8WSzowAPy44BvEpxDUoTPyVrHrfHq4tWsW4xHDOoIyeGZSXQ7Fw==
+"@sincpro/criteria-react@^2.5.1":
+  version "2.5.1"
+  resolved "https://registry.yarnpkg.com/@sincpro/criteria-react/-/criteria-react-2.5.1.tgz#2c7c75c5a5ff559d58c3396a939ea3e003a985b5"
+  integrity sha512-qrua8W7DntegbNv+nlezS6p36yNOwOV0yozteo/bun0c4WAlzImWRJvzURxA/7rJEiqSbrB/pCAARQ8fzrOrfQ==
 
-"@sincpro/criteria@^2.5.0":
-  version "2.5.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.5.0.tgz#996c5488c6f422fe0b809a613ea5028ae66dec22"
-  integrity sha512-PaeW6+HE8xXrAuZIpfSTyC7/JQf5KLdLkQmynaWkwfBT6s9Ymqc6k+RBKmyHxyPw23xmJVRkcPHR2C7B8j3p8g==
+"@sincpro/criteria@^2.5.1":
+  version "2.5.1"
+  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.5.1.tgz#209315679c829875fbb63e782dada338987b782d"
+  integrity sha512-YOwRQbLfVR4C0J6qC7Ap5/BCl7GCncwCuCYZpnI34Qn2w3Mk8L09fD/L+GZbU+ZZUMsI6Q+4giIQ6dUE9Bb3vw==
 
 "@sincpro/web-composer@^1.9.0":
   version "1.9.0"
@@ -1304,10 +1304,10 @@
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
-"@sincpro/web-ui@^2.18.0":
-  version "2.18.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.18.0.tgz#3ccac997b7c38bf0afb143ff4cf3676e0dad088a"
-  integrity sha512-jDGgl7gc3B6u6zRMdbb7rVCmpEZVWnrhZrpM4ZWyC7J7ipBKMY6eDlB9vwK5pUSn80pqNhFCs9W4eAp6b484mQ==
+"@sincpro/web-ui@^2.19.0":
+  version "2.19.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.19.0.tgz#6d639e0c5bca7a8121a5eb9aa8e81ebf7f16eb92"
+  integrity sha512-A3omHM6GgUHM9fMrT+d+FkZG7MXtZP+pB+7BsbzcB16mOKBjes6jKWSsTnh4job4UkWOwmmsOjIRv042B3e+yw==
   dependencies:
     "@codemirror/lang-json" "^6.0.2"
     "@codemirror/lint" "^6.9.7"

@@ -190,6 +190,11 @@ built; this file is how to keep it.
   «Buscar más…» chooser too. `search="box"` is a screen's explicit choice. With Enter the bar
   takes its FIRST suggestion, which may be a field filter (web-ui): a play picks the literal
   option by name.
+- **Each level of a grouping is its own question** (`levelQuestion`, sincpro_framework#391): a
+  page of groups of ONE level, `groups_count` beside it, no record (`pagination: { limit: 0 }`).
+  The level below is asked when its group opens, with the group's criteria — never all levels in
+  one request (the backend pages only the first, the rest came whole). An open group is kept by
+  the values of its path, never its criteria: the criteria carries the search.
 - **A pivot is folded by the SERVER** (`usePivot`: grouped by both axes, and by the columns
   alone), handed to web-ui as `folded`. Never web-ui's `spec`: it folds the rows IN HAND.
 - **Order is a list** (`listing.order: Sort[]`, `orderBy(one | many | null)`), and so is web-ui's
