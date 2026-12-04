@@ -5,14 +5,22 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { pilesOf } from "@sincpro/web-framework/web/list/groups";
+import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
+import {
+  keyedLevels,
+  keysOfPiles,
+  namedPiles,
+  pilesOf,
+} from "@sincpro/web-framework/web/list/groups";
 import { type DataColumn, pathKey, type Pile } from "@sincpro/web-ui";
 
 /**
  * The set grouped by the server, as web-ui's piles — and what failed to be read.
  *
  * The SERVER counts the groups, a page of them at a time; a level below and a group's rows are
- * read when it is opened, so every group starts closed. Every face of web-ui draws these piles,
+ * read when it is opened, so every group starts closed — but the first ones a named list opens
+ * (`defineList open`). A level split by a key of another record names each group by its record,
+ * as the key's column does. Every face of web-ui draws these piles,
  * the table included; each says what its next «more» brings, and a level that holds fewer groups
  * than it counts offers the next page of them. A table and a sheet say a group's sums under their
  * columns: beside the group's name, only what no column shown adds up.
@@ -41,7 +49,7 @@ export function useListGrouping<T extends AnyRecord, C extends CommandBodies>({
         )
       : [],
   );
-  const { piles, bucketAt } = pilesOf(
+  const { piles: keyedPiles, bucketAt } = pilesOf(
     groups.buckets,
     groups.levels,
     meta,
@@ -51,6 +59,11 @@ export function useListGrouping<T extends AnyRecord, C extends CommandBodies>({
     underColumns,
     groups,
   );
+  // A group by a key reads its record's name: the keys of the groups in hand, one request per
+  // entity.
+  const keyed = keyedLevels(meta, groups.levels);
+  const nameOf = useNamesOf(keysOfPiles(keyedPiles, keyed));
+  const piles = namedPiles(keyedPiles, keyed, nameOf);
   // What is open is the groups' (it survives a search); a group above another is drawn open
   // only once its level arrived — an empty open group would read as one with no rows.
   const collapsed = [...bucketAt].flatMap(([key, bucket]) =>

@@ -137,6 +137,35 @@ export function writtenInCell(definition: Meta, field: string, declared: Declare
   return CELL_TYPES.has(definition.fields[field]?.type ?? "");
 }
 
+/**
+ * The many2one «Add several…» fills — one new line per record chosen —: the one the screen names
+ * (`asked`), else the line's ONLY to-one relation a person writes whose entity the application
+ * declared (a product). `false` from the screen, or none or several to choose from: none — two
+ * candidates are a question only the screen can answer.
+ *
+ *     addManyOf(lineMeta, declared)                    // "product_code"
+ *     addManyOf(lineMeta, declared, "warehouse_id")    // the screen's
+ */
+export function addManyOf(
+  definition: Meta | null,
+  declared: Declared,
+  asked?: string | false,
+): string | undefined {
+  if (definition === null || asked === false) return undefined;
+  const candidates = lineFields(definition).filter((field) => {
+    const relation = relationFieldOf(definition, field);
+    return (
+      relation !== undefined &&
+      !relation.many &&
+      relation.key === field &&
+      definition.fields[field]?.readonly !== true &&
+      declared(relation.target)
+    );
+  });
+  if (asked !== undefined) return candidates.includes(asked) ? asked : undefined;
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
 /** What decides where a line is written, besides its model. */
 export type AddingRule = {
   /** Whether the application declared the entity a relation points at. */

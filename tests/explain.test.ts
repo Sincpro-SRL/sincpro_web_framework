@@ -54,6 +54,33 @@ test("a refusal is headed in the client's words by its kind, and says what the s
   });
 });
 
+test("a refusal of who is calling reads in the client's words whole — on a sign-in form too", async () => {
+  // A wrong password on a sign-in form: a 401, with the server's default guidance in English.
+  const problem = {
+    type: "about:blank",
+    title: "Unauthenticated",
+    status: 401,
+    kind: "unauthenticated",
+    reason: "BAD_CREDENTIALS",
+    next_step: "authenticate",
+    detail: "Usuario o contraseña incorrectos.",
+    guidance:
+      "Who is calling is not known: authenticate, or renew the credential, and send it again.",
+    retryable: false,
+  };
+  const transport = restTransport({ fetch: server(401, problem, []) });
+  await assert.rejects(transport.send("POST", "/sesiones", {}), (error: unknown) => {
+    const told = explain(error);
+    // Not «sign in again»: on a sign-in form nobody was signed in.
+    assert.equal(told.heading, "No pudimos identificarte");
+    assert.equal(
+      told.sentence,
+      "Usuario o contraseña incorrectos. Si la sesión venció, hay que iniciarla de nuevo.",
+    );
+    return true;
+  });
+});
+
 test("a refusal only the use case knows how to fix keeps the server's guidance", async () => {
   const problem = {
     type: "about:blank",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { restTransport } from "@sincpro/client-framework";
-import type { AnyRecord, Bucket } from "@sincpro/criteria";
+import type { AnyRecord, Bucket, Criteria } from "@sincpro/criteria";
 import {
   areGroups,
   explain,
@@ -181,4 +181,32 @@ test("no groups over a set that holds records is a server that does not group", 
   assert.equal(isGroupedAnswer({ rows: [], count: { value: 64 } }), false);
   assert.equal(isGroupedAnswer({ rows: [], count: { value: 0 } }), true);
   assert.equal(isGroupedAnswer({ rows: [], count: null }), true);
+});
+
+test("a level's groups come in the list's order, and only what orders that level is asked", () => {
+  const asked = levelQuestion(
+    { selection: { field: "estado", operator: "=", value: "activo" } } as Criteria,
+    { field: "organo" },
+    { limit: 80 },
+    {
+      measures: { cuotas: { function: "sum", field: "cuotas" } },
+      order: [
+        { field: "organo", descending: true },
+        // Another level's field: the server refuses it in this level's question.
+        { field: "cargo" },
+        { field: "cuotas", descending: true },
+        { field: "count" },
+      ],
+    },
+  );
+  assert.deepEqual(asked.grouping?.order, [
+    { field: "organo", descending: true },
+    { field: "cuotas", descending: true },
+    { field: "count" },
+  ]);
+  // Without an order, none is asked: the groups come by their value.
+  assert.equal(
+    levelQuestion({}, { field: "organo" }, { limit: 80 }).grouping?.order,
+    undefined,
+  );
 });

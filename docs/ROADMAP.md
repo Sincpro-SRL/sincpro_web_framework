@@ -1791,6 +1791,13 @@ them at run time. Every story passes on both.
   read the whole set would break «built for millions». The directory is `groupBy` + `rows` + the
   row look's `avatar`, grouped and counted by the server. Two gaps remain: groups that start open
   (a short directory) and a group's head that names a key alone's record, as a cell now does.
+  **Closed (2026-12-04, #46):** `defineList({ groupBy, open, groupOrder })` — the first `open`
+  groups of the list's own grouping start open, once, each reading ONE page (the ceiling stays;
+  what is open after is the person's); `groupOrder` is criteria's `grouping.order` (a level's
+  field, a figure it adds up, or `count`), each level asked only what orders it — another level's
+  field is refused by the server. A level split by a key of another record names each group by its
+  record (`keyedLevels`, `namedPiles`, `useNamesOf`: one request per entity, the key until it
+  answers). Story 83 (each of the three fails it alone); `tests/groups.test.ts`.
 - **Tours (#44) wait on web-ui.** web-ui 2.4 shipped `Guide` (targets `{ part, key }`, `GuideSpot`,
   a selector, a function) instead of the `Tour` and `data-tour` #44 was written for. The parts a
   tour of an entity's screens points at — a record's actions and each action by its command, its
@@ -1983,6 +1990,16 @@ several (`onChoose` + `selection`); the framework never asked for more than one.
 Story 65 (a mail's recipients: two ticked, then all 71 «Mamani»); story 39 follows it (a tick
 and «Agregar (1)»). Left for part 2: «Agregar varios» on a lines editor — one new line per record
 chosen for a line's many2one.
+
+**Part 2 (2026-12-04):** «Agregar varios…» under a record's lines opens the workspace's chooser of
+several on the line's many2one (`addManyOf`: the only to-one relation a person writes whose entity
+is declared, or `look.addMany`; `false` hides it) and adds one new line per record chosen — its key
+set, the rest as «Agregar una línea» leaves it; the chosen read once with a ceiling (`keysOf`,
+`BATCH_LIMIT`). A line whose many2one record is not beside its key — added that way, or a key alone
+— reads by the record's name through the name book (`LineKeyName`), as a list's column does; it
+showed the key before. Story 84 (fails without the button and without the name);
+`tests/lines.test.ts`. web-ui's `LineItems` has no place for a second «add» in its last row, so the
+button sits under the lines: asked of web-ui (Sincpro-SRL/sincpro_web_ui#105).
 
 ## «Buscar más…» in the bar, paths in the builder (2026-11-19, #64, web-ui 2.8)
 
@@ -2305,6 +2322,13 @@ additive: no prop or behaviour that existed changes.
   «1150,50 BOB» for `es`; `useTextOf().money` and `amountTextOf` read a bare amount in the
   business's currency (a total a use case answered); `ChoiceTag` / `choiceTagOf` draw a choice's
   word in its declared tone outside a list. Points 2, 3, 6, 7 and 8 of #42 stay open.
+- **#42, the rest** (2026-12-04): a refusal of who is calling reads in the client's words whole —
+  `unauthenticated` has its own next step, so the server's English default is not appended, and
+  its heading no longer assumes an expired session («No pudimos identificarte»: on a sign-in form
+  a 401 answers the credentials just typed; `tests/explain.test.ts`). A record's line under its
+  name is the screen's (`subtitle`, beside `title`; story 79). Point 3 was story 58, point 7 is
+  `RecordScreen.Notices`, point 8 web-ui's level labels. The voice — tú or vos — is the three
+  packages' at once: #109.
 - **Rich text by its widget**: `widget: "html"` is `RichTextControl` — web-ui's editor written,
   `RichTextValue` read (in `RecordField` and as a record's fact), its plain words in a cell
   (`textOf`, `richTextPlainOf`). The toolbar, the embeds and `sanitized` are said once
@@ -2490,6 +2514,13 @@ A part written outside its root now throws («… is drawn by its root») instea
 (`tests/parts.test.tsx`): web-ui would not find it either, and a silent gap is what the manifesto
 forbids.
 
+A record's notices are web-ui's (2026-12-04, #103): `RecordScreen.Notices` and `.Advice` resolve
+into `Record.Notice` instead of drawing `Callout`s among the fields. Someone who saved first is
+`bad` — the blocking band between the rail and the paper, with «Read it again»; a draft that came
+back is `info`, in the rail's indicator, and can be put away; the server's advice is `info`, or
+`warn` when the save will refuse it. Story `82 · Los avisos de un registro` (both plays fail with
+the notices among the fields).
+
 Open, from this work: the server-state cache to decide (#102 — §7 of ARCHITECTURE promises TanStack
 Query, the code keeps its own), a record's notices as web-ui's `Record.Notice` (#103), and quipu's
 adoption of these patterns (#104).
@@ -2499,3 +2530,7 @@ Next:
 1. quipu on these patterns (#104): its factories replaced by parts, a session in a cookie read by a
    proxy, the site and the portal rendered on the server, one public entry per face, eslint and
    `sincpro-client check` in its CI.
+
+The server-state cache is decided (2026-12-04, #102): the framework's own (`cachedTransport` and
+the change feed), not TanStack Query — ARCHITECTURE §7 promised the latter and the code never had
+it. Everything §7 wanted from it is done here; persistence is the POS's, behind its transport.

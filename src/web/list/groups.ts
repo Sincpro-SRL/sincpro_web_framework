@@ -3,6 +3,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { detailOf } from "@sincpro/web-framework/core/measure";
 import { textOf } from "@sincpro/web-framework/core/present";
+import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import type { GroupLevel, Groups } from "@sincpro/web-framework/react/useGroups";
 import {
   dateLabel,
@@ -180,4 +181,56 @@ export function pilesOf<T extends AnyRecord>(
     });
 
   return { piles: walk(buckets, [], 0), bucketAt, deepest: levels.length - 1 };
+}
+
+/**
+ * The levels that split by a key of another record (`organo`: an `EntityID[Organo]`, or
+ * `customer_id` beside its relation), by the aggregate each key names. Their groups are the
+ * keys; a person reads the records' names (`namedPiles`).
+ */
+export function keyedLevels(
+  meta: Meta | null | undefined,
+  levels: readonly GroupLevel[],
+): ReadonlyMap<string, string> {
+  return new Map(
+    levels.flatMap((level) => {
+      const relation = relationFieldOf(meta, level.field);
+      return relation !== undefined && !relation.many && relation.key === level.field
+        ? [[level.field, relation.target] as const]
+        : [];
+    }),
+  );
+}
+
+/** The keys a person reads as names in these piles, each with the aggregate it names. */
+export function keysOfPiles<T>(
+  piles: readonly Pile<T>[],
+  keyed: ReadonlyMap<string, string>,
+): { target: string; id: string }[] {
+  return piles.flatMap((pile) => {
+    const target = pile.field === undefined ? undefined : keyed.get(pile.field);
+    const own = target === undefined || pile.key === "" ? [] : [{ target, id: pile.key }];
+    return [...own, ...keysOfPiles(pile.piles ?? [], keyed)];
+  });
+}
+
+/**
+ * The piles with each key named by its record — «Consejo Técnico», not «CONSEJO_TECNICO» —, as a
+ * column of the same key reads. The key until the name arrives, or when nobody names it.
+ */
+export function namedPiles<T>(
+  piles: readonly Pile<T>[],
+  keyed: ReadonlyMap<string, string>,
+  nameOf: (target: string, id: string) => string | undefined,
+): Pile<T>[] {
+  if (keyed.size === 0) return [...piles];
+  return piles.map((pile) => {
+    const target = pile.field === undefined ? undefined : keyed.get(pile.field);
+    const name = target === undefined ? undefined : nameOf(target, pile.key);
+    return {
+      ...pile,
+      ...(name === undefined ? {} : { label: name }),
+      ...(pile.piles === undefined ? {} : { piles: namedPiles(pile.piles, keyed, nameOf) }),
+    };
+  });
 }

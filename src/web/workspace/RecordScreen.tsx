@@ -18,14 +18,7 @@ import {
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
-import {
-  Button,
-  Callout,
-  FormSection,
-  Record,
-  Skeleton,
-  useFormStyle,
-} from "@sincpro/web-ui";
+import { Button, FormSection, Record, Skeleton, useFormStyle } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext, useState } from "react";
 
 /**
@@ -55,7 +48,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
  * element, and a slot wrapped in one of our components is never found (AGENTS.md). So a part
  * here draws nothing itself: it is a mark (`part`, `web/parts.tsx`), and the root replaces it by
  * web-ui's own slot, filled from the screen, before handing the tree to `Record`. A part that is
- * drawn inside the paper (`Fields`, `Notices`) is an ordinary component that reads the screen
+ * drawn inside the paper (`Fields`, `Sections`) is an ordinary component that reads the screen
  * from context. Anything else — web-ui's own slots, the application's components — passes as it
  * was written.
  */
@@ -89,6 +82,9 @@ type RecordScreenState = {
   docked: ReturnType<typeof actionsOf>["dock"];
   /** The actions the screen draws by hand, with the lifecycle's buttons beside them. */
   drawn: ReactNode | null;
+  /** The restored draft's notice was put away: the draft stays, its notice is read. */
+  restoredAway: boolean;
+  putRestoredAway: () => void;
 };
 
 const RecordScreenContext = createContext<RecordScreenState | null>(null);
@@ -192,49 +188,55 @@ const Pages = screenPart<{ names?: readonly string[] }>("Pages", ({ names }, sta
   );
 });
 
-/* ----------------------------------------------------------------------------------------- *
- *  Parts drawn inside the paper
- * ----------------------------------------------------------------------------------------- */
-
-/** What happened to the edit itself: someone else saved first, or a kept draft was restored. */
-function Notices() {
-  const { reading } = useScreenState("Notices");
+/**
+ * What happened to the edit itself, as web-ui's notices of the record — never among the fields:
+ * someone else saved first (`bad`: it blocks, so it stays in view between the rail and the
+ * paper, with «Read it again»), or a kept draft came back (`info`: into the rail's indicator,
+ * and it can be put away). Written at the top of the screen or inside the paper, the same.
+ */
+const Notices = screenPart<NoProps>("Notices", (_props, state) => {
+  const { reading, restoredAway, putRestoredAway } = state;
   const copy = frameworkCopy().record;
   const { conflict, restored } = reading.edit;
-  if (!conflict && !restored) return null;
-  return (
-    <div className="flex flex-col gap-3">
-      {conflict ? (
-        <Callout tone="warn" title={copy.conflict}>
+  return [
+    conflict ? (
+      <Record.Notice
+        key="conflict"
+        tone="bad"
+        action={
           <Button size="sm" role="secondary" onClick={reading.reload}>
             {copy.reload}
           </Button>
-        </Callout>
-      ) : null}
-      {restored ? (
-        <Callout tone="info" title={copy.restored}>
-          {null}
-        </Callout>
-      ) : null}
-    </div>
-  );
-}
+        }
+      >
+        {copy.conflict}
+      </Record.Notice>
+    ) : null,
+    restored && !restoredAway ? (
+      <Record.Notice key="restored" tone="info" onDismiss={putRestoredAway}>
+        {copy.restored}
+      </Record.Notice>
+    ) : null,
+  ];
+});
 
-/** What the server advised about the record as a whole. A line's warning goes on its line. */
-function Advice() {
-  const { reading } = useScreenState("Advice");
-  return (
-    <>
-      {reading.edit.advice
-        .filter((one) => (one.path?.length ?? 0) <= 1)
-        .map((one) => (
-          <Callout key={one.message} tone="info" title={one.message}>
-            {null}
-          </Callout>
-        ))}
-    </>
-  );
-}
+/**
+ * What the server advised about the record or one of its fields, as notices of the record: one
+ * the save will refuse while it holds is a warning. A line's warning goes on its line.
+ */
+const Advice = screenPart<NoProps>("Advice", (_props, { reading }) =>
+  reading.edit.advice
+    .filter((one) => (one.path?.length ?? 0) <= 1)
+    .map((one) => (
+      <Record.Notice key={one.message} tone={one.blocks_save === true ? "warn" : "info"}>
+        {one.message}
+      </Record.Notice>
+    )),
+);
+
+/* ----------------------------------------------------------------------------------------- *
+ *  Parts drawn inside the paper
+ * ----------------------------------------------------------------------------------------- */
 
 /**
  * The record's fields in web-ui's form grid: two columns on a page and in a modal, one in a
@@ -317,6 +319,8 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
   initial?: RecordRead<T> | undefined;
   /** Its name, the screen's way — for a record whose model has no display field. */
   title?: ((record: T) => string | null) | undefined;
+  /** The line under its name, the screen's way. Without it, the record's type, if any. */
+  subtitle?: ((record: T) => string | null) | undefined;
   /** The fields `RecordScreen.Fields` shows, in this order. Without it, the model's (`formOf`). */
   fields?: readonly string[] | undefined;
   /** The one2many `RecordScreen.Pages` shows, in this order. Without it, every one the model has. */
@@ -339,15 +343,21 @@ function RecordScreenRoot<T extends AnyRecord>({
   entity,
   initial,
   title,
+  subtitle,
   fields,
   pages,
   actions,
   history,
   children,
 }: RecordScreenProps<T>) {
-  const screen = useRecordScreen(entity, { api, resource }, { title, initial, history });
+  const screen = useRecordScreen(
+    entity,
+    { api, resource },
+    { title, subtitle, initial, history },
+  );
   const { reading } = screen;
   const [page, setPage] = useState<string | undefined>(undefined);
+  const [restoredAway, setRestoredAway] = useState(false);
   const phone = usePhone(api);
   const settings = useFormStyle() === "settings";
   // Its own lifecycle (`Delete`, the trash): once it is out of every reading the surface closes,
@@ -394,6 +404,8 @@ function RecordScreenRoot<T extends AnyRecord>({
           <LifecycleButtons actions={lifecycle.actions} />
         </>
       ),
+    restoredAway,
+    putRestoredAway: () => setRestoredAway(true),
   };
   const tree = children ?? (
     <>

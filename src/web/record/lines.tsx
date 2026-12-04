@@ -1,6 +1,8 @@
 "use client";
 
+import { keysOf, listRoute, type Selection } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import {
   adviceAt,
   defaultsOf,
@@ -10,6 +12,7 @@ import {
 } from "@sincpro/web-framework/core/edit";
 import {
   addingOf,
+  addManyOf,
   blankLine,
   type Declared,
   type LineAdding,
@@ -26,25 +29,31 @@ import {
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
 import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context";
+import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatchCommand";
+import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
+import { refusalNotice } from "@sincpro/web-framework/web/list/records";
 import {
   controlFor,
   type FieldControl,
   RelationPicker,
 } from "@sincpro/web-framework/web/record/control";
 import {
+  type RecordOpening,
   RecordOpeningProvider,
   useRecordOpening,
 } from "@sincpro/web-framework/web/record/opening";
 import { usePartLook } from "@sincpro/web-framework/web/record/record";
 import {
+  Button,
   Field,
   type LineEditorState,
   type LineItemColumn,
   LineItems,
   ReadValue,
   Tag,
+  useToastIfAny,
 } from "@sincpro/web-ui";
 import { type ReactNode, useRef } from "react";
 
@@ -92,6 +101,9 @@ export type LinesLook = {
   controls?: Readonly<Partial<Record<string, (control: LineControl) => ReactNode>>>;
   /** Columns that are not fields, after the fields. */
   extra?: readonly LineColumn[];
+  /** The many2one «Agregar varios…» fills, one new line per record chosen. Without it, the
+   *  line's only to-one relation a person writes (`addManyOf`); `false`: not offered. */
+  addMany?: string | false;
   /** The whole line's dialog, the screen's way. */
   editor?: (
     draft: AnyRecord,
@@ -113,6 +125,30 @@ function textIn(
       ? null
       : textOf(definition, relation.relation, line[relation.relation], locale);
   return named ?? textOf(definition, field, line[field], locale) ?? "";
+}
+
+/**
+ * A line's many2one whose record is not in hand — a key alone (`EntityID`), or a line added with
+ * only its key («Agregar varios…») — read by the record's name, as a list's column reads it: the
+ * keys drawn in one request per entity (`useNameOf`), the key until it answers.
+ */
+function LineKeyName({ target, id }: { target: string; id: string }) {
+  return <>{useNameOf(useEntityFor(target), id) ?? id}</>;
+}
+
+/** The key of `line`'s many2one when its record is not beside it — what `LineKeyName` names. */
+function unnamedKey(
+  relation: RelationField | undefined,
+  line: AnyRecord,
+): string | undefined {
+  if (relation === undefined || relation.many) return undefined;
+  const held = relation.relation === relation.key ? null : line[relation.relation];
+  const key = line[relation.key];
+  return held === null || held === undefined
+    ? key === null || key === undefined || key === ""
+      ? undefined
+      : String(key)
+    : undefined;
 }
 
 /**
@@ -251,8 +287,9 @@ export function RecordLinesEditor<T extends AnyRecord>({
   look?: LinesLook;
 }) {
   const { meta, locale, edit } = record;
-  const { entities, metas } = useFramework();
+  const { entities, metas, transport } = useFramework();
   const opening = useRecordOpening();
+  const toast = useToastIfAny();
   const definition: Meta | null = meta?.fields[name]?.definition ?? null;
   // A value inside the record (an embedded list) has no identity of its own: every line is
   // keyed locally — falling back to `id` would key it by whatever it holds under that name.
@@ -295,6 +332,42 @@ export function RecordLinesEditor<T extends AnyRecord>({
   now.current = lines;
   const write = (change: (lines: readonly AnyRecord[]) => readonly AnyRecord[]) =>
     edit.set(name, change(now.current));
+  const newLine = () => blankLine(defaultsOf(definition), identity);
+
+  // «Agregar varios…»: the workspace's chooser of several on the line's many2one (a product),
+  // one new line per record chosen — its key set, the rest as «Agregar una línea» leaves it.
+  // The chosen are read once with a ceiling, as a many2many's are (`keysOf`, `BATCH_LIMIT`).
+  const many = writing ? addManyOf(definition, declared, look.addMany) : undefined;
+  const manyKey = many === undefined ? undefined : relations.get(many)?.key;
+  const manyEntity =
+    many === undefined
+      ? undefined
+      : entityFor(entities, relations.get(many)!.target, metas.get);
+  const chooseMany = opening?.chooseMany;
+  const addMany =
+    manyKey === undefined || manyEntity === undefined || chooseMany === undefined
+      ? undefined
+      : () =>
+          chooseMany(
+            manyEntity,
+            (selection: Selection) => {
+              const meta = metas.get(manyEntity.key);
+              keysOf(selection, {
+                transport,
+                route: listRoute(manyEntity.list),
+                identity: meta?.get_id || meta?.identity || "id",
+                limit: BATCH_LIMIT,
+              }).then(
+                (keys) =>
+                  write((all) => [
+                    ...all,
+                    ...keys.map((key) => ({ ...newLine(), [manyKey]: key })),
+                  ]),
+                (failure: unknown) => toast?.show(refusalNotice(failure)),
+              );
+            },
+            "",
+          );
 
   const drawn = new Set(shown);
   const fieldColumns: LineItemColumn<AnyRecord>[] = shown.map((field) => {
@@ -323,7 +396,20 @@ export function RecordLinesEditor<T extends AnyRecord>({
       value: (line) => line[field] as never,
       // Drawn as read: «Cemento 50 kg», not «CEM-50»; «1.552,00», not «1552.00».
       // A choice the record's entity coloured reads as its tag, as in a list.
-      cell: ownCell ?? toned ?? ((line) => textIn(definition, field, relation, line, locale)),
+      cell:
+        ownCell ??
+        toned ??
+        ((line) => {
+          const key =
+            relation !== undefined && declared(relation.target)
+              ? unnamedKey(relation, line)
+              : undefined;
+          return key === undefined ? (
+            textIn(definition, field, relation, line, locale)
+          ) : (
+            <LineKeyName target={relation!.target} id={key} />
+          );
+        }),
       text: (line) => textIn(definition, field, relation, line, locale),
       numeric: view.type === "number" || view.type === "integer",
       ...(inCell
@@ -367,7 +453,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
       onChange={(key, next) =>
         write((all) => all.map((one) => (keyOf(one) === key ? sameLine(one, next) : one)))
       }
-      newLine={() => blankLine(defaultsOf(definition), identity)}
+      newLine={newLine}
       onAdd={(line) => write((all) => [...all, line])}
       onRemove={(key) => write((all) => all.filter((one) => keyOf(one) !== key))}
       onRestore={(line, index) =>
@@ -464,7 +550,30 @@ export function RecordLinesEditor<T extends AnyRecord>({
   // screen's own controls included: the workspace opens it outside the line, a row commits when
   // the focus leaves it, and the answer would land on a line no longer being written (over the
   // line's dialog, a modal over a modal). Opening a chosen record is still the workspace's.
-  if (opening === null || opening.choose === undefined) return table;
+  const inLine = opening === null ? null : withoutChoose(opening);
+  const lined =
+    inLine === null ? (
+      table
+    ) : (
+      <RecordOpeningProvider value={inLine}>{table}</RecordOpeningProvider>
+    );
+  if (addMany === undefined) return lined;
+  return (
+    <div className="flex flex-col gap-2">
+      {lined}
+      <div>
+        <Button size="sm" role="secondary" onClick={addMany}>
+          {frameworkCopy().record.addMany}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The opening inside a line: without the workspace's chooser (see the end of the editor), or
+ *  `null` when there is none to take away. */
+function withoutChoose(opening: RecordOpening): RecordOpening | null {
+  if (opening.choose === undefined) return null;
   const { choose: _, ...inLine } = opening;
-  return <RecordOpeningProvider value={inLine}>{table}</RecordOpeningProvider>;
+  return inLine;
 }

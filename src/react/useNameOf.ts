@@ -1,6 +1,7 @@
 "use client";
 
 import { type Entity, listRoute } from "@sincpro/client-framework";
+import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useEffect, useState } from "react";
@@ -32,6 +33,40 @@ export function useNameOf(entity: Entity | undefined, id: string): string | unde
   }, [names, entity, id, context, writes]);
   return named?.id === id ? named.name : undefined;
 }
+
+/**
+ * The names of several records by key, each of the aggregate it names (`target`) — a grouping's
+ * heads, where the number of keys is the page's. Asked through the same book as `useNameOf`: one
+ * request per entity for the keys of the moment, a name already known shared. A key of an
+ * aggregate the application declared no entity for stays unnamed.
+ *
+ *     const nameOf = useNamesOf([{ target: "directorio.Organo", id: "CONSEJO_TECNICO" }]);
+ *     nameOf("directorio.Organo", "CONSEJO_TECNICO")   // "Consejo Técnico", once it answers
+ */
+export function useNamesOf(
+  asked: readonly { target: string; id: string }[],
+): (target: string, id: string) => string | undefined {
+  const { names, context, entities, metas } = useFramework();
+  const [named, setNamed] = useState<ReadonlyMap<string, string>>(new Map());
+  // The keys by their content: a new array of the same keys asks nothing again.
+  const question = JSON.stringify(asked.map(({ target, id }) => [target, id]));
+  useEffect(() => {
+    let current = true;
+    for (const [target, id] of JSON.parse(question) as [string, string][]) {
+      const entity = entityFor(entities, target, metas.get);
+      if (entity === undefined || id === "") continue;
+      void names.nameOf(entity, id).then((name) => {
+        if (current && name !== undefined)
+          setNamed((was) => new Map(was).set(nameKey(target, id), name));
+      });
+    }
+    return () => void (current = false);
+    // `context` asks again: another company names its records its own way.
+  }, [names, question, context, entities, metas]);
+  return (target, id) => named.get(nameKey(target, id));
+}
+
+const nameKey = (target: string, id: string) => `${target}\u0000${id}`;
 
 /** Where `entity` is listed — or nothing to follow when it is listed only under a record. */
 function routeOf(entity: Entity): string | undefined {
