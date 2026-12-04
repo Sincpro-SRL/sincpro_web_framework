@@ -44,16 +44,19 @@ The rules, which every root follows:
 mark on the element, so a slot wrapped in a component of ours is never found. A part that becomes
 a web-ui slot is therefore a **mark with a `resolve` function**: the root replaces it by the slot,
 filled from its state, before handing the tree to web-ui (`web/parts.tsx`: `part`, `resolveParts`). A part
-drawn inside a region (`Fields`, `Notices`) is an ordinary component that reads the root's
+drawn inside a region (`Fields`, `Sections`) is an ordinary component that reads the root's
 context. Never wrap a web-ui slot in a component.
 
 **Where each part goes.** A part sits where web-ui reads its slot; one written outside its root,
-or hidden inside a component of the application, throws («… is drawn by its root»).
+or hidden inside a component of the application, throws («… is drawn by its root»). Where it is
+DRAWN is web-ui's: `Notices` and `Advice` are the record's notices (`Record.Notice`), written at
+the top or in the paper — the blocking one stays in view between the rail and the paper, the rest
+gather in the rail's indicator; none goes among the fields.
 
-| Root           | At its top                           | Inside                                                                                                      |
-| -------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `RecordScreen` | `Rail`, `Paper`, `Activity`          | `Rail`: `Crumbs`, `Pager`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `EntityList`   | `Bar`, the faces, `Faces`, `Notices` | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                   |
+| Root           | At its top                                       | Inside                                                                                                      |
+| -------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
+| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                   |
 
 **Not** a component with thirty props. A prop is right for a value (`entity`, `fields`,
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook

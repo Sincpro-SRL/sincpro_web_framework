@@ -2490,6 +2490,13 @@ A part written outside its root now throws («… is drawn by its root») instea
 (`tests/parts.test.tsx`): web-ui would not find it either, and a silent gap is what the manifesto
 forbids.
 
+A record's notices are web-ui's (2026-12-04, #103): `RecordScreen.Notices` and `.Advice` resolve
+into `Record.Notice` instead of drawing `Callout`s among the fields. Someone who saved first is
+`bad` — the blocking band between the rail and the paper, with «Read it again»; a draft that came
+back is `info`, in the rail's indicator, and can be put away; the server's advice is `info`, or
+`warn` when the save will refuse it. Story `82 · Los avisos de un registro` (both plays fail with
+the notices among the fields).
+
 Open, from this work: the server-state cache to decide (#102 — §7 of ARCHITECTURE promises TanStack
 Query, the code keeps its own), a record's notices as web-ui's `Record.Notice` (#103), and quipu's
 adoption of these patterns (#104).
