@@ -2499,3 +2499,7 @@ Next:
 1. quipu on these patterns (#104): its factories replaced by parts, a session in a cookie read by a
    proxy, the site and the portal rendered on the server, one public entry per face, eslint and
    `sincpro-client check` in its CI.
+
+The server-state cache is decided (2026-12-04, #102): the framework's own (`cachedTransport` and
+the change feed), not TanStack Query — ARCHITECTURE §7 promised the latter and the code never had
+it. Everything §7 wanted from it is done here; persistence is the POS's, behind its transport.
