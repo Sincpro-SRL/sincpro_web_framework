@@ -62,6 +62,16 @@ gather in the rail's indicator; none goes among the fields.
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook
 (`useEntityList`, `useRecordScreen`), never mixed with its tree.
 
+**What a root says of its record is a value, computed from the record.** A record screen's
+heading, pill and links are props of the root — `title`, `subtitle`, `tag`, `creating`, `moment`,
+`links`, `actions` —, never a slot the application writes by hand. What hangs off a record is
+declared (`{ icon, label, list, where, title }`): the root counts the links together and opens
+them — a hook per link asked before the record was read. An action that needs a dialog is the
+screen's hook returning `{ action, dialog }`. A block of the application lays itself out with
+`useScreenColumns()`, never by asking the workspace where it opened; who is who comes from the
+application's port (`people`), never renamed in a screen. A list says «new» in the business's
+words (`create="Nueva noticia"`).
+
 ## 2. Three levels, each usable without the one above
 
 | Level        | Record                                 | List                                | Write it when                              |

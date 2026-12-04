@@ -1282,20 +1282,20 @@
     "@sentry/browser-utils" "11.11.0"
     "@sentry/core" "11.11.0"
 
-"@sincpro/client-framework@^2.7.0":
-  version "2.7.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-2.7.0.tgz#02bf4401cd60cc78f87e068f6380fe0e85630e95"
-  integrity sha512-kwpnA+xqiqP3VqLZeu6cY8v0sivre41dnZpaPsjBzp9L/7OUXiMSWGClzIbbrZQiJ+NXzTqmz7WbmfK73xhj1w==
+"@sincpro/client-framework@^2.8.0":
+  version "2.8.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-2.8.0.tgz#f75707018dbfb9d102ab5406448a665cbb3fc269"
+  integrity sha512-bj0P73M10ZN9iM68WADz3jnX83vugMIMQolZeCx7Pi5tSMwTEbthtP+JH/WtMJi4pEBRHMTaZ3Yb9vTaG3kuUQ==
 
 "@sincpro/criteria-react@^2.5.1":
   version "2.5.1"
   resolved "https://registry.yarnpkg.com/@sincpro/criteria-react/-/criteria-react-2.5.1.tgz#2c7c75c5a5ff559d58c3396a939ea3e003a985b5"
   integrity sha512-qrua8W7DntegbNv+nlezS6p36yNOwOV0yozteo/bun0c4WAlzImWRJvzURxA/7rJEiqSbrB/pCAARQ8fzrOrfQ==
 
-"@sincpro/criteria@^2.5.1":
-  version "2.5.1"
-  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.5.1.tgz#209315679c829875fbb63e782dada338987b782d"
-  integrity sha512-YOwRQbLfVR4C0J6qC7Ap5/BCl7GCncwCuCYZpnI34Qn2w3Mk8L09fD/L+GZbU+ZZUMsI6Q+4giIQ6dUE9Bb3vw==
+"@sincpro/criteria@^2.6.0":
+  version "2.6.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.6.0.tgz#203919d84fa72eeee9ff7b8ac43cec6669d749d0"
+  integrity sha512-+6EkH2Luibml/qdGRglRERDrTh+XMKmj+KnOcDevL12hLW3lnqt+s8n+wwnHVPNtSni1OqQpcA66/s9bMQ+zhA==
 
 "@sincpro/web-composer@^1.9.0":
   version "1.9.0"
@@ -1304,10 +1304,10 @@
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
-"@sincpro/web-ui@^2.20.0":
-  version "2.20.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.20.0.tgz#8367afb28b64158170aa71e34894acfc9b6659d2"
-  integrity sha512-0LQp57I/4qYxZr/YPfwBMtf+Jm+xmgMyHtp6NQfK6w2NPT3hCkq9oJMPlJfCTi4Q5TvDTsRRaOTiAwDiZ7SSQQ==
+"@sincpro/web-ui@^2.22.0":
+  version "2.22.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-2.22.0.tgz#adb5ba3605776a1a23dfa4360046106c3399baff"
+  integrity sha512-8mP2qLY1kLaEpAjCA0zE1Dbe8/Ds0l4SPcQRsUg63sH3rIa2/QlvsyA/jqgfyPgG+nxxcb5HhorbE06fCujCLA==
   dependencies:
     "@codemirror/lang-json" "^6.0.2"
     "@codemirror/lint" "^6.9.7"

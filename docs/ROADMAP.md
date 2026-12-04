@@ -1998,8 +1998,8 @@ set, the rest as «Agregar una línea» leaves it; the chosen read once with a c
 `BATCH_LIMIT`). A line whose many2one record is not beside its key — added that way, or a key alone
 — reads by the record's name through the name book (`LineKeyName`), as a list's column does; it
 showed the key before. Story 84 (fails without the button and without the name);
-`tests/lines.test.ts`. web-ui's `LineItems` has no place for a second «add» in its last row, so the
-button sits under the lines: asked of web-ui (Sincpro-SRL/sincpro_web_ui#105).
+`tests/lines.test.ts`. It sits in web-ui's own add row, beside «Agregar una línea» (`LineItems
+moreAdds`, web-ui 2.22, Sincpro-SRL/sincpro_web_ui#105).
 
 ## «Buscar más…» in the bar, paths in the builder (2026-11-19, #64, web-ui 2.8)
 
@@ -2529,6 +2529,10 @@ that bring their own dialog (`DockedAction`: the screen calls the hook, the root
 and `RecordScreen.Fields hint controls` (a section's words; a field drawn the screen's way — a body
 with pictures, a year — with its control and the record). Story 85 (each of the five fails it
 alone).
+
+The voice (2026-12-04, #109): `SincproApp voice="tú"` installs web-ui's and the framework's Spanish
+in tú (`SPANISH_COPY_TU`, web-ui 2.22; `SPANISH_FRAMEWORK_COPY_TU`); vos stays the default. The
+composer's Spanish never addresses the person: one table. Story 88.
 
 «Exportar» (2026-12-04, #32): the list's question on screen — filter and order, every page — as a
 spreadsheet. The server exports JSON Lines (`exportRoute` + `downloadRoute`, client-framework; no

@@ -29,6 +29,7 @@ import {
 import {
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
+  SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
 import type { Uploads } from "@sincpro/web-framework/core/files";
 import type { DateStyle } from "@sincpro/web-framework/core/present";
@@ -45,6 +46,7 @@ import {
   installCopy,
   SearchProvider,
   SPANISH_COPY,
+  SPANISH_COPY_TU,
   ToastProvider,
   useSearchSettings,
 } from "@sincpro/web-ui";
@@ -118,6 +120,7 @@ export function SincproApp({
   views,
   start,
   language = "es",
+  voice = "vos",
   metas,
   entities,
   empty,
@@ -147,6 +150,13 @@ export function SincproApp({
   start?: ResourceRef;
   /** The interface's language: web-ui's, the composer's and the framework's words. */
   language?: "es" | "en";
+  /**
+   * How the Spanish addresses the person: `vos` («Elegí», «podés») — the default —, or `tú`
+   * («Elige», «puedes»), what most of the region writes. Web-ui's and the framework's tables in
+   * the same voice: two voices on one screen read as two authors. The composer's Spanish never
+   * addresses the person, so it has one table.
+   */
+  voice?: "vos" | "tú";
   /** Definitions known before any request, by entity key. */
   metas?: Readonly<Record<string, Meta>>;
   /** Drawn when nothing is open. */
@@ -201,9 +211,11 @@ export function SincproApp({
   // Installed once, before anything draws: the three tables are module state of their packages.
   useState(() => {
     if (language === "es") {
-      installCopy(SPANISH_COPY);
+      installCopy(voice === "tú" ? SPANISH_COPY_TU : SPANISH_COPY);
       installComposerCopy(SPANISH_COMPOSER_COPY);
-      installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
+      installFrameworkCopy(
+        voice === "tú" ? SPANISH_FRAMEWORK_COPY_TU : SPANISH_FRAMEWORK_COPY,
+      );
     }
     return null;
   });
