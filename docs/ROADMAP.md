@@ -81,7 +81,16 @@ engine, in memory). Hand-written model: `defineMeta` + `field.*`.
   (list, record, ⌘K through `LiteralSearch`); `EntityList` with `api` opens and sets the
   breadcrumbs; `EntityPicker` is the many2one. Missing: publishing the selection (`api.select`),
   `api.pick` from the picker in a story, and backlinks between bounded contexts.
-- **Phase 5 — dashboards**: blocks tied to criteria, global filters with `dynamic.param`.
+- **Phase 5 — dashboards** (#30): ~~one filter row over N readings bound to entities~~ —
+  `Dashboard` holds ONE period (a server-named `dynamic.period` or two days) and gives it to its
+  tiles by context; each tile names the date it is cut on (`over`) and reads with the server's
+  count or crossing (`Dashboard.Count`, `Dashboard.Chart`); `useBoardListing`, `useBoardPeriod`
+  and `boardStateOf` for a tile of the application's own. One state per tile: a refused one says
+  so in its place (story 90, which fails when the period is not cut). Open: a second dimension
+  (a branch, a company) beside the period — the process's context already carries a company —,
+  a list tile, and the period in a window's `params` (`period`/`onPeriodChange` are there for
+  it). A board's figure of a SUM (not a count) waits for an aggregate without groups in
+  criteria: today it is a crossing with one row.
 - ~~**web-ui `Record`** without `Record.Actions` remounted its sheet when `dirty` appeared~~ —
   solved in web-ui (`RecordHeader`: `dirty` no longer decides the sheet). Checked by taking
   `Record.Actions` out of `12 · Un formulario…`: typing «Llamar antes» does not lose focus. The

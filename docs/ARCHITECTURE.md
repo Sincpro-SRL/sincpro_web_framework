@@ -404,8 +404,9 @@ does not):
 
 **Widgets** (tiles on the home page and the POS, portal blocks, the side of a record): a host's
 contract is a type (`common/components/hosts/<host>.ts`: `{ id, View, can? }` and what the host
-hands every piece — the dashboard's period travels there, or in the window's `params`, never in a
-context a face declares); each bounded context exports its contributions by its face's door
+hands every piece; a dashboard's period is the `Dashboard` root's — its pieces read over it with
+`useBoardListing` —, in the window's `params` when it must survive a reload, never in a context a
+face declares); each bounded context exports its contributions by its face's door
 (`entrypoints/<face>/hosts/<host>/`); the face places and orders them (`entrypoints/<face>/hosts/
 <host>.tsx`) — it is the composition root, so a new context's piece is one line there. A host
 inside a context's screen (`RecordAside` beside a record, `RecordLines` columns on its lines) has
