@@ -458,3 +458,58 @@ export const routeCopy = (): RouteCopy => installed.route ?? ENGLISH_ROUTE;
 
 /** The words of a file not taken: the installed table's, or English when it has none. */
 export const uploadCopy = (): UploadCopy => installed.upload ?? ENGLISH_UPLOAD;
+
+/**
+ * The framework's Spanish in tú — what most of the region writes (Bolivia, Perú, México…);
+ * `SPANISH_FRAMEWORK_COPY` is in vos, as Argentina and Uruguay write. Installed with web-ui's
+ * `SPANISH_COPY_TU` (`SincproApp voice="tú"`): two voices on one screen read as two authors.
+ *
+ * Only what is said TO the person changes; every other word is the vos table's, so the two never
+ * drift. A new sentence that tells the person to do something goes in both
+ * (`tests/voice.test.ts`).
+ */
+export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
+  ...SPANISH_FRAMEWORK_COPY,
+  list: {
+    ...SPANISH_FRAMEWORK_COPY.list,
+    capped: (shown) =>
+      `Se muestran los primeros ${shown}. Refina la búsqueda para ver el resto.`,
+    groupsCapped: (shown) =>
+      `Los primeros ${shown} grupos. Acota la búsqueda para ver el resto.`,
+  },
+  record: {
+    ...SPANISH_FRAMEWORK_COPY.record,
+    restored: "Volvió un borrador que guardaste. Guárdalo o descártalo.",
+    conflict:
+      "Alguien guardó este registro después de que lo abriste. No se pisó nada: vuelve a leerlo.",
+  },
+  batch: {
+    ...SPANISH_FRAMEWORK_COPY.batch,
+    tooMany: (size, limit) =>
+      `${size === null ? "Son más de " + limit : "Son " + size} registros elegidos; a la vez, como mucho ${limit}. Acota la búsqueda.`,
+  },
+  failure: {
+    ...SPANISH_FRAMEWORK_COPY.failure,
+    kind: { ...SPANISH_FRAMEWORK_COPY.failure.kind, permission_denied: "No tienes acceso" },
+    next: {
+      ...SPANISH_FRAMEWORK_COPY.failure.next,
+      permission_denied: "Pide acceso a quien lo administra.",
+      conflict: "Vuelve a leerlo antes de cambiarlo.",
+      in_progress: "Espera un momento y vuelve a mirar.",
+      key_reused: "Vuelve a leerlo para ver si se hizo.",
+      exhausted: "Espera un momento y reintenta.",
+      unavailable: "Reintenta en unos minutos.",
+      unknown_outcome: "Vuelve a leerlo antes de repetirlo.",
+      internal: "Si vuelve a pasar, avisa a soporte.",
+    },
+  },
+  upload: {
+    ...(SPANISH_FRAMEWORK_COPY.upload ?? ENGLISH_UPLOAD),
+    expired: "La subida tardó demasiado. Elige el archivo de nuevo.",
+  },
+  route: {
+    ...(SPANISH_FRAMEWORK_COPY.route ?? ENGLISH_ROUTE),
+    sentence:
+      "No es algo que hayas hecho. Intenta de nuevo; si vuelve a pasar, avisa a soporte.",
+  },
+};

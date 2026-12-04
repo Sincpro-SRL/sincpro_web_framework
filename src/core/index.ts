@@ -19,6 +19,7 @@ export {
   frameworkCopy,
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
+  SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
 export {
   type Advice,
