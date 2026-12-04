@@ -66,6 +66,8 @@ function FichaDeFactura(props: ViewProps) {
             notes: (control) => <p>Nota propia: {String(control.value ?? "—")}</p>,
           }}
         />
+        {/* One field that bears the section's name: said once. */}
+        <RecordScreen.Fields title="Forma de pago" names={["payment"]} />
       </RecordScreen.Paper>
     </RecordScreen>
   );
@@ -114,6 +116,8 @@ export const LoQueLaFabricaPedia: Story = {
     // The section's words are web-ui's hint (read with the section, drawn on demand).
     await expect(canvas.getByText("Cuándo vence y qué se anotó.")).toBeInTheDocument();
     await expect(canvas.getByText(/^Nota propia:/)).toBeVisible();
+    // A section of one field that bears its name does not name it twice.
+    await expect(canvas.getAllByText("Forma de pago")).toHaveLength(1);
     // Its own action opens its own dialog, drawn by the root.
     await userEvent.click(await canvas.findByRole("button", { name: "Avisar al cliente" }));
     await waitFor(() =>
