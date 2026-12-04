@@ -120,32 +120,43 @@ a component. A factory that needs one is a component with parts.
 ARCHITECTURE §2, the one tree; this is how a piece finds its place in it. Two questions, each
 with one answer.
 
-**Who owns it** decides the folder — asked in this order, the first yes decides:
+**Who owns it** decides the unit — asked in this order, the first yes decides:
 
 1. One screen uses it → beside that screen. It moves at its second use. (A hook that reads is
    the exception: it always lives with what it reads, below.)
-2. It names one aggregate's fields → that aggregate's folder, `<context>/components/<aggregate>/`
-   (a sub-aggregate that grows gets its own folder inside).
-3. It spans the aggregates of its context → `<context>/components/`.
-4. It is generic over `Entity<T>` and names no context's fields → `common/components/<subject>/`.
-   A piece that names one context's entity stays that context's, published in its `react.ts`,
-   however many contexts draw it (the payment step two contexts embed is `pagos`'s).
-5. Nothing of the business is in it → **web-ui** (until it is there, `common/components/<subject>/`,
+2. It belongs to one bounded context → that context's `components/`. A piece that names one
+   context's entity stays that context's, published in its `react.ts`, however many contexts draw
+   it (the payment step two contexts embed is `pagos`'s).
+3. It is generic over `Entity<T>` and names no context's fields → `common/components/<subject>/`.
+4. Nothing of the business is in it → **web-ui** (until it is there, `common/components/<subject>/`,
    and an issue in web-ui).
 
-**What it is** decides its name, `<name>.<kind>.<ext>` — the level is in the name, never in a
-folder, so one aggregate's kit stays in one folder:
+**What it is** decides its folder: a unit of components is a root of **atomic design**, the level
+in the folder.
 
-| Kind                                 | The test                                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `.molecule`                          | draws from its props and injected ports only (`can`, `open`, locale) — no reading           |
-| `.organism`                          | calls a reading (`useServiceReading`, `useListing`…) or reads a root (`useScreenRecord`)    |
-| `.template`                          | a root: owns what its parts share, gives it by context, renders `children` into its regions |
-| `.view`, `.list`, `.record`, `.step` | a screen, and a step of a flow (§5)                                                         |
-| `.context`, `.hook`                  | a root's context; a hook (`use_<what>.hook.ts`)                                             |
-| `.feature`, `.service`, `.handler`   | in `services/`: a Feature, an ApplicationService, an EventHandler                           |
-| (none)                               | a pure module beside them — a mapper, a list of entries (`menu.ts`): `<name>.ts`, no React  |
-| `.stories`                           | beside every molecule, organism, template and screen                                        |
+```
+<context>/components/
+  entidades.tsx     the context's entities, presented — pure modules sit here, beside the levels
+  hooks/            readings and actions over the context's data: `<what>.ts`, exports `use<What>`
+  molecules/        draws from its props and injected ports only (`can`, `open`, locale)
+  organisms/        reads (`useServiceReading`, `useListing`, a hook of `hooks/`, a root) and composes
+  templates/        a root: owns what its parts share, gives it by context (`<root>.context.tsx`
+                    beside it), renders `children` into its regions
+```
+
+The atoms are web-ui's: an `atoms/` folder only for what web-ui lacks yet, with an issue there.
+No level in the file name — the folder says it.
+
+**How big it is** decides whether the unit splits. A small or simple context has **one** atomic
+root. Past **15 files** it splits first by aggregate (or subdomain) — `<context>/components/
+<aggregate>/`, each its own atomic root — and what spans the aggregates stays in the context's own
+level folders. The rule recurses: `common/components/` splits by subject (`files/`, `brand/`,
+`log/`), and a subject past 15 splits again. `common/components/hosts/` and `ports/` are contracts,
+not levels: they never split by level.
+
+Elsewhere the kind is still in the name: a screen `.view`, `.list`, `.record`, `.step` (§5), a
+root's `.context`, in `services/` a `.feature`, `.service`, `.handler`, and `.stories` beside every
+molecule, organism, template and screen.
 
 - **A component that renders nothing is a hook.**
 - **A template is composition, never a factory.** A factory is a function that returns a
@@ -155,7 +166,7 @@ folder, so one aggregate's kit stays in one folder:
   and leaves its regions to `children`. It turns into a factory when it stops taking `children`,
   or takes a callback returning JSX for a region it could take as a child. A record's callbacks
   (`(r) => value`) are values, not a factory.
-- **What another context embeds is an `.organism` or a `.template` in `components/`**, published in
+- **What another context embeds is an organism or a template of its `components/`**, published in
   `react.ts` — never a `.step`: the embedding context's `.step` wraps it.
 - **A piece that needs the workspace itself** (opening a window, choosing in one) never imports
   composer from `components/`: it reaches it through the face's `open` and `navigate` ports — or,
@@ -181,7 +192,8 @@ pagos/entrypoints/admin/
   capability, an amount or a count the backend publishes (a record's available actions, a
   query's total).
 - **A hook lives with what it reads, never with who calls it**: a reading of a context's use case
-  or aggregate is that aggregate's (`components/<aggregate>/use_<what>.hook.ts`), published in
+  or aggregate is in that unit's `hooks/` (`components/hooks/<what>.ts`, or under its aggregate once the
+  context splits), published in
   `react.ts` if another context uses it; generic over `Entity<T>`, `common`'s; one screen's state,
   beside the screen. A hook is never defined in a screen's file that something else imports.
 - The framework's hooks are called, never wrapped (§3).
