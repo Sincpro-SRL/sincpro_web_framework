@@ -47,7 +47,7 @@ flowchart LR
     direction TB
     a1["domains/project/infrastructure/<br/>dependencies.ts · framework.ts"]
     a2["domains/project/services/<br/>Issues · CloseAndNotify"]
-    a3["domains/project/index.ts<br/>export const project"]
+    a3["domains/project/index.ts<br/>export const projectBoundedContext"]
     a4["domains/project/entrypoints/&lt;face&gt;/<br/>the screens"]
     a5["entrypoints/&lt;face&gt;/app.tsx<br/>configureProcess"]
   end
@@ -83,7 +83,8 @@ The backend has already laid it out (forge: `sincpro_forge/entrypoints/` +
 
 In mobile the same shape exists (`DomainModule`, `Feature`, `ApplicationService` with
 interceptors); what mobile has because it is offline — SQLite, a persistent queue, migrations,
-sync crons — does not come to the web: here the truth is on the server.
+sync crons — does not come to the web: here the truth is on the server. The one exception is
+the POS's queue of sales (§11), which lives in infrastructure behind its transport.
 
 ## 2. The tree
 
@@ -127,10 +128,10 @@ applications share.
 ```text
 sincpro_<product>_web/
 ├── entrypoints/
-│   ├── backoffice/            SPA + composer (SincproApp)
+│   ├── admin/                 SPA + composer (SincproApp)
 │   ├── pos/                   SPA + offline PWA
 │   ├── portal/                SPA, or SSR if needed
-│   └── shop/                  SSR (SEO)
+│   └── site/                  SSR (SEO)
 └── domains/
     ├── common/
     ├── ventas/                package: exports ".", "./react", "./admin", "./pos" — its doors
@@ -142,16 +143,16 @@ and is drawn from its meta (grow with evidence, as Sincpro's architecture guide 
 
 ## 3. The layers and what each one imports
 
-| Layer                   | May import                                                                                                                                                                             | Never                                                                   |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `generated/`, `domain/` | criteria, the framework's `core`, `common/domain`                                                                                                                                      | React, DOM, an adapter                                                  |
-| `adapters/`             | `domain/`, the framework's `core`                                                                                                                                                      | React                                                                   |
-| `services/`             | `domain/`, `adapters/` (through dependencies), its `infrastructure/framework.ts`, `common`                                                                                             | React, web-ui, composer, `window`, another bounded context              |
-| `infrastructure/`       | everything above, `common/infrastructure`                                                                                                                                              | components                                                              |
-| `components/`           | `domain/`, `services/` (executing Commands through its `infrastructure/framework.ts`), its `infrastructure/<upstream>.ts`, `common/domain`, `common/components`, web-ui, the framework | `entrypoints/`, composer, a router, another bounded context's own files |
-| `entrypoints/`          | everything in the bounded context, composer                                                                                                                                            | another bounded context's own files                                     |
-| `common/`               | only itself and the framework                                                                                                                                                          | any bounded context                                                     |
-| `entrypoints/<face>`    | `common`, each bounded context's `index.ts`, `react.ts`, its own face's door and `<face>.server.ts`                                                                                    | another face's door, a bounded context's insides, business rules        |
+| Layer                       | May import                                                                                                                                                                             | Never                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `generated/`, `domain/`     | criteria, the framework's `core`, `common/domain`                                                                                                                                      | React, DOM, an adapter                                                  |
+| `adapters/`                 | `domain/`, the framework's `core`                                                                                                                                                      | React                                                                   |
+| `services/`                 | `domain/`, `adapters/` (through dependencies), its `infrastructure/framework.ts`, `common`                                                                                             | React, web-ui, composer, `window`, another bounded context              |
+| `infrastructure/`           | everything above, `common/infrastructure`                                                                                                                                              | components                                                              |
+| `components/`               | `domain/`, `services/` (executing Commands through its `infrastructure/framework.ts`), its `infrastructure/<upstream>.ts`, `common/domain`, `common/components`, web-ui, the framework | `entrypoints/`, composer, a router, another bounded context's own files |
+| `<ctx>/entrypoints/<face>/` | everything in the bounded context, `common`, composer                                                                                                                                  | another bounded context's own files                                     |
+| `common/`                   | only itself and the framework                                                                                                                                                          | any bounded context                                                     |
+| `src/entrypoints/<face>/`   | `common`, each bounded context's `index.ts`, `react.ts`, its own face's door and `<face>.server.ts`                                                                                    | another face's door, a bounded context's insides, business rules        |
 
 - **A bounded context uses another only by its doors, in one place**: `infrastructure/<upstream>.ts`
   re-exports what it takes of the upstream's `index.ts` (its bounded context, entities, Commands)
@@ -180,8 +181,9 @@ and is drawn from its meta (grow with evidence, as Sincpro's architecture guide 
 The language that two or more bounded contexts speak, and the cross-cutting.
 
 - **In**: a type or value that 2+ bounded contexts use (`domain/`), the component that draws it
-  (`components/`), the cross-cutting infrastructure (`infrastructure/`), the configuration
-  (`settings.ts`).
+  (`components/`, with the hosts' contracts in `hosts/` and the faces' ports in `ports/`), the
+  cross-cutting infrastructure (`infrastructure/`, the offline queue among it), the business's
+  settings.
 - **Out**: services and entrypoints — `common` does not orchestrate and nothing comes in through
   it, as in forge (`domains/common/` has `infrastructure/` and `settings.py`); nothing of a
   single bounded context «just in case»; what one bounded context offers another (the tenant
@@ -245,7 +247,7 @@ export class CloseIssue extends Feature<CommandCloseIssue, ResponseCloseIssue> {
   }
 }
 
-// domains/project/services/issue/close_and_notify.app-service.ts
+// domains/project/services/issue/close_and_notify.service.ts
 @projectBoundedContext.appService(CommandCloseAndNotify)
 export class CloseAndNotify extends ApplicationService<CommandCloseAndNotify, void> {
   async execute(command: CommandCloseAndNotify) {
@@ -297,18 +299,18 @@ can compose them with its own.
 
 ## 7. The context levels and where state lives
 
-| Level               | How long it lives                | What it carries                                                                                                                                               | Who opens it                                              |
-| ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| **Process**         | The session                      | Who is calling, tenant/company, language, time zone, transport and its cache, telemetry, the registry of bounded contexts                                     | `entrypoints/<app>`: `configureProcess`, `processContext` |
-| **Bounded context** | While it is loaded               | Its client over ITS backend (each bounded context brings its base in `bindings`), its entities and metas, its services, its context level (`project.context`) | `<ctx>/index.ts`                                          |
-| **Window**          | As long as an opening lasts      | What was opened (`ResourceRef` with `params`), over what (`over`), whether it is choosing (`choosing`), where (`surface`)                                     | composer; the framework exposes it to the components      |
-| **Record**          | As long as a record is on screen | The editing, the draft, the lines, the preview, the errors                                                                                                    | the framework (`useRecord`, held by `RecordScreen`)       |
-| **Execution**       | One call to a service            | A snapshot of the levels above plus the parent span                                                                                                           | the interceptors                                          |
+| Level               | How long it lives                | What it carries                                                                                                                                                             | Who opens it                                                    |
+| ------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Process**         | The session                      | Who is calling, tenant/company, language, time zone, transport and its cache, telemetry, the registry of bounded contexts                                                   | `src/entrypoints/<face>/`: `configureProcess`, `processContext` |
+| **Bounded context** | While it is loaded               | Its client over ITS backend (each bounded context brings its base in `bindings`), its entities and metas, its services, its context level (`projectBoundedContext.context`) | `<ctx>/index.ts`                                                |
+| **Window**          | As long as an opening lasts      | What was opened (`ResourceRef` with `params`), over what (`over`), whether it is choosing (`choosing`), where (`surface`)                                                   | composer; the framework exposes it to the components            |
+| **Record**          | As long as a record is on screen | The editing, the draft, the lines, the preview, the errors                                                                                                                  | the framework (`useRecord`, held by `RecordScreen`)             |
+| **Execution**       | One call to a service            | A snapshot of the levels above plus the parent span                                                                                                                         | the interceptors                                                |
 
 - Each level reads the one above, never the one below or beside it.
 - A service never reads React: it receives the execution's snapshot (`this.context`): the
   process's values, over them its bounded context's, over those a scope's
-  (`project.scoped({...})`), read once where the gesture starts.
+  (`projectBoundedContext.scoped({...})`), read once where the gesture starts.
 - What the backend has to see travels in headers: `sincpro-context` and `traceparent`.
 - **What a screen reads and writes is a use case too**: `FrameworkProvider` sends every request
   the screens make through `screensTransport` (client-framework) — traced, with the process's
@@ -317,17 +319,17 @@ can compose them with its own.
 - **Where the context lives is the platform's** (`ContextStore`, like sincpro_framework's):
   memory by default, `sessionStorage` or the screens' store in the browser, MMKV on the phone.
   The API is the same on the web and on mobile: `processContext.set({ tenant_id })`,
-  `project.context.get("warehouse_id")`, and a screen reads it with
+  `projectBoundedContext.context.get("warehouse_id")`, and a screen reads it with
   `useContextValues(processContext)`.
 
 **Where each kind of state lives**:
 
-| State                                                                                                      | With what                                                                                                                                                                           | Why                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What the server says (lists, records, metas)                                                               | **The framework's cache, under the hooks** (`cachedTransport`, one per product, the transport `FrameworkProvider` is given)                                                         | A repeated read is answered from memory while fresh, and joined while in flight: two windows that read the same thing make one request. Every write — a save, a Command, a use case's generated client — is announced on the process's change feed (`processChanges`), forgets what it touched, and every mounted reading of that entity reads again (`useWrites`): saving in a modal refreshes the page's list |
-| Dependencies and levels (transport, client, window)                                                        | **React Context**, only to inject                                                                                                                                                   | Context redraws all its consumers on every change: it is injection, not a store                                                                                                                                                                                                                                                                                                                                 |
-| What changes with every keystroke, bounded to one instance (a record being edited, the POS cart, a wizard) | **The root that owns it**: `useRecord` behind `RecordScreen` (the edit, the draft, the lines, the preview); a cart or a wizard, its own root's state, given to its parts by context | Born from the props and tested in isolation; the parts read it from their root (`useScreenRecord`). No store library: none has been needed — measure a redraw before adding one                                                                                                                                                                                                                                 |
-| What the person chose (columns, filters, saved views)                                                      | Data — on the server, never in `localStorage` as the truth                                                                                                                          | It travels with the person; the framework validates it                                                                                                                                                                                                                                                                                                                                                          |
+| State                                                                                                                                            | With what                                                                                                                                                                           | Why                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What the server says (lists, records, metas)                                                                                                     | **The framework's cache, under the hooks** (`cachedTransport`, one per product, the transport `FrameworkProvider` is given)                                                         | A repeated read is answered from memory while fresh, and joined while in flight: two windows that read the same thing make one request. Every write — a save, a Command, a use case's generated client — is announced on the process's change feed (`processChanges`), forgets what it touched, and every mounted reading of that entity reads again (`useWrites`): saving in a modal refreshes the page's list |
+| Dependencies and levels (transport, client, window)                                                                                              | **React Context**, only to inject                                                                                                                                                   | Context redraws all its consumers on every change: it is injection, not a store                                                                                                                                                                                                                                                                                                                                 |
+| What changes with every keystroke, bounded to one instance (a record being edited, the POS cart, a wizard — over an entity, `useRecord`'s draft) | **The root that owns it**: `useRecord` behind `RecordScreen` (the edit, the draft, the lines, the preview); a cart or a wizard, its own root's state, given to its parts by context | Born from the props and tested in isolation; the parts read it from their root (`useScreenRecord`). No store library: none has been needed — measure a redraw before adding one                                                                                                                                                                                                                                 |
+| What the person chose (columns, filters, saved views)                                                                                            | Data — on the server, never in `localStorage` as the truth                                                                                                                          | It travels with the person; the framework validates it                                                                                                                                                                                                                                                                                                                                                          |
 
 What is public is the cache's `invalidate(path)` and `changed(change)`, and the process's change
 feed — never a key. Which other entities a command touches is for the backend to publish; until it
@@ -421,7 +423,7 @@ persisted id, resolved against a closed, typed catalog.
 
 ## 10. Real time and media
 
-- **Real time is an entrypoint**, nothing more (`entrypoints/live.ts`): a source (`LiveSource`,
+- **Real time is an entrypoint**, nothing more (`<ctx>/entrypoints/<face>/live.ts`, by its face's door): a source (`LiveSource`,
   SSE first, resuming by `Last-Event-ID`) brings `{ entity, type, ids, model_version }` and what it
   does is invalidate — the data is read again by its normal path. A record with unsaved changes is
   not overwritten: it is marked «changed on the server». Between tabs, a `BroadcastChannel` of our

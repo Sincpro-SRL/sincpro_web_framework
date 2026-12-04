@@ -157,6 +157,9 @@ folder, so one aggregate's kit stays in one folder:
   (`(r) => value`) are values, not a factory.
 - **What another context embeds is an `.organism` or a `.template` in `components/`**, published in
   `react.ts` — never a `.step`: the embedding context's `.step` wraps it.
+- **A piece that needs the workspace itself** (opening a window, choosing in one) never imports
+  composer from `components/`: it reaches it through the face's `open` and `navigate` ports — or,
+  if only one face draws it, it lives beside that face's screens.
 - **A kit** — a hook that returns values for a root's props, and parts that read that root (a
   review's `useReview` and its blocks over `RecordScreen`) — is neither: it is how one concern is
   shared across screens without a second root.
