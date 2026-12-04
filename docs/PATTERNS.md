@@ -129,8 +129,9 @@ with one answer.
    context's entity stays that context's, published in its `react.ts`, however many contexts draw
    it (the payment step two contexts embed is `pagos`'s).
 3. It is generic over `Entity<T>` and names no context's fields → `common/components/<subject>/`.
-4. Nothing of the business is in it → **web-ui** (until it is there, `common/components/<subject>/`,
-   and an issue in web-ui).
+4. Nothing of the business is in it: a primitive any application would use → **web-ui** (until
+   it is there, `common/components/atoms/` and an issue in web-ui); one of this application's
+   own — its brand's blocks, its card, its title — → `common/components/atoms/`.
 
 **What it is** decides its folder: a context's `components/` is **atomic design**, the level
 first.
