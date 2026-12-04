@@ -46,6 +46,8 @@ type Entry = {
   fetching: boolean;
   /** Invalidated while it was fetched: what arrives may predate the write. */
   invalidated: boolean;
+  /** Moves on `clear()`: a Response fetched before it belongs to another session, dropped. */
+  generation: number;
   listeners: Set<() => void>;
 };
 
@@ -81,6 +83,7 @@ export class QueryCache {
       state: { status: "ready", response, error: null, stale: false },
       fetching: false,
       invalidated: false,
+      generation: 0,
       listeners: new Set(),
     });
   }
@@ -107,14 +110,25 @@ export class QueryCache {
     if (entry.state.status !== "loading" && !entry.state.stale) return;
     entry.fetching = true;
     entry.invalidated = false;
+    const generation = entry.generation;
     // Through the promise: a use case that throws before it returns is a failure like any other.
     Promise.resolve()
       .then(run)
       .then(
         (response) =>
-          this.done(entry, { status: "ready", response, error: null, stale: false }),
+          this.done(entry, generation, {
+            status: "ready",
+            response,
+            error: null,
+            stale: false,
+          }),
         (error: unknown) =>
-          this.done(entry, { status: "failed", response: undefined, error, stale: false }),
+          this.done(entry, generation, {
+            status: "failed",
+            response: undefined,
+            error,
+            stale: false,
+          }),
       );
   }
 
@@ -124,9 +138,22 @@ export class QueryCache {
     if (entry !== undefined) this.invalidateEntry(entry);
   }
 
-  /** Every Response may be old — another company, another session. */
+  /** Every Response may be old — another company: each stays on screen until its new one. */
   invalidateAll(): void {
     for (const entry of this.entries.values()) this.invalidateEntry(entry);
+  }
+
+  /**
+   * Forgets every Response — another person signed in, or nobody: what the last one read is never
+   * shown to the next, not even while it is fetched again. The screens on view start `loading`
+   * and fetch; a Response on its way is dropped.
+   */
+  clear(): void {
+    for (const [key, entry] of this.entries) {
+      entry.generation += 1;
+      if (entry.listeners.size === 0 && !entry.fetching) this.entries.delete(key);
+      else this.settle(entry, { ...LOADING });
+    }
   }
 
   private invalidateEntry(entry: Entry): void {
@@ -134,8 +161,10 @@ export class QueryCache {
     else if (!entry.state.stale) this.settle(entry, { ...entry.state, stale: true });
   }
 
-  private done(entry: Entry, state: QueryState): void {
+  private done(entry: Entry, generation: number, state: QueryState): void {
     entry.fetching = false;
+    // Cleared while it was fetched: another session's Response; the screens fetch again.
+    if (generation !== entry.generation) return this.settle(entry, { ...LOADING });
     // Invalidated while it was fetched: what arrived may predate the write; fetched again.
     this.settle(entry, entry.invalidated ? { ...state, stale: true } : state);
   }
@@ -143,7 +172,13 @@ export class QueryCache {
   private entryOf(key: string): Entry {
     let entry = this.entries.get(key);
     if (entry === undefined) {
-      entry = { state: LOADING, fetching: false, invalidated: false, listeners: new Set() };
+      entry = {
+        state: LOADING,
+        fetching: false,
+        invalidated: false,
+        generation: 0,
+        listeners: new Set(),
+      };
       this.entries.set(key, entry);
     }
     return entry;
@@ -153,4 +188,20 @@ export class QueryCache {
     entry.state = state;
     for (const listener of [...entry.listeners]) listener();
   }
+}
+
+/**
+ * A query's Response in a prefetched state — what a page reads of it beside its screens: its
+ * title, its description.
+ *
+ *     const state = await prefetchQueries([[coursesBoundedContext, new CommandReadCourse(id)]]);
+ *     const course = getQueryData(state, coursesBoundedContext, new CommandReadCourse(id));
+ */
+export function getQueryData<C extends Command<unknown>>(
+  state: DehydratedState,
+  boundedContext: QueryBoundedContext,
+  command: C,
+): ResponseOf<C> | undefined {
+  const key = queryKeyOf(boundedContext, command);
+  return Object.hasOwn(state, key) ? (state[key] as ResponseOf<C>) : undefined;
 }

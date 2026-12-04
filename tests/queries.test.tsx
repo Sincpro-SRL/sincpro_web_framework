@@ -15,7 +15,12 @@ import {
   HydrationBoundary,
   useServiceQuery,
 } from "@sincpro/web-framework";
-import { prefetchQueries, QueryCache, queryKeyOf } from "@sincpro/web-framework/core";
+import {
+  getQueryData,
+  prefetchQueries,
+  QueryCache,
+  queryKeyOf,
+} from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 import { afterEach, test } from "vitest";
 
@@ -168,6 +173,35 @@ test("a failure leaves no Response, and a use case that throws before it returns
   });
 });
 
+test("cleared, nothing of the last session is shown — not even a Response on its way", async () => {
+  const cache = new QueryCache();
+  cache.fetch("mine", () => Promise.resolve("Ana's orders"));
+  await new Promise((done) => setTimeout(done, 0));
+  cache.subscribe("mine", () => undefined);
+  let answer: (value: string) => void = () => undefined;
+  cache.invalidate("mine");
+  cache.fetch("mine", () => new Promise<string>((done) => (answer = done)));
+  await new Promise((done) => setTimeout(done, 0));
+
+  cache.clear();
+  assert.equal(cache.getState("mine")?.status, "loading");
+  answer("Ana's orders, again");
+  await new Promise((done) => setTimeout(done, 0));
+
+  assert.equal(cache.getState("mine")?.response, undefined);
+  cache.fetch("mine", () => Promise.resolve("Beto's orders"));
+  await new Promise((done) => setTimeout(done, 0));
+  assert.equal(cache.getState("mine")?.response, "Beto's orders");
+});
+
+test("cleared, a query nobody shows is forgotten", async () => {
+  const cache = new QueryCache();
+  cache.fetch("k", () => Promise.resolve(1));
+  await new Promise((done) => setTimeout(done, 0));
+  cache.clear();
+  assert.equal(cache.getState("k"), undefined);
+});
+
 test("a hydrated Response is kept unless the cache already has the query", () => {
   const cache = new QueryCache();
   cache.hydrate("k", "from the server");
@@ -190,6 +224,20 @@ test("prefetched Responses cross as plain JSON, by query key: data, never instan
   });
   const course = (state[key] as { next: object[] }).next[0];
   assert.equal(Object.getPrototypeOf(course), Object.prototype);
+});
+
+test("a page reads a prefetched Response by its query — its title, its description", async () => {
+  const { coursesBoundedContext } = coursesContext();
+  const state = await prefetchQueries([
+    [coursesBoundedContext, new CommandReadCourses("Oruro")],
+  ]);
+
+  const read = getQueryData(state, coursesBoundedContext, new CommandReadCourses("Oruro"));
+  assert.equal(read?.city, "Oruro");
+  assert.equal(
+    getQueryData(state, coursesBoundedContext, new CommandReadCourses("Sucre")),
+    undefined,
+  );
 });
 
 test("a query that fails is left out, with one line naming its Command", async () => {

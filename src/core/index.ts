@@ -156,6 +156,7 @@ export {
 } from "@sincpro/web-framework/core/present";
 export {
   type DehydratedState,
+  getQueryData,
   type QueryBoundedContext,
   QueryCache,
   queryKeyOf,

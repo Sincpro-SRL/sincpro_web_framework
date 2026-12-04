@@ -46,6 +46,7 @@ export {
   type PivotReading,
   usePivot,
 } from "@sincpro/web-framework/react/usePivot";
+export { useQueryCache } from "@sincpro/web-framework/react/useQueryCache";
 export {
   type Editing,
   type RecordReading,

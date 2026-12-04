@@ -323,8 +323,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   mount and follows nothing; a query is keyed by its bounded context, its Command's identity and
   its values (`queryKeyOf`), cached and shared by the provider (`QueryCache`), fetched again when
   invalidated — another context, a followed write, `refetch()` —, and never shows another key's
-  Response. The names are the known ones (query, command, cache, prefetch, hydrate): no word of
-  our own where the industry has one.
+  Response. Who is signed in is the application's, not the process's context: it clears the
+  cache when another person signs in or out (`useQueryCache().clear()`), so a query that names
+  nobody («my orders») never shows the last person's Response. The names are the known ones
+  (query, command, cache, prefetch, hydrate): no word of our own where the industry has one.
 - **A bounded context, its services, the process and the context are @sincpro/client-framework's**
   (`BoundedContext`, `servicesWith`, `configureProcess`, `processContext`): a screen runs a use
   case with `useServiceCommand(projectBoundedContext, CommandCloseIssue)` and
