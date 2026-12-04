@@ -47,6 +47,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 | `src/react/`         | hooks and the provider — state, no drawing                                                                                                                                       | `core/`, React, `@sincpro/criteria-react`        |
 | `src/web/list/`      | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                                                             | everything above, web-ui, composer               |
 | `src/web/record/`    | one record: fields, facts, relations, picker, commands                                                                                                                           | everything above, web-ui — NOT composer          |
+| `src/web/board/`     | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                            | everything above, web-ui — NOT composer          |
 | `src/web/workspace/` | the composer: views, skin, `useRecordInWorkspace`, `<SincproApp>`                                                                                                                | everything above, web-ui, composer               |
 | `stories/`           | the use cases, one scenario per story, with `play`                                                                                                                               | the package's public entry only                  |
 | `stories/support/`   | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                           | —                                                |
@@ -56,8 +57,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 ## Hard rules (the build enforces them)
 
 - **Levels do not climb** (`make doctor`): `core/` imports no React, no DOM, no UI and touches
-  no `window`/`document`; `react/` imports no `react-dom` and no `@sincpro/web-ui`; `web/record/`
-  imports no composer (a form must work outside a workspace). Nothing in `src/` imports `node:`,
+  no `window`/`document`; `react/` imports no `react-dom` and no `@sincpro/web-ui`; `web/record/` and `web/board/` import no composer (a form and a board work outside a workspace). Nothing in `src/` imports `node:`,
   and @sincpro/client-framework is imported by its public entry only, never a path inside it.
 - **Built for millions.** Never filter, order, count or group on the page; never grow a page
   without a ceiling (`pages` is the default paging); never fetch a whole table to search it.

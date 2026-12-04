@@ -44,26 +44,28 @@ asking us for permission. So:
 
 ## The abstractions
 
-| Abstraction                  | What it solves                                                                        | Status                      |
-| ---------------------------- | ------------------------------------------------------------------------------------- | --------------------------- |
-| `Transport`                  | The port to the backend: REST today, JSON-RPC/gRPC later                              | ✅ REST + memory            |
-| `Meta`                       | What each field is: from the server, by hand (`defineMeta`) or completed with OpenAPI | ✅                          |
-| `entity()`                   | The single declaration: list, record, commands, history, its key for composer         | ✅                          |
-| `useListing` / `EntityList`  | N records: criteria, search bar, builder, paging                                      | ✅                          |
-| `useLookup` / `EntityPicker` | **Literal search**: a many2one's select and ⌘K (`LiteralSearch`)                      | ✅                          |
-| `useRecord`                  | 1 record: read, edit, preview, hints, **draft**, save, conflict                       | ✅                          |
-| `useCommand`                 | An entity's actions, with a dry-run before anything destructive                       | ✅                          |
-| `useHistory`                 | Business events (and comments, once the backend has them) → `Record.Activity`         | ✅                          |
-| `entityView()`               | The entity as composer views: open, search in ⌘K (each hit says what it is), actions  | ✅ (`entityView`, `noun`)   |
-| `<SincproApp>`               | The application's context: transport, language, metas, composer, shortcuts            | ✅                          |
-| `defineList` / `listView`    | An entity with a fixed cut (receivable, drafts): data, list and view                  | ✅                          |
-| `useGroups`                  | Group on the server: groups counted over the whole set, rows on open                  | ✅                          |
-| `useFollowed`                | A detail panel that follows the record the person is on                               | ✅                          |
-| `summaryOf` / `useSummaryOf` | What is known about any record: name, description, state, type, image, authorship     | ✅ (`cardOf`, `relationOf`) |
-| `EntityRecord` / `formOf`    | The record of any entity drawn from its meta, without writing the screen              | ✅                          |
-| `EntityTags`                 | Several records (many2many): literal search on the server, with faces                 | ✅                          |
-| `RecordField` + `entities`   | A many2one / one2many built from the meta alone (`relationFieldOf`, `entityFor`)      | ✅                          |
-| `openIn` / `RelatedRecord`   | Open a record where it belongs: a modal by default, never a modal over another        | ✅                          |
+| Abstraction                     | What it solves                                                                                                   | Status                      |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `Transport`                     | The port to the backend: REST today, JSON-RPC/gRPC later                                                         | ✅ REST + memory            |
+| `Meta`                          | What each field is: from the server, by hand (`defineMeta`) or completed with OpenAPI                            | ✅                          |
+| `entity()`                      | The single declaration: list, record, commands, history, its key for composer                                    | ✅                          |
+| `useListing` / `EntityList`     | N records: criteria, search bar, builder, paging                                                                 | ✅                          |
+| `useLookup` / `EntityPicker`    | **Literal search**: a many2one's select and ⌘K (`LiteralSearch`)                                                 | ✅                          |
+| `useRecord`                     | 1 record: read, edit, preview, hints, **draft**, save, conflict                                                  | ✅                          |
+| `useCommand`                    | An entity's actions, with a dry-run before anything destructive                                                  | ✅                          |
+| `useHistory`                    | Business events (and comments, once the backend has them) → `Record.Activity`                                    | ✅                          |
+| `entityView()`                  | The entity as composer views: open, search in ⌘K (each hit says what it is), actions                             | ✅ (`entityView`, `noun`)   |
+| `<SincproApp>`                  | The application's context: transport, language, metas, composer, shortcuts                                       | ✅                          |
+| `defineList` / `listView`       | An entity with a fixed cut (receivable, drafts): data, list and view                                             | ✅                          |
+| `useGroups`                     | Group on the server: groups counted over the whole set, rows on open                                             | ✅                          |
+| `useFollowed`                   | A detail panel that follows the record the person is on                                                          | ✅                          |
+| `summaryOf` / `useSummaryOf`    | What is known about any record: name, description, state, type, image, authorship                                | ✅ (`cardOf`, `relationOf`) |
+| `EntityRecord` / `formOf`       | The record of any entity drawn from its meta, without writing the screen                                         | ✅                          |
+| `EntityTags`                    | Several records (many2many): literal search on the server, with faces                                            | ✅                          |
+| `RecordField` + `entities`      | A many2one / one2many built from the meta alone (`relationFieldOf`, `entityFor`)                                 | ✅                          |
+| `openIn` / `RelatedRecord`      | Open a record where it belongs: a modal by default, never a modal over another                                   | ✅                          |
+| `Dashboard` / `useBoardListing` | A board: ONE period over every tile, each counted or crossed by the server, one state per tile                   | ✅ (count, chart)           |
+| `Wizard`                        | ONE record filled in steps: each step its fields, «Next» off with the model's reason, a refusal back to its step | ✅                          |
 
 ### Literal search
 

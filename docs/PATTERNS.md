@@ -114,41 +114,124 @@ named arguments and returns named values; the controller only puts them in order
 **Never pass a hook as data** (`{ useLinks: () => … }` in an options object): a hook is called by
 a component. A factory that needs one is a component with parts.
 
-## 4. A screen is a view and its state
+## 4. Where a piece goes
 
-**Question: where does a screen's code go?**
+**Question: where does it go, so that opening the folders is enough to find it?** The tree is
+ARCHITECTURE §2, the one tree; this is how a piece finds its place in it. Two questions, each
+with one answer.
+
+**Who owns it** decides the folder — asked in this order, the first yes decides:
+
+1. One screen uses it → beside that screen. It moves at its second use. (A hook that reads is
+   the exception: it always lives with what it reads, below.)
+2. It names one aggregate's fields → that aggregate's folder, `<context>/components/<aggregate>/`
+   (a sub-aggregate that grows gets its own folder inside).
+3. It spans the aggregates of its context → `<context>/components/`.
+4. It is generic over `Entity<T>` and names no context's fields → `common/components/<subject>/`.
+   A piece that names one context's entity stays that context's, published in its `react.ts`,
+   however many contexts draw it (the payment step two contexts embed is `pagos`'s).
+5. Nothing of the business is in it → **web-ui** (until it is there, `common/components/<subject>/`,
+   and an issue in web-ui).
+
+**What it is** decides its name, `<name>.<kind>.<ext>` — the level is in the name, never in a
+folder, so one aggregate's kit stays in one folder:
+
+| Kind                                 | The test                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `.molecule`                          | draws from its props and injected ports only (`can`, `open`, locale) — no reading           |
+| `.organism`                          | calls a reading (`useServiceReading`, `useListing`…) or reads a root (`useScreenRecord`)    |
+| `.template`                          | a root: owns what its parts share, gives it by context, renders `children` into its regions |
+| `.view`, `.list`, `.record`, `.step` | a screen, and a step of a flow (§5)                                                         |
+| `.context`, `.hook`                  | a root's context; a hook (`use_<what>.hook.ts`)                                             |
+| `.feature`, `.service`, `.handler`   | in `services/`: a Feature, an ApplicationService, an EventHandler                           |
+| (none)                               | a pure module beside them — a mapper, a list of entries (`menu.ts`): `<name>.ts`, no React  |
+| `.stories`                           | beside every molecule, organism, template and screen                                        |
+
+- **A component that renders nothing is a hook.**
+- **A template is composition, never a factory.** A factory is a function that returns a
+  component or a `ViewSpec`, called at module scope (`registroEnRevision(opts) => View`):
+  forbidden — except the framework's view builders (`entityView`, `listView`) in a screen folder's
+  `index.ts`, which only name the screens. A template is a component in the tree — a root, or one that renders a framework root
+  and leaves its regions to `children`. It turns into a factory when it stops taking `children`,
+  or takes a callback returning JSX for a region it could take as a child. A record's callbacks
+  (`(r) => value`) are values, not a factory.
+- **What another context embeds is an `.organism` or a `.template` in `components/`**, published in
+  `react.ts` — never a `.step`: the embedding context's `.step` wraps it.
+- **A piece that needs the workspace itself** (opening a window, choosing in one) never imports
+  composer from `components/`: it reaches it through the face's `open` and `navigate` ports — or,
+  if only one face draws it, it lives beside that face's screens.
+- **A kit** — a hook that returns values for a root's props, and parts that read that root (a
+  review's `useReview` and its blocks over `RecordScreen`) — is neither: it is how one concern is
+  shared across screens without a second root.
+
+## 5. A screen and its state
+
+**Question: what is a page, and where does its code go?** A screen is a use of the business on
+one face: a folder in `<context>/entrypoints/<face>/`, named by its files.
 
 ```
-pagos/entrypoints/portal/mis_pagos/
-  mis_pagos.view.tsx    draws — no state of its own, no request (≈ 60–120 lines)
-  use_mis_pagos.ts      the screen's state and actions: runs Commands of its bounded context
+pagos/entrypoints/admin/
+  pagos/      pagos.list.tsx  pago.record.tsx  index.ts        (index: the view the menu opens)
+  cobrar/     cobrar.view.tsx (a <Wizard> over the payment)  resumen.step.tsx (a block of one step: useWizardRecord)
+  hosts/dashboard/   what this context brings to the admin's dashboard (ARCHITECTURE §9)
 ```
 
-The view reads the hook and lays out; the hook decides. Most screens need no hook of their own:
-a `RecordScreen` or an `EntityList` already holds the state. A wizard is a folder: `index` (the
-steps), its state, and one file per step.
+- A screen **composes**: a root (the framework's or a template), organisms, values. It may map a
+  value to words and tones; it never decides **who may, how much or whether** — that is a
+  capability, an amount or a count the backend publishes (a record's available actions, a
+  query's total).
+- **A hook lives with what it reads, never with who calls it**: a reading of a context's use case
+  or aggregate is that aggregate's (`components/<aggregate>/use_<what>.hook.ts`), published in
+  `react.ts` if another context uses it; generic over `Entity<T>`, `common`'s; one screen's state,
+  beside the screen. A hook is never defined in a screen's file that something else imports.
+- The framework's hooks are called, never wrapped (§3).
 
-## 5. Where a component goes
+## 6. Context: injection and a root's state — nothing else
 
-Ask in order; the first yes decides.
+| Case                                                                | Where it lives                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A face's ports: session, `can`, `open`, `navigate`, uploads, people | their types and contexts in `common/components/ports/`; the face provides them, components read them                                                                                                                                                                                      |
+| A framework root sharing with its parts                             | already there: `useScreenRecord`, `useScreenListing`, `useBoardPeriod` (a `Dashboard`'s period), `useWizardRecord`                                                                                                                                                                        |
+| A flow in one file                                                  | its `useState` — no context                                                                                                                                                                                                                                                               |
+| A flow over one entity whose draft survives a reload                | `<Wizard entity resource>`: the record's own draft and preview (`useRecord`, `newEntityId`), each `Wizard.Step` its fields; the step in the window's `params` (`step`/`onStepChange`). A branch that depends on a rule reads a field or a capability the backend publishes                |
+| A flow whose steps are files; a template's parts                    | the root's context (`<root>.context.tsx`), read with its `useX()`                                                                                                                                                                                                                         |
+| What changes on every keystroke (a POS cart)                        | the root owns a store (`useReducer` / `useSyncExternalStore`); its context carries a **stable** handle; parts read with a selector (`useCart((c) => c.total)`)                                                                                                                            |
+| A value contributions share (a dashboard's period)                  | the framework root's: the face's host renders `<Dashboard periods>` and each contribution reads over it (`Dashboard.Count`/`.Chart`, `useBoardListing`) — a host contract never carries it again. `period`/`onPeriodChange` into the window's `params` only when it must survive a reload |
+| What the server says (lists, records, readings)                     | never a context: the framework's hooks and their cache                                                                                                                                                                                                                                    |
+| What survives a reload (an offline queue)                           | `common/infrastructure/` (a transport with its queue), read by a hook in `common/components/offline/` — never React state; what it computes offline (a total) is a Feature over the prices the backend published, checked again on sync                                                   |
+| The theme                                                           | web-ui's                                                                                                                                                                                                                                                                                  |
 
-1. It knows nothing of the business → **web-ui**. Never in an application.
-2. It draws a concept two or more bounded contexts share (money, a person, an address) →
-   `domains/common/components/`.
-3. It draws an entity of one bounded context and two or more screens use it →
-   `domains/<context>/components/<aggregate>/`.
-4. One screen uses it → **beside that screen**. It moves at its second use.
-5. It is the frame of one face (header, menu, session) → `entrypoints/<face>/`.
+The rule: **a context injects, or a root gives its parts what they share.** It is never a store.
 
-Atomic design (atoms, molecules, organisms) is web-ui's business, and web-ui already has it as
-`foundations → primitives → components → views`. An application groups by bounded context and
-aggregate, never by size: the same row ended up as a molecule in one place and an organism in
-another (sincpro_mobile_distribution).
+## 7. Views that mix aggregates or bounded contexts
 
-`common` holds the shared language, the components that draw it and the cross-cutting
-infrastructure. Never services, never a factory of screens, never «utils».
+- **N aggregates of one context**: that context's screen — one root (the main aggregate's) and
+  organisms of the others.
+- **Another context's data on a record** (an order's customer credit, each line's stock): a host
+  of that record (`RecordAside`, a region of the paper) the owning context contributes, keyed by
+  reference; data per line is **one reading per page** by the lines' keys, as a name is
+  (`useNameOf`). A figure that decides (is the credit enough?) is a backend query: the front never
+  joins contexts to decide.
+- **N bounded contexts on one view** (a portal's home, a dashboard): the face's host
+  (ARCHITECTURE §9). A piece that reads one context is that context's contribution, exported by
+  its face's door; the face only places and orders.
 
-## 6. Words
+## 8. Server and client (Next.js)
+
+- `app/**` imports only `entrypoints/<face>/`.
+- A server page reads with the same use case (`readOnServer`) and hands it to a client screen as
+  `initial`. A module only a server runs is `*.server.ts`; a context's server door,
+  `<face>.server.ts`, re-exports only its `entrypoints/<face>/*.server.ts`, and no client door
+  re-exports it.
+- A molecule without ports renders on the server; an organism and a template are `"use client"`.
+
+## 9. Permissions
+
+One face port, `can(permission)`; each permission's name lives in the domain of the context that
+owns it; a component asks a permission, never a role — and prefers the record's actions the
+backend publishes over `can` and a state put together in the front.
+
+## 10. Words
 
 - **Technical words in English**: `services`, `entrypoints`, `dependencies`, `view`, `use_…`.
   The framework and the layers speak them; an application does not translate them.
@@ -156,8 +239,10 @@ infrastructure. Never services, never a factory of screens, never «utils».
   context, its entities and its Commands keep the name the business uses.
 - One word per thing: never `ENTITIES` beside `ENTIDADES`, never `dependencies.ts` beside
   `dependencias.ts`.
+- **A face's name is technical**, in English: `site`, `portal`, `admin`, `pos` — the folders and
+  the doors (`site.ts`) say it the same in every application.
 
-## 7. Comments
+## 11. Comments
 
 A comment says **why** in plain English, short. The file's top block is the design record: what
 the piece is for and what it replaced. A reader who does not know this repository's history must

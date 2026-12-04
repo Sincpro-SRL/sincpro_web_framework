@@ -1,6 +1,7 @@
 /**
  * The web bindings: what draws a `Listing` and a record with `@sincpro/web-ui`.
  */
+export * from "@sincpro/web-framework/web/board";
 export { attachmentOf } from "@sincpro/web-framework/web/files";
 export { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
 export {
@@ -128,6 +129,12 @@ export {
   useServiceAction,
 } from "@sincpro/web-framework/web/record/ServiceButton";
 export { cardOf, relationOf } from "@sincpro/web-framework/web/record/summary";
+export {
+  useWizardRecord,
+  Wizard,
+  type WizardProps,
+  type WizardStepProps,
+} from "@sincpro/web-framework/web/record/Wizard";
 export { Refused } from "@sincpro/web-framework/web/Refused";
 export { RouteError, type RouteErrorProps } from "@sincpro/web-framework/web/RouteError";
 export {

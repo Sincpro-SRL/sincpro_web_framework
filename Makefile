@@ -70,6 +70,9 @@ doctor:
 	if $(SCAN) 'from "@sincpro/web-composer' src/web/record | $(NOT_COMMENT); then \
 		echo >&2 "✘ web/record/ importing the composer — a form works outside a workspace"; found=1; \
 	fi; \
+	if $(SCAN) 'from "@sincpro/web-composer' src/web/board | $(NOT_COMMENT); then \
+		echo >&2 "✘ web/board/ importing the composer — a board works outside a workspace"; found=1; \
+	fi; \
 	if $(SCAN) '(^|[^.A-Za-z_])(document|window)\.' src/core src/react | $(NOT_COMMENT); then \
 		echo >&2 "✘ document/window outside web/ — only web/ may touch the DOM"; found=1; \
 	fi; \
