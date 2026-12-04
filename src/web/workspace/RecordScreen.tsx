@@ -23,6 +23,7 @@ import { type RecordTag, useRecordScreen } from "@sincpro/web-framework/web/work
 import {
   Button,
   type DockAction,
+  type DockMoment,
   FormSection,
   Record,
   Skeleton,
@@ -375,6 +376,9 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
   tag?: ((record: T) => RecordTag | null | undefined) | undefined;
   /** How a new one is named: «Nueva noticia». Without it, the model's name and «nuevo». */
   creating?: string | undefined;
+  /** The dock's word on its moment, the screen's way — one that depends on who looks. Without
+   *  it, the entity's (`presented(entity, { moment })`). */
+  moment?: ((record: T) => DockMoment | undefined) | undefined;
   /** What hangs off it, opened in the workspace — `RecordScreen.Smart`, in the rail. Not while
    *  it is new: nothing hangs off a record that does not exist yet. */
   links?: ((record: T) => readonly SmartLink[]) | undefined;
@@ -405,6 +409,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   subtitle,
   tag,
   creating,
+  moment,
   links,
   fields,
   pages,
@@ -415,7 +420,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   const screen = useRecordScreen(
     entity,
     { api, resource },
-    { title, subtitle, tag, creating, initial, history },
+    { title, subtitle, tag, creating, moment, initial, history },
   );
   const { reading } = screen;
   const [page, setPage] = useState<string | undefined>(undefined);

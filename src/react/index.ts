@@ -6,6 +6,7 @@
 export {
   FrameworkProvider,
   ModelDefinitions,
+  type People,
   useEntityFor,
   useFramework,
 } from "@sincpro/web-framework/react/context";
@@ -38,6 +39,7 @@ export {
 } from "@sincpro/web-framework/react/useListing";
 export { excluding, type Lookup, useLookup } from "@sincpro/web-framework/react/useLookup";
 export { useNameOf, useNamesOf } from "@sincpro/web-framework/react/useNameOf";
+export { usePeopleOf } from "@sincpro/web-framework/react/usePeopleOf";
 export {
   type PivotAxes,
   type PivotReading,

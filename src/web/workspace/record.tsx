@@ -11,11 +11,13 @@ import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useHistory } from "@sincpro/web-framework/react/useHistory";
+import { usePeopleOf } from "@sincpro/web-framework/react/usePeopleOf";
 import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import { dirtyOf } from "@sincpro/web-framework/web/record/edit";
 import { useRecordInWorkspace } from "@sincpro/web-framework/web/workspace/workspace";
+import type { DockMoment } from "@sincpro/web-ui";
 
 /** A save's refusal as a sentence — its heading when the server gave no detail. */
 function refusalOf(failure: unknown): string {
@@ -75,6 +77,9 @@ export function useRecordScreen<T extends AnyRecord>(
     /** How a new one is named in its heading and its tab: «Nueva noticia». Without it, the
      *  model's name and «nuevo». */
     creating?: string | undefined;
+    /** The dock's word on the record's moment, the screen's way — one that depends on who looks
+     *  («Comprobante por revisar» for whoever reviews it). Without it, the entity's (`presented`). */
+    moment?: ((record: T) => DockMoment | undefined) | undefined;
     /** `false`: the screen draws its own history — it is not read here. */
     history?: boolean | undefined;
     /** The record and its model already read on the server that renders the screen
@@ -86,7 +91,7 @@ export function useRecordScreen<T extends AnyRecord>(
   const crumbs = useCrumbs(api);
   useRecordInWorkspace(api, reading, options);
   const look = presentationOf(entity);
-  const history = useHistory(
+  const read = useHistory(
     entity,
     reading.isNew || options.history === false ? "" : reading.id,
     [reading.record],
@@ -122,13 +127,27 @@ export function useRecordScreen<T extends AnyRecord>(
   const dirty = ready ? dirtyOf(reading) : undefined;
   // What the application says of this record's moment — while nothing is being edited: then the
   // pill says the unsaved changes itself.
-  const moment = ready && dirty === undefined ? look.moment?.(reading.record) : undefined;
+  const moment =
+    ready && dirty === undefined
+      ? (options.moment?.(reading.record) ?? look.moment?.(reading.record))
+      : undefined;
   const failure = reading.edit.failure;
   // Who, only when the record says it (an author is optional: the line then says only when).
   const stamp = (
     one: { at: string | null; by: string | null } | undefined,
   ): Stamp | undefined =>
-    one?.at == null ? undefined : { at: one.at, ...(one.by == null ? {} : { by: one.by }) };
+    one?.at == null
+      ? undefined
+      : { at: one.at, ...(one.by == null ? {} : { by: personOf(one.by) }) };
+  // Who did it reads as a person, not a username, when the application names its people.
+  const personOf = usePeopleOf([
+    ...(read ?? []).map((one) => one.by),
+    summary?.created?.by,
+    summary?.updated?.by,
+  ]);
+  const history = read?.map((one) =>
+    one.by == null ? one : { ...one, by: personOf(one.by) },
+  );
   const created = stamp(summary?.created);
   const ownTag = ready && !reading.isNew ? options.tag?.(reading.record) : undefined;
   const subtitle =

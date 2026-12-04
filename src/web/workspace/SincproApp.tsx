@@ -36,6 +36,7 @@ import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import {
   FrameworkProvider,
   ModelDefinitions,
+  type People,
   useFrameworkIfAny,
 } from "@sincpro/web-framework/react/context";
 import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
@@ -69,7 +70,7 @@ import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } fr
  * `FrameworkProvider` around it — its transport and cache, its context, its zone and currency —
  * and brings only what is its own: its entities, the definitions of their models and their facts
  * (`ModelDefinitions`). The configuration of the provider's (`timeZone`, `currency`, `region`,
- * `dateStyle`, `richText`, `uploads`, `cache`, `changes`) is then the provider's: said once.
+ * `dateStyle`, `richText`, `uploads`, `people`, `cache`, `changes`) is then the provider's: said once.
  *
  *     <FrameworkProvider transport={transport} timeZone="America/La_Paz" currency="BOB">
  *       <Site />
@@ -128,6 +129,7 @@ export function SincproApp({
   region,
   richText,
   uploads,
+  people,
   events,
   workspace: given,
   bar,
@@ -172,6 +174,8 @@ export function SincproApp({
   richText?: RichTextSettings;
   /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
   uploads?: Uploads;
+  /** Who is who: a record's history and authorship by name (`FrameworkProvider people`). */
+  people?: People;
   /** Each domain event's definition by its wire name (`eventMetasOf(contract)`): a history
    *  names each fact's own fields in its words. */
   events?: Readonly<Record<string, Meta>>;
@@ -286,6 +290,7 @@ export function SincproApp({
       {...(region === undefined ? {} : { region })}
       {...(richText === undefined ? {} : { richText })}
       {...(uploads === undefined ? {} : { uploads })}
+      {...(people === undefined ? {} : { people })}
       {...(events === undefined ? {} : { events })}
     >
       {shell}

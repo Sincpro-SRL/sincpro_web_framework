@@ -2530,6 +2530,13 @@ and `RecordScreen.Fields hint controls` (a section's words; a field drawn the sc
 with pictures, a year — with its control and the record). Story 85 (each of the five fails it
 alone).
 
+Who is who, and the screen's moment (2026-12-04): quipu's review screens renamed every username
+of a record's history and authorship by hand (`usePorNombre`) and computed the dock's pill from
+who looks (`can`). Now `FrameworkProvider people` / `SincproApp people` — the application's use
+case, usernames → names, asked once per screen (`usePeopleOf`) — names them in every record
+screen, and `RecordScreen moment` is the pill's word the screen's way, over the entity's
+(`presented`). Story 86 (each fails it alone).
+
 Open, from this work: the server-state cache to decide (#102 — §7 of ARCHITECTURE promises TanStack
 Query, the code keeps its own), a record's notices as web-ui's `Record.Notice` (#103), and quipu's
 adoption of these patterns (#104).
