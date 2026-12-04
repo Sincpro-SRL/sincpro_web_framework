@@ -158,20 +158,24 @@ const Pager = screenPart<NoProps>("Pager", (_props, { screen }) =>
 
 /** The screen's actions and the record's lifecycle — floating in the dock, or in the rail when
  *  the screen draws them by hand. The application's word on the record's moment goes with them. */
-const Actions = screenPart<NoProps>("Actions", (_props, state) => {
-  const { docked, drawn, screen } = state;
-  const moment = screen.moment;
-  return [
-    drawn === null ? null : <Record.Actions key="actions">{drawn}</Record.Actions>,
-    docked.length === 0 && moment === undefined ? null : (
-      <Record.Dock
-        key="dock"
-        actions={docked}
-        {...(moment === undefined ? {} : { moment })}
-      />
-    ),
-  ];
-});
+const Actions = screenPart<{ visible?: number | undefined; children?: never }>(
+  "Actions",
+  ({ visible }, state) => {
+    const { docked, drawn, screen } = state;
+    const moment = screen.moment;
+    return [
+      drawn === null ? null : <Record.Actions key="actions">{drawn}</Record.Actions>,
+      docked.length === 0 && moment === undefined ? null : (
+        <Record.Dock
+          key="dock"
+          actions={docked}
+          {...(moment === undefined ? {} : { moment })}
+          {...(visible === undefined ? {} : { visible })}
+        />
+      ),
+    ];
+  },
+);
 
 /** What hangs off the record — its payments, its members —, as web-ui's smart buttons. */
 const Smart = screenPart<NoProps>("Smart", (_props, { links }) =>
@@ -226,10 +230,13 @@ const Pages = screenPart<{ names?: readonly string[] }>("Pages", ({ names }, sta
  * What happened to the edit itself, as web-ui's notices of the record — never among the fields:
  * someone else saved first (`bad`: it blocks, so it stays in view between the rail and the
  * paper, with «Read it again»), or a kept draft came back (`info`: into the rail's indicator,
- * and it can be put away). Written at the top of the screen or inside the paper, the same.
+ * and it can be put away). Elements of web-ui's slot, written straight into `Record` or its paper.
  */
-const Notices = screenPart<NoProps>("Notices", (_props, state) => {
-  const { reading, restoredAway, putRestoredAway } = state;
+function noticesOf(
+  reading: RecordReading<AnyRecord>,
+  restoredAway: boolean,
+  putRestoredAway: () => void,
+): ReactNode[] {
   const copy = frameworkCopy().record;
   const { conflict, restored } = reading.edit;
   return [
@@ -252,21 +259,50 @@ const Notices = screenPart<NoProps>("Notices", (_props, state) => {
       </Record.Notice>
     ) : null,
   ];
-});
+}
 
 /**
  * What the server advised about the record or one of its fields, as notices of the record: one
  * the save will refuse while it holds is a warning. A line's warning goes on its line.
  */
-const Advice = screenPart<NoProps>("Advice", (_props, { reading }) =>
-  reading.edit.advice
+function adviceOf(reading: RecordReading<AnyRecord>): ReactNode[] {
+  return reading.edit.advice
     .filter((one) => (one.path?.length ?? 0) <= 1)
     .map((one) => (
       <Record.Notice key={one.message} tone={one.blocks_save === true ? "warn" : "info"}>
         {one.message}
       </Record.Notice>
-    )),
+    ));
+}
+
+/** The edit's notices, at the top of the screen or inside the paper (`noticesOf`). */
+const Notices = screenPart<NoProps>("Notices", (_props, state) =>
+  noticesOf(state.reading, state.restoredAway, state.putRestoredAway),
 );
+
+/** The server's advice, as notices of the record (`adviceOf`). */
+const Advice = screenPart<NoProps>("Advice", (_props, { reading }) => adviceOf(reading));
+
+/**
+ * The record's notices for a screen that writes web-ui's `Record` itself (`useRecordScreen`):
+ * the edit's and the server's advice, as `RecordScreen.Notices` and `.Advice` draw them —
+ * elements of web-ui's slot, written straight among `Record`'s children. Nothing while the record
+ * is not read.
+ *
+ *     const notices = useRecordNotices(screen.reading);
+ *     <Record {...screen.record}>{notices}<Record.Rail>…</Record.Rail>…</Record>
+ *
+ * Context: a screen at the hooks level copied the framework's notices — as `Callout`s among the
+ * fields, which web-ui says not to do (#112).
+ */
+export function useRecordNotices<T extends AnyRecord>(
+  reading: RecordReading<T>,
+): ReactNode[] {
+  const [restoredAway, setRestoredAway] = useState(false);
+  if (reading.status !== "ready") return [];
+  const read = reading as unknown as RecordReading<AnyRecord>;
+  return [...noticesOf(read, restoredAway, () => setRestoredAway(true)), ...adviceOf(read)];
+}
 
 /* ----------------------------------------------------------------------------------------- *
  *  Parts drawn inside the paper

@@ -2530,6 +2530,12 @@ and `RecordScreen.Fields hint controls` (a section's words; a field drawn the sc
 with pictures, a year — with its control and the record). Story 85 (each of the five fails it
 alone).
 
+What a hook-level screen no longer copies (2026-12-04, #112): `useRecordNotices(reading)` — the
+edit's notices and the server's advice as `RecordScreen.Notices`/`.Advice` draw them, elements of
+web-ui's slot for a screen that writes `Record` itself (quipu copied them as `Callout`s among the
+fields) —, and `RecordScreen.Actions visible`, how many actions stay in sight beside the primary.
+Story 89 (each fails it alone).
+
 The voice (2026-12-04, #109): `SincproApp voice="tú"` installs web-ui's and the framework's Spanish
 in tú (`SPANISH_COPY_TU`, web-ui 2.22; `SPANISH_FRAMEWORK_COPY_TU`); vos stays the default. The
 composer's Spanish never addresses the person: one table. Story 88.
