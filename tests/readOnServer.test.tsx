@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
-import { configureProcess, memoryTransport, TransportError } from "@sincpro/client-framework";
+import {
+  configureProcess,
+  memoryTransport,
+  restOperations,
+  TransportError,
+} from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { FrameworkProvider, useServiceReading } from "@sincpro/web-framework";
 import { readOnServer, type ServerRead } from "@sincpro/web-framework/core";
@@ -103,7 +108,7 @@ test("paired with useServiceReading, the page renders on the server what was rea
 
   const initial = await readOnServer(balance, [{ member_id: "M-7" }]);
   const html = renderToString(
-    <FrameworkProvider transport={memoryTransport({})} locale="es">
+    <FrameworkProvider operations={restOperations(memoryTransport({}))} locale="es">
       <Balance initial={initial} />
     </FrameworkProvider>,
   );

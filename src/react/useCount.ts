@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommandBodies, Entity } from "@sincpro/client-framework";
+import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Count, Criteria } from "@sincpro/criteria";
 import type { ListDefinition } from "@sincpro/web-framework/core/list";
 import { useListing } from "@sincpro/web-framework/react/useListing";
@@ -19,8 +19,8 @@ import { useListing } from "@sincpro/web-framework/react/useListing";
  * the context and every write to the entity as any list does — a payment saved in a modal moves
  * the number behind it. Never a page fetched to be counted here.
  */
-export function useCount<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
-  given: Entity<T, C> | ListDefinition<T>,
+export function useCount<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
+  given: Entity<T, O> | ListDefinition<T>,
   criteria?: Criteria<T>,
 ): Count | null {
   const listing = useListing(given, {

@@ -2,21 +2,23 @@
 
 import {
   type BatchResult,
-  type CommandAnswers,
-  type CommandBodies,
   type Entity,
+  type EntityOperations,
   keysOf,
-  listRoute,
+  type Operation,
   type RetryKeys,
   retryKeys,
   runBatch,
   type Selection,
-  type WriteRoute,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { sendRoute } from "@sincpro/web-framework/core/command";
+import {
+  type BodyOf,
+  callFor,
+  type CommandAnswer,
+  type CommandName,
+} from "@sincpro/web-framework/core/command";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import type { AnswerOf } from "@sincpro/web-framework/react/useCommand";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The most records a Command runs on at once from a screen, unless the screen says otherwise. */
@@ -54,7 +56,7 @@ export type BatchCommandState<
  *
  * Context: `for rec in self` from a screen. The keys come from the selection (`keysOf`: in
  * hand, or read once as references — never more than `limit`); each record is the Command sent
- * through the screens' transport — a use case of its own, traced — with an idempotency key of
+ * through the screens' operations — a use case of its own, traced — with an idempotency key of
  * its own, kept while it goes unanswered (`retryKeys`): a retry after a dropped request is the
  * same confirmation, never a second one. A failure is that record's (`runBatch`); the lists
  * follow every write as they do for one.
@@ -68,21 +70,22 @@ export type BatchCommandState<
 export function useBatchCommand<
   T extends AnyRecord,
   R = unknown,
-  C extends CommandBodies = CommandBodies,
-  N extends keyof C & string = keyof C & string,
-  A extends CommandAnswers = CommandAnswers,
+  O extends EntityOperations = EntityOperations,
+  N extends CommandName<O> = CommandName<O>,
 >(
-  entity: Entity<T, C, A>,
+  entity: Entity<T, O>,
   name: N,
   options: { limit?: number; concurrency?: number } = {},
-): BatchCommandState<AnswerOf<R, A, N>, C[N], T> {
-  const route: WriteRoute | undefined = entity.commands[name];
-  if (route === undefined) throw new Error(`${entity.key} declares no command "${name}"`);
+): BatchCommandState<CommandAnswer<R, O, N>, BodyOf<O, N>, T> {
+  const operation: Operation | undefined = entity.operations.commands?.[name];
+  if (operation === undefined) throw new Error(`${entity.key} declares no command "${name}"`);
   const { limit = BATCH_LIMIT, concurrency = 1 } = options;
-  const { transport, metas } = useFramework();
+  const { operations, metas } = useFramework();
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<{ settled: number; total: number } | null>(null);
-  const [result, setResult] = useState<BatchResult<string, AnswerOf<R, A, N>> | null>(null);
+  const [result, setResult] = useState<BatchResult<string, CommandAnswer<R, O, N>> | null>(
+    null,
+  );
   const [error, setError] = useState<unknown>(null);
   // The answers must not land on a screen that left; the Commands themselves go on.
   const mounted = useRef(true);
@@ -109,9 +112,14 @@ export function useBatchCommand<
           const gesture = gestures.current.get(key) ?? retryKeys();
           gestures.current.set(key, gesture);
           try {
-            const answer = await sendRoute<AnswerOf<R, A, N>>(transport, route, key, body, {
-              idempotencyKey: gesture.keyFor({ id: key, body }),
-            });
+            const answer = await callFor<CommandAnswer<R, O, N>>(
+              operations,
+              entity,
+              operation,
+              key,
+              body,
+              { idempotencyKey: gesture.keyFor({ id: key, body }) },
+            );
             gesture.settle(null);
             return answer;
           } catch (failure) {
@@ -134,7 +142,7 @@ export function useBatchCommand<
       }
       return done;
     },
-    [transport, route, concurrency],
+    [operations, entity, operation, concurrency],
   );
 
   return {
@@ -144,8 +152,8 @@ export function useBatchCommand<
       let keys: readonly string[];
       try {
         keys = await keysOf(selection, {
-          transport,
-          route: listRoute(entity.list),
+          transport: operations,
+          entity,
           identity: meta?.get_id || meta?.identity || "id",
           limit,
         });

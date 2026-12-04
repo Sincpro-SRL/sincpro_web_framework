@@ -1,4 +1,4 @@
-import { restTransport } from "@sincpro/client-framework";
+import { restOperations, restTransport } from "@sincpro/client-framework";
 import {
   Composer,
   type ResourceRef,
@@ -27,9 +27,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { restServer } from "./support/rest";
 import { servidorVentas } from "./support/servidor";
 import { clienteMeta, clientes, facturaMeta, facturas } from "./support/ventas";
+import { VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/13 · El workspace: ⌘K, selección, descartar",
@@ -123,18 +128,19 @@ function Workspace({ conPanel = false }: { conPanel?: boolean }) {
     const server = restServer(servidorVentas());
     return restTransport({ base: server.base, fetch: server.fetch });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const registry = useMemo(
     () =>
       createRegistry([
         entityView(facturas, {
-          transport,
+          operations,
           name: "Facturas",
           meta: facturaMeta,
           list: Facturas,
           record: Factura,
         }),
         entityView(clientes, {
-          transport,
+          operations,
           name: "Clientes",
           meta: clienteMeta,
           list: Clientes,
@@ -147,7 +153,7 @@ function Workspace({ conPanel = false }: { conPanel?: boolean }) {
           load: async () => Seleccion,
         } satisfies ViewSpec,
       ]),
-    [transport],
+    [operations],
   );
   const workspace = useWorkspace();
   useEffect(() => {
@@ -156,7 +162,12 @@ function Workspace({ conPanel = false }: { conPanel?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the first screen only
   }, [workspace]);
   return (
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider
+      metas={MODELOS}
+      operations={operations}
+      transport={transport}
+      locale="es"
+    >
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
         <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
       </div>

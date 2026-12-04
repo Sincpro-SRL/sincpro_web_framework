@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   entityView,
   installFrameworkCopy,
@@ -45,13 +45,15 @@ function App() {
       }),
     [servidor],
   );
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
-    () => [entityView(facturas, { transport, name: "Facturas" })],
-    [transport],
+    () => [entityView(facturas, { operations, name: "Facturas" })],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}

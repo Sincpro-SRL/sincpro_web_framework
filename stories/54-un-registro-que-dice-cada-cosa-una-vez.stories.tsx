@@ -1,3 +1,4 @@
+import { restOperations } from "@sincpro/client-framework";
 import type { ResourceRef } from "@sincpro/web-composer";
 import { entityView, presentationOf, presented, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -22,15 +23,17 @@ type Story = StoryObj;
 
 function App({ start }: { start: ResourceRef }) {
   const transport = useMemo(servidorPagos, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(pagos, { transport, name: "Pagos", meta: pagoMeta }),
-      entityView(cuotas, { transport, name: "Cuotas", meta: cuotaMeta }),
+      entityView(pagos, { operations, name: "Pagos", meta: pagoMeta }),
+      entityView(cuotas, { operations, name: "Cuotas", meta: cuotaMeta }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <SincproApp
+      operations={operations}
       transport={transport}
       views={views}
       start={start}
@@ -151,12 +154,14 @@ const pagosConMomento = presented(pagos, {
 
 function AppConMomento({ start }: { start: ResourceRef }) {
   const transport = useMemo(servidorPagos, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
-    () => [entityView(pagosConMomento, { transport, name: "Pagos", meta: pagoMeta })],
-    [transport],
+    () => [entityView(pagosConMomento, { operations, name: "Pagos", meta: pagoMeta })],
+    [operations],
   );
   return (
     <SincproApp
+      operations={operations}
       transport={transport}
       views={views}
       start={start}

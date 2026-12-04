@@ -60,7 +60,8 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
 
   const send = useCallback(async (file: File): Promise<Published | undefined> => {
     const { about: target, uploads: where, transport: wire } = now.current;
-    if (where === undefined) return undefined;
+    // Where the bytes go is REST's transport: without it, nothing is sent.
+    if (where === undefined || wire === undefined) return undefined;
     running.current?.abort();
     const control = new AbortController();
     running.current = control;
@@ -99,5 +100,11 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
     [send],
   );
 
-  return { available: uploads !== undefined, ...state, send, cancel, retry };
+  return {
+    available: uploads !== undefined && transport !== undefined,
+    ...state,
+    send,
+    cancel,
+    retry,
+  };
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import { pathFor } from "@sincpro/client-framework";
+import { targeted } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { withTargetsOf } from "@sincpro/web-framework/core/edit";
 import {
   movesFor,
   placed,
@@ -15,7 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 /**
  * A listing's rows put in their order by hand: when they may be dragged (`reorderingOf`), the
  * rows as the screen shows them while a move travels, and the move itself — one `Edit` of the
- * record moved through its entity's own edit route, or one per row when its group is respaced.
+ * record moved through its entity's `edit` operation, or one per row when its group is respaced.
  *
  *     const reorder = useReorder(listing, idOf);
  *     <List.Table onReorder={reorder.move} />   // absent: no grip
@@ -44,12 +45,12 @@ export function useReorder<T extends AnyRecord>(
   /** `false` while the screen does not allow it (grouped, choosing). */
   allowed = true,
 ): Reorder<T> {
-  const { transport } = useFramework();
+  const { operations } = useFramework();
   const { entity, meta, order, rows: read } = listing;
-  const route = entity.edit;
+  const editing = entity.operations.edit;
   const reordering = useMemo(
-    () => (allowed && route !== undefined ? reorderingOf(meta, order) : undefined),
-    [allowed, route, meta, order],
+    () => (allowed && editing !== undefined ? reorderingOf(meta, order) : undefined),
+    [allowed, editing, meta, order],
   );
   const [shown, setShown] = useState<readonly T[] | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -59,7 +60,7 @@ export function useReorder<T extends AnyRecord>(
   const rows = shown ?? read;
 
   const move =
-    reordering === undefined || route === undefined
+    reordering === undefined || editing === undefined
       ? undefined
       : (id: string, before: string | null) => {
           const moves = movesFor(rows, keyOf, reordering, id, before);
@@ -76,7 +77,7 @@ export function useReorder<T extends AnyRecord>(
               for (const one of moves) {
                 const row: AnyRecord =
                   rows.find((candidate) => keyOf(candidate) === one.id) ?? {};
-                await transport.send(route.method, pathFor(route, one.id, row), {
+                const edit = targeted(entity, editing, one.id, {
                   id: one.id,
                   values: { [reordering.handle]: one.value },
                   changed: [reordering.handle],
@@ -86,6 +87,7 @@ export function useReorder<T extends AnyRecord>(
                     : {}),
                   action: "save",
                 });
+                await operations.call(editing, withTargetsOf(editing, row, edit));
               }
             } catch (failure) {
               setError(failure);

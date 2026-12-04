@@ -8,11 +8,11 @@
  * @sincpro/client-framework's — the same on every platform — and are imported from there.
  */
 export {
-  type CachedTransport,
-  cachedTransport,
+  type CachedOperations,
+  cachedOperations,
   type CacheOptions,
 } from "@sincpro/web-framework/core/cache";
-export { sendRoute } from "@sincpro/web-framework/core/command";
+export { type AnswerOf, callFor, type InputOf } from "@sincpro/web-framework/core/command";
 export {
   ENGLISH_FRAMEWORK_COPY,
   type FrameworkCopy,

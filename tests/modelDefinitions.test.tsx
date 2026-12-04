@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, entity, field, memoryTransport } from "@sincpro/client-framework";
+import {
+  defineMeta,
+  field,
+  memoryTransport,
+  restOperations,
+} from "@sincpro/client-framework";
 import {
   FrameworkProvider,
   ModelDefinitions,
@@ -9,6 +14,8 @@ import {
 } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
+
+import { restEntity } from "../stories/support/entidad";
 
 const invoice = defineMeta({
   aggregate: "Invoice",
@@ -38,7 +45,7 @@ function Known({ id }: { id: string }) {
 
 function render(node: React.ReactNode) {
   return renderToString(
-    <FrameworkProvider transport={memoryTransport({})} events={{ created }}>
+    <FrameworkProvider operations={restOperations(memoryTransport({}))} events={{ created }}>
       {node}
     </FrameworkProvider>,
   );
@@ -75,7 +82,10 @@ test("its facts are added over the ones above, for the screens under it only", (
 test("what the store already holds is kept: a snapshot never replaces a definition already known", () => {
   const known = { ...invoice, name: { default: "Invoices (known)" } };
   const html = renderToString(
-    <FrameworkProvider transport={memoryTransport({})} metas={{ "billing:invoice": known }}>
+    <FrameworkProvider
+      operations={restOperations(memoryTransport({}))}
+      metas={{ "billing:invoice": known }}
+    >
       <ModelDefinitions metas={{ "billing:invoice": invoice }}>
         <Known id="inside" />
       </ModelDefinitions>
@@ -86,14 +96,14 @@ test("what the store already holds is kept: a snapshot never replaces a definiti
 });
 
 test("its entities are added over the provider's, once each, for the screens under it only", () => {
-  const invoices = entity("billing:invoice", { list: "/invoices" });
-  const customers = entity("billing:customer", { list: "/customers" });
+  const invoices = restEntity("billing:invoice", { list: "/invoices" });
+  const customers = restEntity("billing:customer", { list: "/customers" });
   function Entities({ id }: { id: string }) {
     const { entities } = useFramework();
     return <p id={id}>{entities.map((one) => one.key).join(",")}</p>;
   }
   const html = renderToString(
-    <FrameworkProvider transport={memoryTransport({})} entities={[invoices]}>
+    <FrameworkProvider operations={restOperations(memoryTransport({}))} entities={[invoices]}>
       <ModelDefinitions entities={[invoices, customers]}>
         <Entities id="inside" />
       </ModelDefinitions>
@@ -112,7 +122,7 @@ test("a face brings who is who for its screens, when the provider around it does
     return <p id={id}>{framework.people === people ? "named" : "usernames"}</p>;
   }
   const html = renderToString(
-    <FrameworkProvider transport={memoryTransport({})}>
+    <FrameworkProvider operations={restOperations(memoryTransport({}))}>
       <ModelDefinitions people={people}>
         <Names id="inside" />
       </ModelDefinitions>

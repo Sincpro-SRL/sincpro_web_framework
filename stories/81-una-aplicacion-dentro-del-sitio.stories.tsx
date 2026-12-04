@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   entityView,
   FrameworkProvider,
@@ -9,8 +9,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { servidorVentas } from "./support/servidor";
 import { clienteMeta, clientes, facturaMeta, facturas } from "./support/ventas";
+import { VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/81 · Una aplicación dentro del sitio",
@@ -41,16 +46,23 @@ function Sitio() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(facturas, { transport, name: "Facturas" }),
-      entityView(clientes, { transport, name: "Clientes" }),
+      entityView(facturas, { operations, name: "Facturas" }),
+      entityView(clientes, { operations, name: "Clientes" }),
     ],
-    [transport],
+    [operations],
   );
   // The site's one provider: the business's currency is said once, here.
   return (
-    <FrameworkProvider transport={transport} locale="es" currency="BOB">
+    <FrameworkProvider
+      metas={MODELOS}
+      operations={operations}
+      transport={transport}
+      locale="es"
+      currency="BOB"
+    >
       <SincproApp
         views={views}
         entities={[facturas, clientes]}

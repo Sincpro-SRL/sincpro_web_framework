@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, listRoute } from "@sincpro/client-framework";
+import { type Entity } from "@sincpro/client-framework";
 import { touches } from "@sincpro/web-framework/core/changes";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -24,15 +24,6 @@ type Answered<R> = {
   answer: R | undefined;
   error: unknown;
 };
-
-/** Where `entity` is listed — or nothing to follow when it is listed only under a record. */
-function routeOf(entity: Entity): string | undefined {
-  try {
-    return listRoute(entity.list);
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * A use case that READS, run by the screen that shows it: on mount, again whenever its
@@ -76,7 +67,7 @@ export function useServiceReading<A extends unknown[], R>(
     enabled?: boolean;
   } = {},
 ): ServiceReading<Awaited<R>> {
-  const { context, changes, entities } = useFramework();
+  const { context, changes } = useFramework();
   const key = JSON.stringify(args);
   const latest = useRef({ useCase, args });
   latest.current = { useCase, args };
@@ -91,17 +82,14 @@ export function useServiceReading<A extends unknown[], R>(
   const enabled = options.enabled ?? true;
 
   // A write anyone sends — a save, another use case, a panel beside — to what it follows.
-  const followed = (options.follows ?? [])
-    .map(routeOf)
-    .filter((route): route is string => route !== undefined)
-    .join("\n");
+  const followed = (options.follows ?? []).map((one) => one.model).join("\n");
   useEffect(() => {
     if (followed === "") return;
-    const routes = followed.split("\n");
+    const models = followed.split("\n");
     return changes.follow((change) => {
-      if (routes.some((route) => touches(change, route, entities))) setAgain((n) => n + 1);
+      if (models.some((model) => touches(change, { model }))) setAgain((n) => n + 1);
     });
-  }, [changes, entities, followed]);
+  }, [changes, followed]);
 
   useEffect(() => {
     if (!enabled) return;

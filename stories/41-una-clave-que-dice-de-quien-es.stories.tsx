@@ -1,8 +1,9 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import { RecordField, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -47,9 +48,9 @@ const issueMeta = (writable: boolean) =>
     },
   });
 
-const tenants = entity("auth:tenant", { list: "/tenants" });
+const tenants = restEntity("auth:tenant", { list: "/tenants" });
 // It can be stored (`save`): a record of an entity nothing can write is drawn read only.
-const issues = entity("project:issue", { list: "/issues", save: "PUT /issues/{id}" });
+const issues = restEntity("project:issue", { list: "/issues", edit: "PUT /issues/{id}" });
 
 const TENANTS = [
   { id: "acme", display_name: "Acme Bolivia" },

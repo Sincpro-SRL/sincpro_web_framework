@@ -1,15 +1,19 @@
 "use client";
 
 import {
-  type CommandAnswers,
-  type CommandBodies,
   type Entity,
+  type EntityOperations,
+  type Operation,
   type RetryKeys,
   retryKeys,
-  type WriteRoute,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { sendRoute } from "@sincpro/web-framework/core/command";
+import {
+  type BodyOf,
+  callFor,
+  type CommandAnswer,
+  type CommandName,
+} from "@sincpro/web-framework/core/command";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -26,14 +30,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * once sent, the same gesture keeps its `Idempotency-Key` until the server answers: a retry
  * after a dropped request is the same payment, never a second one (`retryKeys`).
  *
- * A typed entity (`entity<Issue, { send: { message: string } }>`) gets its names and bodies
- * checked: `useCommand(issues, "send").run(id, { mesage })` does not compile. TypeScript infers
- * that only when no type argument is written — `useCommand<Issue, Answer>(…)` stays loose.
+ * A generated entity types its Commands by their operations: `useCommand(issues, "send")` exists
+ * only when the entity has a `send`, and `.run(id, { mesage })` does not compile. TypeScript
+ * infers that only when no type argument is written — `useCommand<Issue, Answer>(…)` stays loose.
  */
 export type Rehearsal = { text: string; data: Record<string, unknown> };
 
 export type CommandState<R, B extends AnyRecord = AnyRecord> = {
-  /** Without a body, an empty one: the route may name everything. A body given is checked. */
+  /** Without a body, an empty one: the record may be all it needs. A body given is checked. */
   run: (id?: string, body?: B) => Promise<R | undefined>;
   /** The dry run: what it would do, nothing touched. */
   rehearse: (id?: string, body?: B) => Promise<Rehearsal | undefined>;
@@ -44,35 +48,28 @@ export type CommandState<R, B extends AnyRecord = AnyRecord> = {
   reset: () => void;
 };
 
-/**
- * What a Command answers: `R` when the screen writes it, else what its entity says the Command
- * answers (`CommandAnswers`), else `unknown`.
- */
-export type AnswerOf<R, A, N> = unknown extends R ? (N extends keyof A ? A[N] : unknown) : R;
-
 export function useCommand<
   T extends AnyRecord,
   R = unknown,
-  C extends CommandBodies = CommandBodies,
-  N extends keyof C & string = keyof C & string,
-  A extends CommandAnswers = CommandAnswers,
->(entity: Entity<T, C, A>, name: N): CommandState<AnswerOf<R, A, N>, C[N]> {
+  O extends EntityOperations = EntityOperations,
+  N extends CommandName<O> = CommandName<O>,
+>(entity: Entity<T, O>, name: N): CommandState<CommandAnswer<R, O, N>, BodyOf<O, N>> {
   // A name outside the declared ones still reaches here from untyped code: say which.
-  const route: WriteRoute | undefined = entity.commands[name];
-  if (route === undefined) throw new Error(`${entity.key} declares no command "${name}"`);
-  return useRouteCommand<AnswerOf<R, A, N>, C[N]>(route, entity.key);
+  const operation: Operation | undefined = entity.operations.commands?.[name];
+  if (operation === undefined) throw new Error(`${entity.key} declares no command "${name}"`);
+  return useOperationCommand<CommandAnswer<R, O, N>, BodyOf<O, N>>(entity, operation);
 }
 
 /**
- * One write route of an entity run as a Command — what `useCommand` runs for a declared Command,
- * and `useRecordLifecycle` for the record's own `delete`. `route` may be absent (an entity that
- * declares none): the hook is still called, and running it is refused naming the entity.
+ * One operation of an entity run as a Command on a record — what `useCommand` runs for a declared
+ * Command, and `useRecordLifecycle` for the record's own `delete`. `operation` may be absent (an
+ * entity that has none): the hook is still called, and running it is refused naming the entity.
  */
-export function useRouteCommand<R, B extends AnyRecord = AnyRecord>(
-  route: WriteRoute | undefined,
-  owner: string,
+export function useOperationCommand<R, B extends AnyRecord = AnyRecord>(
+  entity: Pick<Entity, "key" | "model">,
+  operation: Operation | undefined,
 ): CommandState<R, B> {
-  const { transport } = useFramework();
+  const { operations } = useFramework();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [rehearsal, setRehearsal] = useState<Rehearsal | null>(null);
@@ -94,12 +91,14 @@ export function useRouteCommand<R, B extends AnyRecord = AnyRecord>(
       body: AnyRecord,
       gesture: RetryKeys,
     ): Promise<A | undefined> => {
-      if (route === undefined) throw new Error(`${owner} declares no route for this`);
+      if (operation === undefined) throw new Error(`${entity.key} has no operation for this`);
       setBusy(true);
       setError(null);
       const idempotencyKey = gesture.keyFor({ id, body });
       try {
-        const answer = await sendRoute<A>(transport, route, id, body, { idempotencyKey });
+        const answer = await callFor<A>(operations, entity, operation, id, body, {
+          idempotencyKey,
+        });
         gesture.settle(null);
         return answer;
       } catch (failure) {
@@ -110,7 +109,7 @@ export function useRouteCommand<R, B extends AnyRecord = AnyRecord>(
         if (mounted.current) setBusy(false);
       }
     },
-    [transport, route, owner],
+    [operations, operation, entity],
   );
 
   return {

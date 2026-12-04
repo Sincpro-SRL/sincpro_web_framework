@@ -1,3 +1,4 @@
+import { restOperations } from "@sincpro/client-framework";
 import { EntityList, FrameworkProvider, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -31,8 +32,10 @@ function Cuotas() {
 
 function Escenario({ children }: { children: React.ReactNode }) {
   const transport = useMemo(servidorPagos, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   return (
     <FrameworkProvider
+      operations={operations}
       transport={transport}
       locale="es"
       currency="BOB"

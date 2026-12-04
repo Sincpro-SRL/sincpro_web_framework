@@ -4,6 +4,7 @@ import {
   configureProcess,
   memoryTransport,
   processContext,
+  restOperations,
   type Transport,
 } from "@sincpro/client-framework";
 import { EntityList, FrameworkProvider, useListing } from "@sincpro/web-framework";
@@ -12,7 +13,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { FACTURAS, facturas, VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/43 · La empresa viaja en cada pedido",
@@ -53,6 +58,8 @@ function serverByCompany() {
     list: (route, criteria, signal, options) =>
       companyOf(options).list(route, criteria, signal, options),
     one: (route, signal, options) => companyOf(options).one(route, signal, options),
+    read: <T,>(route: string, signal?: AbortSignal, options?: CallOptions) =>
+      companyOf(options).read!<T>(route, signal, options),
     send: (method, route, body, signal, options) =>
       companyOf(options).send(method, route, body, signal, options),
   });
@@ -68,8 +75,9 @@ function Invoices() {
 
 function Screen() {
   const transport = useMemo(() => server.transport, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider transport={transport}>
+    <FrameworkProvider metas={MODELOS} operations={operations} transport={transport}>
       <div className="flex flex-col gap-3 p-4">
         <Button onClick={() => processContext.set({ company_id: 2 })}>
           Pasar a la empresa 2
@@ -98,8 +106,14 @@ export const LaListaSeReleeEnLaEmpresaNueva: Story = {
 
 function EnEspanol() {
   const transport = useMemo(() => server.transport, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider
+      metas={MODELOS}
+      operations={operations}
+      transport={transport}
+      locale="es"
+    >
       <div className="flex flex-col gap-3 p-4">
         <Invoices />
       </div>

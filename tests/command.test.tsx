@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 
-import { chosen, entity, type Transport } from "@sincpro/client-framework";
 import {
+  chosen,
+  entity,
+  operation,
+  type OperationTransport,
+} from "@sincpro/client-framework";
+import {
+  callFor,
   CommandButton,
-  sendRoute,
   useBatchCommand,
   useCommand,
   useListing,
@@ -13,11 +18,38 @@ import { Send } from "lucide-react";
 import { test } from "vitest";
 
 type Issue = { id: string; title: string };
-type IssueCommands = { send: { message: string }; stop: Record<string, never> };
 
-const issues = entity<Issue, IssueCommands>("project:issue", {
-  list: "/issues",
-  commands: { send: "POST /issues/{id}/messages", stop: "POST /issues/{id}/stop" },
+/** A Command of an issue, as a generated client's `operations` declares it: typed data. */
+const commandOf = <I, O>(identity: string, path: string) =>
+  operation<I, O>({
+    identity,
+    role: "command",
+    query: false,
+    entities: ["Issue"],
+    targets: { Issue: "issue_id" },
+    rest: { method: "POST", path },
+  });
+
+const issues = entity("project:issue", {
+  model: "Issue",
+  search: operation<{ criteria?: unknown }, { issues: Issue[] }>({
+    identity: "project.QueryListIssues",
+    role: "search",
+    query: true,
+    entities: ["Issue"],
+    targets: {},
+    rest: { method: "GET", path: "/issues" },
+  }),
+  commands: {
+    send: commandOf<{ issue_id: string; message: string }, { run_id: string }>(
+      "project.CommandSendIssue",
+      "/issues/{issue_id}/messages",
+    ),
+    stop: commandOf<{ issue_id: string }, null>(
+      "project.CommandStopIssue",
+      "/issues/{issue_id}/stop",
+    ),
+  },
 });
 
 // Never called: what it holds is checked by the compiler (`make typecheck`). Each
@@ -31,16 +63,10 @@ function useMistakesTheCompilerCatches() {
 
   // @ts-expect-error — a field the Command does not take
   void send.run("i1", { mesage: "y el reporte también" });
-  // @ts-expect-error — a body without what the Command needs
-  void send.rehearse("i1", {});
+  // What a Command answers is its operation's, with no type argument written.
+  void send.run("i1", { message: "…" }).then((answer) => answer?.run_id);
   // @ts-expect-error — a Command the entity does not declare
   useCommand(issues, "sned");
-
-  entity<Issue, IssueCommands>("project:issue", {
-    list: "/issues",
-    // @ts-expect-error — a typed Command with nowhere to send it: `stop` has no route
-    commands: { send: "POST /x" },
-  });
 
   // Written type arguments keep the loose shape every screen had: forge's
   // `useCommand<Issue, Answer>(issues, "open")` still compiles.
@@ -76,40 +102,34 @@ function useMistakesTheCompilerCatches() {
   );
 }
 
-test("a typed entity keeps the routes its Commands were declared with", () => {
-  assert.deepEqual(issues.commands.send, { method: "POST", path: "/issues/{id}/messages" });
-  assert.deepEqual(issues.commands.stop, { method: "POST", path: "/issues/{id}/stop" });
+test("an entity's Commands are its contract's operations, by name", () => {
+  assert.equal(issues.operations.commands.send.identity, "project.CommandSendIssue");
+  assert.equal(issues.operations.commands.stop.rest?.path, "/issues/{issue_id}/stop");
 });
 
 test("what a typed Command takes is the compiler's to check: this file only has to compile", () => {
   assert.equal(typeof useMistakesTheCompilerCatches, "function");
 });
 
-test("a Command for one record goes where its route says, the record's key in its place", async () => {
+test("a Command for one record names it where its operation says, with the gesture's key", async () => {
   const sent: unknown[][] = [];
-  const transport = {
-    send: async (...args: unknown[]) => {
+  const operations: OperationTransport = {
+    call: async (...args: unknown[]) => {
       sent.push(args);
-      return { ok: true };
+      return { ok: true } as never;
     },
-  } as unknown as Transport;
-  const answer = await sendRoute(
-    transport,
-    issues.commands.send,
+  };
+  const send = issues.operations.commands.send;
+  const answer = await callFor(
+    operations,
+    issues,
+    send,
     "i 7",
     { message: "hola" },
-    {
-      idempotencyKey: "k-1",
-    },
+    { idempotencyKey: "k-1" },
   );
   assert.deepEqual(answer, { ok: true });
   assert.deepEqual(sent, [
-    [
-      "POST",
-      "/issues/i%207/messages",
-      { message: "hola" },
-      undefined,
-      { idempotencyKey: "k-1" },
-    ],
+    [send, { message: "hola", issue_id: "i 7" }, { idempotencyKey: "k-1" }],
   ]);
 });

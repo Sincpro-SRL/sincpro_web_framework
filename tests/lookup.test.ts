@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { entityView, lookupOf, presented } from "@sincpro/web-framework";
 import { test } from "vitest";
 
@@ -40,7 +40,8 @@ test("an entity is a workspace reference: the list without an id, a record with 
 
 test("⌘K finds a record by the entity's own search template", async () => {
   const spec = entityView(clientes, {
-    transport: memoryTransport(VENTAS),
+    operations: restOperations(memoryTransport(VENTAS)),
+    meta: clienteMeta,
     name: "Clientes",
     list: Nothing,
     record: Nothing,
@@ -68,7 +69,8 @@ test("⌘K reads an entity's own look of a choice: its name and its detail, whic
     option: (c) => ({ meta: `NIT ${String(c.tax_id)}` }),
   });
   const spec = entityView(conNit, {
-    transport: memoryTransport(VENTAS),
+    operations: restOperations(memoryTransport(VENTAS)),
+    meta: clienteMeta,
     name: "Clientes",
     list: Nothing,
     record: Nothing,
@@ -80,7 +82,8 @@ test("⌘K reads an entity's own look of a choice: its name and its detail, whic
   // (web-framework#43). A customer has no description nor type to say instead.
   const [plain] =
     (await entityView(clientes, {
-      transport: memoryTransport(VENTAS),
+      operations: restOperations(memoryTransport(VENTAS)),
+      meta: clienteMeta,
       name: "Clientes",
       list: Nothing,
       record: Nothing,

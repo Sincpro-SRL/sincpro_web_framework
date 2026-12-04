@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { entityView, SincproApp } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -40,13 +40,14 @@ function App({ conBorrador = false }: { conBorrador?: boolean }) {
       }),
     [servidor],
   );
+  const operations = useMemo(() => restOperations(transport), [transport]);
   // No record view of its own: the framework's whole record screen, opened on the draft.
   const views = useMemo(
     () => [
-      entityView(facturas, { transport, name: "Facturas" }),
-      entityView(clientes, { transport, name: "Clientes" }),
+      entityView(facturas, { operations, name: "Facturas" }),
+      entityView(clientes, { operations, name: "Clientes" }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
@@ -54,6 +55,7 @@ function App({ conBorrador = false }: { conBorrador?: boolean }) {
         Otra persona guarda la factura
       </Button>
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}

@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import {
   type CallOptions,
   configureProcess,
-  entity,
   installTimeZone,
   memoryTransport,
-  type One,
+  type OperationTransport,
   type ResourceRef,
+  restOperations,
   type Transport,
 } from "@sincpro/client-framework";
 import { memoryLogger, memoryTracer } from "@sincpro/client-framework/testing";
@@ -28,7 +28,8 @@ import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, test } from "vitest";
 
-import { type Factura, facturas, VENTAS } from "../stories/support/ventas";
+import { restEntity } from "../stories/support/entidad";
+import { type Factura, facturaMeta, facturas, VENTAS } from "../stories/support/ventas";
 
 installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
 
@@ -46,23 +47,21 @@ const NUMERO = "F-2026-0005";
  * methods.
  */
 function spied(base: Transport = memoryTransport(VENTAS)) {
-  const asked: { one: string[]; list: { route: string; criteria: unknown }[] } = {
-    one: [],
-    list: [],
-  };
-  const transport: Transport = {
+  const asked: { one: string[]; list: string[] } = { one: [], list: [] };
+  const wire: Transport = {
     ...base,
-    one: (route, signal, options) => {
-      asked.one.push(route);
-      return base.one(route, signal, options);
-    },
-    list: (route, criteria, signal, options) => {
-      asked.list.push({ route, criteria });
-      return base.list(route, criteria, signal, options);
+    read: (route, signal, options) => {
+      const [path = ""] = route.split("?");
+      if (path.split("/").length > 2) asked.one.push(path);
+      else asked.list.push(path);
+      return base.read!(route, signal, options);
     },
   };
-  return { transport, asked };
+  return { transport: restOperations(wire), asked };
 }
+
+/** What the screens know of the invoice's model: the contract's (`metasOf`). */
+const known = { meta: facturaMeta };
 
 /** The lines the read left on the process's log — beside the screens' use case's own (its
  *  execution started and finished). */
@@ -71,9 +70,9 @@ const notRead = (logs: ReturnType<typeof memoryLogger>) =>
 
 /** What a page renders on the server: the provider an application mounts, its language and
  *  the business's zone. */
-function onServer(transport: Transport, children: ReactNode): string {
+function onServer(transport: OperationTransport, children: ReactNode): string {
   return renderToString(
-    <FrameworkProvider transport={transport} locale="es" timeZone="America/La_Paz">
+    <FrameworkProvider operations={transport} locale="es" timeZone="America/La_Paz">
       {children}
     </FrameworkProvider>,
   );
@@ -106,16 +105,16 @@ test("a record read on the server crosses as plain JSON: the record, its model, 
   const draft = { version: 3, origin_version: 1 };
   const base = memoryTransport(VENTAS, { draft: () => draft });
   // A transport that answers a value as an instance — a date —, as a decoder may.
-  const transport: Transport = {
+  const transport = restOperations({
     ...base,
-    one: async <T,>(route: string, signal?: AbortSignal, options?: CallOptions) => {
-      const answer = await base.one<AnyRecord>(route, signal, options);
+    read: async <T,>(route: string, signal?: AbortSignal, options?: CallOptions) => {
+      const answer = await base.read!<{ record: AnyRecord }>(route, signal, options);
       const seen_at = new Date(Date.UTC(2026, 10, 19));
-      return { ...answer, record: { ...answer.record, seen_at } } as One<T>;
+      return { ...answer, record: { ...answer.record, seen_at } } as T;
     },
-  };
+  });
 
-  const read = await readRecordOnServer(transport, facturas, NUMERO);
+  const read = await readRecordOnServer(transport, facturas, NUMERO, known);
 
   assert.ok(read !== undefined);
   assert.equal(read.entity, "ventas:factura");
@@ -137,31 +136,28 @@ test("a record read on the server crosses as plain JSON: the record, its model, 
 test("a record opened by its reference is read by the reference's id", async () => {
   const { transport, asked } = spied();
 
-  const read = await readRecordOnServer(transport, facturas, facturas.ref(NUMERO));
+  const read = await readRecordOnServer(transport, facturas, facturas.ref(NUMERO), known);
 
   assert.equal(read?.id, NUMERO);
   assert.deepEqual(asked.one, [`/facturas/${NUMERO}`]);
 });
 
-test("a new record reads only its model, asked of the list with one row — as useRecord asks it", async () => {
+test("a new record reads nothing: it starts from its model, the contract's — as useRecord does", async () => {
   const { transport, asked } = spied();
 
-  const read = await readRecordOnServer(transport, facturas, "");
+  const read = await readRecordOnServer(transport, facturas, "", known);
 
   assert.equal(read?.id, "");
   assert.equal(read?.record, null);
   assert.equal(read?.meta?.aggregate, "Factura");
-  assert.deepEqual(asked.one, []);
-  assert.deepEqual(asked.list, [
-    { route: "/facturas", criteria: { pagination: { limit: 1 } } },
-  ]);
+  assert.deepEqual(asked, { one: [], list: [] });
 });
 
 test("it reads through the screens' use case: traced like the browser's reads", async () => {
   const tracer = memoryTracer();
   configureProcess({ tracer });
 
-  await readRecordOnServer(memoryTransport(VENTAS), facturas, NUMERO);
+  await readRecordOnServer(restOperations(memoryTransport(VENTAS)), facturas, NUMERO);
 
   const screens = tracer.spans.filter((span) => span.name.startsWith("screens/"));
   assert.equal(screens.length, 1, tracer.spans.map((span) => span.name).join(", "));
@@ -172,7 +168,7 @@ test("a refusal answers nothing and one line that says its kind, never its messa
   configureProcess({ logger: { engine: logs } });
 
   assert.equal(
-    await readRecordOnServer(memoryTransport(VENTAS), facturas, "F-404"),
+    await readRecordOnServer(restOperations(memoryTransport(VENTAS)), facturas, "F-404"),
     undefined,
   );
 
@@ -189,10 +185,10 @@ test("a refusal answers nothing and one line that says its kind, never its messa
 test("an unexpected failure says its message, under the name the page gave it", async () => {
   const logs = memoryLogger();
   configureProcess({ logger: { engine: logs } });
-  const broken: Transport = {
+  const broken = restOperations({
     ...memoryTransport(VENTAS),
-    one: () => Promise.reject(new TypeError("fetch failed")),
-  };
+    read: () => Promise.reject(new TypeError("fetch failed")),
+  });
 
   const read = await readRecordOnServer(broken, facturas, NUMERO, {
     what: "the invoice page",
@@ -214,7 +210,7 @@ test("a read the caller aborted answers nothing, without a line: nobody waits fo
   setTimeout(() => aborter.abort(), 5);
 
   const read = await readRecordOnServer(
-    memoryTransport(VENTAS, { latency: 50 }),
+    restOperations(memoryTransport(VENTAS, { latency: 50 })),
     facturas,
     NUMERO,
     { signal: aborter.signal },
@@ -226,7 +222,7 @@ test("a read the caller aborted answers nothing, without a line: nobody waits fo
 
 test("started from it, the record screen renders on the server FILLED — its values, not a skeleton — and asks nothing", async () => {
   const { transport, asked } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO);
+  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
 
   const html = onServer(transport, <FacturaPage opened={NUMERO} initial={initial} />);
 
@@ -254,9 +250,9 @@ test("without it, a record screen renders on the server as today: a skeleton, no
 
 test("what was read for another record is never shown — another id, another entity", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO);
+  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
   // The same table under another key: the same id, but not what the screen opens.
-  const otras = entity<Factura>("ventas:otra", { list: "/facturas" });
+  const otras = restEntity<Factura>("ventas:otra", { list: "/facturas" });
   function OtraPage() {
     const otra = useRecord(otras, NUMERO, { initial: initial as RecordRead<Factura> });
     return <p>{otra.status}</p>;
@@ -271,10 +267,12 @@ test("what was read for another record is never shown — another id, another en
 });
 
 test("a kept draft comes back with it, as the browser's read brings it: restored, its values typed", async () => {
-  const transport = memoryTransport(VENTAS, {
-    draft: () => ({ version: 2, origin_version: 1, values: { notes: "A medias" } }),
-  });
-  const initial = await readRecordOnServer(transport, facturas, NUMERO);
+  const transport = restOperations(
+    memoryTransport(VENTAS, {
+      draft: () => ({ version: 2, origin_version: 1, values: { notes: "A medias" } }),
+    }),
+  );
+  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
   function Restaurada() {
     const factura = useRecord(facturas, NUMERO, { initial });
     const { edit } = factura;
@@ -288,7 +286,7 @@ test("a kept draft comes back with it, as the browser's read brings it: restored
 
 test("a new record starts from its model's defaults and what its reference carries", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, "");
+  const initial = await readRecordOnServer(transport, facturas, "", known);
 
   const html = onServer(
     transport,
@@ -304,7 +302,7 @@ test("a new record starts from its model's defaults and what its reference carri
 
 test("its model goes into the provider's metas: what renders after it knows the entity", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO);
+  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
   function Known() {
     const { metas } = useFramework();
     return <p>{metas.get(facturas.key)?.aggregate ?? "unknown"}</p>;
@@ -331,7 +329,7 @@ test("its model goes into the provider's metas: what renders after it knows the 
 
 test("the framework's record screen starts from it too: EntityRecord drawn filled on the server", async () => {
   const { transport, asked } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO);
+  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
   const page = createTestApi(facturas.ref(NUMERO));
   const screen = (read?: RecordRead<Factura>) => (
     <EntityRecord api={page.api} resource={page.api.self} entity={facturas} initial={read} />
@@ -351,7 +349,7 @@ test("the framework's record screen starts from it too: EntityRecord drawn fille
 
 test("with the business's zone installed, the server's HTML is the same whatever zone it runs in", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO);
+  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
   const page = createTestApi(facturas.ref(NUMERO));
   const host = process.env["TZ"];
   const screen = (
@@ -368,7 +366,7 @@ test("with the business's zone installed, the server's HTML is the same whatever
     return installed
       ? onServer(transport, screen)
       : renderToString(
-          <FrameworkProvider transport={transport} locale="es">
+          <FrameworkProvider operations={transport} locale="es">
             {screen}
           </FrameworkProvider>,
         );

@@ -1,6 +1,11 @@
 "use client";
 
-import { type CommandBodies, type Entity } from "@sincpro/client-framework";
+import {
+  type Entity,
+  type EntityOperations,
+  type OperationTransport,
+  readPage,
+} from "@sincpro/client-framework";
 import {
   type AnyRecord,
   type Count,
@@ -39,14 +44,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
  * All three refine the same reading instead of starting another. It holds state and draws
  * nothing: `EntityList` draws it, and a screen that needs another shape draws it itself.
  */
-export type Listing<T, C extends CommandBodies = CommandBodies> = {
-  /** Its entity, with the Commands it types (`entity<T, C>`): what `useRowCommands` checks. */
-  entity: Entity<T & AnyRecord, C>;
+export type Listing<T, O extends EntityOperations = EntityOperations> = {
+  /** Its entity, with the Commands its operations type: what `useRowCommands` checks. */
+  entity: Entity<T & AnyRecord, O>;
   /** The named list it reads, when it was handed one (`defineList`): what `EntityList` draws
    *  by default — its columns, filters, faces, title — and how `useGroups` starts. */
   definition?: ListDefinition<T & AnyRecord>;
-  /** The route this list reads, with its own parameters (`/projects?tenant_id=acme`). */
-  route: string;
+  /** What its search takes beside the criteria — the record it lives under (`{ tenant_id }`). */
+  input: Readonly<Record<string, string>>;
   /**
    * The question on screen — scope, search, filter and order — without a page: what a grouping
    * of the same set asks with (`useGroups`), so groups and rows never disagree.
@@ -150,27 +155,38 @@ type Narrowing<T> = {
   size?: number;
 };
 
-export function useListing<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
-  given: Entity<T, C> | ListDefinition<T>,
-  own: ListingOptions<T> = {},
-): Listing<T, C> {
-  const { transport, locale, metas, context } = useFramework();
+export function useListing<
+  T extends AnyRecord,
+  O extends EntityOperations = EntityOperations,
+>(given: Entity<T, O> | ListDefinition<T>, own: ListingOptions<T> = {}): Listing<T, O> {
+  const { operations, locale, metas, context } = useFramework();
   // A named list is its entity under a fixed scope: the scope ANDs under the caller's own.
   const definition = isList(given) ? given : undefined;
-  // A named list's entity has no typed Commands of its own: the default, as `C` then is.
-  const entity = (definition?.entity ?? given) as Entity<T, C>;
+  // A named list's entity has no typed Commands of its own: the default, as `O` then is.
+  const entity = (definition?.entity ?? given) as Entity<T, O>;
   // The screen's cut for this entity (a chooser's, `ListScopeProvider`) ANDs like a scope.
   const cut = useListScope(entity.key);
   // The first page's question — the list's scope, the cut, the caller's criteria, the page
   // size —: the same `readListing` asks on a server, so a page read there is this one.
-  const { route, criteria: asked } = listingAsk(given, own, cut);
+  const { input, criteria: asked } = listingAsk(given, own, cut);
+  const inputKey = JSON.stringify(input);
   const source = useMemo(
-    () => resource<T>((criteria, signal) => transport.list<T>(route, criteria, signal)),
-    [transport, route],
+    () =>
+      resource<T>((criteria, signal) =>
+        readPage<T>(operations, entity, criteria, {
+          signal,
+          input,
+          // Read when asked: a definition a face brought later (`ModelDefinitions`) counts.
+          meta: metas.get(entity.key) ?? null,
+        }),
+      ),
+    // `input` is the caller's literal: its content is what counts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [operations, entity, metas, inputKey],
   );
 
-  // A definition already known draws the columns before the first page arrives; the one the
-  // transport reads from the discovery document comes with it.
+  // A definition already known — the contract's, a face's — draws the columns before the first
+  // page arrives.
   const [preloaded] = useState(() => metas.get(entity.key));
   const paging = own.paging ?? "pages";
   const size = asked.pagination?.limit ?? 50;
@@ -198,7 +214,7 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
   // Another company (the process's context changed), or a write to what it lists — anyone's: a
   // save, a use case, a panel beside —: the same question read again, its filter, order and page
   // kept, never a reading started over.
-  const writes = useWrites(route);
+  const writes = useWrites(entity);
   const askedFor = useRef({ context, writes });
   // Held while another reading answers for the set (`hold`): what would have been asked is only
   // marked, and asked once when the hold ends.
@@ -287,7 +303,7 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
   return {
     entity,
     ...(definition === undefined ? {} : { definition }),
-    route,
+    input,
     question: narrowed(narrowing),
     rows: reading.rows,
     meta,
@@ -336,4 +352,25 @@ export function useListing<T extends AnyRecord, C extends CommandBodies = Comman
     capped,
     hold,
   };
+}
+
+/**
+ * How a reading beside a listing — its groups, its pivot — asks the same set: the listing's
+ * entity through its `search`, beside the listing's input, with its definition.
+ */
+export function readerOf<T extends AnyRecord>(
+  operations: OperationTransport,
+  listing: Pick<Listing<T>, "entity" | "input" | "meta">,
+): <R = T>(criteria: Criteria<R>, signal?: AbortSignal) => Promise<Page<R>> {
+  return <R = T>(criteria: Criteria<R>, signal?: AbortSignal) =>
+    readPage(operations, listing.entity, criteria as never, {
+      input: listing.input,
+      meta: listing.meta,
+      ...(signal === undefined ? {} : { signal }),
+    }) as Promise<Page<R>>;
+}
+
+/** A text that names what a listing reads — its entity and its input —, for an effect's deps. */
+export function listingKeyOf(listing: Pick<Listing<unknown>, "entity" | "input">): string {
+  return `${listing.entity.key} ${JSON.stringify(listing.input)}`;
 }

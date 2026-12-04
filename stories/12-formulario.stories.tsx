@@ -1,4 +1,3 @@
-import { entity } from "@sincpro/client-framework";
 import {
   dirtyOf,
   EntityPicker,
@@ -12,6 +11,7 @@ import { Button, Callout, Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { EscenarioRest } from "./support/escenario";
 import type { Call } from "./support/rest";
 import { clientes, type Factura, facturas } from "./support/ventas";
@@ -254,7 +254,7 @@ export const ElClienteEsUnMany2one: Story = {
 };
 
 /** The same invoices, served by sincpro_framework's `Edit` (`EntityEdits`): one route, by action. */
-const facturasPorEdit = entity<Factura>("ventas:factura", {
+const facturasPorEdit = restEntity<Factura>("ventas:factura", {
   list: "/facturas",
   preview: "POST /facturas/preview",
   edit: "PUT /facturas/{id}/draft",

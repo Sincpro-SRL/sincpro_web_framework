@@ -49,7 +49,8 @@ export function isGroupedAnswer(page: {
 
 /** What a grouped question was answered with when it was not groups: the list's failure. */
 export class NotGrouped extends Error {
-  constructor(readonly route: string) {
+  /** `entity`: the key of the entity whose search answered no groups. */
+  constructor(readonly entity: string) {
     super(frameworkCopy().list.notGrouped);
     this.name = "NotGrouped";
   }

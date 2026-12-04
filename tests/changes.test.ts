@@ -1,26 +1,46 @@
 import assert from "node:assert/strict";
 
-import { touchedBy, touches } from "@sincpro/web-framework/core/changes";
+import { type Change, operation } from "@sincpro/client-framework";
+import { touches, touchesOperation } from "@sincpro/web-framework/core/changes";
 import { test } from "vitest";
 
-import { facturas } from "../stories/support/ventas";
+import { clientes, facturas } from "../stories/support/ventas";
 
-const write = (route: string) => ({ method: "POST" as const, route });
+/** Leaving a tenant, as the contract announces it: the user and the tenant it names. */
+const leave: Change = {
+  operation: "auth.CommandLeaveTenant",
+  entities: ["User", "Tenant"],
+  keys: { User: ["ana@x.bo"], Tenant: ["acme"] },
+};
 
-test("a write touches every collection its route names, and what lies under each", () => {
-  const leave = write("/users/ana@x.bo/tenants/acme/leave");
-  assert.ok(touches(leave, "/users?q=ana", []));
-  assert.ok(touches(leave, "/tenants/acme/members", []));
-  assert.ok(touches(leave, "/users/ana@x.bo?draft=true", []));
-  assert.ok(!touches(leave, "/projects", []));
+test("a write touches every entity its operation names, by model — never by a route", () => {
+  assert.ok(touches(leave, { model: "User" }));
+  assert.ok(touches(leave, { model: "Tenant" }));
+  assert.ok(!touches(leave, { model: "Project" }));
 });
 
-test("a namesake is another collection: /facturas is not /facturas-events", () => {
-  assert.ok(!touches(write("/facturas/F-1/confirm"), "/facturas-events", []));
+test("a namesake is another model: Factura is not FacturaEvent", () => {
+  const confirm: Change = {
+    operation: "ventas.CommandConfirmFactura",
+    entities: ["Factura"],
+    keys: { Factura: ["F-1"] },
+  };
+  assert.ok(touches(confirm, facturas));
+  assert.ok(!touches(confirm, { model: "FacturaEvent" }));
+  assert.ok(!touches(confirm, clientes));
 });
 
-test("a write under an entity touches its history, wherever its events live", () => {
-  const elsewhere = { ...facturas, history: "/factura-events/{id}" };
-  assert.deepEqual(touchedBy("/facturas/F-1/confirm", [elsewhere]).at(-1), "/factura-events");
-  assert.ok(touches(write("/facturas/F-1/confirm"), "/factura-events/F-1", [elsewhere]));
+test("a write touches every reading of an operation that shares one of its entities", () => {
+  const members = operation({
+    identity: "auth.QueryListMembers",
+    role: "search",
+    query: true,
+    entities: ["Membership", "Tenant"],
+    targets: { Tenant: "tenant_id" },
+  });
+  assert.ok(touchesOperation(leave, members));
+  assert.ok(!touchesOperation(leave, facturas.operations.search));
+  // The history of an invoice is an operation of the invoice: a write to it reaches it.
+  const confirm: Change = { operation: "x", entities: ["Factura"], keys: {} };
+  assert.ok(touchesOperation(confirm, facturas.operations.events!));
 });

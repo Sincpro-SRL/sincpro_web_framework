@@ -1,6 +1,6 @@
 "use client";
 
-import { type CommandBodies, QUERY_PARAM } from "@sincpro/client-framework";
+import { type EntityOperations, QUERY_PARAM } from "@sincpro/client-framework";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
@@ -58,7 +58,10 @@ const NO_WORKSPACE = {
  * What the screen asks wins over the named list's (`defineList`), which wins over the entity's
  * own look (`presented`), which wins over the model.
  */
-export function useEntityList<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
+export function useEntityList<
+  T extends AnyRecord,
+  O extends EntityOperations = EntityOperations,
+>(
   {
     listing,
     api,
@@ -90,7 +93,7 @@ export function useEntityList<T extends AnyRecord, C extends CommandBodies = Com
     commands = NO_COMMANDS,
     rowActions: askedRowActions,
     faces,
-  }: EntityListProps<T, C>,
+  }: EntityListProps<T, O>,
   /** The faces the screen's tree writes, when it writes one (`EntityList.Table`…). */
   writtenViews?: readonly string[],
 ) {
@@ -290,5 +293,5 @@ export function useEntityList<T extends AnyRecord, C extends CommandBodies = Com
 
 /** What a list's root and its parts read. */
 export type EntityListState<T extends AnyRecord = AnyRecord> = ReturnType<
-  typeof useEntityList<T, CommandBodies>
+  typeof useEntityList<T, EntityOperations>
 >;

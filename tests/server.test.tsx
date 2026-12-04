@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 
-import { memoryTransport, type Transport } from "@sincpro/client-framework";
+import {
+  memoryTransport,
+  type OperationTransport,
+  restOperations,
+} from "@sincpro/client-framework";
 import {
   defineList,
   FrameworkProvider,
@@ -20,26 +24,21 @@ import { type Cliente, CLIENTES, clientes, VENTAS } from "../stories/support/ven
 
 installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
 
-/**
- * A transport that writes down every page it is asked for, and answers from VENTAS. A plain
- * wrapper, not a Proxy: the memory transport carries a `bind` that reaches its own methods.
- */
-function spied(): { transport: Transport; asked: { route: string; criteria: unknown }[] } {
-  const base = memoryTransport(VENTAS);
+/** Operations over VENTAS whose server writes down every page it is asked for. */
+function spied(): {
+  transport: OperationTransport;
+  asked: { route: string; criteria: unknown }[];
+} {
   const asked: { route: string; criteria: unknown }[] = [];
-  const transport: Transport = {
-    ...base,
-    list: (route, criteria, signal, options) => {
-      asked.push({ route, criteria });
-      return base.list(route, criteria, signal, options);
-    },
-  };
-  return { transport, asked };
+  const base = memoryTransport(VENTAS, {
+    observe: (route, criteria) => void asked.push({ route, criteria }),
+  });
+  return { transport: restOperations(base), asked };
 }
 
-function onServer(transport: Transport, children: ReactNode): string {
+function onServer(transport: OperationTransport, children: ReactNode): string {
   return renderToString(
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider operations={transport} locale="es">
       {children}
     </FrameworkProvider>,
   );
@@ -97,9 +96,10 @@ test("readListing asks the very question useListing asks: scope, criteria and pa
   onServer(transport, <Activos />);
   await readListing(transport, activos, own);
 
-  const { route, criteria } = listingAsk(activos, own);
-  assert.equal(route, "/clientes");
-  assert.deepEqual(asked, [{ route, criteria }]);
+  const { entity, input, criteria } = listingAsk(activos, own);
+  assert.equal(entity, clientes);
+  assert.deepEqual(input, {});
+  assert.deepEqual(asked, [{ route: "/clientes", criteria }]);
   assert.deepEqual(question, criteria);
   assert.equal(criteria.pagination?.limit, 5);
 });

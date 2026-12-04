@@ -3,6 +3,7 @@ import {
   type Entity,
   memoryTransport,
   type Method,
+  restOperations,
   restTransport,
   type Transport,
   type Uploaded,
@@ -15,6 +16,7 @@ import {
 } from "@sincpro/web-framework";
 import { type ReactNode, useMemo, useState } from "react";
 
+import { metasOfTables } from "./entidad";
 import { type Call, restServer } from "./rest";
 import { servidorVentas } from "./servidor";
 
@@ -75,11 +77,15 @@ export function Escenario({
       }),
     [tables, latency, refuse, handle, draft, observe, upload],
   );
+  const operations = useMemo(() => restOperations(transport), [transport]);
+  // What a contract gives an application (`metasOf`): here, the tables' own models.
+  const known = useMemo(() => ({ ...metasOfTables(tables), ...metas }), [tables, metas]);
   return (
     <FrameworkProvider
+      operations={operations}
       transport={transport}
       locale="es"
-      {...(metas ? { metas } : {})}
+      metas={known}
       {...(entities ? { entities } : {})}
       {...(timeZone ? { timeZone } : {})}
       {...(currency ? { currency } : {})}
@@ -121,11 +127,16 @@ export function EscenarioRest({
       queueMicrotask(() => setCalls((now) => [...now, call])),
     );
     const transport = restTransport({ base: server.base, fetch: server.fetch });
-    return { servidor, transport };
+    return { servidor, transport, operations: restOperations(transport) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once per story
   }, []);
   return (
-    <FrameworkProvider transport={wire.transport} locale="es">
+    <FrameworkProvider
+      operations={wire.operations}
+      transport={wire.transport}
+      metas={metasOfTables(wire.servidor.tables)}
+      locale="es"
+    >
       <div className="min-h-dvh bg-ground p-6">
         <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
           {children({ ...wire, calls })}

@@ -28,7 +28,7 @@ export function RichTextControl({ control }: { control: FieldControl }) {
   const html = typeof control.value === "string" ? control.value : "";
   const images = useMemo<RichTextImages | undefined>(
     () =>
-      uploads === undefined || about === undefined
+      uploads === undefined || transport === undefined || about === undefined
         ? undefined
         : {
             upload: async (file) => {

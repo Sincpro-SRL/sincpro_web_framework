@@ -2,12 +2,13 @@ import {
   BoundedContext,
   Command,
   memoryTransport,
+  type OperationTransport,
   processChanges,
+  restOperations,
   servicesWith,
-  type Transport,
 } from "@sincpro/client-framework";
 import {
-  cachedTransport,
+  cachedOperations,
   EntityList,
   FrameworkProvider,
   ServiceButton,
@@ -19,8 +20,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { servidorVentas } from "./support/servidor";
 import { facturas } from "./support/ventas";
+import { VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/47 · Lo que otro escribió se ve",
@@ -28,7 +34,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una pantalla muestra lo que es cierto **ahora**, escriba quien escriba: su propio guardado, un caso de uso corrido desde un botón, un panel al lado. Cada escritura que manda un transporte del framework se anuncia en el **feed de cambios** del proceso (`processChanges`, @sincpro/client-framework) — también la de un caso de uso que escribe por su propio cliente, que no es el transporte de las pantallas. Las lecturas en pantalla (`useListing`, `useRecord`, `useHistory`, los grupos, el pivot, los nombres) lo siguen y se vuelven a leer cuando una escritura toca lo que muestran, conservando su filtro, su orden y lo que se estaba escribiendo; el cache olvida lo que la escritura tocó (`<SincproApp>` lo conecta solo). Nadie llama `reload()` a mano.",
+          "Una pantalla muestra lo que es cierto **ahora**, escriba quien escriba: su propio guardado, un caso de uso corrido desde un botón, un panel al lado. Cada escritura que manda un adaptador de operaciones del framework se anuncia en el **feed de cambios** del proceso (`processChanges`, @sincpro/client-framework) — también la de un caso de uso que escribe por su propio cliente, que no son las operaciones de las pantallas. Las lecturas en pantalla (`useListing`, `useRecord`, `useHistory`, los grupos, el pivot, los nombres) lo siguen y se vuelven a leer cuando una escritura toca lo que muestran, conservando su filtro, su orden y lo que se estaba escribiendo; el cache olvida lo que la escritura tocó (`<SincproApp>` lo conecta solo). Nadie llama `reload()` a mano.",
       },
     },
   },
@@ -37,8 +43,8 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-/** What the use cases of «ventas» count on: their OWN transport — as a generated client is. */
-type VentasDependencies = { transport: Transport };
+/** What the use cases of «ventas» count on: their OWN operations — as a generated client is. */
+type VentasDependencies = { operations: OperationTransport };
 
 const { Feature } = servicesWith<VentasDependencies>();
 
@@ -53,10 +59,9 @@ class ConfirmInvoice extends Feature<
   { number: string; state: string }
 > {
   execute(command: CommandConfirmInvoice) {
-    return this.transport.send<{ number: string; state: string }>(
-      "POST",
-      `/facturas/${command.number}/confirm`,
-      {},
+    return this.operations.call<{ number: string; state: string }>(
+      facturas.operations.commands.confirmar!,
+      { id: command.number },
     );
   }
 }
@@ -67,14 +72,17 @@ class ConfirmInvoice extends Feature<
  */
 function application() {
   const servidor = servidorVentas();
-  const screens = cachedTransport(
-    memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 }),
-    { entities: [facturas] },
+  const screens = cachedOperations(
+    restOperations(
+      memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 }),
+    ),
   );
   const ventasBoundedContext = new BoundedContext<VentasDependencies>("ventas");
   ventasBoundedContext.addDependency(
-    "transport",
-    memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 }),
+    "operations",
+    restOperations(
+      memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 }),
+    ),
   );
   ventasBoundedContext.feature(CommandConfirmInvoice)(ConfirmInvoice);
   const confirm = (number: string) =>
@@ -118,7 +126,7 @@ function Screen() {
   // What <SincproApp> does by itself: its cache forgets what any write touched.
   useEffect(() => processChanges.follow((change) => app.screens.changed(change)), [app]);
   return (
-    <FrameworkProvider transport={app.screens} entities={[facturas]}>
+    <FrameworkProvider metas={MODELOS} operations={app.screens} entities={[facturas]}>
       <div className="grid grid-cols-2 gap-4 p-4">
         <Invoices />
         <Invoice confirm={app.confirm} />

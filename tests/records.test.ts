@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
 
-import { chosen, memoryTransport, metaStore } from "@sincpro/client-framework";
+import {
+  chosen,
+  memoryTransport,
+  metaStore,
+  restOperations,
+} from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import { modelLoader, modelOf, recordsBrowser, recordsSearch } from "@sincpro/web-framework";
 import { nameBook } from "@sincpro/web-framework/core/names";
 import { test } from "vitest";
 
+import { metasOfTables } from "../stories/support/entidad";
 import { servidorVentas } from "../stories/support/servidor";
 import { clienteMeta, clientes, facturaMeta, facturas } from "../stories/support/ventas";
 
@@ -18,11 +24,14 @@ const waitUntil = async (done: () => boolean) => {
 /** The framework's reads over the sales server, and its search of a relation's records. */
 function searchWith() {
   const servidor = servidorVentas();
-  const transport = memoryTransport(servidor.tables, { handle: servidor.handle });
+  const operations = restOperations(
+    memoryTransport(servidor.tables, { handle: servidor.handle }),
+  );
+  const metas = metaStore(metasOfTables(servidor.tables));
   const framework = {
-    transport,
-    metas: metaStore(),
-    names: nameBook(transport, metaStore(), [clientes]),
+    operations,
+    metas,
+    names: nameBook(operations, metas),
     entities: [facturas, clientes],
   };
   return { framework, searchRecords: recordsSearch(framework, "es") };
@@ -32,14 +41,17 @@ function searchWith() {
 function search() {
   const servidor = servidorVentas();
   const asked: { route: string; criteria: Criteria }[] = [];
-  const transport = memoryTransport(servidor.tables, {
-    handle: servidor.handle,
-    observe: (route, criteria) => void asked.push({ route, criteria }),
-  });
+  const operations = restOperations(
+    memoryTransport(servidor.tables, {
+      handle: servidor.handle,
+      observe: (route, criteria) => void asked.push({ route, criteria }),
+    }),
+  );
+  const metas = metaStore(metasOfTables(servidor.tables));
   const framework = {
-    transport,
-    metas: metaStore(),
-    names: nameBook(transport, metaStore(), [clientes]),
+    operations,
+    metas,
+    names: nameBook(operations, metas),
     entities: [facturas, clientes],
   };
   return { searchRecords: recordsSearch(framework, "es"), asked };
@@ -130,7 +142,7 @@ test("the builder walks a path: a relation's own definition, else its entity's",
   const customers = await loadModel(["customer"]);
   assert.equal(customers.aggregate, "Cliente");
   assert.ok(customers.fields["tax_id"]);
-  // A customer's invoices do not: their entity's, read once.
+  // A customer's invoices do not: their entity's, as the screens know it.
   const invoices = await loadModel(["customer", "invoices"]);
   assert.equal(invoices.aggregate, facturaMeta.aggregate);
   // A path that leads nowhere is refused, never a model invented.

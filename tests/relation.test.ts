@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import { entityFor, relationFieldOf } from "@sincpro/web-framework";
 import { test } from "vitest";
 
 import { personaMeta, personas } from "../stories/support/contactos";
+import { restEntity } from "../stories/support/entidad";
 import { clienteMeta, clientes, facturaMeta, facturas } from "../stories/support/ventas";
 
 test("a form may name the relation or its key: both are the customer", () => {
@@ -35,7 +36,7 @@ test("a relation is resolved to the entity the application declared", () => {
     clientes,
   );
   // Before any definition is known: by the aggregate the entity declares.
-  const declared = entity("ventas:cliente", { list: "/clientes", aggregate: "Cliente" });
+  const declared = restEntity("ventas:cliente", { list: "/clientes", aggregate: "Cliente" });
   assert.equal(entityFor([facturas, declared], "Cliente"), declared);
   // Or by its key; and nothing when no entity is that aggregate.
   assert.equal(entityFor(all, "ventas:cliente"), clientes);
@@ -76,8 +77,8 @@ test("a key alone that says whose record it names is a many2one, holding only it
 });
 
 test("a key's entity is found by the model it names, in another context or in its own", () => {
-  const tenants = entity("auth:tenant", { list: "/tenants" });
-  const projects = entity("project:project", { list: "/projects" });
+  const tenants = restEntity("auth:tenant", { list: "/tenants" });
+  const projects = restEntity("project:project", { list: "/projects" });
   const all = [tenants, projects, facturas];
   assert.equal(entityFor(all, "auth.Tenant"), tenants);
   assert.equal(entityFor(all, "Project"), projects);

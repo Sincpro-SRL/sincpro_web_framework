@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { EntityTags, entityView, SincproApp } from "@sincpro/web-framework";
 import { Field } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -45,16 +45,18 @@ function App() {
       { latency: 20, handle: servidor.handle },
     );
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(facturas, { transport, name: "Facturas", record: Correo }),
-      entityView(personas, { transport, name: "Personas" }),
+      entityView(facturas, { operations, name: "Facturas", record: Correo }),
+      entityView(personas, { operations, name: "Personas" }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, personas]}

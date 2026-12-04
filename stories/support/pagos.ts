@@ -1,6 +1,5 @@
 import {
   defineMeta,
-  entity,
   field,
   type MemoryTable,
   memoryTransport,
@@ -8,6 +7,8 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
 import { presented } from "@sincpro/web-framework";
+
+import { restEntity } from "./entidad";
 
 /**
  * A payments context modelled on quipu's (a reference app on the whole stack, Sincpro-SRL
@@ -128,7 +129,7 @@ export type Cuota = {
  * English names the convention looks for. Its colours are the application's (`presented`).
  */
 export const pagos = presented(
-  entity<Pago>("pagos:pago", {
+  restEntity<Pago>("pagos:pago", {
     list: "/pagos",
     history: "/pagos/{id}/events",
     summary: { state: "estado" },
@@ -140,7 +141,7 @@ export const pagos = presented(
 );
 
 export const cuotas = presented(
-  entity<Cuota>("pagos:cuota", { list: "/cuotas", summary: { state: "estado" } }),
+  restEntity<Cuota>("pagos:cuota", { list: "/cuotas", summary: { state: "estado" } }),
   { tones: { estado: { PENDIENTE: "warn", EN_REVISION: "info", PAGADA: "good" } } },
 );
 

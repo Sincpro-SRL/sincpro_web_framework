@@ -1,9 +1,10 @@
-import { defineMeta, entity, field, TransportError } from "@sincpro/client-framework";
+import { defineMeta, field, TransportError } from "@sincpro/client-framework";
 import { factsOf, RecordField, type Uploads, useRecord } from "@sincpro/web-framework";
 import { Record as Sheet } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -41,8 +42,8 @@ const TABLES = {
   },
 };
 
-const leidos = entity("portal:aviso", { list: "/avisos" });
-const avisos = entity("portal:aviso", { list: "/avisos", save: "PUT /avisos/{id}" });
+const leidos = restEntity("portal:aviso", { list: "/avisos" });
+const avisos = restEntity("portal:aviso", { list: "/avisos", edit: "PUT /avisos/{id}" });
 
 /* A picture, made in the browser so the story renders offline. */
 async function foto(name: string): Promise<File> {

@@ -26,7 +26,7 @@
  * map — inside the same board; and web-ui's `Board` below them, for a board with no period.
  */
 
-import type { CommandBodies, Entity } from "@sincpro/client-framework";
+import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import {
   type AnyRecord,
   type Criteria,
@@ -93,10 +93,10 @@ export type BoardReadingOptions<T> = {
  * A listing of `entity` as a board tile reads it: one row a page (the count and the question are
  * what a tile wants), cut by the board's period over `over`.
  */
-export function useBoardListing<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
-  entity: Entity<T, C>,
-  { over, criteria }: BoardReadingOptions<T> = {},
-): Listing<T, C> {
+export function useBoardListing<
+  T extends AnyRecord,
+  O extends EntityOperations = EntityOperations,
+>(entity: Entity<T, O>, { over, criteria }: BoardReadingOptions<T> = {}): Listing<T, O> {
   const period = useBoardPeriod();
   const cut: Criteria<T> | undefined =
     period === null || over === undefined

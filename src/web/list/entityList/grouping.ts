@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommandBodies } from "@sincpro/client-framework";
+import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
@@ -25,13 +25,13 @@ import { type DataColumn, pathKey, type Pile } from "@sincpro/web-ui";
  * than it counts offers the next page of them. A table and a sheet say a group's sums under their
  * columns: beside the group's name, only what no column shown adds up.
  */
-export function useListGrouping<T extends AnyRecord, C extends CommandBodies>({
+export function useListGrouping<T extends AnyRecord, O extends EntityOperations>({
   listing,
   sums,
   columns,
   present,
 }: {
-  listing: Listing<T, C>;
+  listing: Listing<T, O>;
   sums: readonly string[] | false | undefined;
   columns: readonly DataColumn<T>[];
   present: string;

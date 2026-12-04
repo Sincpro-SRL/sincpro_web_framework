@@ -1,10 +1,11 @@
-import { entity, memoryTransport, type Transport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { type BoardPeriod, Dashboard, FrameworkProvider } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { pagoMeta, pagos, pagosDePrueba } from "./support/pagos";
 import { facturaMeta, FACTURAS, facturas } from "./support/ventas";
 
@@ -37,38 +38,34 @@ const pagosEn = (id: string) =>
   pagosDePrueba().filter((p) => enRango(p.enviado_el, rangoDe(id))).length;
 
 /** A report the server cannot read: its tile says so, and the rest of the board stays. */
-const informes = entity<AnyRecord>("ventas:informe", { list: "/informes" });
+const informes = restEntity<AnyRecord>("ventas:informe", { list: "/informes" });
 
 /** Every list question the board asked, by route. */
 type Pregunta = { route: string; criteria: Criteria<AnyRecord> };
 
-function conPreguntas(transport: Transport, preguntas: Pregunta[]): Transport {
-  return {
-    ...transport,
-    list: (route, criteria, signal) => {
-      preguntas.push({ route, criteria: criteria as Criteria<AnyRecord> });
-      return transport.list(route, criteria, signal);
-    },
-  } as Transport;
-}
-
 function Tablero({ preguntas }: { preguntas: Pregunta[] }) {
   const transport = useMemo(
     () =>
-      conPreguntas(
-        memoryTransport(
-          {
-            "/facturas": { meta: facturaMeta, rows: structuredClone(FACTURAS) },
-            "/pagos": { meta: pagoMeta, rows: pagosDePrueba() },
-          },
-          { latency: 20 },
-        ),
-        preguntas,
+      memoryTransport(
+        {
+          "/facturas": { meta: facturaMeta, rows: structuredClone(FACTURAS) },
+          "/pagos": { meta: pagoMeta, rows: pagosDePrueba() },
+        },
+        {
+          latency: 20,
+          observe: (route, criteria) =>
+            void preguntas.push({ route, criteria: criteria as Criteria<AnyRecord> }),
+        },
       ),
     [preguntas],
   );
+  const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider
+      operations={operations}
+      metas={{ [facturas.key]: facturaMeta, [pagos.key]: pagoMeta }}
+      locale="es"
+    >
       <Dashboard
         title="Ventas y cobros"
         description="lo facturado y lo cobrado en el período"

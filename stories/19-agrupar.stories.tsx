@@ -1,4 +1,4 @@
-import { memoryTransport, type Transport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import {
   defineList,
@@ -11,6 +11,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { Escenario, EscenarioRest } from "./support/escenario";
 import { facturaMeta, FACTURAS, facturas, VENTAS } from "./support/ventas";
 
@@ -129,14 +130,21 @@ function SinAgrupar() {
     const memory = memoryTransport(VENTAS, { latency: 30 });
     return {
       ...memory,
-      list: (route, criteria, signal, options) => {
-        const { grouping: _, ...plain } = criteria as Criteria;
-        return memory.list(route, plain as typeof criteria, signal, options);
+      read: (route, signal, options) => {
+        const [path = route, query = ""] = route.split("?");
+        const params = new URLSearchParams(query);
+        const written = params.get("criteria");
+        if (written !== null) {
+          const { grouping: _, ...plain } = JSON.parse(written) as Criteria;
+          params.set("criteria", JSON.stringify(plain));
+        }
+        return memory.read!(`${path}?${params.toString()}`, signal, options);
       },
     };
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider operations={operations} metas={metasOfTables(VENTAS)} locale="es">
       <Facturas />
     </FrameworkProvider>
   );

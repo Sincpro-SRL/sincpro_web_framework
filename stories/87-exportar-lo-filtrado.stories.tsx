@@ -1,10 +1,11 @@
-import { entity, memoryTransport, type Transport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import { EntityList, entityView, SincproApp, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { servidorVentas } from "./support/servidor";
 import { clienteMeta, clientes, type Factura, facturaMeta } from "./support/ventas";
 
@@ -23,7 +24,7 @@ export default meta;
 type Story = StoryObj;
 
 /** The invoices, with their export declared. */
-const facturas = entity<Factura>("ventas:factura", {
+const facturas = restEntity<Factura>("ventas:factura", {
   list: "/facturas",
   export: "/facturas/export",
 });
@@ -55,19 +56,21 @@ function App() {
       },
     }) as Transport;
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
       entityView(facturas, {
-        transport,
+        operations,
         name: "Facturas",
         list: (props) => <ListaDeFacturas {...props} />,
       }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}

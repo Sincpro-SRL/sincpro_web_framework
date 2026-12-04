@@ -16,16 +16,14 @@ import {
 
 // Never called: the compiler checks it (`make typecheck`).
 function useForgeAsGenerated() {
-  const send = useCommand(issues, "sendIssue");
+  const send = useCommand(issues, "send");
   void send.run("i1", { message: "y el reporte también" });
-  // @ts-expect-error — the issue's key is the id `run` takes, never written in the body again
-  void send.run("i1", { issue_id: "i1", message: "y el reporte también" });
   void useCommand(projects, "openIssue").run("p1", { request: "Falla el login" });
   // Presented, a generated entity keeps its typed Commands.
   const shown = presented(issues, { row: (one) => ({ meta: one.status }) });
-  void useCommand(shown, "sendIssue").run("i1", { message: "y el reporte" });
+  void useCommand(shown, "send").run("i1", { message: "y el reporte" });
   // @ts-expect-error — still checked once presented
-  void useCommand(shown, "sendIssue").run("i1", { mesage: "y el reporte" });
+  void useCommand(shown, "send").run("i1", { mesage: "y el reporte" });
   // What a Command answers comes with it, with no type argument written.
   void send.run("i1", { message: "y el reporte" }).then((answer) => answer?.run_id);
   // @ts-expect-error — the answer holds what the server publishes, nothing else

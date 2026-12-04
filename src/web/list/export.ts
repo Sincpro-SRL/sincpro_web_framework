@@ -1,6 +1,6 @@
 "use client";
 
-import { downloadRoute, type Entity, exportRoute } from "@sincpro/client-framework";
+import type { Download as FileDownload } from "@sincpro/client-framework";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { csvOf, exportColumnsOf } from "@sincpro/web-framework/core/export";
@@ -12,8 +12,8 @@ import { Download } from "lucide-react";
 
 /**
  * «Exportar»: the list's records — its question on screen, filter and order, every page — as a
- * spreadsheet (`core/export`), saved by the browser. Offered when the entity declares its export
- * (`entity(…, { export: "/invoices/export" })`); `null` otherwise.
+ * spreadsheet (`core/export`), saved by the browser. Offered when the entity has an `export`
+ * operation (its contract publishes one); `null` otherwise.
  *
  * Context: the server writes the export (JSON Lines, read as it streams: no page of the list is
  * fetched to build it, so a million rows is the server's work, not the page's), and this writes
@@ -23,11 +23,10 @@ export function useListExport<T extends AnyRecord>(
   listing: Listing<T>,
   enabled: boolean,
 ): DockAction | null {
-  const { transport, locale } = useFramework();
+  const { operations, locale } = useFramework();
   const toast = useToastIfAny();
-  const entity = listing.entity as Entity<T> & { export?: string };
-  if (!enabled || entity.export === undefined) return null;
-  const path = entity.export;
+  const exporting = listing.entity.operations.export;
+  if (!enabled || exporting === undefined) return null;
   return {
     id: "export",
     label: frameworkCopy().list.export,
@@ -36,7 +35,8 @@ export function useListExport<T extends AnyRecord>(
     onSelect: () => {
       // The question on screen without its page: every record it keeps, in its order.
       const { pagination: _page, ...asked } = listing.question;
-      void downloadRoute(transport, exportRoute(path, asked, "jsonl"))
+      void operations
+        .call<FileDownload>(exporting, { ...listing.input, criteria: asked, format: "jsonl" })
         .then((download) => download.blob())
         .then((blob) => blob.text())
         .then((text) => {

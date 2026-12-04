@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, listRoute } from "@sincpro/client-framework";
+import { type Entity } from "@sincpro/client-framework";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
@@ -13,15 +13,15 @@ import { useEffect, useState } from "react";
  * Context: every name on screen is asked through the provider's book (`nameBook`): the keys asked
  * in the same moment — a page of 50 rows naming 50 tenants — go in ONE request per entity, and a
  * name already known is shared by every place that shows it. A write to the entity (a rename)
- * asks again. Unnamed is no error — the field shows the key — and an entity listed under another
- * record (`/tenants/{tenant_id}/members`) has no list to ask by key, so it stays unnamed.
+ * asks again. Unnamed is no error — the field shows the key — and an entity searched only under
+ * another record (its `search` names one) has no list to ask by key, so it stays unnamed.
  *
  *     const name = useNameOf(tenants, record.tenant_id) ?? record.tenant_id;
  */
 export function useNameOf(entity: Entity | undefined, id: string): string | undefined {
   const { names, context } = useFramework();
   const [named, setNamed] = useState<{ id: string; name: string } | undefined>(undefined);
-  const writes = useWrites(entity === undefined ? undefined : routeOf(entity));
+  const writes = useWrites(entity);
   useEffect(() => {
     if (entity === undefined || id === "") return;
     let current = true;
@@ -67,12 +67,3 @@ export function useNamesOf(
 }
 
 const nameKey = (target: string, id: string) => `${target}\u0000${id}`;
-
-/** Where `entity` is listed — or nothing to follow when it is listed only under a record. */
-function routeOf(entity: Entity): string | undefined {
-  try {
-    return listRoute(entity.list);
-  } catch {
-    return undefined;
-  }
-}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommandBodies } from "@sincpro/client-framework";
+import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
@@ -23,7 +23,7 @@ import { useMemo } from "react";
  * undone, so it runs on the click, and the list reads again after. Rows are reordered only on the
  * whole order, never grouped or while choosing.
  */
-export function useListRowActions<T extends AnyRecord, C extends CommandBodies>({
+export function useListRowActions<T extends AnyRecord, O extends EntityOperations>({
   listing,
   idOf,
   commands,
@@ -31,15 +31,15 @@ export function useListRowActions<T extends AnyRecord, C extends CommandBodies>(
   grouped,
   choosing,
 }: {
-  listing: Listing<T, C>;
+  listing: Listing<T, O>;
   idOf: (row: T) => string;
-  commands: readonly RowCommand<T, C>[];
+  commands: readonly RowCommand<T, O>[];
   rowActions: ((row: T) => readonly RowAction[]) | undefined;
   grouped: boolean;
   choosing: boolean;
 }) {
   const restoring =
-    listing.definition?.trash === true && listing.entity.restore !== undefined;
+    listing.definition?.trash === true && listing.entity.operations.restore !== undefined;
   const offered = useMemo(
     () =>
       restoring
@@ -49,7 +49,7 @@ export function useListRowActions<T extends AnyRecord, C extends CommandBodies>(
               command: RESTORE,
               label: frameworkCopy().record.restore,
               icon: RotateCcw,
-            } as unknown as RowCommand<T, C>,
+            } as unknown as RowCommand<T, O>,
           ]
         : commands,
     [restoring, commands],

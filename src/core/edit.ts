@@ -275,11 +275,31 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
  * create through `Edit`: an application that speaks `Edit` wrote its own «Nuevo» (quipu).
  */
 export function canCreate(
-  entity: { create?: unknown; edit?: unknown },
+  entity: { operations: { edit?: unknown; commands?: { create?: unknown } } },
   meta: Meta | null | undefined,
 ): boolean {
-  if (entity.create !== undefined) return true;
-  return entity.edit !== undefined && (meta?.get_id || meta?.identity || "id") === "id";
+  if (entity.operations.commands?.create !== undefined) return true;
+  return (
+    entity.operations.edit !== undefined && (meta?.get_id || meta?.identity || "id") === "id"
+  );
+}
+
+/**
+ * `input` with what `operation` names besides it taken from the record on screen — the record
+ * it lives under (`tenant_id`), a key a REST path holds —: the form has it, the caller does not.
+ *
+ *     withTargetsOf(previewMember, { tenant_id: "acme", name: "Ana" }, { values })
+ *       ->  { values, tenant_id: "acme" }
+ */
+export function withTargetsOf(
+  operation: { targets: Readonly<Record<string, string>> },
+  record: AnyRecord,
+  input: AnyRecord,
+): AnyRecord {
+  const taken = Object.values(operation.targets).filter(
+    (field) => input[field] === undefined && record[field] !== undefined,
+  );
+  return { ...Object.fromEntries(taken.map((field) => [field, record[field]])), ...input };
 }
 
 /**

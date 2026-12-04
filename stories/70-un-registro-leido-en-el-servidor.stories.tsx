@@ -1,4 +1,8 @@
-import { restTransport, type Transport } from "@sincpro/client-framework";
+import {
+  type OperationTransport,
+  restOperations,
+  restTransport,
+} from "@sincpro/client-framework";
 import { createTestApi } from "@sincpro/web-composer";
 import {
   dirtyOf,
@@ -18,9 +22,14 @@ import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { type Call, restServer } from "./support/rest";
 import { servidorVentas } from "./support/servidor";
 import { clientes, type Factura, facturas } from "./support/ventas";
+import { VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/70 · Un registro leído en el servidor",
@@ -28,7 +37,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una página dibujada en el **servidor** (Next.js, cualquier SSR) llega con el registro **ya lleno** en su HTML, no con un esqueleto. El servidor lee el registro y su modelo con `readRecordOnServer(transport, entidad, id)` —lo mismo que `useRecord` pregunta en el navegador, como JSON plano— y la página empieza de eso: `useRecord(entidad, id, { initial })`. El navegador **hidrata** ese HTML sin diferencias y **no vuelve a pedir** el registro al montar; editar, el preview, guardar y los borradores siguen siendo del navegador, como siempre.\n\nAquí el «servidor» es `renderToString` con su propio transporte, y el navegador, `hydrateRoot` con otro, los dos contra la misma API. Abajo, lo que viajó por el cable y de parte de quién.\n\nLa página instala la **zona** del negocio y el **idioma** (`FrameworkProvider timeZone locale`): sin ellos, una hora se escribe en la zona del servidor y después en la del navegador, y el HTML no coincide.",
+          "Una página dibujada en el **servidor** (Next.js, cualquier SSR) llega con el registro **ya lleno** en su HTML, no con un esqueleto. El servidor lee el registro y su modelo con `readRecordOnServer(operations, entidad, id)` —lo mismo que `useRecord` pregunta en el navegador, como JSON plano— y la página empieza de eso: `useRecord(entidad, id, { initial })`. El navegador **hidrata** ese HTML sin diferencias y **no vuelve a pedir** el registro al montar; editar, el preview, guardar y los borradores siguen siendo del navegador, como siempre.\n\nAquí el «servidor» es `renderToString` con su propio transporte, y el navegador, `hydrateRoot` con otro, los dos contra la misma API. Abajo, lo que viajó por el cable y de parte de quién.\n\nLa página instala la **zona** del negocio y el **idioma** (`FrameworkProvider timeZone locale`): sin ellos, una hora se escribe en la zona del servidor y después en la del navegador, y el HTML no coincide.",
       },
     },
   },
@@ -48,12 +57,12 @@ type Pantalla = "propia" | "framework";
 /** The page, the same on the server and in the browser: the provider an application mounts,
  *  in the business's zone and language, and a record screen. */
 function Pagina({
-  transport,
+  operations,
   pantalla,
   initial,
   alHidratar,
 }: {
-  transport: Transport;
+  operations: OperationTransport;
   pantalla: Pantalla;
   initial?: RecordRead<Factura> | undefined;
   /** In the browser only: told once the page is mounted. It draws nothing. */
@@ -63,7 +72,8 @@ function Pagina({
   useEffect(() => hidratada.current?.(), []);
   return (
     <FrameworkProvider
-      transport={transport}
+      metas={MODELOS}
+      operations={operations}
       locale="es"
       timeZone="America/La_Paz"
       entities={[clientes, facturas]}
@@ -190,15 +200,17 @@ function DelServidorAlNavegador({
 
     void (async () => {
       // The server: its transport, its read, its render.
-      const delServidor = restTransport({ base: api.base, fetch: api.fetch });
+      const delServidor = restOperations(restTransport({ base: api.base, fetch: api.fetch }));
       const leido = leer
-        ? await readRecordOnServer(delServidor, facturas, NUMERO)
+        ? await readRecordOnServer(delServidor, facturas, NUMERO, {
+            meta: MODELOS[facturas.key] ?? null,
+          })
         : undefined;
       servido = navegar
         ? ""
         : renderToString(
             <StrictMode>
-              <Pagina transport={delServidor} pantalla={pantalla} initial={leido} />
+              <Pagina operations={delServidor} pantalla={pantalla} initial={leido} />
             </StrictMode>,
           );
       if (!vivo) return;
@@ -206,13 +218,15 @@ function DelServidorAlNavegador({
       el.append(pagina);
       // The browser: its own transport, the same API, what the server handed the page.
       quien = "navegador";
-      const delNavegador = restTransport({ base: api.base, fetch: api.fetch });
+      const delNavegador = restOperations(
+        restTransport({ base: api.base, fetch: api.fetch }),
+      );
       // In StrictMode, at the root, as Next.js renders in development: React mounts a page the
       // browser draws twice, and the second mount must not read what the server read either.
       const enElNavegador = (
         <StrictMode>
           <Pagina
-            transport={delNavegador}
+            operations={delNavegador}
             pantalla={pantalla}
             initial={leido === undefined ? undefined : cruzado(leido)}
             alHidratar={() => setDiferencias([...vistas])}
@@ -261,11 +275,15 @@ function DelServidorAlNavegador({
   );
 }
 
-/** Every request of the record itself, by whoever asked. */
+/** Every request of the record itself, by whoever asked — with the caller's draft or not. */
 const delRegistro = (cable: HTMLElement, quien: string) =>
   within(cable)
     .queryAllByRole("listitem")
-    .filter((item) => item.textContent === `${quien}: GET /v1/facturas/${NUMERO}`);
+    .filter(
+      (item) =>
+        (item.textContent ?? "").replace(/\?.*$/, "") ===
+        `${quien}: GET /v1/facturas/${NUMERO}`,
+    );
 
 /** Read on the server: the HTML arrives filled, the browser hydrates it without a difference and
  *  asks nothing for it — and then it is edited and saved there, as always. */

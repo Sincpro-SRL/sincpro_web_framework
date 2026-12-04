@@ -4,7 +4,7 @@ import {
   type Draft,
   type Entity,
   newEntityId,
-  pathFor,
+  readRecord,
   type ResourceRef,
   retryKeys,
   startingValuesOf,
@@ -27,6 +27,7 @@ import {
   lineStatesOf,
   missingOf,
   needsPreview,
+  withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
 import { linesAnswered } from "@sincpro/web-framework/core/lines";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
@@ -156,7 +157,7 @@ export function useRecord<T extends AnyRecord>(
     initial?: RecordRead<T> | undefined;
   } = {},
 ): RecordReading<T> {
-  const { transport, locale, metas, context } = useFramework();
+  const { operations, locale, metas, context } = useFramework();
   const given = typeof opened === "string" ? opened : (opened.id ?? "");
   // As written in the reference: a text compares by value, so a new render with the same
   // reference is not a new start.
@@ -211,7 +212,7 @@ export function useRecord<T extends AnyRecord>(
   // question (StrictMode). Any other question (a `reload()`, another id, another transport)
   // reads as always.
   const answered = useRef<readonly unknown[] | null>(
-    served === undefined ? null : [transport, metas, entity, given, given === "", start, 0],
+    served === undefined ? null : [operations, metas, entity, given, given === "", start, 0],
   );
   // A server that answers the record FROM the draft (sincpro_framework) sends no values apart:
   // the record is the draft. One that sends them apart, they are what was typed.
@@ -250,7 +251,7 @@ export function useRecord<T extends AnyRecord>(
 
   useEffect(() => {
     // The server's question (`initial`) is answered already: nothing to read.
-    const asked = [transport, metas, entity, id, isNew, start, round];
+    const asked = [operations, metas, entity, id, isNew, start, round];
     const before = answered.current;
     if (before !== null && asked.every((one, at) => Object.is(one, before[at]))) return;
     answered.current = null;
@@ -262,14 +263,8 @@ export function useRecord<T extends AnyRecord>(
     if (!again)
       setState((now) => ({ status: "loading", record: null, meta: now.meta, error: null }));
     if (isNew) {
-      // Nothing to read but the model: known already, or asked of the list with no rows.
-      const known = metas.get(entity.key);
-      const asked = known
-        ? Promise.resolve(known)
-        : transport
-            .list<T>(entity.list, { pagination: { limit: 1 } }, aborter.signal)
-            .then((page) => page.meta);
-      asked.then(
+      // Nothing to read but the model: the contract's, or a face's (`ModelDefinitions`).
+      Promise.resolve(metas.get(entity.key) ?? null).then(
         (meta) => {
           if (meta) metas.set(entity.key, meta);
           if (aborter.signal.aborted) return;
@@ -293,7 +288,10 @@ export function useRecord<T extends AnyRecord>(
       );
       return () => aborter.abort();
     }
-    transport.one<T>(entity.one(id), aborter.signal).then(
+    readRecord<T>(operations, entity, id, {
+      signal: aborter.signal,
+      meta: metas.get(entity.key) ?? null,
+    }).then(
       (answer) => {
         if (answer.meta) metas.set(entity.key, answer.meta);
         if (aborter.signal.aborted) return;
@@ -318,9 +316,9 @@ export function useRecord<T extends AnyRecord>(
     );
     return () => aborter.abort();
     // `forget` only resets this hook's own state; listing it would reload the record on every
-    // render. What reloads it is the transport, the entity, the id or an explicit `reload()`.
+    // render. What reloads it is the operations, the entity, the id or an explicit `reload()`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transport, metas, entity, id, isNew, start, round]);
+  }, [operations, metas, entity, id, isNew, start, round]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -334,7 +332,7 @@ export function useRecord<T extends AnyRecord>(
   // panel beside —: a record with nothing typed reads again; one being edited keeps what was
   // typed — losing it is never the framework's decision, and its save still meets the version
   // it read (a 409 when someone saved). Its own save reads it again by itself.
-  const writes = useWrites(isNew ? undefined : entity.one(id));
+  const writes = useWrites(isNew ? undefined : entity);
   const askedFor = useRef({ context, writes });
   useEffect(() => {
     if (askedFor.current.context === context && askedFor.current.writes === writes) return;
@@ -350,17 +348,16 @@ export function useRecord<T extends AnyRecord>(
   const version = record["version"];
   // sincpro_framework's `Edit` names a record by `id`; a model keyed by another field (an
   // invoice's number, the server's to give) is still created through `create`.
+  const editing = entity.operations.edit;
   const byEdit =
     isNew &&
-    entity.edit !== undefined &&
+    editing !== undefined &&
     (state.meta?.get_id || state.meta?.identity || "id") === "id";
   // Whether anything can store this record: a new one by `create` (or `Edit` under a minted
-  // key), a stored one by `edit`/`save`. A payment or an order that only Commands move has
+  // key), a stored one by `edit`. A payment or an order that only Commands move has
   // neither — every field of it is read only, whatever the model's hints say: an input nothing
   // can save is an invitation that lies.
-  const writable = isNew
-    ? canCreate(entity, state.meta)
-    : (entity.edit ?? entity.save) !== undefined;
+  const writable = isNew ? canCreate(entity, state.meta) : editing !== undefined;
   /** The record's key for a write: its own, or the one minted for it while it is new. */
   const keyNow = (): string => {
     if (!byEdit) return id;
@@ -369,7 +366,7 @@ export function useRecord<T extends AnyRecord>(
   };
 
   const ask = (next: AnyRecord, name: string) => {
-    const preview = entity.preview;
+    const preview = entity.operations.preview;
     const field = name.split(".")[0] ?? name;
     // What the server wrote down is computed here, as it would: a change whose every reach has
     // a formula needs the server only for a rule that judges it.
@@ -383,26 +380,23 @@ export function useRecord<T extends AnyRecord>(
     if (local !== undefined && !judged) return;
     cancelPreview();
     pause.current = setTimeout(() => {
-      // A key of the route (`{tenant_id}`) is a field of the record on screen. One it lacks is
-      // a preview not asked — never an error thrown out of a timer.
-      let path: string;
-      try {
-        path = pathFor(preview, isNew ? undefined : id, { ...record, ...next });
-      } catch {
-        return;
-      }
+      // What it names besides the edit (`tenant_id`) is a field of the record on screen; a
+      // preview the server cannot answer is a preview not shown — never an error out of a timer.
       const aborter = new AbortController();
       asking.current = aborter;
-      transport
-        .send<Preview>(
-          preview.method,
-          path,
-          {
-            id: isNew ? null : id,
-            values: isNew ? { ...record, ...next } : changesOf(record, next),
-            changed: [name],
-          },
-          aborter.signal,
+      operations
+        .call<Preview>(
+          preview,
+          withTargetsOf(
+            preview,
+            { ...record, ...next },
+            {
+              id: isNew ? null : id,
+              values: isNew ? { ...record, ...next } : changesOf(record, next),
+              changed: [name],
+            },
+          ),
+          { signal: aborter.signal },
         )
         .then(
           (answer) => {
@@ -517,26 +511,18 @@ export function useRecord<T extends AnyRecord>(
     draft,
     save: async () => {
       if (isNew && !byEdit) return create();
-      const route = entity.edit ?? entity.save;
-      if (route === undefined) throw new Error(`${entity.key} declares no save route`);
+      if (editing === undefined) throw new Error(`${entity.key} has no edit`);
       cancelPreview();
       setSaving(true);
       setFailure(null);
-      const key = keyNow();
       try {
-        await transport.send(
-          route.method,
-          pathFor(route, key, values),
-          entity.edit === undefined
-            ? { ...changed, ...(version === undefined ? {} : { version }) }
-            : editOf("save"),
-        );
+        await operations.call(editing, withTargetsOf(editing, values, editOf("save")));
         setDraft(null);
         // Stored under the key it was born with: the hook becomes that record and reads it.
         if (isNew) {
           if (mounted.current) {
             forget();
-            setBorn({ from: given, id: key });
+            setBorn({ from: given, id: keyNow() });
           }
         } else reload();
         return true;
@@ -552,29 +538,23 @@ export function useRecord<T extends AnyRecord>(
     discard: () => {
       forget();
       // The draft lives on the server: discarding only here would bring it back on the next read.
-      const route = entity.edit;
-      if (route === undefined || draft === null) return;
+      if (editing === undefined || draft === null) return;
       setDraft(null);
-      // Through the promise: a route key the record lacks is refused like any failure.
-      Promise.resolve()
-        .then(() =>
-          transport.send(route.method, pathFor(route, keyNow(), values), editOf("discard")),
-        )
+      operations
+        .call(editing, withTargetsOf(editing, values, editOf("discard")))
         .then(() => mounted.current && reload())
         .catch((error: unknown) => mounted.current && refused(error));
     },
     created,
     // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key.
-    ...((entity.edit ?? entity.draft) === undefined || (isNew && !byEdit)
+    ...(editing === undefined || (isNew && !byEdit)
       ? {}
       : {
           keep: async () => {
-            const route = (entity.edit ?? entity.draft)!;
             try {
-              const kept = await transport.send<Edited>(
-                route.method,
-                pathFor(route, keyNow(), values),
-                entity.edit === undefined ? editOf() : editOf("save_draft"),
+              const kept = await operations.call<Edited>(
+                editing,
+                withTargetsOf(editing, values, editOf("save_draft")),
               );
               const now = kept.draft;
               if (now)
@@ -593,8 +573,8 @@ export function useRecord<T extends AnyRecord>(
   };
 
   async function create(): Promise<boolean> {
-    const route = entity.create;
-    if (route === undefined) throw new Error(`${entity.key} declares no create route`);
+    const creator = entity.operations.commands?.create;
+    if (creator === undefined) throw new Error(`${entity.key} has no create`);
     cancelPreview();
     setSaving(true);
     setFailure(null);
@@ -602,13 +582,7 @@ export function useRecord<T extends AnyRecord>(
     const body = creationOf(state.meta, values);
     const idempotencyKey = creating.current.keyFor(body);
     try {
-      const answer = await transport.send<unknown>(
-        route.method,
-        pathFor(route, undefined, body),
-        body,
-        undefined,
-        { idempotencyKey },
-      );
+      const answer = await operations.call<unknown>(creator, body, { idempotencyKey });
       creating.current.settle(null);
       if (!mounted.current) return true;
       const key = state.meta?.get_id || state.meta?.identity || "id";

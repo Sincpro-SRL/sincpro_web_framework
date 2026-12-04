@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import { type Entity, readPage } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criteria";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf, type LookupOption } from "@sincpro/web-framework/core/lookup";
@@ -81,7 +81,7 @@ export function useLookup<T extends AnyRecord>(
     exclude?: readonly string[];
   } = {},
 ): Lookup {
-  const { transport, metas, context } = useFramework();
+  const { operations, metas, context } = useFramework();
   const base = isList(entity) ? entity.entity : entity;
   // The key field to exclude by comes with the definition: known already, or with the first
   // answer — then this renders again and the reading starts over without the excluded.
@@ -113,25 +113,24 @@ export function useLookup<T extends AnyRecord>(
   const missingKey = missing.join("\u0000");
 
   // Chosen but never seen (a form opened on a saved record): their names, asked ONCE by key.
-  const route = base.list;
   const meta = listing.meta;
   useEffect(() => {
     if (missingKey === "" || meta === null) return;
     const keys = missingKey.split("\u0000");
     const key = meta.get_id || meta.identity || "id";
     const aborter = new AbortController();
-    transport
-      .list<AnyRecord>(
-        route,
-        {
-          selection:
-            keys.length === 1
-              ? { field: key, operator: "=", value: keys[0] ?? "" }
-              : { field: key, operator: "in", value: keys },
-          pagination: { limit: keys.length },
-        },
-        aborter.signal,
-      )
+    readPage<AnyRecord>(
+      operations,
+      base as Entity,
+      {
+        selection:
+          keys.length === 1
+            ? { field: key, operator: "=", value: keys[0] ?? "" }
+            : { field: key, operator: "in", value: keys },
+        pagination: { limit: keys.length },
+      },
+      { signal: aborter.signal, meta },
+    )
       .then((page) => {
         for (const one of lookupOf(meta, page.rows, base.summary))
           seen.current.set(one.id, one);
@@ -139,7 +138,7 @@ export function useLookup<T extends AnyRecord>(
       })
       .catch(() => undefined); // unnamed is not an error: the field shows its key
     return () => aborter.abort();
-  }, [transport, route, meta, missingKey, base.summary, context]);
+  }, [operations, base, meta, missingKey, context]);
 
   const known = value === "" ? undefined : seen.current.get(value);
   const chosenAll = wanted.map((id) => seen.current.get(id) ?? { id, label: id });

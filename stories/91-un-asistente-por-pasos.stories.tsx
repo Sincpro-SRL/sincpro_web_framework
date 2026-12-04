@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { FrameworkProvider, Wizard } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -31,10 +31,12 @@ function Asistente() {
       draft: servidor.draft,
     });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const [registrada, setRegistrada] = useState<string | null>(null);
   const nueva = useMemo(() => facturas.newRef(), []);
   return (
     <FrameworkProvider
+      operations={operations}
       transport={transport}
       locale="es"
       metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}

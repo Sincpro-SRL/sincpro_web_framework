@@ -21,11 +21,10 @@ export {
   useBatchCommand,
 } from "@sincpro/web-framework/react/useBatchCommand";
 export {
-  type AnswerOf,
   type CommandState,
   type Rehearsal,
   useCommand,
-  useRouteCommand,
+  useOperationCommand,
 } from "@sincpro/web-framework/react/useCommand";
 export { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 export { useCount } from "@sincpro/web-framework/react/useCount";

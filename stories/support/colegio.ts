@@ -1,11 +1,7 @@
-import {
-  defineMeta,
-  entity,
-  field,
-  type Method,
-  TransportError,
-} from "@sincpro/client-framework";
+import { defineMeta, field, type Method, TransportError } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+
+import { restEntity } from "./entidad";
 
 /**
  * A professional college's back office, the way quipu (CAUOR's) reads it: its enrollments, the
@@ -33,7 +29,7 @@ export const inscripcionMeta = defineMeta({
 });
 
 /** What tells two enrollments of the same person apart is the course. */
-export const inscripciones = entity("academia:inscripcion", {
+export const inscripciones = restEntity("academia:inscripcion", {
   list: "/inscripciones",
   summary: { description: "curso_titulo" },
 });
@@ -85,7 +81,7 @@ export const cuentaMeta = defineMeta({
 });
 
 /** A staff account: its areas change only through its Command, which takes what was chosen. */
-export const cuentas = entity("auth:cuenta", {
+export const cuentas = restEntity("auth:cuenta", {
   list: "/cuentas",
   commands: {
     delegar_areas: "POST /cuentas/{id}/areas",
@@ -128,8 +124,8 @@ export const miembroMeta = defineMeta({
   },
 });
 
-export const organos = entity("directorio:organo", { list: "/organos" });
-export const miembros = entity("directorio:miembro", { list: "/miembros" });
+export const organos = restEntity("directorio:organo", { list: "/organos" });
+export const miembros = restEntity("directorio:miembro", { list: "/miembros" });
 
 export function directorioDePrueba(): { organos: AnyRecord[]; miembros: AnyRecord[] } {
   return {

@@ -1,6 +1,6 @@
 "use client";
 
-import { keysOf, listRoute, type Selection } from "@sincpro/client-framework";
+import { keysOf, type Selection } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import {
@@ -286,7 +286,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
   look?: LinesLook;
 }) {
   const { meta, locale, edit } = record;
-  const { entities, metas, transport } = useFramework();
+  const { entities, metas, operations } = useFramework();
   const opening = useRecordOpening();
   const toast = useToastIfAny();
   const definition: Meta | null = meta?.fields[name]?.definition ?? null;
@@ -352,8 +352,8 @@ export function RecordLinesEditor<T extends AnyRecord>({
             (selection: Selection) => {
               const meta = metas.get(manyEntity.key);
               keysOf(selection, {
-                transport,
-                route: listRoute(manyEntity.list),
+                transport: operations,
+                entity: manyEntity,
                 identity: meta?.get_id || meta?.identity || "id",
                 limit: BATCH_LIMIT,
               }).then(

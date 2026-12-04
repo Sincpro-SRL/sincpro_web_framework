@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 
 import {
   memoryTransport,
-  readRoute,
+  operation,
+  type OperationTransport,
+  restOperations,
   restTransport,
   TransportError,
 } from "@sincpro/client-framework";
 import {
-  cachedTransport,
+  cachedOperations,
   explain,
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
@@ -113,28 +115,37 @@ test("an answer that is not a problem still says its status", async () => {
   });
 });
 
+/** A Query of the contract, over REST. */
+const query = (identity: string, path: string, entities: string[]) =>
+  operation({
+    identity,
+    role: entities.length === 0 ? "query" : "search",
+    query: true,
+    entities,
+    targets: {},
+    rest: { method: "GET", path },
+  });
+
 test("the cache passes a read of the context's own through, and keeps nothing of it", async () => {
   let asked = 0;
   const answering = memoryTransport({}, { read: (route) => ({ route, asked: ++asked }) });
-  const cached = cachedTransport(answering, { entities: [] });
-  assert.deepEqual(await readRoute(cached, "/me"), { route: "/me", asked: 1 });
-  assert.deepEqual(await readRoute(cached, "/me"), { route: "/me", asked: 2 });
+  const cached = cachedOperations(restOperations(answering));
+  const me = query("auth.QueryMe", "/me", []);
+  assert.deepEqual(await cached.call(me, {}), { route: "/me", asked: 1 });
+  assert.deepEqual(await cached.call(me, {}), { route: "/me", asked: 2 });
 });
 
-test("the cache hands a call's own headers to the transport under it, and keeps by the question", async () => {
+test("the cache hands a call's own headers to the operations under it, and keeps by the question", async () => {
   const seen: (Record<string, string> | undefined)[] = [];
-  const cached = cachedTransport(
-    {
-      list: async (_route, _criteria, _signal, options) => {
-        seen.push(options?.headers as Record<string, string> | undefined);
-        return { rows: [], total: 0 } as never;
-      },
-      one: async () => ({ record: {}, meta: null, dropped: [], draft: null }) as never,
-      send: async () => undefined as never,
+  const under: OperationTransport = {
+    call: async (_operation, _input, options) => {
+      seen.push(options?.headers as Record<string, string> | undefined);
+      return { records: [] } as never;
     },
-    { entities: [] },
-  );
-  await cached.list("/projects", {}, undefined, { headers: { traceparent: "00-a-b-01" } });
-  await cached.list("/projects", {}, undefined, { headers: { traceparent: "00-c-d-01" } });
+  };
+  const cached = cachedOperations(under);
+  const projects = query("forge.QueryListProjects", "/projects", ["Project"]);
+  await cached.call(projects, {}, { headers: { traceparent: "00-a-b-01" } });
+  await cached.call(projects, {}, { headers: { traceparent: "00-c-d-01" } });
   assert.deepEqual(seen, [{ traceparent: "00-a-b-01" }]);
 });

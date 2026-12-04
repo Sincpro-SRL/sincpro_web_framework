@@ -1,4 +1,3 @@
-import { entity } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import { CommandButton, EntityPicker, lookupOf } from "@sincpro/web-framework";
 import { Field } from "@sincpro/web-ui";
@@ -6,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 import { clienteMeta, CLIENTES, clientes, VENTAS } from "./support/ventas";
 
@@ -76,7 +76,7 @@ const observar = (route: string, criteria: Criteria) => {
 const YA_COMPARTIDO = [GLOBEX.id, PRIMERO.id];
 
 /** A Command whose route names two keys: the record's, and the one it is shared with. */
-const compartibles = entity("ventas:cliente", {
+const compartibles = restEntity("ventas:cliente", {
   list: "/clientes",
   commands: { compartir: "POST /clientes/{id}/compartir/{destino_id}" },
 });

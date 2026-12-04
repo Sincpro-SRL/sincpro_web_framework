@@ -1,5 +1,6 @@
-import { entity } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
+
+import { restEntity } from "./entidad";
 
 /**
  * forge's `Tenant` EXACTLY as sincpro_framework 3.27 described it — copied from `GET /v1/tenants`
@@ -276,7 +277,7 @@ export type Tenant = {
   };
 };
 
-export const tenants = entity<Tenant>("auth:tenant", { list: "/tenants" });
+export const tenants = restEntity<Tenant>("auth:tenant", { list: "/tenants" });
 
 const NOMBRES = [
   "ACME Bolivia",

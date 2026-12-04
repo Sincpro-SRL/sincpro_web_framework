@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import {
   BatchProgress,
@@ -110,17 +110,19 @@ function App() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(facturas, { transport, name: "Facturas", list: Facturas, record: Factura }),
-      entityView(clientes, { transport, name: "Clientes" }),
+      entityView(facturas, { operations, name: "Facturas", list: Facturas, record: Factura }),
+      entityView(clientes, { operations, name: "Clientes" }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <ViewStyleProvider value="modern">
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
         <SincproApp
+          operations={operations}
           transport={transport}
           views={views}
           entities={[facturas, clientes]}

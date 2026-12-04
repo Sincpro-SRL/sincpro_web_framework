@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, listRoute } from "@sincpro/client-framework";
+import { type Entity, readHistory } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import {
   type FactTone,
@@ -35,7 +35,7 @@ export function useHistory<T extends AnyRecord>(
   deps: DependencyList = [],
   options: { tones?: Readonly<Record<string, FactTone>> | undefined } = {},
 ): HistoryEntry[] | undefined {
-  const { transport, locale, context, metas, events, dateStyle, currency } = useFramework();
+  const { operations, locale, context, metas, events, dateStyle, currency } = useFramework();
   const tones = options.tones;
   // By content: a screen passes its tones as a literal, a new object on every render.
   const toned = tones === undefined ? "" : JSON.stringify(tones);
@@ -44,11 +44,9 @@ export function useHistory<T extends AnyRecord>(
   // How its texts are written: another tone, event, date style or currency writes them again.
   const written = `${toned}\u0000${named}\u0000${dateStyle}\u0000${currency ?? ""}`;
   const [entries, setEntries] = useState<HistoryEntry[] | undefined>(undefined);
-  const history = entity.history;
-  // A write under the record — anyone's — adds a fact to its history: read it again.
-  const writes = useWrites(
-    history === undefined || id === "" ? undefined : listRoute(history, { id }),
-  );
+  const history = entity.operations.events;
+  // A write to the entity — anyone's — may add a fact to its history: read it again.
+  const writes = useWrites(history === undefined || id === "" ? undefined : entity);
 
   useEffect(() => {
     if (history === undefined || id === "") {
@@ -60,7 +58,7 @@ export function useHistory<T extends AnyRecord>(
       order: [{ field: "created_at", descending: true }],
       pagination: { limit: SHOWN },
     };
-    transport.list<AnyRecord>(listRoute(history, { id }), criteria, aborter.signal).then(
+    readHistory<AnyRecord>(operations, entity, id, criteria, { signal: aborter.signal }).then(
       (page) =>
         aborter.signal.aborted ||
         setEntries(
@@ -74,7 +72,7 @@ export function useHistory<T extends AnyRecord>(
     );
     return () => aborter.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller names what reloads it
-  }, [transport, history, id, locale, context, writes, written, ...deps]);
+  }, [operations, history, id, locale, context, writes, written, ...deps]);
 
   return entries;
 }
