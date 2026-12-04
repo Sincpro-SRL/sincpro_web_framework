@@ -37,7 +37,7 @@ export {
   useListing,
 } from "@sincpro/web-framework/react/useListing";
 export { excluding, type Lookup, useLookup } from "@sincpro/web-framework/react/useLookup";
-export { useNameOf } from "@sincpro/web-framework/react/useNameOf";
+export { useNameOf, useNamesOf } from "@sincpro/web-framework/react/useNameOf";
 export {
   type PivotAxes,
   type PivotReading,

@@ -81,6 +81,18 @@ export type ListDefinition<T extends AnyRecord = AnyRecord> = {
   views?: readonly ("table" | "rows" | "board" | "tiles" | "sheet" | "pivot")[];
   /** Grouped from the start — the server counts the groups. */
   groupBy?: readonly GroupLevel[];
+  /**
+   * How many groups of `groupBy`'s first level start open — each reading ONE page of what it
+   * holds, so the ceiling stays. Without it every group starts closed: right for a million rows,
+   * wrong for a directory of six bodies.
+   */
+  open?: number;
+  /**
+   * The order the groups come in (criteria's `grouping.order`): by a level's field, by a figure
+   * the list adds up, or by `count`. A sort that names none of them for a level is left out of
+   * that level's question — the server would refuse it. Without it, by the group's value.
+   */
+  groupOrder?: readonly Sort<T>[];
   /** The fields «Group by» offers, in this order — among those the model lets split the set. */
   groupable?: readonly string[];
   /** The entity's trash (`trashOf`): each row offers «Restore» when the entity declares it. */

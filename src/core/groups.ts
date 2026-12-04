@@ -1,4 +1,10 @@
-import type { AnyRecord, Bucket, Criteria, Measure } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Bucket,
+  type Criteria,
+  type Measure,
+  type Sort,
+} from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 
@@ -51,6 +57,10 @@ export class NotGrouped extends Error {
 /** Where a page of groups starts: the first, or past the groups already in hand. */
 export type GroupPage = { limit: number; offset?: number };
 
+/** What every group answers without being asked — criteria's `GROUP_COUNT`, which its public
+ *  entry does not export. */
+const GROUP_COUNT = "count";
+
 /**
  * The question for ONE level of groups — the first page of it, or the next.
  *
@@ -72,12 +82,25 @@ export function levelQuestion<T extends AnyRecord>(
   base: Criteria<T>,
   level: GroupLevel,
   page: GroupPage,
-  options: { measures?: Readonly<Record<string, Measure>>; counted?: boolean } = {},
+  options: {
+    measures?: Readonly<Record<string, Measure>>;
+    counted?: boolean;
+    /** How the groups come back; only what orders THIS level is asked (see below). */
+    order?: readonly Sort<T>[];
+  } = {},
 ): Criteria<T> {
   // What paged, grouped or counted the base means nothing here: a bucket's criteria carries the
   // question that made it (its empty grouping, its page of no rows).
   const { pagination: _page, grouping: _grouping, count: _count, ...own } = base;
   const offset = page.offset ?? 0;
+  // A level's groups are ordered by its own field, a figure it adds up or its count: any other
+  // name is refused by the server, so another level's sort is not sent with this one.
+  const order = (options.order ?? []).filter(
+    (one) =>
+      one.field === level.field ||
+      one.field === GROUP_COUNT ||
+      (options.measures !== undefined && one.field in options.measures),
+  );
   return {
     ...own,
     count: options.counted === true ? "exact" : "none",
@@ -86,6 +109,7 @@ export function levelQuestion<T extends AnyRecord>(
       ...(options.measures === undefined || Object.keys(options.measures).length === 0
         ? {}
         : { measures: { ...options.measures } }),
+      ...(order.length === 0 ? {} : { order: order.map((one) => ({ ...one })) }),
       pagination: {
         limit: page.limit,
         ...(offset > 0 ? { strategy: { rows: offset } } : {}),

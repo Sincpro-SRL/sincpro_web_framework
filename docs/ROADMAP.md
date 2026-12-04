@@ -1791,6 +1791,13 @@ them at run time. Every story passes on both.
   read the whole set would break «built for millions». The directory is `groupBy` + `rows` + the
   row look's `avatar`, grouped and counted by the server. Two gaps remain: groups that start open
   (a short directory) and a group's head that names a key alone's record, as a cell now does.
+  **Closed (2026-12-04, #46):** `defineList({ groupBy, open, groupOrder })` — the first `open`
+  groups of the list's own grouping start open, once, each reading ONE page (the ceiling stays;
+  what is open after is the person's); `groupOrder` is criteria's `grouping.order` (a level's
+  field, a figure it adds up, or `count`), each level asked only what orders it — another level's
+  field is refused by the server. A level split by a key of another record names each group by its
+  record (`keyedLevels`, `namedPiles`, `useNamesOf`: one request per entity, the key until it
+  answers). Story 83 (each of the three fails it alone); `tests/groups.test.ts`.
 - **Tours (#44) wait on web-ui.** web-ui 2.4 shipped `Guide` (targets `{ part, key }`, `GuideSpot`,
   a selector, a function) instead of the `Tour` and `data-tour` #44 was written for. The parts a
   tour of an entity's screens points at — a record's actions and each action by its command, its

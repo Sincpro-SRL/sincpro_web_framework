@@ -15,7 +15,7 @@ import { measuresOf, sumsOf } from "@sincpro/web-framework/core/measure";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * The set of a list, split into groups — counted by the SERVER over every row that matches, a
@@ -188,6 +188,12 @@ export function useGroups<T extends AnyRecord>(
   const [below, setBelow] = useState<ReadonlyMap<string, Level<T>>>(new Map());
   const [rows, setRows] = useState<ReadonlyMap<string, Read<T>>>(new Map());
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  // The order of the groups and how many start open are the named list's (`defineList`).
+  const groupOrder = listing.definition?.groupOrder;
+  const ordered = useMemo(
+    () => (groupOrder === undefined ? {} : { order: groupOrder }),
+    [groupOrder],
+  );
   const pageSize = options.pageSize ?? 50;
   const groupPageSize = options.groupPageSize ?? 80;
   const maxRows = options.maxRows ?? 500;
@@ -340,7 +346,7 @@ export function useGroups<T extends AnyRecord>(
         bucket.criteria,
         level,
         { limit, offset },
-        measures === undefined ? {} : { measures },
+        { ...ordered, ...(measures === undefined ? {} : { measures }) },
       );
       setBelow((map) =>
         new Map(map).set(key, {
@@ -390,7 +396,7 @@ export function useGroups<T extends AnyRecord>(
         },
       );
     },
-    [transport, route, groupPageSize],
+    [transport, route, groupPageSize, ordered],
   );
 
   arrived.current = (buckets, above) => {
@@ -406,6 +412,31 @@ export function useGroups<T extends AnyRecord>(
     if (closed.length === 0) return;
     setBelow((map) => closed.reduce((kept, path) => without(kept, path), map));
     setRows((map) => closed.reduce((kept, path) => without(kept, path), map));
+  };
+
+  /**
+   * The named list's grouping opens its first `open` groups once — the first time it arrives.
+   * After that what is open is the person's: a search keeps it, and closing one stays closed.
+   */
+  const startedOpen = useRef<string | null>(null);
+  const startOpen = (buckets: readonly Bucket<T>[]) => {
+    const definition = listing.definition;
+    const count = definition?.open ?? 0;
+    const asked = JSON.stringify(now.current.levels);
+    if (count <= 0 || startedOpen.current === asked) return;
+    if (asked !== JSON.stringify(definition?.groupBy ?? [])) return;
+    startedOpen.current = asked;
+    const deepest = now.current.levels.length === 1;
+    const first = buckets.slice(0, count);
+    setOpened((was) => {
+      const next = new Set(was);
+      for (const bucket of first) next.add(keyOf(pathOf(bucket)));
+      return next;
+    });
+    for (const bucket of first) {
+      if (deepest) readRows(bucket, pathOf(bucket), "first");
+      else readLevel(bucket, pathOf(bucket), "first");
+    }
   };
 
   // Another split starts closed; the same split under another question keeps what is open.
@@ -442,7 +473,7 @@ export function useGroups<T extends AnyRecord>(
       JSON.parse(question) as typeof listing.question,
       first,
       { limit: Math.max(groupPageSize, shown) },
-      { counted: true, ...(measures === undefined ? {} : { measures }) },
+      { ...ordered, counted: true, ...(measures === undefined ? {} : { measures }) },
     );
     transport.list<Bucket<T>>(route, criteria as never, aborter.signal).then(
       (page) => {
@@ -462,6 +493,7 @@ export function useGroups<T extends AnyRecord>(
           records: page.count?.value ?? null,
         });
         arrived.current(buckets, []);
+        startOpen(buckets);
       },
       (error: unknown) => {
         if (generation.current.id === id)
@@ -486,7 +518,7 @@ export function useGroups<T extends AnyRecord>(
       JSON.parse(question) as typeof listing.question,
       first,
       { limit: groupPageSize, offset: root.buckets.length },
-      measures === undefined ? {} : { measures },
+      { ...ordered, ...(measures === undefined ? {} : { measures }) },
     );
     setRoot((was) => ({ ...was, status: "loading" }));
     transport.list<Bucket<T>>(route, criteria as never, signal).then(
