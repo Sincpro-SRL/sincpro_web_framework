@@ -112,8 +112,8 @@ src/
         │                             context it uses: <upstream>.ts (§3)
         ├── components/
         │   ├── entities.tsx          its entities, presented
-        │   ├── hooks/  molecules/  organisms/  templates/     one atomic root (PATTERNS §4)
-        │   └── <aggregate>/          past 15 files: an atomic root per aggregate, the same folders
+        │   └── molecules/  organisms/  templates/  hooks/  lib/   atomic design, the level first;
+        │                             past 15 files, <level>/<aggregate>/ inside each (PATTERNS §4)
         ├── entrypoints/<face>/       its screens, one folder each; hosts/<host>/ — its contributions
         ├── index.ts                  door: the bounded context — its generated entities, Commands, types. No React
         ├── react.ts                  door: what it publishes for others to embed — components, hooks,
