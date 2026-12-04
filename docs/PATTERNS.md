@@ -122,8 +122,9 @@ with one answer.
 
 **Who owns it** decides the unit — asked in this order, the first yes decides:
 
-1. One screen uses it → beside that screen. It moves at its second use. (A hook that reads is
-   the exception: it always lives with what it reads, below.)
+1. **An entrypoint is the main component**, nothing else: a screen's pieces — a form, a section,
+   a figure of the panel, a list of criteria — live in `components/`. What only that screen uses
+   and is not a piece (a one-off action) stays inside the screen's file.
 2. It belongs to one bounded context → that context's `components/`. A piece that names one
    context's entity stays that context's, published in its `react.ts`, however many contexts draw
    it (the payment step two contexts embed is `pagos`'s).
@@ -137,13 +138,20 @@ first.
 ```
 <context>/components/
   entidades.tsx     the context's entities, presented
-  molecules/        draws from its props and injected ports only (`can`, `open`, locale)
-  organisms/        reads (`useServiceReading`, `useListing`, a hook of `hooks/`, a root) and composes
-  templates/        a root: owns what its parts share, gives it by context (`<root>.context.tsx`
-                    beside it), renders `children` into its regions
-  hooks/            readings and actions over the context's data: `<what>.ts`, exports `use<What>`
-  lib/              pure code, no React: a mapper, a format, a list of entries (`menu.ts`)
+  molecules/        draws from its props and ports; may run a small read or action of its context
+  organisms/        a section: reads and acts through the bus directly (`useService`,
+                    `boundedContext.execute(new Command…)`), `useListing`, a root — and composes
+  templates/        a root and layout: owns what its parts share, gives it by context (Context API,
+                    `<root>.context.tsx` beside it), renders `children` into its regions; the list
+                    definitions and composition helpers it reads
+  hooks/            a read or an action used in MORE than one place — promoted when it repeats
+  constants/        navigation, menus, brand, criteria, formats, a template's data
 ```
+
+**There is no `lib/`** (`sincpro-client check` refuses one): a pure business rule is the context's
+`domain/`, a constant `constants/`, composition `templates/`, the browser's IO (downloads, media)
+`infrastructure/`. **A component may use the bus directly**: a one-off read or action stays in the
+component that does it — a hook only when it repeats, so a screen reads top to bottom.
 
 The atoms are web-ui's: an `atoms/` folder only for what web-ui lacks yet, with an issue there.
 No level in the file name — the folder says it.
@@ -164,7 +172,7 @@ molecule, organism, template and screen.
 - **A template is composition, never a factory.** A factory is a function that returns a
   component or a `ViewSpec`, called at module scope (`registroEnRevision(opts) => View`):
   forbidden — except the framework's view builders (`entityView`, `listView`) in a screen folder's
-  `index.ts`, which only name the screens. A template is a component in the tree — a root, or one that renders a framework root
+  main file (`cursos/cursos.ts`); its `index.ts` only exports it — **an index never holds logic**. A template is a component in the tree — a root, or one that renders a framework root
   and leaves its regions to `children`. It turns into a factory when it stops taking `children`,
   or takes a callback returning JSX for a region it could take as a child. A record's callbacks
   (`(r) => value`) are values, not a factory.
@@ -184,7 +192,8 @@ one face: a folder in `<context>/entrypoints/<face>/`, named by its files.
 
 ```
 pagos/entrypoints/admin/
-  pagos/      pagos.list.tsx  pago.record.tsx  index.ts        (index: the view the menu opens)
+  pagos/      pagos.ts (entityView)  pagos.list.tsx  pago.record.tsx  index.ts (exports only)
+  menu.ts  panel.ts   what this context brings to the admin's menu and panel
   cobrar/     cobrar.view.tsx (a <Wizard> over the payment)  resumen.step.tsx (a block of one step: useWizardRecord)
   hosts/dashboard/   what this context brings to the admin's dashboard (ARCHITECTURE §9)
 ```
@@ -193,11 +202,10 @@ pagos/entrypoints/admin/
   value to words and tones; it never decides **who may, how much or whether** — that is a
   capability, an amount or a count the backend publishes (a record's available actions, a
   query's total).
-- **A hook lives with what it reads, never with who calls it**: a reading of a context's use case
-  or aggregate is in its context's `hooks/` (`components/hooks/<what>.ts`, `hooks/<aggregate>/` once
-  the context groups by aggregate), published in
-  `react.ts` if another context uses it; generic over `Entity<T>`, `common`'s; one screen's state,
-  beside the screen. A hook is never defined in a screen's file that something else imports.
+- **A hook exists only when it repeats**: a read or an action used once stays in the component or
+  the screen that does it (the bus and its Command); used in more than one place, it is promoted to
+  its context's `hooks/` (`hooks/<aggregate>/` once the context groups by aggregate), published in
+  `entrypoints/react.ts` if another context uses it; generic over `Entity<T>`, `common`'s.
 - The framework's hooks are called, never wrapped (§3).
 
 ## 6. Context: injection and a root's state — nothing else
