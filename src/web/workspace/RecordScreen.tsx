@@ -124,6 +124,16 @@ export function useScreenRecord<T extends AnyRecord>(_entity?: Entity<T>): Ready
   return useScreenState("useScreenRecord").reading as unknown as ReadyRecord<T>;
 }
 
+/**
+ * How many columns the record's form takes where the screen is mounted — two on a page or in a
+ * modal, one in a panel, a peek or a phone —, for a block of the application that lays itself out
+ * the same way («three figures side by side when wide»). The screen decided it; a block never
+ * asks the workspace where it opened.
+ */
+export function useScreenColumns(): 1 | 2 {
+  return useScreenState("useScreenColumns").columns;
+}
+
 /* ----------------------------------------------------------------------------------------- *
  *  Parts that become web-ui slots
  * ----------------------------------------------------------------------------------------- */
