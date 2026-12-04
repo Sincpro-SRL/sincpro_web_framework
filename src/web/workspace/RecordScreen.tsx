@@ -1,13 +1,14 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord, Expression } from "@sincpro/criteria";
 import { labelOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { formOf } from "@sincpro/web-framework/core/form";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { useCounts } from "@sincpro/web-framework/react/useCounts";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { type NoProps, part, resolveParts, written } from "@sincpro/web-framework/web/parts";
@@ -379,9 +380,10 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
   /** The dock's word on its moment, the screen's way — one that depends on who looks. Without
    *  it, the entity's (`presented(entity, { moment })`). */
   moment?: ((record: T) => DockMoment | undefined) | undefined;
-  /** What hangs off it, opened in the workspace — `RecordScreen.Smart`, in the rail. Not while
-   *  it is new: nothing hangs off a record that does not exist yet. */
-  links?: ((record: T) => readonly SmartLink[]) | undefined;
+  /** What hangs off it, opened in the workspace — `RecordScreen.Smart`, in the rail: a list of
+   *  related records declared (`RelatedLink`: counted and opened by the screen), or a link of the
+   *  screen's own. Not while it is new: nothing hangs off a record that does not exist yet. */
+  links?: ((record: T) => readonly (SmartLink | RelatedLink)[]) | undefined;
   /** The fields `RecordScreen.Fields` shows, in this order. Without it, the model's (`formOf`). */
   fields?: readonly string[] | undefined;
   /** The one2many `RecordScreen.Pages` shows, in this order. Without it, every one the model has. */
@@ -425,6 +427,12 @@ function RecordScreenRoot<T extends AnyRecord>({
   const { reading } = screen;
   const [page, setPage] = useState<string | undefined>(undefined);
   const [restoredAway, setRestoredAway] = useState(false);
+  // The related lists it links to, counted together — before anything returns early: the hook
+  // asks nothing while the record is not read.
+  const linked =
+    reading.status === "ready" && !reading.isNew ? (links?.(reading.record as T) ?? []) : [];
+  const related = linked.filter(isRelated);
+  const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
   const phone = usePhone(api);
   const settings = useFormStyle() === "settings";
   // Its own lifecycle (`Delete`, the trash): once it is out of every reading the surface closes,
@@ -481,7 +489,16 @@ function RecordScreenRoot<T extends AnyRecord>({
       ),
     restoredAway,
     putRestoredAway: () => setRestoredAway(true),
-    links: reading.isNew ? [] : (links?.(reading.record as T) ?? []),
+    links: linked.map((one) => {
+      if (!isRelated(one)) return one;
+      const count = counts[related.indexOf(one)];
+      return {
+        icon: one.icon,
+        label: one.label,
+        ...(count === null || count === undefined ? {} : { count }),
+        onClick: () => api.open(one.list.listRef(one.where as never, one.title)),
+      };
+    }),
   };
   const tree = children ?? (
     <>
@@ -542,4 +559,27 @@ export function EntityRecord<T extends AnyRecord>(
 /** An action that brings its own dialog, told from one that is only data. */
 function isDocked(one: unknown): one is DockedAction {
   return typeof one === "object" && one !== null && "action" in one && "dialog" in one;
+}
+
+/**
+ * A list of records related to this one, declared — Odoo's smart button: its icon and words, the
+ * entity it lists and what keeps them (`where`, from the record), and the title its list opens
+ * with. The screen counts it and opens it; the application writes no hook for it.
+ *
+ *     links={(pago) => [
+ *       { icon: Receipt, label: "Sus pagos", list: pagos, title: pago.colegiado_nombre,
+ *         where: { field: "colegiado_id", operator: "=", value: pago.colegiado_id } },
+ *     ]}
+ */
+export type RelatedLink = {
+  icon: SmartLink["icon"];
+  label: string;
+  list: Entity;
+  where: Expression;
+  /** Whose the list is: «María» of «Pagos · María». */
+  title?: string;
+};
+
+function isRelated(one: SmartLink | RelatedLink): one is RelatedLink {
+  return "list" in one;
 }

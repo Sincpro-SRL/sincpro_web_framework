@@ -8,7 +8,7 @@ import {
 } from "@sincpro/web-framework";
 import { Button, Dialog } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Users } from "lucide-react";
+import { FileText, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -52,7 +52,17 @@ function FichaDeFactura(props: ViewProps) {
       entity={facturas}
       {...props}
       tag={(f) => (f.state === "draft" ? { label: "Por emitir", tone: "warn" } : null)}
-      links={(f) => [{ icon: Users, label: `Cliente ${f.customer.name}` }]}
+      links={(f) => [
+        { icon: Users, label: `Cliente ${f.customer.name}` },
+        // Declared: the screen counts it and opens it — no hook of the application.
+        {
+          icon: FileText,
+          label: "Facturas del cliente",
+          list: facturas,
+          where: { field: "customer_id", operator: "=", value: f.customer_id },
+          title: f.customer.name,
+        },
+      ]}
       actions={() => [avisar]}
     >
       <RecordScreen.Rail />
@@ -112,6 +122,9 @@ export const LoQueLaFabricaPedia: Story = {
     await expect(await canvas.findByText("Por emitir")).toBeVisible();
     // What hangs off it, in the rail.
     await expect(await canvas.findByText(/^Cliente /)).toBeVisible();
+    // A related list declared: counted by the screen.
+    const relacionadas = await canvas.findByRole("button", { name: /Facturas del cliente/ });
+    await waitFor(() => expect(relacionadas.textContent).toMatch(/\d/));
     // A section with its words, and a field drawn the screen's way.
     // The section's words are web-ui's hint (read with the section, drawn on demand).
     await expect(canvas.getByText("Cuándo vence y qué se anotó.")).toBeInTheDocument();

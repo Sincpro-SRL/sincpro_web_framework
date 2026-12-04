@@ -2530,6 +2530,12 @@ and `RecordScreen.Fields hint controls` (a section's words; a field drawn the sc
 with pictures, a year — with its control and the record). Story 85 (each of the five fails it
 alone).
 
+A record's related lists, declared (2026-12-04): quipu counted what hangs off a record with a hook
+per link (`useLoDelColegiado`, `useInscritosAlCurso`…), called before the record was read — each
+asked once with an empty key. `RecordScreen links` now takes a `RelatedLink` — icon, words, the
+entity listed, `where` from the record, the title its list opens with —; the root counts them
+together once the record is read (`useCounts`) and opens the list. Story 85.
+
 Who is who, and the screen's moment (2026-12-04): quipu's review screens renamed every username
 of a record's history and authorship by hand (`usePorNombre`) and computed the dock's pill from
 who looks (`can`). Now `FrameworkProvider people` / `SincproApp people` — the application's use

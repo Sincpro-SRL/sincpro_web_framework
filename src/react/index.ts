@@ -29,6 +29,7 @@ export {
 } from "@sincpro/web-framework/react/useCommand";
 export { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 export { useCount } from "@sincpro/web-framework/react/useCount";
+export { type CountAsked, useCounts } from "@sincpro/web-framework/react/useCounts";
 export { type Groups, useGroups } from "@sincpro/web-framework/react/useGroups";
 export { useHistory } from "@sincpro/web-framework/react/useHistory";
 export {

@@ -1,0 +1,54 @@
+"use client";
+
+import { type Entity, listRoute } from "@sincpro/client-framework";
+import type { Criteria, Expression } from "@sincpro/criteria";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import { useEffect, useState } from "react";
+
+/** One question to count: the records of `entity` that `where` keeps. */
+export type CountAsked = { entity: Entity; where: Expression };
+
+/**
+ * How many records each question keeps, asked together — a record's smart buttons («Sus pagos 4»,
+ * «Cuotas pendientes 2»), as many as the record has. `null` while it is asked, or when the server
+ * did not answer one.
+ *
+ *     const [pagos, cuotas] = useCounts([
+ *       { entity: pagos, where: { field: "colegiado_id", operator: "=", value: id } },
+ *       { entity: cuotas, where: pendientesDe(id) },
+ *     ]);
+ *
+ * Context: `useCount` is a listing of one, so a screen counted one question per hook — and a
+ * record's links, whose number and questions depend on the record, ended as hooks an application
+ * passed as data (`useEnlaces`). The questions here are data, read again when they or the
+ * process's context change.
+ */
+export function useCounts(asked: readonly CountAsked[]): readonly (number | null)[] {
+  const { transport, context } = useFramework();
+  // The questions by their content: a new array of the same questions asks nothing again.
+  const key = JSON.stringify(asked.map((one) => [listRoute(one.entity.list), one.where]));
+  const [counted, setCounted] = useState<{ key: string; values: (number | null)[] }>();
+  useEffect(() => {
+    const questions = JSON.parse(key) as [string, Expression][];
+    if (questions.length === 0) return;
+    let current = true;
+    void Promise.all(
+      questions.map(([route, where]) =>
+        transport
+          .list(route, {
+            selection: where,
+            count: "exact",
+            pagination: { limit: 1 },
+          } as Criteria)
+          .then(
+            (page) => page.count?.value ?? null,
+            () => null,
+          ),
+      ),
+    ).then((values) => {
+      if (current) setCounted({ key, values });
+    });
+    return () => void (current = false);
+  }, [transport, key, context]);
+  return counted?.key === key ? counted.values : asked.map(() => null);
+}

@@ -154,6 +154,7 @@ export {
   type ReadyRecord,
   RecordScreen,
   type RecordScreenProps,
+  type RelatedLink,
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
 export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
