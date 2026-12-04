@@ -14,6 +14,7 @@ export {
   type EntityFace,
   EntityList,
   type EntityListProps,
+  useScreenListing,
   type View,
 } from "@sincpro/web-framework/web/list/EntityList";
 export { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
@@ -57,6 +58,10 @@ export {
   useRowCommands,
 } from "@sincpro/web-framework/web/list/rowCommands";
 export { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
+export {
+  type EntityListState,
+  useEntityList,
+} from "@sincpro/web-framework/web/list/useEntityList";
 export {
   type ActionDialog,
   type Asked,
@@ -138,11 +143,14 @@ export {
   RelatedRecord,
   targetsFor,
 } from "@sincpro/web-framework/web/workspace/open";
+export { type Stamp, useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
 export {
   EntityRecord,
-  type Stamp,
-  useRecordScreen,
-} from "@sincpro/web-framework/web/workspace/record";
+  type ReadyRecord,
+  RecordScreen,
+  type RecordScreenProps,
+  useScreenRecord,
+} from "@sincpro/web-framework/web/workspace/RecordScreen";
 export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 export {

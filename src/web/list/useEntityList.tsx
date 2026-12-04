@@ -1,0 +1,294 @@
+"use client";
+
+import { type CommandBodies, QUERY_PARAM } from "@sincpro/client-framework";
+import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
+import {
+  purposeOf,
+  useListChoosing,
+} from "@sincpro/web-framework/web/list/entityList/choosing";
+import { useListFaces } from "@sincpro/web-framework/web/list/entityList/faces";
+import { useListGrouping } from "@sincpro/web-framework/web/list/entityList/grouping";
+import { useListOpening } from "@sincpro/web-framework/web/list/entityList/opening";
+import { useListPaging } from "@sincpro/web-framework/web/list/entityList/paging";
+import {
+  emptyOf,
+  type EntityListProps,
+  EVERY_VIEW,
+  NO_COMMANDS,
+} from "@sincpro/web-framework/web/list/entityList/props";
+import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
+import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
+import { useEffect, useState } from "react";
+
+export type {
+  EntityEmpty,
+  EntityFace,
+  EntityListProps,
+  NamedFilter,
+  View,
+} from "@sincpro/web-framework/web/list/entityList/props";
+
+/** What `useCrumbs` reads when the list is not in a workspace: no trail, and nothing to follow. */
+const NO_TRAIL: readonly never[] = [];
+const NO_WORKSPACE = {
+  crumbs: () => NO_TRAIL,
+  context: { subscribe: () => () => undefined },
+  layout: { phone: () => false, subscribe: () => () => undefined },
+} as unknown as WorkspaceApi;
+
+/**
+ * Everything an `EntityList` knows before it draws, as web-ui's PROPS for each region — the
+ * regions are drawn by its parts (`EntityList.tsx`).
+ *
+ * Context: this was the first 600 lines of `EntityList`, every concern mixed with its tree. It is
+ * now the composition of one hook per concern, each in `entityList/` and each readable alone:
+ *
+ * | Concern                                               | Hook                |
+ * | ----------------------------------------------------- | ------------------- |
+ * | why it is open, what is chosen and what is done to it | `useListChoosing`   |
+ * | what a row does, where its record opens, «Nuevo»      | `useListOpening`    |
+ * | the columns, the sheet, a row's facts, cards, pivot   | `useListFaces`      |
+ * | the groups the server counts, what failed             | `useListGrouping`   |
+ * | the way through the set, the totals at the foot       | `useListPaging`     |
+ * | a row's Commands, the trash, reordering by hand       | `useListRowActions` |
+ *
+ * What the screen asks wins over the named list's (`defineList`), which wins over the entity's
+ * own look (`presented`), which wins over the model.
+ */
+export function useEntityList<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
+  {
+    listing,
+    api,
+    columns: askedColumns,
+    cells,
+    yesNo,
+    views: askedViews,
+    title,
+    description,
+    crumbs,
+    actions,
+    onOpen,
+    onPeek,
+    openTargets,
+    onOpenIn,
+    pivot,
+    empty,
+    search = "bar",
+    recent: askedRecent = false,
+    sums,
+    filters,
+    facets,
+    groupable,
+    selectable = false,
+    selection: held,
+    selectionActions,
+    embedded = false,
+    create = true,
+    commands = NO_COMMANDS,
+    rowActions: askedRowActions,
+    faces,
+  }: EntityListProps<T, C>,
+  /** The faces the screen's tree writes, when it writes one (`EntityList.Table`…). */
+  writtenViews?: readonly string[],
+) {
+  // 1. What the screen asked, over the named list's and the entity's.
+  const definition = listing.definition;
+  const columns =
+    askedColumns ?? definition?.columns ?? presentationOf(listing.entity).columns;
+  const views =
+    askedViews ??
+    writtenViews ??
+    definition?.views ??
+    (embedded ? ["table"] : pivot === undefined ? EVERY_VIEW : [...EVERY_VIEW, "pivot"]);
+  const recent =
+    askedRecent === false
+      ? undefined
+      : askedRecent === true
+        ? (definition?.key ?? listing.entity.kind)
+        : askedRecent;
+  const { meta, locale } = listing;
+  const identity = meta?.identity ?? "id";
+  const idOf = (row: T) => String(row[identity]);
+  const [present, setPresent] = useState<string>(views[0] ?? "table");
+
+  // 2. The box search: opened to choose on what was typed in a picker (`chooserRef(query)`), it
+  // starts searched; then its text is a draft until Enter — typing asks the server nothing.
+  const asked = api?.self.params?.[QUERY_PARAM] ?? "";
+  const [draft, setDraft] = useState(asked === "" ? listing.text : asked);
+  useEffect(() => {
+    if (asked !== "" && search === "box") listing.search(asked, { now: true });
+    // Once, as it opens: what the person types next is theirs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 3. Why it is open, and what is chosen.
+  const { choosing, choosingMany } = purposeOf(api);
+  const chosen = useListChoosing({
+    listing,
+    api,
+    idOf,
+    held,
+    selectable,
+    selectionActions,
+    choosingMany,
+  });
+
+  // 4. What a row does and where its record opens.
+  const opening = useListOpening({
+    listing,
+    api,
+    idOf,
+    chosen: chosen.chosen,
+    choosing,
+    choosingMany,
+    embedded,
+    create,
+    actions,
+    onOpen,
+    onPeek,
+    openTargets,
+    onOpenIn,
+  });
+  // `useCrumbs`, not `api.crumbs()`: the crumb must follow a name given later (`setTitle`).
+  // Without a workspace it reads a trail that never changes — a hook cannot be skipped.
+  const following = useCrumbs(api ?? NO_WORKSPACE);
+  usePhone(api ?? NO_WORKSPACE); // where a row opens follows the mode (`targetsFor`)
+  // The workspace's crumbs say each view's whole name; in the trail a crumb says only what is
+  // its own — «Pagos», not «Pagos · María Fernanda» under «María Fernanda».
+  const trail = crumbs ?? (embedded || api === undefined ? undefined : ownCrumbs(following));
+
+  // 5. The set read several ways, grouped, and walked through.
+  const face = useListFaces({
+    listing,
+    api,
+    idOf,
+    columns,
+    cells,
+    yesNo,
+    choosing,
+    refOf: opening.refOf,
+    elsewhere: opening.elsewhere,
+    opens: opening.opens,
+    openInOf: opening.openInOf,
+    present,
+    views,
+    pivot,
+  });
+  const grouping = useListGrouping({ listing, sums, columns: face.columns, present });
+  const { totalled, paging } = useListPaging({
+    listing,
+    groups: grouping.groups,
+    grouped: grouping.grouped,
+    records: grouping.records,
+    columns: face.columns,
+    embedded,
+    present,
+  });
+
+  // 6. What can be done to a row.
+  const rows = useListRowActions({
+    listing,
+    idOf,
+    commands,
+    rowActions: askedRowActions,
+    grouped: grouping.grouped,
+    choosing,
+  });
+
+  const { groups, grouped, failure } = grouping;
+  return {
+    listing,
+    meta,
+    locale,
+    embedded,
+    views,
+    present,
+    /** web-ui `List`'s own props: the set, its state, its order, its groups, what a row does. */
+    root: {
+      items: rows.reorder.rows,
+      keyOf: idOf,
+      embedded,
+      present,
+      onPresentChange: setPresent,
+      ...grouping.grouping,
+      // The whole order, as web-ui shows and sets it: ⇧-click on a header adds a field, the sort
+      // menu reorders them — the same list the criteria builder writes. While the rows can be
+      // dragged the order shown IS their position: no column sort.
+      sort: rows.reorder.move === undefined ? face.sortStates : [],
+      // The faces with no headers sort too, on the server. Not inside a record or a panel: a
+      // handful of rows has no «Ordenar» to offer, and the table's headers still sort.
+      ...(embedded ? {} : { sortable: face.sortable }),
+      onSortChange: (next: readonly { key: string; direction: "asc" | "desc" }[]) =>
+        listing.orderBy(
+          next.map((one) => ({ field: one.key, descending: one.direction === "desc" })),
+        ),
+      state: {
+        // Only the FIRST reading shows the skeleton. Refining keeps the rows on screen until the
+        // server answers — a row that vanished under the pointer lost a click — and `refreshing`
+        // draws a quiet bar over them: asking, not gone.
+        loading: grouped
+          ? groups.status === "loading" && groups.buckets.length === 0
+          : listing.status === "loading" && listing.rows.length === 0,
+        refreshing: grouped
+          ? groups.status === "loading" && groups.buckets.length > 0
+          : listing.status === "loading" && listing.rows.length > 0,
+        error:
+          failure === null
+            ? null
+            : [failure.heading, failure.sentence].filter(Boolean).join(". "),
+      },
+      filtered: listing.selection !== undefined || listing.text !== "",
+      empty: emptyOf(empty, frameworkCopy().list),
+      ...(chosen.selection === undefined ? {} : { selection: chosen.selection }),
+      ...opening.ways,
+    },
+    /** The bar's pieces. */
+    bar: {
+      trail,
+      title: title ?? definition?.title ?? nameOf(meta, locale),
+      description: description ?? definition?.description,
+      search,
+      filters: filters ?? definition?.filters ?? [],
+      groups,
+      groupable: groupable ?? definition?.groupable,
+      facets: facets ?? definition?.facets,
+      asked,
+      recent,
+      draft,
+      setDraft,
+      drawn: opening.started.drawn,
+      creating: opening.started.creating,
+      startDock: opening.started.dock,
+      chosenDock: chosen.dock,
+      paging,
+    },
+    /** The faces' pieces: the same set read as a table, rows, a sheet, a pivot, cards, tiles. */
+    face: {
+      columns: face.columns,
+      totalled,
+      rowActions: rows.rowActions,
+      reorder: rows.reorder.move,
+      rowOf: face.rowOf,
+      sheetColumns: face.sheetColumns,
+      tones: face.tones,
+      folded: face.folded,
+      cardOfRow: face.cardOfRow,
+      tileOfRow: face.tileOfRow,
+      faces: faces ?? [],
+    },
+    /** What happened to a gesture on the list: rows moved elsewhere, a command refused. */
+    notices: {
+      movedElsewhere: rows.reorder.elsewhere,
+      dismissMoved: rows.reorder.dismiss,
+      refused: rows.refused,
+    },
+  };
+}
+
+/** What a list's root and its parts read. */
+export type EntityListState<T extends AnyRecord = AnyRecord> = ReturnType<
+  typeof useEntityList<T, CommandBodies>
+>;

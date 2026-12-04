@@ -68,12 +68,15 @@ const pagos = entity("socios:pago", { list: "/pagos" });
  *  answer — the tab a person leaves before it arrives. */
 function asociacion() {
   const saldos: Record<string, number> = { ana: 120, beto: 45 };
+  /** Whose balance was asked, in order: what the server was really asked. */
+  const lecturas: string[] = [];
   const transport = memoryTransport(
     {},
     {
       latency: 60,
       read: async (route) => {
         const id = route.split("/")[2] ?? "";
+        lecturas.push(id);
         if (id === "ana") await new Promise((done) => setTimeout(done, 900));
         return { member: id, balance: (saldos[id] ?? 0).toFixed(2) };
       },
@@ -90,6 +93,7 @@ function asociacion() {
   socios.feature(CommandPagar)(Pagar);
   return {
     transport,
+    lecturas,
     saldo: (member: string) => socios.execute(new QuerySaldo(member)),
     pagar: (member: string, amount: string) =>
       socios.execute(new CommandPagar(member, amount)),
@@ -161,5 +165,50 @@ export const UnPagoLoLeeDeNuevo: Story = {
     // A write to what the reading follows — sent by another use case — reads it again.
     await userEvent.click(canvas.getByRole("button", { name: "Pagar 20" }));
     await waitFor(() => expect(saldo).toHaveTextContent("beto: 25.00"));
+  },
+};
+
+/** The balance of whoever signs in: nobody yet, so nothing to read. */
+function CuentaConSesion({ app }: { app: ReturnType<typeof asociacion> }) {
+  const [quien, setQuien] = useState("");
+  const saldo = useServiceReading(app.saldo, [quien], { enabled: quien !== "" });
+  return (
+    <div className="flex max-w-md flex-col gap-3 p-6">
+      <Button size="sm" onClick={() => setQuien("beto")}>
+        Entrar como Beto
+      </Button>
+      <p aria-label="Saldo" className="text-meta">
+        {saldo.status === "ready" && saldo.answer !== undefined
+          ? `${saldo.answer.member}: ${saldo.answer.balance}`
+          : "Leyendo…"}
+      </p>
+      <p aria-label="Pedidos" className="text-meta">
+        {app.lecturas.join(", ")}
+      </p>
+    </div>
+  );
+}
+
+function EscenaConSesion() {
+  const app = useMemo(asociacion, []);
+  return (
+    <FrameworkProvider transport={app.transport} locale="es">
+      <CuentaConSesion app={app} />
+    </FrameworkProvider>
+  );
+}
+
+export const EsperaHastaTenerAQuienLeer: Story = {
+  render: () => <EscenaConSesion />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const saldo = canvas.getByLabelText("Saldo");
+    // Nobody signed in: the reading waits — «loading» — and the server is asked nothing.
+    await new Promise((done) => setTimeout(done, 400));
+    await expect(saldo).toHaveTextContent("Leyendo…");
+    // Enabled: it reads, once, for whoever signed in.
+    await userEvent.click(canvas.getByRole("button", { name: "Entrar como Beto" }));
+    await waitFor(() => expect(saldo).toHaveTextContent("beto: 45.00"));
+    await expect(canvas.getByLabelText("Pedidos")).toHaveTextContent(/^beto$/);
   },
 };

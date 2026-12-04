@@ -33,11 +33,12 @@ be able to build it here, without asking us and without fighting us. So:
 
 1. **Defaults, never cages.** Every piece comes in three levels, and any of them can be skipped:
 
-   | Level        | What you write                              | Example                                                    |
-   | ------------ | ------------------------------------------- | ---------------------------------------------------------- |
-   | Declarative  | names of fields and entities                | `<EntityList listing={l} columns={["number", "state"]} />` |
-   | Hooks        | your own screen over our state              | `useListing` + web-ui's `List`                             |
-   | Loose pieces | straight to criteria, the transport, web-ui | `transport.list(route, criteria)`                          |
+   | Level        | What you write                              | Example                                                            |
+   | ------------ | ------------------------------------------- | ------------------------------------------------------------------ |
+   | Declarative  | names of fields and entities                | `<EntityList listing={l} columns={["number", "state"]} />`         |
+   | Parts        | one region of the screen is yours           | `<EntityList listing={l}><EntityList.Bar /><MyMap /></EntityList>` |
+   | Hooks        | your own screen over our state              | `useListing` + web-ui's `List`                                     |
+   | Loose pieces | straight to criteria, the transport, web-ui | `transport.list(route, criteria)`                                  |
 
    Adding a piece obliges nothing else; removing it breaks nothing else.
 
@@ -272,7 +273,25 @@ const views = [
 ```
 
 They are defaults, not cages: give your own screens, or keep `EntityRecord` and choose what it
-shows.
+shows. A screen of your own is written with the framework's **parts** — what is not written is
+not there, a part written empty is the framework's, and a block of yours reads the record with
+`useScreenRecord` (the list: `EntityList.*` and `useScreenListing`; see `docs/PATTERNS.md`):
+
+```tsx
+function InvoiceView(props: ViewProps) {
+  return (
+    <RecordScreen entity={invoices} {...props}>
+      <RecordScreen.Rail />
+      <RecordScreen.Paper>
+        <RecordScreen.Notices />
+        <InvoiceTotals /> {/* useScreenRecord(invoices) */}
+        <RecordScreen.Fields names={["customer_id", "due_date"]} />
+        <RecordScreen.Audit />
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+```
 
 ```ts
 const views = [
@@ -683,54 +702,57 @@ find .next/static -name '*.map' -delete
 Each answers one question, and each comes in the three levels — use the component, drop to the
 hook and draw your own, or go straight to the loose piece.
 
-| Question                         | Declarative                                                     | Hook                                  | Loose piece                                                 |
-| -------------------------------- | --------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
-| Where is the data?               | `entity()` (client-framework)                                   | —                                     | `restTransport`, `memoryTransport`                          |
-| The application's logic          | its `Feature`s and `ApplicationService`s (client-framework)     | `useService`                          | `project.Issues.close(…)`                                   |
-| Read through a use case          | its `Feature`s (client-framework)                               | `useServiceReading`                   | `project.Accounts.balance(…)`                               |
-| Read it on the server first      | the same use case, before the page is drawn                     | `useServiceReading(…, { initial })`   | `readOnServer`, `ServerRead`                                |
-| A record read on the server      | `EntityRecord initial`                                          | `useRecord(…, { initial })`           | `readRecordOnServer`, `RecordRead`                          |
-| What every use case runs with    | `processContext`, `project.context` (client-framework)          | `useContextValues`                    | `ContextStore`                                              |
-| What happened, what broke        | `./telemetry`, `./errors` (optional)                            | —                                     | `configureProcess({ tracer, reporter })`                    |
-| What happened, on the server     | `configureServerProcess` (`./telemetry/server`, optional)       | —                                     | `registerServerTracing`, `serverTracer`                     |
-| What broke, on the server        | `reportRequestError` (`./errors/server`, optional)              | —                                     | `registerServerErrors`, `serverReporter`                    |
-| A page that broke                | `RouteError`, in the route's error boundary                     | —                                     | `reportError` (client-framework)                            |
-| What is each field?              | `Meta` from the server, or `defineMeta`                         | —                                     | `textOf`, `viewOf`, `metaFromSchema`                        |
-| A value outside a model          | —                                                               | `useTextOf`                           | `moneyTextOf`, `dayTextOf`, `instantTextOf`, `numberTextOf` |
-| A file or a photo it holds       | `EntityList`, `RecordField`: by its widget, as a `FileValue`    | —                                     | `attachmentOf`, `storedFileOf`, `renditionUrl`              |
-| A file given in the record       | `RecordField` with `uploads`: `FileControl` (`DropZone`)        | `useUpload`                           | `sendFile`, `uploadRefusalOf`                               |
-| Formatted text                   | `RecordField` (`widget: "html"`), `factsOf`: `RichTextControl`  | —                                     | `richTextPlainOf`, `holdsRichText`                          |
-| A person, read                   | `RecordField`, `factsOf`: `PersonValue` (`UserChip`)            | `useSummaryOf`                        | `isPersonEntity`                                            |
-| A choice's tag outside a list    | `ChoiceTag`                                                     | —                                     | `choiceTagOf`                                               |
-| What is a record, at any size?   | `cardOf`, `relationOf`                                          | `useSummaryOf`                        | `summaryOf`                                                 |
-| How does a record look?          | `presented(entity, { option, row, card, tile })`                | —                                     | `presentationOf`                                            |
-| N records: search, filter, page  | `EntityList`, `EntitySearchBar`                                 | `useListing`, `useGroups`             | `transport.list(route, criteria)`                           |
-| A named slice (to collect, …)    | `defineList` + `listView`                                       | `useListing(list)`                    | `scopeOf`                                                   |
-| A record's whole screen          | `EntityRecord`, `entityView` without `record`                   | `useRecordScreen`                     | `formOf`                                                    |
-| Previous / next from a record    | `EntityRecord` (from a list)                                    | —                                     | `placeOf`, `stepIn` (`Trail`)                               |
-| How much each group adds up      | `EntityList sums`                                               | `useGroups` (`sums`)                  | `sumsOf`, `detailOf`                                        |
-| One record: read, edit, save     | `RecordField`, `factsOf`, `RecordLines`                         | `useRecord`                           | `transport.one`, `transport.send`                           |
-| Its lines: add, edit, remove     | `RecordField name="lines"` (`LineItems`)                        | `useRecord` (`edit.cell`, `errorAt`)  | `lineKey`, `editableLines`, `pathOf`                        |
-| Its relations, inside it         | `RelatedList`                                                   | `useRelated`                          | `relatedOf`                                                 |
-| What other records hold of it    | web-ui's `SmartButton` opening `entity.listRef(cut, name)`      | `useCount`                            | `entity.listRef` (client-framework)                         |
-| Choose one (literal search)      | `EntityPicker`, `chooserIn`                                     | `useLookup`                           | `lookupOf` + criteria's `matching`                          |
-| Choose several (many2many)       | `EntityTags`                                                    | `useLookup` (`values`)                | `lookupOf`                                                  |
-| A relation, from the model alone | `RecordField name="customer_id"`                                | `useEntityFor`                        | `relationFieldOf`, `entityFor`                              |
-| Open it where it belongs         | `RelatedRecord`, `entityView`, `EntityList openTargets`         | —                                     | `openIn`, `targetsFor`, `OpenInMenu`                        |
-| Look at the set several ways     | `EntityList views` (table, rows, board, sheet, tiles)           | —                                     | web-ui's `List.*`                                           |
-| Cross it by two fields           | `EntityList pivot`                                              | `usePivot`                            | `pivotOf`                                                   |
-| Order by several fields          | the bar's criteria builder                                      | `listing.orderBy([...])`              | criteria's `order`                                          |
-| Act on it (with a dry run)       | `ServiceButton` (a use case), `CommandButton`, row commands     | `useService`, `useCommand`            | `transport.send`                                            |
-| What is chosen in a list         | `EntityList selectable selection`                               | `useSelection`                        | `Selection`, `chosen`, `allMatching` (client-framework)     |
-| Act on each chosen one           | `BatchProgress`, `selectionActions={(chosen) => …}`             | `useBatchCommand`                     | `runBatch`, `keysOf` (client-framework), `sendRoute`        |
-| A list's actions, by the style   | `EntityList actions`, `selectionActions` (`DockAction`s)        | —                                     | web-ui's `List.Dock`, `ViewStyleProvider`                   |
-| A record's actions, by the style | `EntityRecord actions`, web-ui's `Record.Dock`                  | `useRecordLifecycleActions`           | `DockedAction`, `ActionLook`                                |
-| A use case or a Command, there   | `ServiceButton`, `CommandButton` (as buttons)                   | `useServiceAction`/`useCommandAction` | —                                                           |
-| Delete it                        | `EntityRecord` (`RecordLifecycle`)                              | `useRecordLifecycle`                  | `entity.delete`, `useRouteCommand`                          |
-| Its trash                        | `EntityRecord` (`RecordLifecycle`), `listView(trashOf(entity))` | `useRecordLifecycle`                  | `entity.archive`, `entity.restore`, `trashOf`               |
-| Read again when it was written   | every reading of this package, by itself                        | `useWrites`                           | `processChanges` (client-framework)                         |
-| What happened to it              | `Record.Activity` fed by `useHistory`                           | `useHistory`                          | `historyOf`                                                 |
-| The application context          | `SincproApp`                                                    | `useRecordInWorkspace`, `useFollowed` | `FrameworkProvider`, `webUiSkin`                            |
+| Question                         | Declarative                                                                | Hook                                  | Loose piece                                                 |
+| -------------------------------- | -------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
+| Where is the data?               | `entity()` (client-framework)                                              | —                                     | `restTransport`, `memoryTransport`                          |
+| The application's logic          | its `Feature`s and `ApplicationService`s (client-framework)                | `useService`                          | `project.Issues.close(…)`                                   |
+| Read through a use case          | its `Feature`s (client-framework)                                          | `useServiceReading`                   | `project.Accounts.balance(…)`                               |
+| Read it on the server first      | the same use case, before the page is drawn                                | `useServiceReading(…, { initial })`   | `readOnServer`, `ServerRead`                                |
+| A record read on the server      | `EntityRecord initial`                                                     | `useRecord(…, { initial })`           | `readRecordOnServer`, `RecordRead`                          |
+| What every use case runs with    | `processContext`, `project.context` (client-framework)                     | `useContextValues`                    | `ContextStore`                                              |
+| What happened, what broke        | `./telemetry`, `./errors` (optional)                                       | —                                     | `configureProcess({ tracer, reporter })`                    |
+| What happened, on the server     | `configureServerProcess` (`./telemetry/server`, optional)                  | —                                     | `registerServerTracing`, `serverTracer`                     |
+| What broke, on the server        | `reportRequestError` (`./errors/server`, optional)                         | —                                     | `registerServerErrors`, `serverReporter`                    |
+| A page that broke                | `RouteError`, in the route's error boundary                                | —                                     | `reportError` (client-framework)                            |
+| What is each field?              | `Meta` from the server, or `defineMeta`                                    | —                                     | `textOf`, `viewOf`, `metaFromSchema`                        |
+| A value outside a model          | —                                                                          | `useTextOf`                           | `moneyTextOf`, `dayTextOf`, `instantTextOf`, `numberTextOf` |
+| A file or a photo it holds       | `EntityList`, `RecordField`: by its widget, as a `FileValue`               | —                                     | `attachmentOf`, `storedFileOf`, `renditionUrl`              |
+| A file given in the record       | `RecordField` with `uploads`: `FileControl` (`DropZone`)                   | `useUpload`                           | `sendFile`, `uploadRefusalOf`                               |
+| Formatted text                   | `RecordField` (`widget: "html"`), `factsOf`: `RichTextControl`             | —                                     | `richTextPlainOf`, `holdsRichText`                          |
+| A person, read                   | `RecordField`, `factsOf`: `PersonValue` (`UserChip`)                       | `useSummaryOf`                        | `isPersonEntity`                                            |
+| A choice's tag outside a list    | `ChoiceTag`                                                                | —                                     | `choiceTagOf`                                               |
+| What is a record, at any size?   | `cardOf`, `relationOf`                                                     | `useSummaryOf`                        | `summaryOf`                                                 |
+| How does a record look?          | `presented(entity, { option, row, card, tile })`                           | —                                     | `presentationOf`                                            |
+| N records: search, filter, page  | `EntityList`, `EntitySearchBar`                                            | `useListing`, `useGroups`             | `transport.list(route, criteria)`                           |
+| A named slice (to collect, …)    | `defineList` + `listView`                                                  | `useListing(list)`                    | `scopeOf`                                                   |
+| A record's whole screen          | `EntityRecord`, `entityView` without `record`                              | `useRecordScreen`                     | `formOf`                                                    |
+| One region of a record screen    | `RecordScreen.*` (`Rail`, `Paper`, `Fields`, `Pages`, `Audit`…)            | `useScreenRecord`                     | web-ui's `Record.*`                                         |
+| One region of a list             | `EntityList.*` (`Bar`, `Search`, `Table`, `Board`, `Pager`…)               | `useScreenListing`, `useEntityList`   | web-ui's `List.*`                                           |
+| The models a face brings         | `ModelDefinitions entities metas events`; `SincproApp` without `transport` | —                                     | `metasOf`, `eventMetasOf` (client-framework)                |
+| Previous / next from a record    | `EntityRecord` (from a list)                                               | —                                     | `placeOf`, `stepIn` (`Trail`)                               |
+| How much each group adds up      | `EntityList sums`                                                          | `useGroups` (`sums`)                  | `sumsOf`, `detailOf`                                        |
+| One record: read, edit, save     | `RecordField`, `factsOf`, `RecordLines`                                    | `useRecord`                           | `transport.one`, `transport.send`                           |
+| Its lines: add, edit, remove     | `RecordField name="lines"` (`LineItems`)                                   | `useRecord` (`edit.cell`, `errorAt`)  | `lineKey`, `editableLines`, `pathOf`                        |
+| Its relations, inside it         | `RelatedList`                                                              | `useRelated`                          | `relatedOf`                                                 |
+| What other records hold of it    | web-ui's `SmartButton` opening `entity.listRef(cut, name)`                 | `useCount`                            | `entity.listRef` (client-framework)                         |
+| Choose one (literal search)      | `EntityPicker`, `chooserIn`                                                | `useLookup`                           | `lookupOf` + criteria's `matching`                          |
+| Choose several (many2many)       | `EntityTags`                                                               | `useLookup` (`values`)                | `lookupOf`                                                  |
+| A relation, from the model alone | `RecordField name="customer_id"`                                           | `useEntityFor`                        | `relationFieldOf`, `entityFor`                              |
+| Open it where it belongs         | `RelatedRecord`, `entityView`, `EntityList openTargets`                    | —                                     | `openIn`, `targetsFor`, `OpenInMenu`                        |
+| Look at the set several ways     | `EntityList views` (table, rows, board, sheet, tiles)                      | —                                     | web-ui's `List.*`                                           |
+| Cross it by two fields           | `EntityList pivot`                                                         | `usePivot`                            | `pivotOf`                                                   |
+| Order by several fields          | the bar's criteria builder                                                 | `listing.orderBy([...])`              | criteria's `order`                                          |
+| Act on it (with a dry run)       | `ServiceButton` (a use case), `CommandButton`, row commands                | `useService`, `useCommand`            | `transport.send`                                            |
+| What is chosen in a list         | `EntityList selectable selection`                                          | `useSelection`                        | `Selection`, `chosen`, `allMatching` (client-framework)     |
+| Act on each chosen one           | `BatchProgress`, `selectionActions={(chosen) => …}`                        | `useBatchCommand`                     | `runBatch`, `keysOf` (client-framework), `sendRoute`        |
+| A list's actions, by the style   | `EntityList actions`, `selectionActions` (`DockAction`s)                   | —                                     | web-ui's `List.Dock`, `ViewStyleProvider`                   |
+| A record's actions, by the style | `EntityRecord actions`, web-ui's `Record.Dock`                             | `useRecordLifecycleActions`           | `DockedAction`, `ActionLook`                                |
+| A use case or a Command, there   | `ServiceButton`, `CommandButton` (as buttons)                              | `useServiceAction`/`useCommandAction` | —                                                           |
+| Delete it                        | `EntityRecord` (`RecordLifecycle`)                                         | `useRecordLifecycle`                  | `entity.delete`, `useRouteCommand`                          |
+| Its trash                        | `EntityRecord` (`RecordLifecycle`), `listView(trashOf(entity))`            | `useRecordLifecycle`                  | `entity.archive`, `entity.restore`, `trashOf`               |
+| Read again when it was written   | every reading of this package, by itself                                   | `useWrites`                           | `processChanges` (client-framework)                         |
+| What happened to it              | `Record.Activity` fed by `useHistory`                                      | `useHistory`                          | `historyOf`                                                 |
+| The application context          | `SincproApp`                                                               | `useRecordInWorkspace`, `useFollowed` | `FrameworkProvider`, `webUiSkin`                            |
 
 The rules behind them, in short:
 

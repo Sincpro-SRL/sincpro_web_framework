@@ -2,8 +2,9 @@
 
 Rules for any agent (or person) changing this package. Read [`MANIFESTO.md`](MANIFESTO.md) for
 what this repository is, is not and is going to be, [`docs/PURPOSE.md`](docs/PURPOSE.md) for what
-each piece is for, and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how an application is
-built; this file is how to keep it.
+each piece is for, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how an application is
+built, and [`docs/PATTERNS.md`](docs/PATTERNS.md) for how a piece is shaped — a root and its
+parts, when something is a hook, a screen, where a component goes; this file is how to keep it.
 
 ## Before you change anything
 
@@ -40,17 +41,17 @@ built; this file is how to keep it.
 
 ## Where things go
 
-| Folder               | What                                                                                                                                      | May import                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `src/core/`          | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                              | `@sincpro/criteria`, `@sincpro/client-framework` |
-| `src/react/`         | hooks and the provider — state, no drawing                                                                                                | `core/`, React, `@sincpro/criteria-react`        |
-| `src/web/list/`      | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                      | everything above, web-ui, composer               |
-| `src/web/record/`    | one record: fields, facts, relations, picker, commands                                                                                    | everything above, web-ui — NOT composer          |
-| `src/web/workspace/` | the composer: views, skin, `useRecordInWorkspace`, `<SincproApp>`                                                                         | everything above, web-ui, composer               |
-| `stories/`           | the use cases, one scenario per story, with `play`                                                                                        | the package's public entry only                  |
-| `stories/support/`   | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                    | —                                                |
-| `tests/`             | vitest (`model` project, Node) over `core/` and `react/`                                                                                  | —                                                |
-| `docs/`              | `PURPOSE.md`, `ROADMAP.md`, `ADOPTION.md` (how an app adopts it), `ARCHITECTURE.md` (how any app is built: the framework of work), `prd/` | —                                                |
+| Folder               | What                                                                                                                                                                             | May import                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `src/core/`          | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                                                                     | `@sincpro/criteria`, `@sincpro/client-framework` |
+| `src/react/`         | hooks and the provider — state, no drawing                                                                                                                                       | `core/`, React, `@sincpro/criteria-react`        |
+| `src/web/list/`      | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                                                             | everything above, web-ui, composer               |
+| `src/web/record/`    | one record: fields, facts, relations, picker, commands                                                                                                                           | everything above, web-ui — NOT composer          |
+| `src/web/workspace/` | the composer: views, skin, `useRecordInWorkspace`, `<SincproApp>`                                                                                                                | everything above, web-ui, composer               |
+| `stories/`           | the use cases, one scenario per story, with `play`                                                                                                                               | the package's public entry only                  |
+| `stories/support/`   | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                           | —                                                |
+| `tests/`             | vitest (`model` project, Node) over `core/` and `react/`                                                                                                                         | —                                                |
+| `docs/`              | `PURPOSE.md`, `ROADMAP.md`, `ADOPTION.md` (how an app adopts it), `ARCHITECTURE.md` (how any app is built: the framework of work), `PATTERNS.md` (how a piece is shaped), `prd/` | —                                                |
 
 ## Hard rules (the build enforces them)
 
@@ -89,8 +90,9 @@ built; this file is how to keep it.
 ## Known traps
 
 - **web-ui's `Record.*` and `List.*` are slot trees.** A slot wrapped in a component of ours is
-  not found. That is why `factsOf`/`columnsOf` return PROPS and the screen keeps writing the
-  tree; do not «simplify» them into wrapper components.
+  not found. That is why `factsOf`/`columnsOf` return PROPS, and why a part of `RecordScreen`
+  that becomes a slot — and of `EntityList` — is a MARK the root resolves (`web/parts.tsx`), never
+  a component that draws it; do not «simplify» either into wrapper components.
 - **A Storybook decorator renders `<Story />`, never `Story()`** — calling it runs the story's
   hooks outside the decorator's provider.
 - **The story IS the test.** `make test` runs every story through vitest in Chrome

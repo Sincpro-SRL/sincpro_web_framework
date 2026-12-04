@@ -5,6 +5,7 @@
  */
 export {
   FrameworkProvider,
+  ModelDefinitions,
   useEntityFor,
   useFramework,
 } from "@sincpro/web-framework/react/context";

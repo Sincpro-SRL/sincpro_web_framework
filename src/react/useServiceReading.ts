@@ -59,11 +59,22 @@ function routeOf(entity: Entity): string | undefined {
  * arguments, a followed write or `reload()` read as always.
  *
  *     const portada = useServiceReading(sitio.portada, [], { initial: loaderData.portada });
+ *
+ * `enabled: false` is a reading that cannot ask yet — nobody signed in, a key still unknown: it
+ * stays `loading` and asks nothing, and reads as soon as it is enabled. Never answer a pending
+ * promise from the use case to hold it back: the reading would wait on a question nobody asked.
+ *
+ *     const perfil = useServiceReading(cuentas.perfil, [usuario], { enabled: usuario !== "" });
  */
 export function useServiceReading<A extends unknown[], R>(
   useCase: UseCase<A, R>,
   args: A,
-  options: { follows?: readonly Entity[]; initial?: Awaited<R> } = {},
+  options: {
+    follows?: readonly Entity[];
+    initial?: Awaited<R>;
+    /** `false`: nothing to ask yet — it stays `loading` and asks nothing. `true` by default. */
+    enabled?: boolean;
+  } = {},
 ): ServiceReading<Awaited<R>> {
   const { context, changes, entities } = useFramework();
   const key = JSON.stringify(args);
@@ -77,6 +88,7 @@ export function useServiceReading<A extends unknown[], R>(
   // Born answered: the first read on mount is the one the server already made.
   const seeded = useRef(options.initial !== undefined);
   const [again, setAgain] = useState(0);
+  const enabled = options.enabled ?? true;
 
   // A write anyone sends — a save, another use case, a panel beside — to what it follows.
   const followed = (options.follows ?? [])
@@ -92,6 +104,7 @@ export function useServiceReading<A extends unknown[], R>(
   }, [changes, entities, followed]);
 
   useEffect(() => {
+    if (!enabled) return;
     if (seeded.current) {
       seeded.current = false;
       return;
@@ -111,8 +124,9 @@ export function useServiceReading<A extends unknown[], R>(
         },
       );
     return () => void (current = false);
-    // `context` and `again` read again: another company, a followed write, a `reload()`.
-  }, [key, context, again]);
+    // `context` and `again` read again: another company, a followed write, a `reload()`; and
+    // being enabled reads what had to wait.
+  }, [key, context, again, enabled]);
 
   const reload = useCallback(() => setAgain((n) => n + 1), []);
   if (answered === null || answered.key !== key)

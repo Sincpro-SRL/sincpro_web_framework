@@ -272,6 +272,13 @@ application. Give the `FrameworkProvider` the business's `timeZone` and `locale`
 renders on a server: without them an instant is written on the server's clock and a number in
 its language, then the browser's, and hydration differs.
 
+Each face brings its own model definitions. The `FrameworkProvider` at the root of a site carries
+none; the backoffice — or a bounded context loaded lazily — wraps its screens in
+`<ModelDefinitions metas={metasOf(contract)} events={eventMetasOf(contract)}>`, so the contracts
+travel with the code that draws them and a public page never downloads them. The backoffice is a
+`SincproApp` without `transport`: it joins that one provider instead of mounting a second one
+with its own cache, and takes `entities`, `metas` and `events` to bring them the same way.
+
 Around it, the server's own pieces, wired from the application's framework (README, «Rendered on
 a server»): `./telemetry/server` traces the server's use cases on the process's OpenTelemetry
 provider — `registerServerTracing` once per process (Next's `instrumentation.ts`; with

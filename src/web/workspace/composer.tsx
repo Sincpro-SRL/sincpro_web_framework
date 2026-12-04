@@ -37,7 +37,7 @@ import {
   RecordOpeningProvider,
 } from "@sincpro/web-framework/web/record/opening";
 import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/workspace/open";
-import { EntityRecord } from "@sincpro/web-framework/web/workspace/record";
+import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
 import { useToastIfAny } from "@sincpro/web-ui";
 import { type ComponentType, type ReactNode, useMemo } from "react";
 

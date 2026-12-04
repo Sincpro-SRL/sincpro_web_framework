@@ -1,0 +1,448 @@
+"use client";
+
+import type { Entity } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
+import { labelOf } from "@sincpro/criteria";
+import { usePhone, type ViewProps } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { formOf } from "@sincpro/web-framework/core/form";
+import type { RecordRead } from "@sincpro/web-framework/core/server";
+import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { type NoProps, part, resolveParts, written } from "@sincpro/web-framework/web/parts";
+import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import {
+  LifecycleButtons,
+  useRecordLifecycleActions,
+} from "@sincpro/web-framework/web/record/RecordLifecycle";
+import { Refused } from "@sincpro/web-framework/web/Refused";
+import { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
+import {
+  Button,
+  Callout,
+  FormSection,
+  Record,
+  Skeleton,
+  useFormStyle,
+} from "@sincpro/web-ui";
+import { createContext, type ReactNode, useContext, useState } from "react";
+
+/**
+ * A record screen written as a tree of the framework's parts.
+ *
+ *     <RecordScreen entity={invoices} {...props} actions={(invoice) => [...]}>
+ *       <RecordScreen.Rail />                         ← crumbs, pager and actions
+ *       <RecordScreen.Paper>
+ *         <RecordScreen.Notices />
+ *         <InvoiceTotals />                           ← the application's own block
+ *         <RecordScreen.Fields names={["customer_id", "due_date"]} />
+ *         <RecordScreen.Audit />
+ *       </RecordScreen.Paper>
+ *     </RecordScreen>
+ *
+ * With no children it draws the whole default screen (`EntityRecord` is exactly that). With
+ * children it draws only what is written: a part that is not written is not there, as in web-ui.
+ * A part written with no children of its own (`Rail`, `Paper`) draws its default content.
+ *
+ * Context: before it, a screen of its own had two choices — the whole `EntityRecord`, or
+ * `useRecordScreen` and web-ui's slot tree written by hand: the loading and failure guards, the
+ * crumbs, the pager, the audit, the notices `EntityRecord` drew and nobody else could. Each
+ * application wrote that again, or built a factory of screens to avoid it (quipu's
+ * `registroSimple`). The parts close that gap: take the default, replace one piece, keep the rest.
+ *
+ * How the parts reach web-ui: web-ui's `Record` reads its slots as DATA, by a mark on the
+ * element, and a slot wrapped in one of our components is never found (AGENTS.md). So a part
+ * here draws nothing itself: it is a mark (`part`, `web/parts.tsx`), and the root replaces it by
+ * web-ui's own slot, filled from the screen, before handing the tree to `Record`. A part that is
+ * drawn inside the paper (`Fields`, `Notices`) is an ordinary component that reads the screen
+ * from context. Anything else — web-ui's own slots, the application's components — passes as it
+ * was written.
+ */
+
+/* ----------------------------------------------------------------------------------------- *
+ *  The screen's state, shared with every part and every block of the application
+ * ----------------------------------------------------------------------------------------- */
+
+/** A record that is on screen: read, never loading or failed. */
+export type ReadyRecord<T> = RecordReading<T> & { status: "ready"; record: T; error: null };
+
+type Screen = ReturnType<typeof useRecordScreen<AnyRecord>>;
+
+type RecordScreenState = {
+  screen: Screen;
+  reading: ReadyRecord<AnyRecord>;
+  /** The fields the screen shows by default: the root's `fields`, or the model's form. */
+  fields: readonly string[];
+  /** The embedded values drawn as sections of their own (a payment's receipt). */
+  sections: readonly string[];
+  /** The one2many drawn as pages. */
+  pages: readonly string[];
+  page: string | undefined;
+  setPage: (page: string) => void;
+  /** How many columns the form takes where it is mounted. */
+  columns: 1 | 2;
+  phone: boolean;
+  /** web-ui's «settings» form style: each section a card, so the main one needs its name. */
+  settings: boolean;
+  /** The actions the view style floats in the dock (the screen's and the lifecycle's). */
+  docked: ReturnType<typeof actionsOf>["dock"];
+  /** The actions the screen draws by hand, with the lifecycle's buttons beside them. */
+  drawn: ReactNode | null;
+};
+
+const RecordScreenContext = createContext<RecordScreenState | null>(null);
+
+function useScreenState(part: string): RecordScreenState {
+  const state = useContext(RecordScreenContext);
+  if (state === null) throw new Error(`RecordScreen.${part} is drawn inside a RecordScreen.`);
+  return state;
+}
+
+/**
+ * The record on the screen around it, for a block the application writes inside a
+ * `RecordScreen`. It is always read: the screen draws its children only then.
+ *
+ *     function InvoiceTotals() {
+ *       const invoice = useScreenRecord(invoices);
+ *       return <Money value={invoice.record.total} />;
+ *     }
+ *
+ * The entity is only its type: the record is the screen's.
+ */
+export function useScreenRecord<T extends AnyRecord>(_entity?: Entity<T>): ReadyRecord<T> {
+  return useScreenState("useScreenRecord").reading as unknown as ReadyRecord<T>;
+}
+
+/* ----------------------------------------------------------------------------------------- *
+ *  Parts that become web-ui slots
+ * ----------------------------------------------------------------------------------------- */
+
+/** A part of the record screen, resolved against its state. */
+function screenPart<P>(
+  name: string,
+  resolve: (props: P, state: RecordScreenState) => ReactNode,
+) {
+  return part<P, RecordScreenState>(`RecordScreen.${name}`, resolve);
+}
+
+/** The crumbs that lead back, when the workspace opened it from somewhere. */
+const Crumbs = screenPart<NoProps>("Crumbs", (_props, { screen }) =>
+  screen.crumbs.length === 0 ? null : <Record.Crumbs crumbs={screen.crumbs} />,
+);
+
+/** «3 / 64» and the neighbours, when it was opened from a list and nothing is typed. */
+const Pager = screenPart<NoProps>("Pager", (_props, { screen }) =>
+  screen.pager === undefined ? null : <Record.Pager {...screen.pager} />,
+);
+
+/** The screen's actions and the record's lifecycle — floating in the dock, or in the rail when
+ *  the screen draws them by hand. The application's word on the record's moment goes with them. */
+const Actions = screenPart<NoProps>("Actions", (_props, state) => {
+  const { docked, drawn, screen } = state;
+  const moment = screen.moment;
+  return [
+    drawn === null ? null : <Record.Actions key="actions">{drawn}</Record.Actions>,
+    docked.length === 0 && moment === undefined ? null : (
+      <Record.Dock
+        key="dock"
+        actions={docked}
+        {...(moment === undefined ? {} : { moment })}
+      />
+    ),
+  ];
+});
+
+/** The band in front of the record. Empty, it draws crumbs, pager and actions — and no band at
+ *  all when none of them has anything to say (an empty one is a blank strip in a modal). */
+const Rail = screenPart<{ children?: ReactNode }>("Rail", ({ children }, state) => {
+  const inside = written(
+    resolveParts(
+      children ?? [<Crumbs key="crumbs" />, <Pager key="pager" />, <Actions key="actions" />],
+      state,
+    ),
+  );
+  return inside.length === 0 ? null : <Record.Rail>{inside}</Record.Rail>;
+});
+
+/** Who made it and who changed it last, when the record says so. */
+const Audit = screenPart<NoProps>("Audit", (_props, { screen }) =>
+  screen.audit === undefined ? null : <Record.Audit {...screen.audit} />,
+);
+
+/** The record's history beside the paper, unless the screen read none. */
+const Activity = screenPart<NoProps>("Activity", (_props, { screen }) =>
+  screen.history === undefined ? null : <Record.Activity events={screen.history} />,
+);
+
+/** The one2many as pages of a notebook — `names` chooses and orders them. Not on a new record:
+ *  it has no lines on the server yet. */
+const Pages = screenPart<{ names?: readonly string[] }>("Pages", ({ names }, state) => {
+  const { reading, page, setPage } = state;
+  const tabs = names ?? state.pages;
+  if (tabs.length === 0 || reading.isNew) return null;
+  return (
+    <Record.Pages current={page ?? tabs[0]} onChange={setPage}>
+      {tabs.map((name) => (
+        <Record.Page key={name} id={name} label={labelOf(reading.meta, name, reading.locale)}>
+          <RecordField record={reading} name={name} bare />
+        </Record.Page>
+      ))}
+    </Record.Pages>
+  );
+});
+
+/* ----------------------------------------------------------------------------------------- *
+ *  Parts drawn inside the paper
+ * ----------------------------------------------------------------------------------------- */
+
+/** What happened to the edit itself: someone else saved first, or a kept draft was restored. */
+function Notices() {
+  const { reading } = useScreenState("Notices");
+  const copy = frameworkCopy().record;
+  const { conflict, restored } = reading.edit;
+  if (!conflict && !restored) return null;
+  return (
+    <div className="flex flex-col gap-3">
+      {conflict ? (
+        <Callout tone="warn" title={copy.conflict}>
+          <Button size="sm" role="secondary" onClick={reading.reload}>
+            {copy.reload}
+          </Button>
+        </Callout>
+      ) : null}
+      {restored ? (
+        <Callout tone="info" title={copy.restored}>
+          {null}
+        </Callout>
+      ) : null}
+    </div>
+  );
+}
+
+/** What the server advised about the record as a whole. A line's warning goes on its line. */
+function Advice() {
+  const { reading } = useScreenState("Advice");
+  return (
+    <>
+      {reading.edit.advice
+        .filter((one) => (one.path?.length ?? 0) <= 1)
+        .map((one) => (
+          <Callout key={one.message} tone="info" title={one.message}>
+            {null}
+          </Callout>
+        ))}
+    </>
+  );
+}
+
+/**
+ * The record's fields in web-ui's form grid: two columns on a page and in a modal, one in a
+ * panel, a peek or a phone. `names` chooses and orders them; `title` heads the section.
+ */
+function Fields({
+  names,
+  title,
+}: {
+  names?: readonly string[] | undefined;
+  title?: string | undefined;
+}) {
+  const state = useScreenState("Fields");
+  return (
+    <FormSection columns={state.columns} {...(title === undefined ? {} : { title })}>
+      {(names ?? state.fields).map((name) => (
+        <RecordField key={name} record={state.reading} name={name} />
+      ))}
+    </FormSection>
+  );
+}
+
+/** Each value the record embeds (a payment's receipt) as a section of its own fields. */
+function Sections() {
+  const { reading, sections, columns } = useScreenState("Sections");
+  const { meta, locale } = reading;
+  return (
+    <>
+      {sections.map((name) => (
+        <FormSection key={name} title={labelOf(meta, name, locale)} columns={columns}>
+          {Object.keys(meta?.fields[name]?.definition?.fields ?? {}).map((one) => (
+            <RecordField key={one} record={reading} name={`${name}.${one}`} />
+          ))}
+        </FormSection>
+      ))}
+    </>
+  );
+}
+
+/** The paper's default content, in the order every record screen draws it — as elements, never
+ *  a component: web-ui finds `Pages` and `Audit` among the paper's own children. */
+function paperContent(titled: boolean): ReactNode {
+  return (
+    <>
+      <Notices />
+      <Fields title={titled ? frameworkCopy().record.general : undefined} />
+      <Sections />
+      <Advice />
+      <Pages />
+      <Audit />
+    </>
+  );
+}
+
+/** The paper: the record itself. Empty, it draws the default content. */
+const Paper = screenPart<{
+  children?: ReactNode;
+  layout?: "horizontal" | "stacked";
+  width?: "reading" | "full";
+}>("Paper", ({ children, layout, width }, state) => (
+  <Record.Paper
+    layout={layout ?? (state.phone ? "stacked" : "horizontal")}
+    {...(width === undefined ? {} : { width })}
+  >
+    {resolveParts(
+      children ?? paperContent(state.settings && state.sections.length > 0),
+      state,
+    )}
+  </Record.Paper>
+));
+
+/* ----------------------------------------------------------------------------------------- *
+ *  The root
+ * ----------------------------------------------------------------------------------------- */
+
+export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
+  entity: Entity<T>;
+  /** The record and its model already read on the server that renders the screen
+   *  (`readRecordOnServer`): drawn filled there, and not asked again in the browser. */
+  initial?: RecordRead<T> | undefined;
+  /** Its name, the screen's way — for a record whose model has no display field. */
+  title?: ((record: T) => string | null) | undefined;
+  /** The fields `RecordScreen.Fields` shows, in this order. Without it, the model's (`formOf`). */
+  fields?: readonly string[] | undefined;
+  /** The one2many `RecordScreen.Pages` shows, in this order. Without it, every one the model has. */
+  pages?: readonly string[] | undefined;
+  /**
+   * The record's own actions, beside «save / discard» and its lifecycle («Eliminar»). As data
+   * (`DockAction`s) the view style draws them with the lifecycle's: the rail's buttons in
+   * `traditional`, one floating pill in `modern`. A node drawn by hand stays in the rail.
+   */
+  actions?: ((record: RecordReading<T>) => ScreenActions) | undefined;
+  /** `false`: the screen draws its own history — it is not read. */
+  history?: boolean | undefined;
+  /** The screen's tree. Without it, the default screen. */
+  children?: ReactNode;
+};
+
+function RecordScreenRoot<T extends AnyRecord>({
+  api,
+  resource,
+  entity,
+  initial,
+  title,
+  fields,
+  pages,
+  actions,
+  history,
+  children,
+}: RecordScreenProps<T>) {
+  const screen = useRecordScreen(entity, { api, resource }, { title, initial, history });
+  const { reading } = screen;
+  const [page, setPage] = useState<string | undefined>(undefined);
+  const phone = usePhone(api);
+  const settings = useFormStyle() === "settings";
+  // Its own lifecycle (`Delete`, the trash): once it is out of every reading the surface closes,
+  // and every list that showed it reads again by itself.
+  const lifecycle = useRecordLifecycleActions(reading, (done) =>
+    done === "restore" ? reading.reload() : api.close(),
+  );
+
+  if (reading.status === "loading")
+    return <Skeleton rows={6} label={frameworkCopy().record.loading} />;
+  if (reading.status === "failed")
+    return <Refused error={reading.error} onRetry={reading.reload} />;
+
+  const { meta, edit } = reading;
+  const layout = formOf(meta, entity.summary);
+  // What the header already says — the name, the state, the type — is not said again as a
+  // field, unless it can be typed in now: then the field is its control, not a repetition.
+  const parts = summaryFieldsOf(meta, reading.record, entity.summary);
+  const said = new Set([meta?.display, parts.state, parts.type]);
+  const own = actionsOf(actions?.(reading) ?? null);
+  const state: RecordScreenState = {
+    screen: screen as unknown as Screen,
+    reading: reading as unknown as ReadyRecord<AnyRecord>,
+    fields:
+      fields ??
+      layout.fields.filter(
+        (name) => reading.isNew || !said.has(name) || !edit.state(name).readonly,
+      ),
+    // Chosen fields are the whole form: the embedded sections come only with the model's.
+    sections: fields === undefined ? layout.sections : [],
+    pages: pages ?? layout.pages,
+    page,
+    setPage,
+    // On a phone a form is one column: two side by side at 400 px squeezed a text area beside
+    // its word (web-ui's grid does not narrow by itself).
+    columns: phone || (api.surface !== "page" && api.surface !== "modal") ? 1 : 2,
+    phone,
+    settings,
+    docked: own.drawn === null ? [...own.dock, ...lifecycle.actions] : [],
+    drawn:
+      own.drawn === null ? null : (
+        <>
+          {own.drawn}
+          <LifecycleButtons actions={lifecycle.actions} />
+        </>
+      ),
+  };
+  const tree = children ?? (
+    <>
+      <Rail />
+      <Paper />
+      <Activity />
+    </>
+  );
+
+  return (
+    <RecordScreenContext.Provider value={state}>
+      <Record {...screen.record}>{resolveParts(tree, state)}</Record>
+      {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
+      {lifecycle.dialog}
+    </RecordScreenContext.Provider>
+  );
+}
+
+/**
+ * A record screen by parts: the framework's default, or any part of it replaced. See the top of
+ * this file.
+ */
+export const RecordScreen = Object.assign(RecordScreenRoot, {
+  Rail,
+  Crumbs,
+  Pager,
+  Actions,
+  Paper,
+  Notices,
+  Fields,
+  Sections,
+  Advice,
+  Pages,
+  Audit,
+  Activity,
+});
+
+/**
+ * The record of an entity, drawn from its model — the screen `entityView` opens when the
+ * application writes none: in the page, a modal, the preview or a panel, the same. It is
+ * `RecordScreen` with no tree of its own.
+ *
+ *     entityView(invoices, { transport, name: "Facturas" })          // this screen
+ *     entityView(invoices, { …, record: (props) =>
+ *       <EntityRecord {...props} entity={invoices} fields={["customer_id", "due_date"]}
+ *         actions={(invoice) => <CommandButton entity={invoices} command="post" … />} /> })
+ */
+export function EntityRecord<T extends AnyRecord>(
+  props: Omit<RecordScreenProps<T>, "children" | "history">,
+) {
+  return <RecordScreen {...props} />;
+}
