@@ -155,6 +155,7 @@ export {
   RecordScreen,
   type RecordScreenProps,
   type RelatedLink,
+  useRecordNotices,
   useScreenColumns,
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
