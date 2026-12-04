@@ -1991,6 +1991,16 @@ Story 65 (a mail's recipients: two ticked, then all 71 «Mamani»); story 39 fol
 and «Agregar (1)»). Left for part 2: «Agregar varios» on a lines editor — one new line per record
 chosen for a line's many2one.
 
+**Part 2 (2026-12-04):** «Agregar varios…» under a record's lines opens the workspace's chooser of
+several on the line's many2one (`addManyOf`: the only to-one relation a person writes whose entity
+is declared, or `look.addMany`; `false` hides it) and adds one new line per record chosen — its key
+set, the rest as «Agregar una línea» leaves it; the chosen read once with a ceiling (`keysOf`,
+`BATCH_LIMIT`). A line whose many2one record is not beside its key — added that way, or a key alone
+— reads by the record's name through the name book (`LineKeyName`), as a list's column does; it
+showed the key before. Story 84 (fails without the button and without the name);
+`tests/lines.test.ts`. web-ui's `LineItems` has no place for a second «add» in its last row, so the
+button sits under the lines: asked of web-ui (Sincpro-SRL/sincpro_web_ui#105).
+
 ## «Buscar más…» in the bar, paths in the builder (2026-11-19, #64, web-ui 2.8)
 
 web-ui 2.8 (Sincpro-SRL/sincpro_web_ui#55) offers «Buscar más…» under a relation's records in the

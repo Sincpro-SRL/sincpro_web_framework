@@ -77,6 +77,7 @@ export {
 export {
   addingOf,
   type AddingRule,
+  addManyOf,
   blankLine,
   type Declared,
   editableLines,

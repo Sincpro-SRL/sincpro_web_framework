@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { defineMeta, field } from "@sincpro/client-framework";
 import {
   addingOf,
+  addManyOf,
   backReference,
   blankLine,
   editableLines,
@@ -220,4 +221,31 @@ test("a record with no value in its key yet asks its relation for nothing — ne
     operator: "=",
     value: 0,
   });
+});
+
+test("«Agregar varios» fills the line's only to-one relation a person writes, or the screen's", () => {
+  // One candidate: the product, its entity declared.
+  assert.equal(addManyOf(productoLine, declared), "product_code");
+  // Its entity not declared, there is nobody to choose from.
+  assert.equal(addManyOf(productoLine, none), undefined);
+  // The screen says no, or names a field that is no such relation.
+  assert.equal(addManyOf(productoLine, declared, false), undefined);
+  assert.equal(addManyOf(productoLine, declared, "quantity"), undefined);
+  // Two candidates are a question only the screen answers.
+  const two = defineMeta({
+    aggregate: "LineaPedido",
+    identity: "id",
+    display: "product_code",
+    fields: {
+      ...productoLine.fields,
+      warehouse_code: field.text({ label: "Almacén" }),
+      warehouse: field.many2one(
+        "Producto",
+        { identifiedBy: "warehouse_code" },
+        { label: "Almacén" },
+      ),
+    },
+  });
+  assert.equal(addManyOf(two, declared), undefined);
+  assert.equal(addManyOf(two, declared, "warehouse_code"), "warehouse_code");
 });

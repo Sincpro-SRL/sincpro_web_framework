@@ -67,6 +67,8 @@ export type FrameworkCopy = {
     create: string;
     /** A record's one2many: the button that opens the form of a new related record. */
     add: string;
+    /** Under a record's lines: choose several records, one new line for each. */
+    addMany: string;
     /** The record's own `Delete` (its dry run is shown before it runs). */
     delete: string;
     /** Into the entity's trash (`Archive`): out of every reading, nothing lost. */
@@ -230,6 +232,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     creating: (name) => (name ? `${name} · new` : "New"),
     create: "New",
     add: "Add",
+    addMany: "Add several…",
     delete: "Delete",
     archive: "Move to the trash",
     restore: "Restore",
@@ -347,6 +350,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     creating: (name) => (name ? `${name} · nuevo` : "Nuevo"),
     create: "Nuevo",
     add: "Agregar",
+    addMany: "Agregar varios…",
     delete: "Eliminar",
     archive: "Mover a la papelera",
     restore: "Restaurar",
