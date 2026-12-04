@@ -135,6 +135,8 @@ export const LaCajaBuscaConEnter: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText("1–20");
+    // Counted once the list stopped reading: a mount may read twice (React's StrictMode).
+    await new Promise((resolve) => setTimeout(resolve, 300));
     const before = deLaCaja.asked.length;
     await userEvent.type(await canvas.findByRole("searchbox", { name: "Buscar" }), "Globex");
     // Typing asks nothing: past the typing pause, the server has not heard of it.
