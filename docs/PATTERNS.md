@@ -131,28 +131,30 @@ with one answer.
 4. Nothing of the business is in it → **web-ui** (until it is there, `common/components/<subject>/`,
    and an issue in web-ui).
 
-**What it is** decides its folder: a unit of components is a root of **atomic design**, the level
-in the folder.
+**What it is** decides its folder: a context's `components/` is **atomic design**, the level
+first.
 
 ```
 <context>/components/
-  entidades.tsx     the context's entities, presented — pure modules sit here, beside the levels
-  hooks/            readings and actions over the context's data: `<what>.ts`, exports `use<What>`
+  entidades.tsx     the context's entities, presented
   molecules/        draws from its props and injected ports only (`can`, `open`, locale)
   organisms/        reads (`useServiceReading`, `useListing`, a hook of `hooks/`, a root) and composes
   templates/        a root: owns what its parts share, gives it by context (`<root>.context.tsx`
                     beside it), renders `children` into its regions
+  hooks/            readings and actions over the context's data: `<what>.ts`, exports `use<What>`
+  lib/              pure code, no React: a mapper, a format, a list of entries (`menu.ts`)
 ```
 
 The atoms are web-ui's: an `atoms/` folder only for what web-ui lacks yet, with an issue there.
 No level in the file name — the folder says it.
 
-**How big it is** decides whether the unit splits. A small or simple context has **one** atomic
-root. Past **15 files** it splits first by aggregate (or subdomain) — `<context>/components/
-<aggregate>/`, each its own atomic root — and what spans the aggregates stays in the context's own
-level folders. The rule recurses: `common/components/` splits by subject (`files/`, `brand/`,
-`log/`), and a subject past 15 splits again. `common/components/hosts/` and `ports/` are contracts,
-not levels: they never split by level.
+**How big it is** decides what is inside a level. A small or simple context keeps its pieces loose
+in each level. Past **15 files**, inside each level the pieces group by aggregate or subdomain —
+`pagos/components/organisms/pago/ficha.tsx`, `organisms/mensualidades/…` — and what spans the
+aggregates stays loose in the level. Never the other way round (`<aggregate>/organisms/`): the
+level is what a reader looks for first. `common/components/` groups by subject inside each level
+(`molecules/brand/…`, `organisms/log/…`); `common/components/hosts/` and `ports/` are contracts,
+not levels.
 
 Elsewhere the kind is still in the name: a screen `.view`, `.list`, `.record`, `.step` (§5), a
 root's `.context`, in `services/` a `.feature`, `.service`, `.handler`, and `.stories` beside every
@@ -192,8 +194,8 @@ pagos/entrypoints/admin/
   capability, an amount or a count the backend publishes (a record's available actions, a
   query's total).
 - **A hook lives with what it reads, never with who calls it**: a reading of a context's use case
-  or aggregate is in that unit's `hooks/` (`components/hooks/<what>.ts`, or under its aggregate once the
-  context splits), published in
+  or aggregate is in its context's `hooks/` (`components/hooks/<what>.ts`, `hooks/<aggregate>/` once
+  the context groups by aggregate), published in
   `react.ts` if another context uses it; generic over `Entity<T>`, `common`'s; one screen's state,
   beside the screen. A hook is never defined in a screen's file that something else imports.
 - The framework's hooks are called, never wrapped (§3).
