@@ -112,14 +112,14 @@ src/
         │                             another context's model must be translated (§3)
         ├── components/
         │   ├── entities.tsx          its entities, presented
-        │   └── molecules/  organisms/  templates/  hooks/  lib/   atomic design, the level first;
-        │                             past 15 files, <level>/<aggregate>/ inside each (PATTERNS §4)
-        ├── entrypoints/<face>/       its screens, one folder each; hosts/<host>/ — its contributions
-        ├── index.ts                  door: the bounded context — its generated entities, Commands, types. No React
-        ├── react.ts                  door: what it publishes for others to embed — components, hooks,
-        │                             its presented entities. No screen
-        ├── admin.ts  portal.ts  site.ts      door per face: what that face draws of it
-        └── site.server.ts            a face's server door: only its `*.server.ts` reads
+        │   └── molecules/  organisms/  templates/  hooks/  constants/   atomic design, the level first;
+        │                             past 15 files, <level>/<aggregate>/ inside each (PATTERNS §4) — no lib/
+        └── entrypoints/              the ONLY way in — the context's root holds no file
+            ├── index.ts              the bounded context — its entities, Commands, types. Exports only, no React
+            ├── react.ts              what it publishes for others to embed — components, hooks, its
+            │                         presented entities. Exports only, no screen
+            └── <face>/               what that face draws of it: its screens (the main components), menu.ts,
+                                      panel.ts — entered by that face only
 ```
 
 A product with several applications (backoffice, POS, portal, shop) is a monorepo (pnpm
@@ -135,7 +135,7 @@ sincpro_<product>_web/
 │   └── site/                  SSR (SEO)
 └── domains/
     ├── common/
-    ├── ventas/                package: exports ".", "./react", "./admin", "./pos" — its doors
+    ├── ventas/                package: exports "./entrypoints", "./entrypoints/react", "./entrypoints/admin"…
     └── inventario/
 ```
 
@@ -144,20 +144,22 @@ and is drawn from its meta (grow with evidence, as Sincpro's architecture guide 
 
 ## 3. The layers and what each one imports
 
-| Layer                       | May import                                                                                                                                                                                              | Never                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `generated/`, `domain/`     | criteria, the framework's `core`, `common/domain`                                                                                                                                                       | React, DOM, an adapter                                                  |
-| `adapters/`                 | `domain/`, the framework's `core`                                                                                                                                                                       | React                                                                   |
-| `services/`                 | `domain/`, `adapters/` (through dependencies), its `infrastructure/framework.ts`, `common`                                                                                                              | React, web-ui, composer, `window`, another bounded context              |
-| `infrastructure/`           | everything above, `common/infrastructure`                                                                                                                                                               | components                                                              |
-| `components/`               | `domain/`, `services/` (executing Commands through its `infrastructure/framework.ts`), another bounded context's `index.ts` and `react.ts`, `common/domain`, `common/components`, web-ui, the framework | `entrypoints/`, composer, a router, another bounded context's own files |
-| `<ctx>/entrypoints/<face>/` | everything in the bounded context, another's `index.ts` and `react.ts`, `common`, composer                                                                                                              | another bounded context's own files                                     |
-| `common/`                   | only itself and the framework                                                                                                                                                                           | any bounded context                                                     |
-| `src/entrypoints/<face>/`   | `common`, each bounded context's `index.ts`, `react.ts`, its own face's door and `<face>.server.ts`                                                                                                     | another face's door, a bounded context's insides, business rules        |
+| Layer                       | May import                                                                                                                                                                                                                      | Never                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `generated/`, `domain/`     | criteria, the framework's `core`, `common/domain`                                                                                                                                                                               | React, DOM, an adapter                                                  |
+| `adapters/`                 | `domain/`, the framework's `core`                                                                                                                                                                                               | React                                                                   |
+| `services/`                 | `domain/`, `adapters/` (through dependencies), its `infrastructure/framework.ts`, `common`                                                                                                                                      | React, web-ui, composer, `window`, another bounded context              |
+| `infrastructure/`           | everything above, `common/infrastructure`                                                                                                                                                                                       | components                                                              |
+| `components/`               | `domain/`, `services/` (executing Commands through its `infrastructure/framework.ts`), another bounded context's `entrypoints/index.ts` and `entrypoints/react.ts`, `common/domain`, `common/components`, web-ui, the framework | `entrypoints/`, composer, a router, another bounded context's own files |
+| `<ctx>/entrypoints/<face>/` | everything in the bounded context, another's `entrypoints/index.ts` and `entrypoints/react.ts`, `common`, composer                                                                                                              | another face's screens, another bounded context's own files             |
+| `common/`                   | only itself and the framework                                                                                                                                                                                                   | any bounded context                                                     |
+| `src/entrypoints/<face>/`   | `common`, each bounded context's `entrypoints/index.ts`, `entrypoints/react.ts` and its own `entrypoints/<face>/`                                                                                                               | another face's entrypoints, a bounded context's insides, business rules |
 
-- **A bounded context uses another only by its doors, where it uses it**: a component, a screen or
-  an adapter imports the upstream's `index.ts` (its bounded context, entities, Commands) or
-  `react.ts` (the components and hooks it publishes — a payment step `tienda` embeds is
+- **A bounded context is entered by its `entrypoints/` only, as sincpro_framework's are** — its
+  root holds no file, and **an index never holds logic** (only `export … from`; `services/index.ts`
+  exports each Command, and using it registers it). A context uses another where it needs it: a
+  component, a screen or an adapter imports the upstream's `entrypoints/index.ts` (its bounded
+  context, entities, Commands) or `entrypoints/react.ts` (the components and hooks it publishes — a payment step `tienda` embeds is
   `pagos`'s) right there. `domain/`, `adapters/` and `services/` never name it: they get it
   injected (`infrastructure/dependencies.ts`). Never a file that only re-exports another context:
   an `infrastructure/<upstream>.ts` exists only when it TRANSLATES the upstream's model into this
@@ -167,14 +169,14 @@ and is drawn from its meta (grow with evidence, as Sincpro's architecture guide 
   `relation: "auth.Tenant"` is drawn with the kit `auth` publishes, resolved by the shell's
   registry of bounded contexts (`entityFor`, story 41) — never by importing its entity. What two
   bounded contexts truly share goes to `common`.
-- **The doors never leak a face.** `index.ts` and `react.ts` never re-export from `entrypoints/`;
-  `<face>.ts` re-exports only from `entrypoints/<face>/`. So nothing of one face is reachable from
-  another: a hook defined in a portal screen and re-exported by `index.ts` put the portal in the
+- **The doors never leak a face.** `entrypoints/index.ts` and `react.ts` never re-export a face, and
+  one face's screens never import another's. So nothing of one face is reachable from another: a
+  hook defined in a portal screen and re-exported by the context's index put the portal in the
   public site's bundle.
 - **Inside a bounded context, files import each other by path**; the doors are for the outside.
   The doors' rules hold over everything a door reaches, not one import.
-- **Which entity each door holds**: `index.ts` exports the generated one (no React); `react.ts`
-  the presented one (`components/entities.tsx`), and that is the one registered for `entityFor`.
+- **Which entity each door holds**: `entrypoints/index.ts` exports the generated one (no React);
+  `entrypoints/react.ts` the presented one (`components/entities.tsx`), and that is the one registered for `entityFor`.
 - **Enforced, not recommended**: `sincpro-client check --root src` (client-framework) resolves every
   import with the application's own TypeScript and `tsconfig` — its aliases included — and fails
   on each break of the table above; each application's `make doctor` runs it, as the framework's
