@@ -99,7 +99,7 @@ flowchart LR
   subgraph fw["@sincpro/web-framework · the web"]
     direction TB
     core["core/<br/>textOf · summaryOf · forms · lines · explain"]
-    react["react/<br/>useListing · useRecord · useCommand<br/>useLookup · useService · useContextValues"]
+    react["react/<br/>useListing · useRecord · useCommand<br/>useLookup · useServiceQuery · useServiceCommand · useContextValues"]
     web["web/<br/>EntityList · EntityRecord · RecordField<br/>EntityPicker · entityView · SincproApp"]
     optional["./telemetry · ./errors<br/>optional: OpenTelemetry · GlitchTip"]
     core --> react --> web
@@ -126,7 +126,7 @@ the database:
 ```mermaid
 sequenceDiagram
   actor person as Person
-  participant screen as Screen<br/>(useService)
+  participant screen as Screen<br/>(useServiceCommand)
   participant service as CloseAndNotify<br/>(ApplicationService)
   participant feature as Issues<br/>(Feature)
   participant client as Generated client<br/>(bound transport)
@@ -494,10 +494,13 @@ reaches the reporter, as before.
 
 ```tsx
 function CloseButton({ issueId }: { issueId: string }) {
-  const close = useService(project.Issues.close); // run · busy · answer · error
+  const close = useServiceCommand(projectBoundedContext, CommandCloseIssue); // execute · busy · response · error
   return (
     <>
-      <Button disabled={close.busy} onClick={() => close.run({ issue_id: issueId })}>
+      <Button
+        disabled={close.busy}
+        onClick={() => close.execute(new CommandCloseIssue(issueId))}
+      >
         Close
       </Button>
       {close.error ? <Refused error={close.error} /> : null}
@@ -551,22 +554,27 @@ const tickets = defineMeta({
 Start, Remix); a single-page application skips it and ships nothing of it. Three pieces, and none
 imports an SSR framework: the application wires its own framework's hooks.
 
-A page reads on the server with the use case it reads with in the browser, and arrives with its
-data in its HTML. `readOnServer` answers plain JSON — a Client Component receives data, never
-instances — and, when the read fails, `undefined` and one line on the process's log: the page is
-drawn anyway and the browser reads it on mount. `ServerRead<typeof useCase>` types the page's
-`initial`:
+A page prefetches on the server the queries its screens run in the browser, and arrives with its
+data in its HTML. `prefetchQueries` returns the Responses as plain JSON by query key — a Client
+Component receives data, never instances —, leaving out, with one line on the process's log, a
+query that failed: the page is drawn anyway and the browser fetches it on mount.
+`<HydrationBoundary state>` hands them to the screens below, which find them by running the same
+query — no `initial` prop:
 
 ```tsx
 // a route's loader or a Server Component — plain logic, no screen loaded
-import { readOnServer } from "@sincpro/web-framework/core";
-const balance = await readOnServer(project.Accounts.balance, [{ member_id }]);
-return <Balance member={member_id} initial={balance} />;
+import { prefetchQueries } from "@sincpro/web-framework/core";
+const state = await prefetchQueries([
+  [membersBoundedContext, new CommandReadBalance(memberId)],
+]);
+return (
+  <HydrationBoundary state={state}>
+    <Balance member={memberId} />
+  </HydrationBoundary>
+);
 
-// the page, rendered there and hydrated in the browser: it asks nothing on mount
-const balance = useServiceReading(project.Accounts.balance, [{ member_id: member }], {
-  initial,
-});
+// the screen, rendered there and hydrated in the browser: it fetches nothing on mount
+const balance = useServiceQuery(membersBoundedContext, new CommandReadBalance(member));
 ```
 
 A record screen starts the same way. `readRecordOnServer` reads the record with the operations the
@@ -707,9 +715,9 @@ hook and draw your own, or go straight to the loose piece.
 | Question                              | Declarative                                                                 | Hook                                  | Loose piece                                                  |
 | ------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
 | Where is the data?                    | `entity()` (client-framework)                                               | —                                     | `restTransport`, `memoryTransport`                           |
-| The application's logic               | its `Feature`s and `ApplicationService`s (client-framework)                 | `useService`                          | `project.Issues.close(…)`                                    |
-| Read through a use case               | its `Feature`s (client-framework)                                           | `useServiceReading`                   | `project.Accounts.balance(…)`                                |
-| Read it on the server first           | the same use case, before the page is drawn                                 | `useServiceReading(…, { initial })`   | `readOnServer`, `ServerRead`                                 |
+| The application's logic               | its `Feature`s and `ApplicationService`s (client-framework)                 | `useServiceCommand`                   | `boundedContext.execute(new CommandX(…))`                    |
+| Read through a use case               | its `Feature`s (client-framework)                                           | `useServiceQuery`                     | `QueryCache`, `queryKeyOf`                                   |
+| Read it on the server first           | the same query, before the page is drawn: `<HydrationBoundary state>`       | `useServiceQuery`                     | `prefetchQueries`, `DehydratedState`                         |
 | A record read on the server           | `EntityRecord initial`                                                      | `useRecord(…, { initial })`           | `readRecordOnServer`, `RecordRead`                           |
 | What every use case runs with         | `processContext`, `project.context` (client-framework)                      | `useContextValues`                    | `ContextStore`                                               |
 | What happened, what broke             | `./telemetry`, `./errors` (optional)                                        | —                                     | `configureProcess({ tracer, reporter })`                     |
@@ -752,7 +760,7 @@ hook and draw your own, or go straight to the loose piece.
 | Look at the set several ways          | `EntityList views` (table, rows, board, sheet, tiles)                       | —                                     | web-ui's `List.*`                                            |
 | Cross it by two fields                | `EntityList pivot`                                                          | `usePivot`                            | `pivotOf`                                                    |
 | Order by several fields               | the bar's criteria builder                                                  | `listing.orderBy([...])`              | criteria's `order`                                           |
-| Act on it (with a dry run)            | `ServiceButton` (a use case), `CommandButton`, row commands                 | `useService`, `useCommand`            | `callFor`, `operations.call`                                 |
+| Act on it (with a dry run)            | `ServiceButton` (a use case), `CommandButton`, row commands                 | `useServiceCommand`, `useCommand`     | `callFor`, `operations.call`                                 |
 | What is chosen in a list              | `EntityList selectable selection`                                           | `useSelection`                        | `Selection`, `chosen`, `allMatching` (client-framework)      |
 | Act on each chosen one                | `BatchProgress`, `selectionActions={(chosen) => …}`                         | `useBatchCommand`                     | `runBatch`, `keysOf` (client-framework), `sendRoute`         |
 | A list's actions, by the style        | `EntityList actions`, `selectionActions` (`DockAction`s)                    | —                                     | web-ui's `List.Dock`, `ViewStyleProvider`                    |
@@ -845,8 +853,9 @@ moves to the generated one — is [`docs/ADOPTION.md`](docs/ADOPTION.md).
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- | ------ |
 | `restTransport`, `memoryTransport`      | The backend, or the same engine in memory (client-framework)                                    | ✅     |
 | `defineMeta`, `metaFromSchema`          | A model by hand, or completed from OpenAPI (client-framework)                                   | ✅     |
-| `useService`                            | A screen runs one of the application's use cases: run, busy, answer, error                      | ✅     |
-| `readOnServer`                          | A page read on the server by the browser's use case: plain JSON, a failure left to the browser  | ✅     |
+| `useServiceCommand`                     | A screen executes a Command on a gesture: execute, busy, response, error                        | ✅     |
+| `useServiceQuery`                       | A screen queries a use case: cached by query key, shared, invalidated by writes and context     | ✅     |
+| `prefetchQueries`                       | A page's queries prefetched on the server, hydrated by `HydrationBoundary`: plain JSON          | ✅     |
 | `readRecordOnServer`                    | A record screen filled in the server's HTML: `useRecord` starts from it, nothing asked on mount | ✅     |
 | `./telemetry`, `./errors`               | Optional: the application's traces to its OTLP endpoint, its errors to GlitchTip                | ✅     |
 | `./telemetry/server`                    | Optional: a rendering server's use cases on its OTLP provider, their trace continued by the API | ✅     |

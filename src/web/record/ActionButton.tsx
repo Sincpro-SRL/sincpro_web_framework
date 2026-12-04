@@ -33,7 +33,7 @@ function wordsOf(
 
 /**
  * What a button needs of an action to draw it — whatever runs behind: an entity's Command
- * (`useCommand`) or one of the application's use cases (`useService`).
+ * (`useCommand`) or one of the application's use cases (`useServiceCommand`).
  */
 export type ButtonAction<R> = {
   /** Does it — with what was asked, when it asks —; `undefined` when it failed: the failure is

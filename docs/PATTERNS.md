@@ -90,13 +90,13 @@ needs the declarative root's props it does not read.
 
 A hook exists when it does one of these, and its name says which:
 
-| It…                                                 | Named                    | Example                                        |
-| --------------------------------------------------- | ------------------------ | ---------------------------------------------- |
-| reads something from the server, with status        | `use<Thing>` → a reading | `useRecord`, `useListing`, `useServiceReading` |
-| runs an action on a gesture                         | `use<Verb>` → an action  | `useService`, `useCommand`                     |
-| follows a store or a stream                         | `use<Thing>`             | `useContextValues`, `useWrites`                |
-| binds the process (locale, zone) to a pure function | `use<Thing>Of`           | `useTextOf`, `useSummaryOf`                    |
-| reads the root around it                            | `useScreen<Thing>`       | `useScreenRecord`                              |
+| It…                                                 | Named                    | Example                                      |
+| --------------------------------------------------- | ------------------------ | -------------------------------------------- |
+| reads something from the server, with status        | `use<Thing>` → a reading | `useRecord`, `useListing`, `useServiceQuery` |
+| runs an action on a gesture                         | `use<Verb>` → an action  | `useServiceCommand`, `useCommand`            |
+| follows a store or a stream                         | `use<Thing>`             | `useContextValues`, `useWrites`              |
+| binds the process (locale, zone) to a pure function | `use<Thing>Of`           | `useTextOf`, `useSummaryOf`                  |
+| reads the root around it                            | `useScreen<Thing>`       | `useScreenRecord`                            |
 
 A hook that only renames another hook, or passes its arguments through, is not written: call the
 one below. The pure function a binding hook wraps is exported from `core/` too, so a server or a
@@ -139,8 +139,8 @@ first.
 <context>/components/
   entidades.tsx     the context's entities, presented
   molecules/        draws from its props and ports; may run a small read or action of its context
-  organisms/        a section: reads and acts through the bus directly (`useService`,
-                    `boundedContext.execute(new Command…)`), `useListing`, a root — and composes
+  organisms/        a section: reads and acts through the bus directly (`useServiceQuery`,
+                    `useServiceCommand`), `useListing`, a root — and composes
   templates/        a root and layout: owns what its parts share, gives it by context (Context API,
                     `<root>.context.tsx` beside it), renders `children` into its regions; the list
                     definitions and composition helpers it reads
@@ -241,8 +241,8 @@ The rule: **a context injects, or a root gives its parts what they share.** It i
 ## 8. Server and client (Next.js)
 
 - `app/**` imports only `entrypoints/<face>/`.
-- A server page reads with the same use case (`readOnServer`) and hands it to a client screen as
-  `initial`. A module only a server runs is `*.server.ts`; a context's server door,
+- A server page prefetches the same queries its screens run (`prefetchQueries`) and wraps them in
+  `<HydrationBoundary state>`: the screens find them, no `initial` prop. A module only a server runs is `*.server.ts`; a context's server door,
   `<face>.server.ts`, re-exports only its `entrypoints/<face>/*.server.ts`, and no client door
   re-exports it.
 - A molecule without ports renders on the server; an organism and a template are `"use client"`.

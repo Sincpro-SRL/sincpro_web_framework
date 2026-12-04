@@ -6,7 +6,7 @@ Python and as `@sincpro/mobile`, and with telemetry, errors and cache by default
 gives the base; the application adds, modifies or extends on top of the code, in marked places.
 
 - **Status**: §6 (the services) and §7 (the context) are implemented — @sincpro/client-framework
-  0.3 and `useService` / `useContextValues` here; the rest is the proposal of 2026-11-05. The plan is in
+  0.3 and `useServiceCommand` / `useServiceQuery` / `useContextValues` here; the rest is the proposal of 2026-11-05. The plan is in
   [`prd/PRD_02_how-an-application-is-built.md`](prd/PRD_02_how-an-application-is-built.md) and the research that backs it,
   with its sources, in [`prd/PRD_02_research.md`](prd/PRD_02_research.md).
 - The concrete API of each piece — bounded context, application, context levels, events, errors,
@@ -39,7 +39,7 @@ flowchart LR
   end
   subgraph wf["@sincpro/web-framework · the web"]
     direction TB
-    wf1["useService · useContextValues"]
+    wf1["useServiceQuery · useServiceCommand · useContextValues"]
     wf2["EntityList · EntityRecord · RecordField · EntityPicker"]
     wf3["entityView · SincproApp · ./telemetry · ./errors"]
   end
@@ -267,7 +267,7 @@ export class CloseAndNotify extends ApplicationService<CommandCloseAndNotify, vo
 
 From anywhere — a screen, another bounded context, a test — a use case runs through its bounded
 context: `await projectBoundedContext.execute(new CommandCloseIssue("acme-3"))`; in a screen,
-`useService((issue_id: string) => projectBoundedContext.execute(new CommandCloseIssue(issue_id)))`.
+`useServiceCommand(projectBoundedContext, CommandCloseIssue)` and `execute(new CommandCloseIssue(issue_id))`.
 `projectBoundedContext.scoped({ company_id })` gives a bus with that context, sharing everything
 else.
 

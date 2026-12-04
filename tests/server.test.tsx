@@ -14,13 +14,12 @@ import {
   readListing,
   SPANISH_FRAMEWORK_COPY,
   useListing,
-  useServiceReading,
 } from "@sincpro/web-framework";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
-import { type Cliente, CLIENTES, clientes, VENTAS } from "../stories/support/ventas";
+import { type Cliente, clientes, VENTAS } from "../stories/support/ventas";
 
 installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
 
@@ -102,26 +101,4 @@ test("readListing asks the very question useListing asks: scope, criteria and pa
   assert.deepEqual(asked, [{ route: "/clientes", criteria }]);
   assert.deepEqual(question, criteria);
   assert.equal(criteria.pagination?.limit, 5);
-});
-
-test("a service reading renders on the server the answer it was given", () => {
-  const { transport } = spied();
-  let asked = 0;
-  const balance = (member: string) => {
-    asked += 1;
-    return Promise.resolve(`${member}: 120`);
-  };
-  function Given() {
-    const reading = useServiceReading(balance, ["C-001"], { initial: "C-001: 120" });
-    return <p>{`${reading.status}:${reading.answer}`}</p>;
-  }
-  function NotGiven() {
-    const reading = useServiceReading(balance, ["C-001"]);
-    return <p>{reading.status}</p>;
-  }
-
-  assert.equal(onServer(transport, <Given />), "<p>ready:C-001: 120</p>");
-  assert.equal(onServer(transport, <NotGiven />), "<p>loading</p>");
-  assert.equal(asked, 0);
-  assert.ok(CLIENTES.length > 3);
 });

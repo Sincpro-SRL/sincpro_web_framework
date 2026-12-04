@@ -22,6 +22,7 @@ import {
   installDateStyle,
   installRegion,
 } from "@sincpro/web-framework/core/present";
+import { QueryCache } from "@sincpro/web-framework/core/queries";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import type { Trail } from "@sincpro/web-framework/core/trail";
@@ -78,6 +79,8 @@ type FrameworkContextValue = {
   context: Readonly<Record<string, unknown>>;
   /** Where writes are announced: a reading reads again when one touches it (`useWrites`). */
   changes: ChangeFeed;
+  /** The screens' queries to use cases, cached and shared by query key (`useServiceQuery`). */
+  queries: QueryCache;
   /** The names of records by key, asked one request per entity (`useNameOf`). */
   names: NameBook;
   /** How dates are written now — a piece that keeps its texts compares it to know when to
@@ -201,6 +204,7 @@ export function FrameworkProvider({
   // What the entities carry (a generated entity has its model), under what the app gives.
   const [metas] = useState(() => metaStore({ ...modelsOf(entities), ...seed }));
   const [trails] = useState(() => new Map<string, Trail>());
+  const [queries] = useState(() => new QueryCache());
   // What the screens read and write is a use case of `screens` (`screensOperations`,
   // client-framework): each call traced, carrying the process's context (the company, the
   // tenant) read at the moment it is sent, and reported when it failed unexpectedly.
@@ -217,6 +221,13 @@ export function FrameworkProvider({
     [screens, metas, context],
   );
   useEffect(() => changes.follow((change) => names.changed(change)), [changes, names]);
+  // Another company: every cached Response may be another; the screens fetch again.
+  const contextShown = useRef(context);
+  useEffect(() => {
+    if (contextShown.current === context) return;
+    contextShown.current = context;
+    queries.invalidateAll();
+  }, [queries, context]);
   const value = useMemo(
     () => ({
       operations: screens,
@@ -227,6 +238,7 @@ export function FrameworkProvider({
       trails,
       context,
       changes,
+      queries,
       names,
       dateStyle,
       currency,
@@ -244,6 +256,7 @@ export function FrameworkProvider({
       trails,
       context,
       changes,
+      queries,
       names,
       dateStyle,
       currency,

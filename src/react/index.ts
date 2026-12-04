@@ -10,6 +10,7 @@ export {
   useEntityFor,
   useFramework,
 } from "@sincpro/web-framework/react/context";
+export { HydrationBoundary } from "@sincpro/web-framework/react/hydration";
 export {
   type ListScope,
   ListScopeProvider,
@@ -58,11 +59,15 @@ export {
 } from "@sincpro/web-framework/react/useRecordLifecycle";
 export { useRelated } from "@sincpro/web-framework/react/useRelated";
 export { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
-export { type ServiceState, useService } from "@sincpro/web-framework/react/useService";
 export {
-  type ServiceReading,
-  useServiceReading,
-} from "@sincpro/web-framework/react/useServiceReading";
+  type ServiceCommand,
+  useServiceCommand,
+} from "@sincpro/web-framework/react/useServiceCommand";
+export {
+  type ServiceQuery,
+  type ServiceQueryOptions,
+  useServiceQuery,
+} from "@sincpro/web-framework/react/useServiceQuery";
 export { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 export { useTextOf, type ValueTexts } from "@sincpro/web-framework/react/useTextOf";
 export { type Upload, useUpload } from "@sincpro/web-framework/react/useUpload";
