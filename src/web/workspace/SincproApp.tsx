@@ -33,7 +33,11 @@ import {
 import type { Uploads } from "@sincpro/web-framework/core/files";
 import type { DateStyle } from "@sincpro/web-framework/core/present";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
-import { FrameworkProvider } from "@sincpro/web-framework/react/context";
+import {
+  FrameworkProvider,
+  ModelDefinitions,
+  useFrameworkIfAny,
+} from "@sincpro/web-framework/react/context";
 import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 import {
@@ -60,6 +64,17 @@ import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } fr
  *
  *     const workspace = useWorkspace();
  *     <SincproApp workspace={workspace} bar={<Menu onOpen={(ref) => workspace.push(ref)} />} … />
+ *
+ * Inside a product with several faces it is ONE of them: without `transport` it joins the
+ * `FrameworkProvider` around it — its transport and cache, its context, its zone and currency —
+ * and brings only what is its own: its entities, the definitions of their models and their facts
+ * (`ModelDefinitions`). The configuration of the provider's (`timeZone`, `currency`, `region`,
+ * `dateStyle`, `richText`, `uploads`, `cache`, `changes`) is then the provider's: said once.
+ *
+ *     <FrameworkProvider transport={transport} timeZone="America/La_Paz" currency="BOB">
+ *       <Site />
+ *       <SincproApp views={views} entities={billing.entities} metas={metasOf(billing)} />
+ *     </FrameworkProvider>
  */
 /** Narrower than composer's phone (`PHONE_WIDTH`): the workspace fills the window here, so the
  *  window's width is the workspace's. */
@@ -119,7 +134,9 @@ export function SincproApp({
   onViewError = reportViewError,
   changes = processChanges,
 }: {
-  transport: Transport;
+  /** Who answers. Without it, the `FrameworkProvider` around the app — one provider for every
+   *  face of a product. */
+  transport?: Transport;
   /** The entities as composer views — `entityView(…)` — and any other view of the app. */
   views: readonly ViewSpec[];
   /** The application's entities: a form draws a many2one of any of them without being told. */
@@ -186,9 +203,12 @@ export function SincproApp({
     }
     return null;
   });
+  const around = useFrameworkIfAny();
+  if (transport === undefined && around === null)
+    throw new Error("SincproApp needs a transport, or a FrameworkProvider around it.");
   const cached = useMemo(
     () =>
-      cache === false
+      transport === undefined || cache === false
         ? transport
         : cachedTransport(transport, {
             ...(entities === undefined ? {} : { entities }),
@@ -202,7 +222,7 @@ export function SincproApp({
   // read: a change of context forgets every answer, a write what it touched — whoever wrote it, a
   // use case's client as much as a screen — before the screens read again.
   useEffect(() => {
-    if (cache === false) return;
+    if (cached === undefined || cache === false) return;
     const forgetting = cached as CachedTransport;
     const unwatch = processContext.watch(() => forgetting.invalidate());
     const unfollow = changes.follow((change) => forgetting.changed(change));
@@ -223,6 +243,36 @@ export function SincproApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspace]);
 
+  const shell = (
+    <FrameworkSearch>
+      <ToastProvider>
+        <div className="flex h-dvh min-h-0 flex-col bg-ground">
+          {bar}
+          <div className="flex min-h-0 flex-1 flex-col">
+            <Composer
+              workspace={workspace}
+              registry={registry}
+              skin={skin}
+              onViewError={onViewError}
+              {...(empty === undefined ? {} : { empty })}
+            />
+          </div>
+        </div>
+      </ToastProvider>
+    </FrameworkSearch>
+  );
+
+  // One face of a product: the provider around it is the app's, and this brings only its own.
+  if (cached === undefined)
+    return (
+      <ModelDefinitions
+        {...(entities === undefined ? {} : { entities })}
+        {...(metas === undefined ? {} : { metas })}
+        {...(events === undefined ? {} : { events })}
+      >
+        {shell}
+      </ModelDefinitions>
+    );
   return (
     <FrameworkProvider
       transport={cached}
@@ -238,22 +288,7 @@ export function SincproApp({
       {...(uploads === undefined ? {} : { uploads })}
       {...(events === undefined ? {} : { events })}
     >
-      <FrameworkSearch>
-        <ToastProvider>
-          <div className="flex h-dvh min-h-0 flex-col bg-ground">
-            {bar}
-            <div className="flex min-h-0 flex-1 flex-col">
-              <Composer
-                workspace={workspace}
-                registry={registry}
-                skin={skin}
-                onViewError={onViewError}
-                {...(empty === undefined ? {} : { empty })}
-              />
-            </div>
-          </div>
-        </ToastProvider>
-      </FrameworkSearch>
+      {shell}
     </FrameworkProvider>
   );
 }

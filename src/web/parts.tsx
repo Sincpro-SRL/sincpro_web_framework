@@ -1,0 +1,123 @@
+import {
+  Children,
+  cloneElement,
+  Fragment,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+
+/**
+ * The parts of a screen piece: how `RecordScreen.*` and `EntityList.*` reach web-ui's slots.
+ *
+ * Context: web-ui's archetypes (`Record`, `List`) read their slots as DATA, by a mark on the
+ * element (`__slot`), and a slot wrapped in a component of ours is never found. So a part that
+ * becomes a slot draws nothing itself: it is a mark with a `resolve` function, and the root of
+ * the piece replaces it by web-ui's slot — filled from the root's state — before handing the tree
+ * to web-ui. Everything that is not a part passes as it was written: web-ui's own slots, and the
+ * application's components, which draw themselves and read the root by its hook.
+ *
+ *     const Pager = part<NoProps, ListState>("EntityList.Pager", (_props, state) =>
+ *       state.paging === null ? null : <List.Pagination>{state.paging}</List.Pagination>);
+ *
+ *     <List …>{resolveParts(children, state)}</List>
+ */
+
+const RESOLVE = Symbol("part");
+
+/** A part that takes nothing: what it draws is its root's. */
+export type NoProps = { children?: never };
+
+/** A part of a screen piece, resolved by its root against the root's state `S`. Drawn by React
+ *  itself — never resolved — it throws. */
+export type Part<P, S> = ((props: P) => null) & {
+  [RESOLVE]: (props: P, state: S) => ReactNode;
+  /** What kind of part it is, when the root must know before resolving (a list's faces). */
+  kind?: string;
+  displayName: string;
+};
+
+/** Marks a part: `name` is how it reads in React's tools, `resolve` what it becomes. */
+export function part<P, S>(
+  name: string,
+  resolve: (props: P, state: S) => ReactNode,
+  kind?: string,
+): Part<P, S> {
+  // Drawn by React means no root resolved it: written outside its root, or inside a component
+  // of the application's that hides it from the root. web-ui would never find it either, so it
+  // says so — an anchor that does not exist is an error, never a silent gap (MANIFESTO).
+  const marked = (() => {
+    throw new Error(
+      `${name} is drawn by its root: write it inside one — directly, or inside one of its parts.`,
+    );
+  }) as unknown as Part<P, S>;
+  marked[RESOLVE] = resolve;
+  marked.displayName = name;
+  if (kind !== undefined) marked.kind = kind;
+  return marked;
+}
+
+function partOf<S>(node: ReactElement): Part<unknown, S> | undefined {
+  const type = node.type as Partial<Part<unknown, S>> | string;
+  return typeof type === "string" || type[RESOLVE] === undefined
+    ? undefined
+    : (type as Part<unknown, S>);
+}
+
+/** The kinds of the parts written at the top of a tree, fragments opened, in order. */
+export function kindsIn(children: ReactNode): string[] {
+  const kinds: string[] = [];
+  Children.toArray(children).forEach((child) => {
+    if (!isValidElement(child)) return;
+    if (child.type === Fragment) {
+      kinds.push(...kindsIn((child.props as { children?: ReactNode }).children));
+      return;
+    }
+    const kind = partOf(child)?.kind;
+    if (kind !== undefined) kinds.push(kind);
+  });
+  return kinds;
+}
+
+/**
+ * The tree as web-ui reads it: each part replaced by what it resolves to, and the children of
+ * any web-ui slot that carries a tree (`Record.Paper`, `List.Bar`) resolved in turn. Fragments
+ * are opened, so two parts under one condition are still found.
+ */
+export function resolveParts<S>(children: ReactNode, state: S): ReactNode[] {
+  const out: ReactNode[] = [];
+  Children.toArray(children).forEach((child) => {
+    if (!isValidElement(child)) {
+      out.push(child);
+      return;
+    }
+    if (child.type === Fragment) {
+      out.push(...resolveParts((child.props as { children?: ReactNode }).children, state));
+      return;
+    }
+    const found = partOf<S>(child);
+    if (found !== undefined) {
+      // The written key goes in front: two parts of the same kind stay apart.
+      out.push(
+        ...Children.toArray(found[RESOLVE](child.props, state)).map((one) =>
+          isValidElement(one) ? cloneElement(one, { key: `${child.key}${one.key}` }) : one,
+        ),
+      );
+      return;
+    }
+    const slotted = (child.type as { __slot?: string }).__slot !== undefined;
+    const inner = (child.props as { children?: ReactNode }).children;
+    // A slot whose child is a render function (`List.Present`) has no tree to resolve.
+    out.push(
+      slotted && inner !== undefined && typeof inner !== "function"
+        ? cloneElement(child, undefined, ...resolveParts(inner, state))
+        : child,
+    );
+  });
+  return out;
+}
+
+/** What a resolved tree really holds: nothing that draws nothing. */
+export function written(nodes: readonly ReactNode[]): ReactNode[] {
+  return nodes.filter((node) => node !== null && node !== undefined && node !== false);
+}

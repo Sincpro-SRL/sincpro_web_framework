@@ -1,0 +1,243 @@
+"use client";
+
+import type { CommandBodies } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
+import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
+import { textOf } from "@sincpro/web-framework/core/present";
+import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { usePivot } from "@sincpro/web-framework/react/usePivot";
+import { columnsOf } from "@sincpro/web-framework/web/list/columns";
+import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
+import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
+import {
+  over,
+  presentationOf,
+  type TileLook,
+} from "@sincpro/web-framework/web/list/presentation";
+import { type CardWays, RecordCard, type RowOf, Tag } from "@sincpro/web-ui";
+import { type ReactNode, useMemo } from "react";
+
+/**
+ * The same set, read several ways: the table's columns, the sheet's, the order each face sorts
+ * by, a row's name and facts, the board's card and the till's tile, the pivot.
+ *
+ * Context: one set of fields, many faces. The columns are the model's (`columnsOf`), the cell
+ * that names a row is the link to its record, and every other face reads the record from those
+ * same columns — never a second list of fields. The pivot asks the server only while it is the
+ * face on screen.
+ */
+export function useListFaces<T extends AnyRecord, C extends CommandBodies>({
+  listing,
+  api,
+  idOf,
+  columns,
+  cells,
+  yesNo,
+  choosing,
+  refOf,
+  elsewhere,
+  opens,
+  openInOf,
+  present,
+  views,
+  pivot: pivotAsked,
+}: {
+  listing: Listing<T, C>;
+  api: WorkspaceApi | undefined;
+  idOf: (row: T) => string;
+  columns: readonly string[] | undefined;
+  cells: EntityListProps<T, C>["cells"];
+  yesNo: EntityListProps<T, C>["yesNo"];
+  choosing: boolean;
+  refOf: (row: T) => ResourceRef;
+  elsewhere: readonly string[];
+  opens: boolean;
+  openInOf: (row: T) => ReactNode;
+  present: string;
+  views: readonly string[];
+  pivot: EntityListProps<T, C>["pivot"];
+}) {
+  const { meta, locale } = listing;
+  const { dateStyle } = useFramework();
+  const look = presentationOf(listing.entity);
+  const identity = meta?.identity ?? "id";
+
+  // The column that names a row carries its link: the identity, or — in a list that does not
+  // show it (a relation inside a record) — the record's name, else the first. The link is only
+  // the name (`compact`): the places it opens in are the row's ways.
+  const named =
+    columns === undefined || columns.includes(identity)
+      ? identity
+      : meta?.display && columns.includes(meta.display)
+        ? meta.display
+        : (columns[0] ?? identity);
+  const rowName = (row: T) =>
+    named === identity ? idOf(row) : (textOf(meta, named, row[named], locale) ?? idOf(row));
+  const linked: typeof cells =
+    choosing || cells?.[named] !== undefined || api === undefined
+      ? cells
+      : {
+          ...cells,
+          [named]: (row: T) => (
+            <RecordLink api={api} resource={refOf(row)} compact>
+              {rowName(row)}
+            </RecordLink>
+          ),
+        };
+
+  // Rebuilt only when what it reads changes: a new set of columns on every render redraws
+  // every cell of the table. `columns` is compared by content (it is usually a literal);
+  // `cells` by identity, since its functions may close over state — memoise it to keep this.
+  const names = columns?.join("\u0000");
+  const where = elsewhere.join();
+  const shown = useMemo(
+    () =>
+      columnsOf<T>(meta, columns, {
+        locale,
+        ...(linked ? { cells: linked } : {}),
+        ...(look.tones === undefined ? {} : { tones: look.tones }),
+        ...(yesNo === undefined ? {} : { yesNo }),
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [meta, locale, names, cells, yesNo, api, where, opens, dateStyle, look.tones],
+  );
+
+  // The sheet's columns are the table's on screen: one set of fields, two ways to read them.
+  const sheetColumns = useMemo(
+    () =>
+      shown
+        .filter((column) => !column.defaultHidden)
+        .map((column) => ({
+          id: column.id,
+          header: String(column.header),
+          ...(column.numeric === true ? { numeric: true } : {}),
+          // A state in a toned tag, as the table draws it — not a painted cell, which is how
+          // a sheet marks a value out of range.
+          ...(look.tones?.[column.id as keyof T & string] === undefined
+            ? {}
+            : { look: "tag" as const }),
+        })),
+    [shown, look.tones],
+  );
+  const sortStates = useMemo(
+    () =>
+      listing.order.map((one) => ({
+        key: one.field,
+        direction: one.descending ? ("desc" as const) : ("asc" as const),
+      })),
+    [listing.order],
+  );
+  // The faces with no headers (rows, board) sort too, by the fields the model marks sortable.
+  const sortable = useMemo(
+    () =>
+      shown
+        .filter((column) => column.sortable === true && column.field !== undefined)
+        .map((column) => ({ field: column.field!, label: String(column.header) })),
+    [shown],
+  );
+
+  // A state the application gave colours to is the row's tag — and not again among its facts.
+  const stateField = summaryFieldsOf(meta, {}, listing.entity.summary).state;
+  const stateTones =
+    stateField === undefined ? undefined : look.tones?.[stateField as keyof T & string];
+  // A row and a card read the record by its display and the first fields shown beside it.
+  const display = meta?.display || identity;
+  const facts = shown
+    .filter(
+      (c) =>
+        c.id !== display &&
+        c.id !== identity &&
+        !c.defaultHidden &&
+        (stateTones === undefined || c.id !== stateField),
+    )
+    .slice(0, 3);
+  const tagOf = (row: T): { tags?: ReactNode } => {
+    if (stateTones === undefined || stateField === undefined) return {};
+    const word = textOf(meta, stateField, row[stateField], locale);
+    return word === null
+      ? {}
+      : { tags: <Tag tone={stateTones[String(row[stateField])] ?? "neutral"}>{word}</Tag> };
+  };
+  const rowOf = (row: T): RowOf =>
+    over(
+      {
+        name: textOf(meta, display, row[display], locale) ?? idOf(row),
+        meta: [
+          // The key only where the list reads it: one that leaves it out (a relation inside a
+          // record) does not print a UUID on every row.
+          ...(display === identity || named !== identity ? [] : [idOf(row)]),
+          ...facts.map((c) => textOf(meta, c.id, row[c.id], locale)).filter(Boolean),
+        ].join(" · "),
+        ...(elsewhere.length === 0 ? {} : { actions: openInOf(row) }),
+        ...tagOf(row),
+      },
+      look.row?.(row),
+    );
+  // Without a look of its own, the board's card — and the tile — is web-ui's, made of the row.
+  // With one, the same card under it, and pressing it is still the list's: web-ui hands an own
+  // card the list's press rule (`ways.press`: open, or choose). A tile is the same card in its
+  // `tile` shape, under its own look.
+  const cardFrom = (own: ((row: T) => TileLook) | undefined, layout?: "tile") =>
+    own === undefined
+      ? undefined
+      : (row: T, ways: CardWays) => {
+          const d = rowOf(row);
+          return (
+            <RecordCard
+              {...over(
+                {
+                  title: d.name,
+                  ...(d.tags === undefined ? {} : { tags: d.tags }),
+                  ...(d.meta === undefined ? {} : { meta: d.meta }),
+                },
+                own(row),
+              )}
+              {...(layout === undefined ? {} : { layout })}
+              {...(ways.press === undefined ? {} : { onOpen: ways.press })}
+            />
+          );
+        };
+
+  // The pivot asks the server only while it is the face on screen.
+  const axes =
+    pivotAsked === undefined || present !== "pivot" || !views.includes("pivot")
+      ? null
+      : {
+          rows:
+            typeof pivotAsked.rows === "string"
+              ? { field: pivotAsked.rows }
+              : pivotAsked.rows,
+          columns:
+            typeof pivotAsked.columns === "string"
+              ? { field: pivotAsked.columns }
+              : pivotAsked.columns,
+          ...(pivotAsked.measures === undefined ? {} : { measures: pivotAsked.measures }),
+        };
+  const crossing = usePivot(listing, axes);
+  const folded =
+    axes === null
+      ? null
+      : pivotOf({
+          crossed: crossing.crossed,
+          byColumn: crossing.columns,
+          rows: axes.rows,
+          columns: axes.columns,
+          measures: crossing.measures,
+          meta,
+          locale,
+        });
+
+  return {
+    columns: shown,
+    sheetColumns,
+    sortStates,
+    sortable,
+    rowOf,
+    cardOfRow: cardFrom(look.card),
+    tileOfRow: cardFrom(look.tile, "tile"),
+    tones: look.tones,
+    folded,
+  };
+}

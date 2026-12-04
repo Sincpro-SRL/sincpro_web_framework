@@ -249,3 +249,66 @@ export function useEntityFor(target: string | undefined): Entity | undefined {
   const { entities, metas } = useFramework();
   return target === undefined ? undefined : entityFor(entities, target, metas.get);
 }
+
+/**
+ * The models one part of the application brings — a face, a lazily loaded bounded context —:
+ * their entities, their definitions and their facts, added to the provider's for the screens
+ * under it.
+ *
+ *     <FrameworkProvider transport={transport}>                      ← the public site: none
+ *       <ModelDefinitions metas={metasOf(billing)} events={eventMetasOf(billing)}>
+ *         <Backoffice />                                             ← loads them with its code
+ *       </ModelDefinitions>
+ *     </FrameworkProvider>
+ *
+ * Context: the definitions were the provider's only, so an application that serves a public site
+ * and a backoffice from one provider shipped every model to every page (quipu: 1.1 MB on its home
+ * page, read by nobody there). Brought here, they travel with the code that needs them.
+ *
+ * `metas` go into the process's one store — what the provider learned from the server is never
+ * replaced by a snapshot written at build time —, so once a face brought them every screen knows
+ * them, as if the server had sent them. `entities` (what a relation is resolved to) and `events`
+ * (the facts of a history) are added over the provider's for the screens under this one only.
+ */
+export function ModelDefinitions({
+  entities,
+  metas,
+  events,
+  children,
+}: {
+  /** Its entities: a relation of one of its models is drawn with them. */
+  entities?: readonly Entity[] | undefined;
+  /** Each entity's model by its key (`metasOf(contract)`): drawn with no request for it. */
+  metas?: Readonly<Record<string, Meta>> | undefined;
+  /** Each domain event's definition by its name (`eventMetasOf(contract)`). */
+  events?: Readonly<Record<string, Meta>> | undefined;
+  children?: ReactNode;
+}) {
+  const above = useFramework();
+  // Added while rendering, before the screens under it render: they read the store as they draw.
+  const brought = useRef<Readonly<Record<string, Meta>> | undefined>(undefined);
+  if (metas !== undefined && brought.current !== metas) {
+    for (const [key, meta] of Object.entries(metas))
+      if (above.metas.get(key) === undefined) above.metas.set(key, meta);
+    brought.current = metas;
+  }
+  const value = useMemo(
+    () =>
+      entities === undefined && events === undefined
+        ? above
+        : {
+            ...above,
+            ...(entities === undefined
+              ? {}
+              : {
+                  entities: [
+                    ...above.entities,
+                    ...entities.filter((one) => !above.entities.includes(one)),
+                  ],
+                }),
+            ...(events === undefined ? {} : { events: { ...above.events, ...events } }),
+          },
+    [above, entities, events],
+  );
+  return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
+}

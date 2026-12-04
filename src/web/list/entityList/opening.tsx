@@ -1,0 +1,195 @@
+"use client";
+
+import { type CommandBodies, TRAIL_PARAM } from "@sincpro/client-framework";
+import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import type { WorkspaceApi } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { trailKeyOf } from "@sincpro/web-framework/core/trail";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import type { Listing } from "@sincpro/web-framework/react/useListing";
+import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { OpenInMenu, openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
+import type { DockAction, OpenTarget } from "@sincpro/web-ui";
+import { Plus } from "lucide-react";
+import { useEffect, useId, useRef } from "react";
+
+/** How many lists' trails are kept: the records opened from the last fifty lists page on. */
+const TRAILS = 50;
+
+/**
+ * The trail a record opened from this list walks on: «3 / 64» and its neighbours.
+ *
+ * Kept current with the page on screen, so the row and its name (`RecordLink`) open the same
+ * reference and the record finds where it came from. Never forgotten when the list unmounts —
+ * the record it opened replaced it and still walks on it — so the oldest go past a ceiling
+ * instead: one per list ever shown, fifty at most.
+ */
+export function useListTrail<T extends AnyRecord, C extends CommandBodies>(
+  listing: Listing<T, C>,
+  api: WorkspaceApi | undefined,
+  identity: string,
+  idOf: (row: T) => string,
+): string {
+  const { trails } = useFramework();
+  const trailKey = trailKeyOf(useId());
+  useEffect(() => {
+    if (api === undefined) return;
+    const pages = listing.paging === "pages";
+    trails.set(trailKey, {
+      route: listing.route,
+      question: listing.question as Criteria,
+      key: identity,
+      ids: listing.rows.map(idOf),
+      offset: pages ? Math.max(0, listing.page.from - 1) : 0,
+      size: listing.page.size,
+      cursors: pages ? listing.page.cursors : [null],
+      after: pages ? listing.page.after : null,
+      total: pages ? (listing.count?.value ?? null) : listing.rows.length,
+    });
+    for (const old of trails.keys()) {
+      if (trails.size <= TRAILS) break;
+      if (old !== trailKey) trails.delete(old);
+    }
+    // The page on screen is what the trail is: its rows, its cursors, its count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    api,
+    trails,
+    trailKey,
+    listing.rows,
+    listing.count,
+    listing.page.from,
+    listing.page.after,
+  ]);
+  return trailKey;
+}
+
+/**
+ * What a row does, and where its record may open.
+ *
+ * A press opens the page — the composer's one predictable gesture —, answers whoever asked
+ * (a chooser), or ticks the row (a chooser of several). Every other place the record may open is
+ * among the row's ways in, web-ui's (`openTargets` + `onOpenIn`): 👁 for a look, and «Abrir en…»
+ * with the rest, in ONE place at the row's end. A chooser only chooses.
+ */
+export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
+  listing,
+  api,
+  idOf,
+  chosen,
+  choosing,
+  choosingMany,
+  embedded,
+  create,
+  actions,
+  onOpen,
+  onPeek,
+  openTargets,
+  onOpenIn,
+}: {
+  listing: Listing<T, C>;
+  api: WorkspaceApi | undefined;
+  idOf: (row: T) => string;
+  chosen: ListSelection<T>;
+  choosing: boolean;
+  choosingMany: boolean;
+  embedded: boolean;
+  create: boolean;
+  actions: ScreenActions | undefined;
+  onOpen: ((row: T) => void) | undefined;
+  onPeek: ((row: T) => void) | undefined;
+  openTargets: readonly OpenTarget[] | undefined;
+  onOpenIn: ((row: T, to: OpenTarget) => void) | undefined;
+}) {
+  const trailKey = useListTrail(listing, api, listing.meta?.identity ?? "id", idOf);
+  const refOf = (row: T) => {
+    const ref = listing.entity.ref(idOf(row));
+    return { ...ref, params: { ...ref.params, [TRAIL_PARAM]: trailKey } };
+  };
+  const openWithTrail = (row: T) => api?.open(refOf(row));
+  const opening =
+    onOpen ??
+    (api === undefined
+      ? undefined
+      : choosingMany
+        ? (row: T) => chosen.toggle(idOf(row))
+        : choosing
+          ? (row: T) => api.answer(listing.entity.ref(idOf(row)))
+          : openWithTrail);
+
+  // «Nuevo» opens the record's form with no id, where the entity can be created.
+  const creating =
+    create &&
+    api !== undefined &&
+    !choosing &&
+    !embedded &&
+    listing.entity.create !== undefined
+      ? () => api.open(listing.entity.newRef())
+      : undefined;
+  // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view
+  // style (`List.Dock`). Actions drawn by hand stay in the bar, with «Nuevo» beside them.
+  const started = actionsOf(actions);
+  const startDock: readonly DockAction[] =
+    started.drawn !== null
+      ? []
+      : [
+          ...(creating === undefined
+            ? []
+            : [
+                {
+                  id: "create",
+                  label: frameworkCopy().record.create,
+                  icon: Plus,
+                  primary: true,
+                  onSelect: creating,
+                },
+              ]),
+          ...started.dock,
+        ];
+
+  const openingIn =
+    onOpenIn ??
+    (api === undefined
+      ? undefined
+      : (row: T, to: OpenTarget) =>
+          to === "page" ? openWithTrail(row) : api.open(refOf(row), openOptions(to)));
+  const targets =
+    choosing || openingIn === undefined
+      ? []
+      : (openTargets ?? (api === undefined ? [] : targetsFor(api)));
+  const elsewhere = targets.filter((to) => to !== "page");
+  const peeking =
+    onPeek ??
+    (targets.includes("peek") && openingIn !== undefined
+      ? (row: T) => openingIn(row, "peek")
+      : undefined);
+  // The cells are memoised and web-ui holds the row ways: both reach the opener through a ref,
+  // so a screen's inline `onOpenIn` is always the current one without redrawing.
+  const openingNow = useRef(openingIn);
+  openingNow.current = openingIn;
+  const openIn = (row: T, to: OpenTarget) => openingNow.current?.(row, to);
+
+  return {
+    refOf,
+    /** Whether a row may open elsewhere at all (the cells' link depends on it). */
+    opens: openingIn !== undefined,
+    /** The places other than the page a row's record may open in. */
+    elsewhere,
+    /** The rows face takes «Abrir en…» as its row's actions. */
+    openInOf: (row: T) =>
+      elsewhere.length === 0 || openingIn === undefined ? null : (
+        <OpenInMenu targets={elsewhere} name={idOf(row)} onOpen={(to) => openIn(row, to)} />
+      ),
+    /** What the bar starts: drawn by hand, «Nuevo» beside it; as data, in the dock. */
+    started: { drawn: started.drawn, creating, dock: startDock },
+    /** web-ui `List`'s props for what a row does. */
+    ways: {
+      ...(opening === undefined ? {} : { onOpen: opening }),
+      ...(peeking === undefined ? {} : { onPeek: peeking, rowClick: "open" as const }),
+      ...(elsewhere.length === 0 || openingIn === undefined
+        ? {}
+        : { openTargets: elsewhere, onOpenIn: openIn }),
+    },
+  };
+}

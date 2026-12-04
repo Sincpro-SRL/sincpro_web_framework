@@ -341,13 +341,13 @@ framework does.
 
 An entity moves up a level only when it needs to:
 
-| Level             | What there is                                                                                                                                                      | Where                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
-| **N0**            | It is in the contract: regenerate and it already has a list, a record, a picker, ⌘K and commands, drawn from its meta                                              | Nothing, not even a folder       |
-| **N1 — present**  | How it looks: its row, card, option; the control of a field, typed by entity and field                                                                             | `components/<entity>/` (its kit) |
-| **N2 — insert**   | A section, column, action or tile in a **slot**, `{ after \| before: anchor }`. The backend publishes the anchor (a field, a section of the form hints, a command) | the kit                          |
-| **N3 — new view** | A view built with the framework's blocks (`useRecordScreen`, `RecordField`, the lines editor, `useRecord`), which keep the draft, the preview and the commands     | `entrypoints/views/`             |
-| **N4 — replace**  | A screen written whole over services and hooks                                                                                                                     | `entrypoints/views/`             |
+| Level             | What there is                                                                                                                                                                                                                     | Where                            |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| **N0**            | It is in the contract: regenerate and it already has a list, a record, a picker, ⌘K and commands, drawn from its meta                                                                                                             | Nothing, not even a folder       |
+| **N1 — present**  | How it looks: its row, card, option; the control of a field, typed by entity and field                                                                                                                                            | `components/<entity>/` (its kit) |
+| **N2 — insert**   | A section, column, action or tile in a **slot**, `{ after \| before: anchor }`. The backend publishes the anchor (a field, a section of the form hints, a command)                                                                | the kit                          |
+| **N3 — new view** | A view built with the framework's parts (`RecordScreen.*`, `EntityList.*`, `useScreenRecord`) or its blocks (`useRecordScreen`, `RecordField`, the lines editor, `useRecord`), which keep the draft, the preview and the commands | `entrypoints/views/`             |
+| **N4 — replace**  | A screen written whole over services and hooks                                                                                                                                                                                    | `entrypoints/views/`             |
 
 To draw a piece of an entity, the search goes, in order: the entity, its bounded context's
 `components/`, `common/components`, the framework's default by the meta.

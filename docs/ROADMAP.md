@@ -2417,3 +2417,85 @@ additive: no prop or behaviour that existed changes.
 - **Peers**: @sincpro/criteria ^2.5.1 (`groupsCount`), @sincpro/web-ui ^2.19.0 (piles paging),
   sincpro_framework 3.44.3 on the server. Against an older backend the groups still come — the
   first page of them, with no «more» —, since nobody counts them.
+
+## Patterns: a screen by parts (2026-12-03)
+
+An evaluation of the web side (this package, forge's console and quipu's front end, against the
+two hand-written mobile apps) found the same gap everywhere: between `EntityRecord` (everything)
+and `useRecordScreen` (write web-ui's whole tree) there was nothing. quipu wrote `EntityRecord`
+nowhere and built its own factories of screens instead (`registroSimple`, `registroEnRevision`:
+seventeen options, hooks passed as data, `as never`). The patterns are now written down in
+[`PATTERNS.md`](PATTERNS.md).
+
+| Use case                                                            | Story                                |
+| ------------------------------------------------------------------- | ------------------------------------ |
+| A record screen of its own written with the framework's parts       | `79 · …LaPantallaSeEscribePorPartes` |
+| A part that is not written is not there; one written empty is whole | `79 · …LoQueNoSeEscribeNoEsta`       |
+
+`EntityRecord` is now `RecordScreen` with no tree of its own: one screen, written once.
+
+Hooks were reviewed against PATTERNS §3: every hook here holds state, an effect or a
+subscription, or binds the process to a pure function. The wrappers are in applications (quipu
+passes hooks as data to its factories); `useCount` is kept as a named reading of `useListing`.
+
+`EntityList` by parts followed (2026-12-03): its first 600 lines are its controller
+(`useEntityList`, no layout), its tree is parts (`Bar`, `Crumbs`, `Identity`, `Search`,
+`Actions`, `Pager`, `Table`, `Rows`, `Sheet`, `Pivot`, `Board`, `Tiles`, `Faces`, `Notices`),
+and a block of the application reads the set with `useScreenListing`. Both pieces share one
+mechanism, `web/parts.tsx`. With a tree, the faces offered are the faces written; a rows face is
+added when not written, since web-ui draws a narrow list as rows.
+
+| Use case                                                         | Story                             |
+| ---------------------------------------------------------------- | --------------------------------- |
+| A list of its own by parts, with a block that reads its set      | `80 · …LaListaSeEscribePorPartes` |
+| A bar of the screen's choosing: what is not written is not there | `80 · …LoQueNoSeEscribeNoEsta`    |
+
+`useEntityList` split by concern followed (2026-12-03): one hook per question in
+`web/list/entityList/` — `useListChoosing` (why it is open, what is chosen), `useListOpening`
+(what a row does, where it opens, «Nuevo»), `useListFaces` (columns, sheet, facts, cards,
+pivot), `useListGrouping` (the server's groups, what failed), `useListPaging` (the way through,
+the foot's totals), `useListRowActions` (Commands, the trash, reordering) — and the props in
+`props.ts`. The controller only orders them. A pure refactor, guarded by every list story;
+breaking `useListChoosing` fails stories 64 and 65 (5 plays).
+
+`useServiceReading` takes `enabled` (2026-12-03): a reading that cannot ask yet — nobody signed
+in, a key still unknown — stays `loading` and asks nothing, and reads once it is enabled. quipu
+held its profile back with a promise that never resolved (`mi_perfil.tsx`). `loading`, not a new
+status: a new member of the union would break every exhaustive `switch` in the applications.
+Story `51 · …EsperaHastaTenerAQuienLeer` (fails when the hook reads while disabled).
+
+Each face brings its own model definitions (2026-12-03): `<ModelDefinitions metas events>` adds
+them to the provider's for the screens under it, so a public site's root carries none and the
+backoffice — or a lazily loaded bounded context — brings its contracts with its code. quipu built
+`METAS` from all seven contracts in `common` and shipped 1.1 MB (185 KB gzipped) to its home page.
+The metas go into the process's one store and never replace a definition already known (the
+server's); the events are added for the subtree only. `tests/modelDefinitions.test.tsx`.
+
+One `FrameworkProvider` per product (2026-12-03): `SincproApp` without `transport` joins the
+provider around it — its transport and cache, its context, zone and currency — and brings only its
+entities, definitions and facts (`ModelDefinitions`, which now takes `entities` too). quipu mounted
+two: its zones' provider with a cache, and `SincproApp`'s with another cache and the same locale,
+zone, currency, events and metas passed again. With `transport` it is a whole application, as
+before. Story `81 · …ElBackofficeSeSumaAlProveedorDelSitio` (fails when it mounts a provider of
+its own).
+
+The web guide is in Sincpro's knowledge base (2026-12-03): the `web` domain of
+sincpro_internal_mcp (`/web/mcp`, branch `feat/web-knowledge`), with its hard rules
+(`_instructions.md`), `web_module_structure` (faces and how each renders, one entry per face, where
+a component goes, a screen's anatomy) and `web_ui_style` (a root and its parts, hooks, readings vs
+actions, server vs client, web-ui, words, stories) — from `PATTERNS.md`. Its test fails while the
+domain does not exist (`tests/knowledge/test_web_knowledge.py`).
+
+A part written outside its root now throws («… is drawn by its root») instead of drawing nothing
+(`tests/parts.test.tsx`): web-ui would not find it either, and a silent gap is what the manifesto
+forbids.
+
+Open, from this work: the server-state cache to decide (#102 — §7 of ARCHITECTURE promises TanStack
+Query, the code keeps its own), a record's notices as web-ui's `Record.Notice` (#103), and quipu's
+adoption of these patterns (#104).
+
+Next:
+
+1. quipu on these patterns (#104): its factories replaced by parts, a session in a cookie read by a
+   proxy, the site and the portal rendered on the server, one public entry per face, eslint and
+   `sincpro-client check` in its CI.

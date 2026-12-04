@@ -1,0 +1,199 @@
+import type { CommandBodies } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
+import type { WorkspaceApi } from "@sincpro/web-composer";
+import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
+import type { Listing } from "@sincpro/web-framework/react/useListing";
+import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import type { ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
+import type {
+  ListCrumb,
+  ListEmpty,
+  ListPresentProps,
+  ListSet,
+  OpenTarget,
+  RowAction,
+  YesNoColumn,
+} from "@sincpro/web-ui";
+import type { ReactNode } from "react";
+
+export type { NamedFilter };
+
+/**
+ * What a screen says to an `EntityList`: values, never regions — a region is a part
+ * (`EntityList.Bar`, `EntityList.Table`…).
+ */
+export type EntityListProps<T extends AnyRecord, C extends CommandBodies = CommandBodies> = {
+  listing: Listing<T, C>;
+  /**
+   * The workspace this list is a view of. With it, a row opens its record as a page, the
+   * identity column is the composer's `RecordLink` (peek, side panel, window on hover) and the
+   * breadcrumb is the composer's — nothing for the screen to write.
+   */
+  api?: WorkspaceApi;
+  /** The fields shown, in order. Without it, the named list's, or every scalar field. */
+  columns?: readonly string[];
+  /** The cells that are not plain text: a link, a tag. Memoise it: compared by identity. */
+  cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
+  /**
+   * How a yes/no column reads, by field — web-ui's `yesNo`: `check` (the default: ✓ and
+   * nothing), `icon` (a green ✓ and a quiet ✕), `word` — or a `checkbox` / `switch` that
+   * changes it from the list with `onToggle` (an update, a Command). Memoise it.
+   *
+   *     yesNo={{ published: { look: "switch", onToggle: (course, on) => publish.run(course.id, on) } }}
+   */
+  yesNo?: Readonly<Partial<Record<string, YesNoColumn<T>>>>;
+  /**
+   * The ways to look at the set, the first one shown: `table` (columns), `rows` (a name and
+   * its facts, what a narrow panel wants), `board` (cards), `sheet` (a spreadsheet, every
+   * cell a value — web-ui's, windowed) and `tiles` (a grid of pictures — a till's products, a
+   * shop's items; asked for, never offered by itself: a set of invoices has no picture). The
+   * same set, the same search, the same page in each. Without it, a named list's; else the
+   * first four on a screen, and the table (rows when narrow) inside a record. The id of one
+   * of `faces` opens on that face.
+   */
+  views?: readonly (View | (string & {}))[];
+  /**
+   * The set crossed by two fields — `{ rows: "state", columns: "payment" }` — counted and added
+   * up by the server (`usePivot`), offered as the `pivot` face. Only while it is on screen does
+   * it ask; never folded from the page.
+   */
+  pivot?: {
+    rows: string | GroupLevel;
+    columns: string | GroupLevel;
+    /** What each crossing adds up. Without it, the figures the model computes. */
+    measures?: readonly string[];
+  };
+  /** Without it, the model's own name. */
+  title?: string;
+  description?: string;
+  crumbs?: readonly ListCrumb[];
+  /**
+   * What the list starts — «Importar», «Exportar ▸» —, beside «Nuevo». As data (`DockAction`s)
+   * the application's view style draws them with «Nuevo»: the bar's buttons in `traditional`,
+   * one pill floating at the bottom in `modern` (web-ui's `ViewStyleProvider`). A node drawn
+   * by hand stays in the bar.
+   */
+  actions?: ScreenActions;
+  onOpen?: (row: T) => void;
+  onPeek?: (row: T) => void;
+  /**
+   * Where a row's record may open besides a press (the page): a look (👁), a modal, beside, a
+   * window — offered in «Abrir en…» by the row's name. With `api`, everywhere the workspace
+   * allows from here (`targetsFor`: no modal from inside a modal); `[]` or a few restrict it.
+   */
+  openTargets?: readonly OpenTarget[];
+  /** Open a row's record there — without `api`, how a screen (a one2many) places it. */
+  onOpenIn?: (row: T, to: OpenTarget) => void;
+  /**
+   * What an empty list says. A text is its sentence; an object is web-ui's empty (2.14) — a
+   * `title`, an `icon` or the application's `illustration`, an `action` — for a list that IS the
+   * screen («Todavía no hay facturas» with a button to create one). What it leaves out is the
+   * framework's words, and `whenFiltered` is what it says when a search emptied it.
+   */
+  empty?: string | EntityEmpty;
+  /**
+   * `"bar"` (the default) is the full search bar with the criteria builder; `"box"` is one
+   * text box over the entity's search template — a chooser, a narrow panel; `false` is none.
+   * Both ask the server on Enter, never per keystroke: a table is searched on purpose.
+   */
+  search?: "bar" | "box" | false;
+  /**
+   * The bar remembers, in this browser, the last searches put on this list, and offers them
+   * when it takes the focus empty («Recientes»). `true` keeps them under the list's key (a
+   * named list's, else its entity's); a text, under that name — one per tenant, say. Off by
+   * default: what was searched may name a customer, and whether a browser may keep it is the
+   * application's call.
+   */
+  recent?: boolean | string;
+  /** What each group adds up when the list is grouped — «Total 1.204.933,00» in its header,
+   *  summed by the server over every row of it. Without it, the figures the model computes
+   *  (read-only exact numbers, `sumsOf`); `false` adds nothing up. */
+  sums?: readonly string[] | false;
+  /** The cuts this list offers by name: «sólo pagadas», «vencidas». */
+  filters?: readonly NamedFilter<T>[];
+  /** The fields the search bar offers to look a typed text up in. Without it, the list
+   *  definition's, else the entity's search template's, else its display (`facetsOf`). */
+  facets?: readonly string[];
+  /** The fields «Group by» offers, in this order — among those the model lets split the set.
+   *  Without it, the list definition's, else every one the model does. */
+  groupable?: readonly string[];
+  /**
+   * Rows can be ticked — and, past the page, «Elegir los 187 que coinciden». With `api`, what is
+   * chosen is PUBLISHED to the workspace (`api.select`): a panel beside it follows the selection
+   * without knowing this list.
+   */
+  selectable?: boolean;
+  /** The selection, held by the screen (`useSelection(listing)`): read and set from outside the
+   *  list. Without it the list holds its own. */
+  selection?: ListSelection<T>;
+  /** What to do with what is chosen, while something is — handed the selection to act on it
+   *  (`useBatchCommand`). As data, the view style draws it: in the bar in place of the search
+   *  in `traditional`, a pill floating at the bottom in `modern` («3 elegidas ✕ · Confirmar»).
+   *  Giving it makes the rows choosable: `selectable` is not needed with it. */
+  selectionActions?: ScreenActions | ((selection: ListSelection<T>) => ScreenActions);
+  /** The list is a FIELD of a record — its lines, its members — and not a screen. */
+  embedded?: boolean;
+  /**
+   * With `api` and an entity that declares `create`, the bar offers «New», which opens the
+   * record's form with no id (`entity.newRef()`). `false` hides it — a list of what only a
+   * Command produces, or a caller who may not create.
+   */
+  create?: boolean;
+  /**
+   * The entity's Commands offered on each row («Confirmar»), sent with their idempotency key;
+   * the list is read again when one is done (`useRowCommands`).
+   */
+  commands?: readonly RowCommand<T, C>[];
+  /** Any other action of a row — or the commands built by hand with `useRowCommands`. */
+  rowActions?: (row: T) => readonly RowAction[];
+  /**
+   * Ways of looking at the set the SCREEN writes — a gallery, a map, a record with its lines and
+   * its buttons — offered beside the built-in ones (web-ui's `List.Present`). Each is handed the
+   * same set the others draw: the page, the search's grouping, the selection and what a press
+   * does (`ListSet`). Offered after `views`; name one in `views` to open on it.
+   */
+  faces?: readonly EntityFace<T>[];
+};
+
+/** A face of a list written by the screen: its name and icon in the switcher, and how it draws
+ *  the set. `wide` when it needs width (a narrow list does not offer it). */
+export type EntityFace<T> = {
+  id: string;
+  label: string;
+  icon: ListPresentProps<T>["icon"];
+  wide?: boolean;
+  render: (set: ListSet<T>) => ReactNode;
+};
+
+/** An empty list as web-ui draws it (`ListEmpty`), every sentence optional: the copy's words. */
+export type EntityEmpty = Omit<ListEmpty, "sentence" | "whenFiltered"> & {
+  sentence?: string;
+  whenFiltered?: Omit<NonNullable<ListEmpty["whenFiltered"]>, "sentence"> & {
+    sentence?: string;
+  };
+};
+
+/** web-ui's empty for this list: what the screen said, over the framework's words. */
+export function emptyOf(
+  asked: string | EntityEmpty | undefined,
+  words: { empty: string; emptyFiltered: string },
+): ListEmpty {
+  const own: EntityEmpty = typeof asked === "string" ? { sentence: asked } : (asked ?? {});
+  return {
+    ...own,
+    sentence: own.sentence ?? words.empty,
+    whenFiltered: {
+      ...own.whenFiltered,
+      sentence: own.whenFiltered?.sentence ?? words.emptyFiltered,
+    },
+  };
+}
+
+/** No commands: one constant, so the hook is not handed a new array on every render. */
+export const NO_COMMANDS: readonly never[] = [];
+
+export type View = "table" | "rows" | "board" | "tiles" | "sheet" | "pivot";
+
+/** What a list offers when nobody said: every face that needs no configuration. */
+export const EVERY_VIEW: readonly View[] = ["table", "rows", "board", "sheet"];

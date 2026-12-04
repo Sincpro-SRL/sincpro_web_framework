@@ -2,53 +2,21 @@
 
 import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { labelOf, nameOf } from "@sincpro/criteria";
-import { useCrumbs, usePhone, type ViewProps } from "@sincpro/web-composer";
+import { nameOf } from "@sincpro/criteria";
+import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
-import { formOf } from "@sincpro/web-framework/core/form";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useHistory } from "@sincpro/web-framework/react/useHistory";
-import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
+import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
-import { dirtyOf, RecordField } from "@sincpro/web-framework/web/record/edit";
-import {
-  LifecycleButtons,
-  useRecordLifecycleActions,
-} from "@sincpro/web-framework/web/record/RecordLifecycle";
-import { Refused } from "@sincpro/web-framework/web/Refused";
+import { dirtyOf } from "@sincpro/web-framework/web/record/edit";
 import { useRecordInWorkspace } from "@sincpro/web-framework/web/workspace/workspace";
-import {
-  Button,
-  Callout,
-  FormSection,
-  Record,
-  Skeleton,
-  useFormStyle,
-} from "@sincpro/web-ui";
-import { useState } from "react";
 
-/**
- * The record of an entity, drawn from its model — the screen `entityView` opens when the
- * application writes none: in the page, a modal, the preview or a panel, the same.
- *
- * Context: every Sincpro record screen was the same hundred lines: read it, tell the workspace
- * its name and its unsaved work, draw its name and state on top, its fields, its lines, the
- * conflict and the restored draft, who made it, its history. Here once, from what the model and
- * the entity already say (`formOf`, `summaryOf`): a new entity has a useful screen before anyone
- * writes it. It is a default, not a cage — `fields`/`pages` choose and order, `actions` puts the
- * record's commands, and any screen can drop this and keep `useRecord` + `RecordField`.
- *
- *     entityView(invoices, { transport, name: "Facturas" })          // this screen
- *     entityView(invoices, { …, record: (props) =>
- *       <EntityRecord {...props} entity={invoices} fields={["customer_id", "due_date"]}
- *         actions={(invoice) => <CommandButton entity={invoices} command="post" … />} /> })
- */
 /** A save's refusal as a sentence — its heading when the server gave no detail. */
 function refusalOf(failure: unknown): string {
   const said = explain(failure);
@@ -195,164 +163,4 @@ export function useRecordScreen<T extends AnyRecord>(
             ...(updated === undefined ? {} : { updated }),
           },
   };
-}
-
-export function EntityRecord<T extends AnyRecord>({
-  api,
-  resource,
-  entity,
-  fields,
-  pages,
-  actions,
-  title,
-  initial,
-}: ViewProps & {
-  entity: Entity<T>;
-  /** The record and its model already read on the server that renders the screen
-   *  (`readRecordOnServer`): drawn filled there, and not asked again in the browser. */
-  initial?: RecordRead<T> | undefined;
-  /** Its name, the screen's way — for a record whose model has no display field. */
-  title?: (record: T) => string | null;
-  /** The fields, in this order. Without it, the model's (`formOf`). */
-  fields?: readonly string[];
-  /** The one2many shown as pages, in this order. Without it, every one the model has. */
-  pages?: readonly string[];
-  /**
-   * The record's own actions, beside «save / discard» and its lifecycle («Eliminar»). As data
-   * (`DockAction`s) the application's view style draws them with the lifecycle's: the rail's
-   * buttons in `traditional`, one pill floating at the bottom in `modern` (web-ui's
-   * `Record.Dock`). A node drawn by hand stays in the rail.
-   */
-  actions?: (record: RecordReading<T>) => ScreenActions;
-}) {
-  const screen = useRecordScreen(entity, { api, resource }, { title, initial });
-  const { reading, crumbs, history, pager, moment } = screen;
-  const [page, setPage] = useState<string | undefined>(undefined);
-  const copy = frameworkCopy().record;
-  // On a phone a form is one column, its label over its value: two side by side at 400 px
-  // squeezed a text area beside its word (web-ui's grid does not narrow by itself).
-  const phone = usePhone(api);
-  const settings = useFormStyle() === "settings";
-  // The record's own lifecycle (its `Delete`, its trash); once it is out of every reading the
-  // surface closes — every list that showed it reads again by itself.
-  const lifecycle = useRecordLifecycleActions(reading, (done) =>
-    done === "restore" ? reading.reload() : api.close(),
-  );
-
-  if (reading.status === "loading") return <Skeleton rows={6} label={copy.loading} />;
-  if (reading.status === "failed")
-    return <Refused error={reading.error} onRetry={reading.reload} />;
-
-  const { meta, locale, edit } = reading;
-  const layout = formOf(meta, entity.summary);
-  // What the header already says — the name, the state, the type — is not said again as a
-  // field, unless it can be typed in now: then the field is its control, not a repetition.
-  const parts = summaryFieldsOf(meta, reading.record ?? {}, entity.summary);
-  const said = new Set([meta?.display, parts.state, parts.type]);
-  const shown =
-    fields ??
-    layout.fields.filter(
-      (name) => reading.isNew || !said.has(name) || !edit.state(name).readonly,
-    );
-  const columns = phone || (api.surface !== "page" && api.surface !== "modal") ? 1 : 2;
-  // The screen's actions and the lifecycle's. As data they go to the dock, where the view style
-  // draws them; drawn by hand, in the rail with the lifecycle's buttons beside them.
-  const own = actionsOf(actions?.(reading) ?? null);
-  const docked = own.drawn === null ? [...own.dock, ...lifecycle.actions] : [];
-  const drawn =
-    own.drawn === null ? null : (
-      <>
-        {own.drawn}
-        <LifecycleButtons actions={lifecycle.actions} />
-      </>
-    );
-  const tabs = pages ?? layout.pages;
-
-  return (
-    <>
-      <Record {...screen.record}>
-        {/* The rail only when it carries something: an empty one is a blank band under the title
-          of a modal or a panel. (It used to be needed always — a web-ui remount, fixed.) */}
-        {crumbs.length === 0 &&
-        pager === undefined &&
-        docked.length === 0 &&
-        moment === undefined &&
-        drawn === null ? null : (
-          <Record.Rail>
-            {crumbs.length === 0 ? null : <Record.Crumbs crumbs={crumbs} />}
-            {pager === undefined ? null : <Record.Pager {...pager} />}
-            {drawn === null ? null : <Record.Actions>{drawn}</Record.Actions>}
-            {docked.length === 0 && moment === undefined ? null : (
-              <Record.Dock actions={docked} {...(moment === undefined ? {} : { moment })} />
-            )}
-          </Record.Rail>
-        )}
-        <Record.Paper layout={phone ? "stacked" : "horizontal"}>
-          {edit.conflict || edit.restored ? (
-            <div className="flex flex-col gap-3">
-              {edit.conflict ? (
-                <Callout tone="warn" title={copy.conflict}>
-                  <Button size="sm" role="secondary" onClick={reading.reload}>
-                    {copy.reload}
-                  </Button>
-                </Callout>
-              ) : null}
-              {edit.restored ? (
-                <Callout tone="info" title={copy.restored}>
-                  {null}
-                </Callout>
-              ) : null}
-            </div>
-          ) : null}
-          {/* web-ui's form grid (its «Operación» template): two columns on a page and in a modal,
-            one in a side panel, a window or a peek — web-ui's grid does not narrow by itself
-            (ROADMAP). A hand-made column left half the sheet empty on a page. */}
-          {/* In web-ui's «settings» style each section is a card in the index of the sections:
-            beside others, the main one needs its name too. */}
-          <FormSection
-            columns={columns}
-            {...(settings && fields === undefined && layout.sections.length > 0
-              ? { title: copy.general }
-              : {})}
-          >
-            {shown.map((name) => (
-              <RecordField key={name} record={reading} name={name} />
-            ))}
-          </FormSection>
-          {/* A value the record embeds (a payment's receipt) is a section of its own fields,
-            from its definition — read only when the record is. */}
-          {fields !== undefined
-            ? null
-            : layout.sections.map((name) => (
-                <FormSection key={name} title={labelOf(meta, name, locale)} columns={columns}>
-                  {Object.keys(meta?.fields[name]?.definition?.fields ?? {}).map((part) => (
-                    <RecordField key={part} record={reading} name={`${name}.${part}`} />
-                  ))}
-                </FormSection>
-              ))}
-          {/* A line's warning goes on its line (`RecordField` of the lines): here, the rest. */}
-          {edit.advice
-            .filter((one) => (one.path?.length ?? 0) <= 1)
-            .map((one) => (
-              <Callout key={one.message} tone="info" title={one.message}>
-                {null}
-              </Callout>
-            ))}
-          {tabs.length === 0 || reading.isNew ? null : (
-            <Record.Pages current={page ?? tabs[0]} onChange={setPage}>
-              {tabs.map((name) => (
-                <Record.Page key={name} id={name} label={labelOf(meta, name, locale)}>
-                  <RecordField record={reading} name={name} bare />
-                </Record.Page>
-              ))}
-            </Record.Pages>
-          )}
-          {screen.audit === undefined ? null : <Record.Audit {...screen.audit} />}
-        </Record.Paper>
-        {history === undefined ? null : <Record.Activity events={history} />}
-      </Record>
-      {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
-      {lifecycle.dialog}
-    </>
-  );
 }

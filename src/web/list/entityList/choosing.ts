@@ -1,0 +1,108 @@
+"use client";
+
+import { type CommandBodies, PICK_PARAM } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
+import type { WorkspaceApi } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { choosesMany } from "@sincpro/web-framework/core/list";
+import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
+import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { useEffect, useRef } from "react";
+
+/**
+ * Why the list is open: to browse, or to answer whoever asked for one record or several.
+ *
+ * Opened by `api.pick` (`entity.chooserRef()`), a row ANSWERS whoever asked, it does not open.
+ * Asked for SEVERAL (`CHOOSE_MANY`, a many2many's «Buscar más…»), a row press ticks it, and
+ * «Agregar (N)» answers what was chosen — the keys, or every record the list matches.
+ */
+export function purposeOf(api: WorkspaceApi | undefined): {
+  choosing: boolean;
+  choosingMany: boolean;
+} {
+  const choosing = api?.self.params?.[PICK_PARAM] !== undefined;
+  return { choosing, choosingMany: choosing && choosesMany(api?.choosing?.question) };
+}
+
+/**
+ * The rows that are chosen, and what is done with them.
+ *
+ * The list holds its own selection unless the screen holds it (`held`). With `api`, what is
+ * chosen is PUBLISHED to the workspace (`api.select`), so a panel beside it follows the selection
+ * without knowing this list. Its actions — answering whoever asked for several, else the
+ * screen's — go to the dock as data, or into the bar when drawn by hand.
+ */
+export function useListChoosing<T extends AnyRecord, C extends CommandBodies>({
+  listing,
+  api,
+  idOf,
+  held,
+  selectable,
+  selectionActions,
+  choosingMany,
+}: {
+  listing: Listing<T, C>;
+  api: WorkspaceApi | undefined;
+  idOf: (row: T) => string;
+  held: ListSelection<T> | undefined;
+  selectable: boolean;
+  selectionActions:
+    ScreenActions | ((selection: ListSelection<T>) => ScreenActions) | undefined;
+  choosingMany: boolean;
+}) {
+  const own = useSelection(listing);
+  const chosen = held ?? own;
+  // Actions for the chosen rows make the rows choosable: given without `selectable` they were
+  // silently never shown — no ticks, nothing to act on.
+  const ticking = selectable || choosingMany || selectionActions !== undefined;
+
+  // The workspace hears what is chosen: the keys, or — «all that match» — the ones on screen.
+  const published = (
+    chosen.selection.by === "keys"
+      ? chosen.selection.keys
+      : listing.rows.map((row) => idOf(row)).filter((id) => chosen.isChosen(id))
+  ).join("\u0000");
+  const heard = useRef(published);
+  useEffect(() => {
+    if (!ticking || heard.current === published) return;
+    heard.current = published;
+    api?.select(
+      published === "" ? [] : published.split("\u0000").map((id) => listing.entity.ref(id)),
+    );
+  }, [api, ticking, published, listing.entity]);
+
+  // «Elegir los 187 que coinciden» only past the page, and only with the server's exact count.
+  const total = listing.count?.exact === true ? listing.count.value : null;
+  const onChosen: ScreenActions = choosingMany
+    ? [
+        {
+          id: "add-chosen",
+          label: frameworkCopy().picker.addChosen(chosen.size),
+          primary: true,
+          onSelect: () => api?.answer(chosen.selection),
+        },
+      ]
+    : typeof selectionActions === "function"
+      ? selectionActions(chosen)
+      : selectionActions;
+  const forChosen = actionsOf(onChosen);
+  return {
+    chosen,
+    /** What the chosen rows start, floating in the dock. */
+    dock: forChosen.dock,
+    /** web-ui `List`'s `selection`, when the rows can be ticked. */
+    selection: ticking
+      ? {
+          has: chosen.isChosen,
+          toggle: chosen.toggle,
+          count: chosen.size ?? 0,
+          clear: chosen.clear,
+          ...(total !== null && total > listing.rows.length
+            ? { matching: { total, onSelect: chosen.chooseAllMatching } }
+            : {}),
+          ...(forChosen.drawn === null ? {} : { actions: forChosen.drawn }),
+        }
+      : undefined,
+  };
+}
