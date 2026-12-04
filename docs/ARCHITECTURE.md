@@ -108,8 +108,8 @@ src/
     └── ventas/                       a bounded context
         ├── domain/generated/         from the contract — NEVER edited (and adapters/generated/)
         ├── domain/  adapters/  services/      what it is and what it does — no React
-        ├── infrastructure/           dependencies, its bounded context, and one file per upstream
-        │                             context it uses: <upstream>.ts (§3)
+        ├── infrastructure/           dependencies, its bounded context, and an adapter only where
+        │                             another context's model must be translated (§3)
         ├── components/
         │   ├── entities.tsx          its entities, presented
         │   └── molecules/  organisms/  templates/  hooks/  lib/   atomic design, the level first;
@@ -144,22 +144,25 @@ and is drawn from its meta (grow with evidence, as Sincpro's architecture guide 
 
 ## 3. The layers and what each one imports
 
-| Layer                       | May import                                                                                                                                                                             | Never                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `generated/`, `domain/`     | criteria, the framework's `core`, `common/domain`                                                                                                                                      | React, DOM, an adapter                                                  |
-| `adapters/`                 | `domain/`, the framework's `core`                                                                                                                                                      | React                                                                   |
-| `services/`                 | `domain/`, `adapters/` (through dependencies), its `infrastructure/framework.ts`, `common`                                                                                             | React, web-ui, composer, `window`, another bounded context              |
-| `infrastructure/`           | everything above, `common/infrastructure`                                                                                                                                              | components                                                              |
-| `components/`               | `domain/`, `services/` (executing Commands through its `infrastructure/framework.ts`), its `infrastructure/<upstream>.ts`, `common/domain`, `common/components`, web-ui, the framework | `entrypoints/`, composer, a router, another bounded context's own files |
-| `<ctx>/entrypoints/<face>/` | everything in the bounded context, `common`, composer                                                                                                                                  | another bounded context's own files                                     |
-| `common/`                   | only itself and the framework                                                                                                                                                          | any bounded context                                                     |
-| `src/entrypoints/<face>/`   | `common`, each bounded context's `index.ts`, `react.ts`, its own face's door and `<face>.server.ts`                                                                                    | another face's door, a bounded context's insides, business rules        |
+| Layer                       | May import                                                                                                                                                                                              | Never                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `generated/`, `domain/`     | criteria, the framework's `core`, `common/domain`                                                                                                                                                       | React, DOM, an adapter                                                  |
+| `adapters/`                 | `domain/`, the framework's `core`                                                                                                                                                                       | React                                                                   |
+| `services/`                 | `domain/`, `adapters/` (through dependencies), its `infrastructure/framework.ts`, `common`                                                                                                              | React, web-ui, composer, `window`, another bounded context              |
+| `infrastructure/`           | everything above, `common/infrastructure`                                                                                                                                                               | components                                                              |
+| `components/`               | `domain/`, `services/` (executing Commands through its `infrastructure/framework.ts`), another bounded context's `index.ts` and `react.ts`, `common/domain`, `common/components`, web-ui, the framework | `entrypoints/`, composer, a router, another bounded context's own files |
+| `<ctx>/entrypoints/<face>/` | everything in the bounded context, another's `index.ts` and `react.ts`, `common`, composer                                                                                                              | another bounded context's own files                                     |
+| `common/`                   | only itself and the framework                                                                                                                                                                           | any bounded context                                                     |
+| `src/entrypoints/<face>/`   | `common`, each bounded context's `index.ts`, `react.ts`, its own face's door and `<face>.server.ts`                                                                                                     | another face's door, a bounded context's insides, business rules        |
 
-- **A bounded context uses another only by its doors, in one place**: `infrastructure/<upstream>.ts`
-  re-exports what it takes of the upstream's `index.ts` (its bounded context, entities, Commands)
-  or `react.ts` (the components and hooks it publishes — a payment step `tienda` embeds is
-  `pagos`'s). That file is the anti-corruption layer: the only file that names the upstream. No
-  cycles: if two contexts need each other, one of them talks by reference.
+- **A bounded context uses another only by its doors, where it uses it**: a component, a screen or
+  an adapter imports the upstream's `index.ts` (its bounded context, entities, Commands) or
+  `react.ts` (the components and hooks it publishes — a payment step `tienda` embeds is
+  `pagos`'s) right there. `domain/`, `adapters/` and `services/` never name it: they get it
+  injected (`infrastructure/dependencies.ts`). Never a file that only re-exports another context:
+  an `infrastructure/<upstream>.ts` exists only when it TRANSLATES the upstream's model into this
+  one — that is the anti-corruption layer. No cycles: if two contexts need each other, one of
+  them talks by reference.
 - **A relation to another context's entity goes by reference** (`domain:type/id`): a relation
   `relation: "auth.Tenant"` is drawn with the kit `auth` publishes, resolved by the shell's
   registry of bounded contexts (`entityFor`, story 41) — never by importing its entity. What two
