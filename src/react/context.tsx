@@ -86,7 +86,12 @@ type FrameworkContextValue = {
   richText: RichTextSettings;
   /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
   uploads: Uploads | undefined;
+  /** Who is who — the application's (`FrameworkProvider people`). */
+  people: People | undefined;
 };
+
+/** Who is who: usernames → the names a person reads, for every username asked at once. */
+export type People = (who: readonly string[]) => Promise<Readonly<Record<string, string>>>;
 
 const FrameworkContext = createContext<FrameworkContextValue | null>(null);
 
@@ -102,6 +107,7 @@ export function FrameworkProvider({
   events = NO_EVENTS,
   richText = NO_RICH_TEXT,
   uploads,
+  people,
   changes = processChanges,
   children,
 }: {
@@ -140,6 +146,13 @@ export function FrameworkProvider({
    * rich text takes no pictures.
    */
   uploads?: Uploads;
+  /**
+   * Who is who: the names of the people a record's history and authorship name by username
+   * («jperez» → «Juana Pérez»). The application's use case answers them — the accounts are its
+   * bounded context's —, asked once for every username a screen shows. Without it, the
+   * usernames are shown.
+   */
+  people?: People;
   /** Where writes are announced — the process's (`processChanges`) unless a test gives another. */
   changes?: ChangeFeed;
   children: ReactNode;
@@ -208,6 +221,7 @@ export function FrameworkProvider({
       events,
       richText,
       uploads,
+      people,
     }),
     [
       screens,
@@ -223,6 +237,7 @@ export function FrameworkProvider({
       events,
       richText,
       uploads,
+      people,
     ],
   );
   return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
@@ -274,6 +289,7 @@ export function ModelDefinitions({
   entities,
   metas,
   events,
+  people,
   children,
 }: {
   /** Its entities: a relation of one of its models is drawn with them. */
@@ -282,6 +298,9 @@ export function ModelDefinitions({
   metas?: Readonly<Record<string, Meta>> | undefined;
   /** Each domain event's definition by its name (`eventMetasOf(contract)`). */
   events?: Readonly<Record<string, Meta>> | undefined;
+  /** Who is who on this face's screens (`FrameworkProvider people`), when the face names its
+   *  people and the provider around it does not. */
+  people?: People | undefined;
   children?: ReactNode;
 }) {
   const above = useFramework();
@@ -294,7 +313,7 @@ export function ModelDefinitions({
   }
   const value = useMemo(
     () =>
-      entities === undefined && events === undefined
+      entities === undefined && events === undefined && people === undefined
         ? above
         : {
             ...above,
@@ -307,8 +326,9 @@ export function ModelDefinitions({
                   ],
                 }),
             ...(events === undefined ? {} : { events: { ...above.events, ...events } }),
+            ...(people === undefined ? {} : { people }),
           },
-    [above, entities, events],
+    [above, entities, events, people],
   );
   return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
 }

@@ -6,6 +6,7 @@
 export {
   FrameworkProvider,
   ModelDefinitions,
+  type People,
   useEntityFor,
   useFramework,
 } from "@sincpro/web-framework/react/context";
@@ -28,6 +29,7 @@ export {
 } from "@sincpro/web-framework/react/useCommand";
 export { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 export { useCount } from "@sincpro/web-framework/react/useCount";
+export { type CountAsked, useCounts } from "@sincpro/web-framework/react/useCounts";
 export { type Groups, useGroups } from "@sincpro/web-framework/react/useGroups";
 export { useHistory } from "@sincpro/web-framework/react/useHistory";
 export {
@@ -38,6 +40,7 @@ export {
 } from "@sincpro/web-framework/react/useListing";
 export { excluding, type Lookup, useLookup } from "@sincpro/web-framework/react/useLookup";
 export { useNameOf, useNamesOf } from "@sincpro/web-framework/react/useNameOf";
+export { usePeopleOf } from "@sincpro/web-framework/react/usePeopleOf";
 export {
   type PivotAxes,
   type PivotReading,

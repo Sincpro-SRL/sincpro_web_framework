@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, entity, field, memoryTransport } from "@sincpro/client-framework";
-import { FrameworkProvider, ModelDefinitions, useFramework } from "@sincpro/web-framework";
+import {
+  FrameworkProvider,
+  ModelDefinitions,
+  type People,
+  useFramework,
+} from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
@@ -98,4 +103,23 @@ test("its entities are added over the provider's, once each, for the screens und
 
   assert.match(html, /<p id="inside">billing:invoice,billing:customer<\/p>/);
   assert.match(html, /<p id="after">billing:invoice<\/p>/);
+});
+
+test("a face brings who is who for its screens, when the provider around it does not", () => {
+  const people: People = async () => ({ ana: "Ana Quispe" });
+  function Names({ id }: { id: string }) {
+    const framework = useFramework();
+    return <p id={id}>{framework.people === people ? "named" : "usernames"}</p>;
+  }
+  const html = renderToString(
+    <FrameworkProvider transport={memoryTransport({})}>
+      <ModelDefinitions people={people}>
+        <Names id="inside" />
+      </ModelDefinitions>
+      <Names id="after" />
+    </FrameworkProvider>,
+  );
+
+  assert.match(html, /<p id="inside">named<\/p>/);
+  assert.match(html, /<p id="after">usernames<\/p>/);
 });

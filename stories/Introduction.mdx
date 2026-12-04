@@ -24,11 +24,11 @@ servir a los dos desde acá rebajaría lo que la web necesita de verdad.
 
 Adentro, tres carpetas con una sola dirección:
 
-| Carpeta | Sabe de                                  | Por qué aparte                          |
-| ------- | ---------------------------------------- | --------------------------------------- |
-| `core`  | transporte, entidad, meta, qué texto es un valor | lógica pura: se prueba en Node, rápido |
-| `react` | `useListing`, `useRecord`, el provider   | estado sin dibujo: se usa sin `EntityList` |
-| `web`   | `@sincpro/web-ui`                        | lo que se ve                            |
+| Carpeta | Sabe de                                          | Por qué aparte                             |
+| ------- | ------------------------------------------------ | ------------------------------------------ |
+| `core`  | transporte, entidad, meta, qué texto es un valor | lógica pura: se prueba en Node, rápido     |
+| `react` | `useListing`, `useRecord`, el provider           | estado sin dibujo: se usa sin `EntityList` |
+| `web`   | `@sincpro/web-ui`                                | lo que se ve                               |
 
 Todo se importa desde `@sincpro/web-framework`. `make doctor` rechaza que `core` importe React
 o toque el DOM, y que `react` importe web-ui.

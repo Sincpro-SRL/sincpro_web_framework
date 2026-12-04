@@ -29,6 +29,7 @@ import {
 import {
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
+  SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
 import type { Uploads } from "@sincpro/web-framework/core/files";
 import type { DateStyle } from "@sincpro/web-framework/core/present";
@@ -36,6 +37,7 @@ import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import {
   FrameworkProvider,
   ModelDefinitions,
+  type People,
   useFrameworkIfAny,
 } from "@sincpro/web-framework/react/context";
 import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
@@ -44,6 +46,7 @@ import {
   installCopy,
   SearchProvider,
   SPANISH_COPY,
+  SPANISH_COPY_TU,
   ToastProvider,
   useSearchSettings,
 } from "@sincpro/web-ui";
@@ -69,7 +72,7 @@ import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } fr
  * `FrameworkProvider` around it — its transport and cache, its context, its zone and currency —
  * and brings only what is its own: its entities, the definitions of their models and their facts
  * (`ModelDefinitions`). The configuration of the provider's (`timeZone`, `currency`, `region`,
- * `dateStyle`, `richText`, `uploads`, `cache`, `changes`) is then the provider's: said once.
+ * `dateStyle`, `richText`, `uploads`, `people`, `cache`, `changes`) is then the provider's: said once.
  *
  *     <FrameworkProvider transport={transport} timeZone="America/La_Paz" currency="BOB">
  *       <Site />
@@ -117,6 +120,7 @@ export function SincproApp({
   views,
   start,
   language = "es",
+  voice = "vos",
   metas,
   entities,
   empty,
@@ -128,6 +132,7 @@ export function SincproApp({
   region,
   richText,
   uploads,
+  people,
   events,
   workspace: given,
   bar,
@@ -145,6 +150,13 @@ export function SincproApp({
   start?: ResourceRef;
   /** The interface's language: web-ui's, the composer's and the framework's words. */
   language?: "es" | "en";
+  /**
+   * How the Spanish addresses the person: `vos` («Elegí», «podés») — the default —, or `tú`
+   * («Elige», «puedes»), what most of the region writes. Web-ui's and the framework's tables in
+   * the same voice: two voices on one screen read as two authors. The composer's Spanish never
+   * addresses the person, so it has one table.
+   */
+  voice?: "vos" | "tú";
   /** Definitions known before any request, by entity key. */
   metas?: Readonly<Record<string, Meta>>;
   /** Drawn when nothing is open. */
@@ -172,6 +184,8 @@ export function SincproApp({
   richText?: RichTextSettings;
   /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
   uploads?: Uploads;
+  /** Who is who: a record's history and authorship by name (`FrameworkProvider people`). */
+  people?: People;
   /** Each domain event's definition by its wire name (`eventMetasOf(contract)`): a history
    *  names each fact's own fields in its words. */
   events?: Readonly<Record<string, Meta>>;
@@ -197,9 +211,11 @@ export function SincproApp({
   // Installed once, before anything draws: the three tables are module state of their packages.
   useState(() => {
     if (language === "es") {
-      installCopy(SPANISH_COPY);
+      installCopy(voice === "tú" ? SPANISH_COPY_TU : SPANISH_COPY);
       installComposerCopy(SPANISH_COMPOSER_COPY);
-      installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
+      installFrameworkCopy(
+        voice === "tú" ? SPANISH_FRAMEWORK_COPY_TU : SPANISH_FRAMEWORK_COPY,
+      );
     }
     return null;
   });
@@ -269,6 +285,7 @@ export function SincproApp({
         {...(entities === undefined ? {} : { entities })}
         {...(metas === undefined ? {} : { metas })}
         {...(events === undefined ? {} : { events })}
+        {...(people === undefined ? {} : { people })}
       >
         {shell}
       </ModelDefinitions>
@@ -286,6 +303,7 @@ export function SincproApp({
       {...(region === undefined ? {} : { region })}
       {...(richText === undefined ? {} : { richText })}
       {...(uploads === undefined ? {} : { uploads })}
+      {...(people === undefined ? {} : { people })}
       {...(events === undefined ? {} : { events })}
     >
       {shell}

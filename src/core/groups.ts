@@ -2,6 +2,7 @@ import {
   type AnyRecord,
   type Bucket,
   type Criteria,
+  GROUP_COUNT,
   type Measure,
   type Sort,
 } from "@sincpro/criteria";
@@ -56,10 +57,6 @@ export class NotGrouped extends Error {
 
 /** Where a page of groups starts: the first, or past the groups already in hand. */
 export type GroupPage = { limit: number; offset?: number };
-
-/** What every group answers without being asked — criteria's `GROUP_COUNT`, which its public
- *  entry does not export. */
-const GROUP_COUNT = "count";
 
 /**
  * The question for ONE level of groups — the first page of it, or the next.

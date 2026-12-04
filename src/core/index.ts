@@ -19,10 +19,12 @@ export {
   frameworkCopy,
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
+  SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
 export {
   type Advice,
   adviceAt,
+  canCreate,
   changesOf,
   computedLocally,
   creationOf,
@@ -42,6 +44,12 @@ export {
   type ServerFieldState,
 } from "@sincpro/web-framework/core/edit";
 export { explain } from "@sincpro/web-framework/core/explain";
+export {
+  csvOf,
+  decimalOf,
+  type ExportColumn,
+  exportColumnsOf,
+} from "@sincpro/web-framework/core/export";
 export {
   FILE_WIDGETS,
   holdsFile,

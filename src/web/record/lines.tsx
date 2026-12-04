@@ -46,7 +46,6 @@ import {
 } from "@sincpro/web-framework/web/record/opening";
 import { usePartLook } from "@sincpro/web-framework/web/record/record";
 import {
-  Button,
   Field,
   type LineEditorState,
   type LineItemColumn,
@@ -454,6 +453,10 @@ export function RecordLinesEditor<T extends AnyRecord>({
         write((all) => all.map((one) => (keyOf(one) === key ? sameLine(one, next) : one)))
       }
       newLine={newLine}
+      // «Agregar varios…» beside «Agregar una línea», in web-ui's own add row (2.22).
+      {...(addMany === undefined
+        ? {}
+        : { moreAdds: [{ label: frameworkCopy().record.addMany, onAdd: addMany }] })}
       onAdd={(line) => write((all) => [...all, line])}
       onRemove={(key) => write((all) => all.filter((one) => keyOf(one) !== key))}
       onRestore={(line, index) =>
@@ -557,17 +560,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
     ) : (
       <RecordOpeningProvider value={inLine}>{table}</RecordOpeningProvider>
     );
-  if (addMany === undefined) return lined;
-  return (
-    <div className="flex flex-col gap-2">
-      {lined}
-      <div>
-        <Button size="sm" role="secondary" onClick={addMany}>
-          {frameworkCopy().record.addMany}
-        </Button>
-      </div>
-    </div>
-  );
+  return lined;
 }
 
 /** The opening inside a line: without the workspace's chooser (see the end of the editor), or

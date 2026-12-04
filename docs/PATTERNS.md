@@ -53,14 +53,24 @@ DRAWN is web-ui's: `Notices` and `Advice` are the record's notices (`Record.Noti
 the top or in the paper — the blocking one stays in view between the rail and the paper, the rest
 gather in the rail's indicator; none goes among the fields.
 
-| Root           | At its top                                       | Inside                                                                                                      |
-| -------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                   |
+| Root           | At its top                                       | Inside                                                                                                               |
+| -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
+| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                            |
 
 **Not** a component with thirty props. A prop is right for a value (`entity`, `fields`,
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook
 (`useEntityList`, `useRecordScreen`), never mixed with its tree.
+
+**What a root says of its record is a value, computed from the record.** A record screen's
+heading, pill and links are props of the root — `title`, `subtitle`, `tag`, `creating`, `moment`,
+`links`, `actions` —, never a slot the application writes by hand. What hangs off a record is
+declared (`{ icon, label, list, where, title }`): the root counts the links together and opens
+them — a hook per link asked before the record was read. An action that needs a dialog is the
+screen's hook returning `{ action, dialog }`. A block of the application lays itself out with
+`useScreenColumns()`, never by asking the workspace where it opened; who is who comes from the
+application's port (`people`), never renamed in a screen. A list says «new» in the business's
+words (`create="Nueva noticia"`).
 
 ## 2. Three levels, each usable without the one above
 

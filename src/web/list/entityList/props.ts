@@ -137,9 +137,10 @@ export type EntityListProps<T extends AnyRecord, C extends CommandBodies = Comma
   /**
    * With `api` and an entity that declares `create`, the bar offers «New», which opens the
    * record's form with no id (`entity.newRef()`). `false` hides it — a list of what only a
-   * Command produces, or a caller who may not create.
+   * Command produces, or a caller who may not create. A text is its words, the business's way:
+   * `create="Nueva noticia"`.
    */
-  create?: boolean;
+  create?: boolean | string;
   /**
    * The entity's Commands offered on each row («Confirmar»), sent with their idempotency key;
    * the list is read again when one is done (`useRowCommands`).

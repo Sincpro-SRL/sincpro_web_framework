@@ -1,25 +1,37 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord, Expression } from "@sincpro/criteria";
 import { labelOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { formOf } from "@sincpro/web-framework/core/form";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { useCounts } from "@sincpro/web-framework/react/useCounts";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { type NoProps, part, resolveParts, written } from "@sincpro/web-framework/web/parts";
+import type { FieldControl } from "@sincpro/web-framework/web/record/control";
+import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
 import {
   LifecycleButtons,
   useRecordLifecycleActions,
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
 import { Refused } from "@sincpro/web-framework/web/Refused";
-import { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
-import { Button, FormSection, Record, Skeleton, useFormStyle } from "@sincpro/web-ui";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { type RecordTag, useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
+import {
+  Button,
+  type DockAction,
+  type DockMoment,
+  FormSection,
+  Record,
+  Skeleton,
+  type SmartLink,
+  useFormStyle,
+} from "@sincpro/web-ui";
+import { createContext, Fragment, type ReactNode, useContext, useState } from "react";
 
 /**
  * A record screen written as a tree of the framework's parts.
@@ -82,6 +94,8 @@ type RecordScreenState = {
   docked: ReturnType<typeof actionsOf>["dock"];
   /** The actions the screen draws by hand, with the lifecycle's buttons beside them. */
   drawn: ReactNode | null;
+  /** What hangs off the record, opened in the workspace (`links`). */
+  links: readonly SmartLink[];
   /** The restored draft's notice was put away: the draft stays, its notice is read. */
   restoredAway: boolean;
   putRestoredAway: () => void;
@@ -108,6 +122,16 @@ function useScreenState(part: string): RecordScreenState {
  */
 export function useScreenRecord<T extends AnyRecord>(_entity?: Entity<T>): ReadyRecord<T> {
   return useScreenState("useScreenRecord").reading as unknown as ReadyRecord<T>;
+}
+
+/**
+ * How many columns the record's form takes where the screen is mounted — two on a page or in a
+ * modal, one in a panel, a peek or a phone —, for a block of the application that lays itself out
+ * the same way («three figures side by side when wide»). The screen decided it; a block never
+ * asks the workspace where it opened.
+ */
+export function useScreenColumns(): 1 | 2 {
+  return useScreenState("useScreenColumns").columns;
 }
 
 /* ----------------------------------------------------------------------------------------- *
@@ -149,12 +173,22 @@ const Actions = screenPart<NoProps>("Actions", (_props, state) => {
   ];
 });
 
-/** The band in front of the record. Empty, it draws crumbs, pager and actions — and no band at
+/** What hangs off the record — its payments, its members —, as web-ui's smart buttons. */
+const Smart = screenPart<NoProps>("Smart", (_props, { links }) =>
+  links.length === 0 ? null : <Record.Smart links={links} />,
+);
+
+/** The band in front of the record. Empty, it draws crumbs, pager, links and actions — and no band at
  *  all when none of them has anything to say (an empty one is a blank strip in a modal). */
 const Rail = screenPart<{ children?: ReactNode }>("Rail", ({ children }, state) => {
   const inside = written(
     resolveParts(
-      children ?? [<Crumbs key="crumbs" />, <Pager key="pager" />, <Actions key="actions" />],
+      children ?? [
+        <Crumbs key="crumbs" />,
+        <Pager key="pager" />,
+        <Smart key="smart" />,
+        <Actions key="actions" />,
+      ],
       state,
     ),
   );
@@ -238,23 +272,51 @@ const Advice = screenPart<NoProps>("Advice", (_props, { reading }) =>
  *  Parts drawn inside the paper
  * ----------------------------------------------------------------------------------------- */
 
+/** A field drawn the screen's way inside `RecordScreen.Fields`: its control, and the record. */
+export type FieldDrawn = (control: FieldControl, record: ReadyRecord<AnyRecord>) => ReactNode;
+
 /**
  * The record's fields in web-ui's form grid: two columns on a page and in a modal, one in a
- * panel, a peek or a phone. `names` chooses and orders them; `title` heads the section.
+ * panel, a peek or a phone. `names` chooses and orders them; `title` heads the section and
+ * `hint` says what it is for. A field the model cannot draw as the screen wants — a body with
+ * pictures, a year — is drawn by `controls`, with the field's control and the record. A section
+ * of one field that bears its name («Sesiones», the sessions) does not name it twice: the field
+ * is drawn bare under the section's title.
  */
 function Fields({
   names,
   title,
+  hint,
+  controls,
 }: {
   names?: readonly string[] | undefined;
   title?: string | undefined;
+  hint?: string | undefined;
+  controls?: Readonly<Partial<Record<string, FieldDrawn>>> | undefined;
 }) {
   const state = useScreenState("Fields");
+  const shown = names ?? state.fields;
+  const { meta, locale } = state.reading;
+  const named =
+    title !== undefined && shown.length === 1 && labelOf(meta, shown[0]!, locale) === title;
   return (
-    <FormSection columns={state.columns} {...(title === undefined ? {} : { title })}>
-      {(names ?? state.fields).map((name) => (
-        <RecordField key={name} record={state.reading} name={name} />
-      ))}
+    <FormSection
+      columns={state.columns}
+      {...(title === undefined ? {} : { title })}
+      {...(hint === undefined ? {} : { hint })}
+    >
+      {shown.map((name) => {
+        const own = controls?.[name];
+        return (
+          <RecordField
+            key={name}
+            record={state.reading}
+            name={name}
+            {...(named ? { bare: true } : {})}
+            {...(own === undefined ? {} : { as: (control) => own(control, state.reading) })}
+          />
+        );
+      })}
     </FormSection>
   );
 }
@@ -321,6 +383,17 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
   title?: ((record: T) => string | null) | undefined;
   /** The line under its name, the screen's way. Without it, the record's type, if any. */
   subtitle?: ((record: T) => string | null) | undefined;
+  /** Its tag, the screen's way («Publicada»). Without it, its state in the entity's tone. */
+  tag?: ((record: T) => RecordTag | null | undefined) | undefined;
+  /** How a new one is named: «Nueva noticia». Without it, the model's name and «nuevo». */
+  creating?: string | undefined;
+  /** The dock's word on its moment, the screen's way — one that depends on who looks. Without
+   *  it, the entity's (`presented(entity, { moment })`). */
+  moment?: ((record: T) => DockMoment | undefined) | undefined;
+  /** What hangs off it, opened in the workspace — `RecordScreen.Smart`, in the rail: a list of
+   *  related records declared (`RelatedLink`: counted and opened by the screen), or a link of the
+   *  screen's own. Not while it is new: nothing hangs off a record that does not exist yet. */
+  links?: ((record: T) => readonly (SmartLink | RelatedLink)[]) | undefined;
   /** The fields `RecordScreen.Fields` shows, in this order. Without it, the model's (`formOf`). */
   fields?: readonly string[] | undefined;
   /** The one2many `RecordScreen.Pages` shows, in this order. Without it, every one the model has. */
@@ -330,7 +403,9 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
    * (`DockAction`s) the view style draws them with the lifecycle's: the rail's buttons in
    * `traditional`, one floating pill in `modern`. A node drawn by hand stays in the rail.
    */
-  actions?: ((record: RecordReading<T>) => ScreenActions) | undefined;
+  actions?:
+    | ((record: RecordReading<T>) => ScreenActions | readonly (DockAction | DockedAction)[])
+    | undefined;
   /** `false`: the screen draws its own history — it is not read. */
   history?: boolean | undefined;
   /** The screen's tree. Without it, the default screen. */
@@ -344,6 +419,10 @@ function RecordScreenRoot<T extends AnyRecord>({
   initial,
   title,
   subtitle,
+  tag,
+  creating,
+  moment,
+  links,
   fields,
   pages,
   actions,
@@ -353,11 +432,17 @@ function RecordScreenRoot<T extends AnyRecord>({
   const screen = useRecordScreen(
     entity,
     { api, resource },
-    { title, subtitle, initial, history },
+    { title, subtitle, tag, creating, moment, initial, history },
   );
   const { reading } = screen;
   const [page, setPage] = useState<string | undefined>(undefined);
   const [restoredAway, setRestoredAway] = useState(false);
+  // The related lists it links to, counted together — before anything returns early: the hook
+  // asks nothing while the record is not read.
+  const linked =
+    reading.status === "ready" && !reading.isNew ? (links?.(reading.record as T) ?? []) : [];
+  const related = linked.filter(isRelated);
+  const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
   const phone = usePhone(api);
   const settings = useFormStyle() === "settings";
   // Its own lifecycle (`Delete`, the trash): once it is out of every reading the surface closes,
@@ -377,7 +462,15 @@ function RecordScreenRoot<T extends AnyRecord>({
   // field, unless it can be typed in now: then the field is its control, not a repetition.
   const parts = summaryFieldsOf(meta, reading.record, entity.summary);
   const said = new Set([meta?.display, parts.state, parts.type]);
-  const own = actionsOf(actions?.(reading) ?? null);
+  // An action may bring its own dialog (`DockedAction`): its action goes to the dock, its dialog
+  // is drawn by the screen — the screen calls its hook, never passes it.
+  const asked = actions?.(reading) ?? null;
+  const docked = Array.isArray(asked) ? asked.filter(isDocked) : [];
+  const own = actionsOf(
+    Array.isArray(asked)
+      ? asked.map((one) => (isDocked(one) ? one.action : one))
+      : (asked as ScreenActions),
+  );
   const state: RecordScreenState = {
     screen: screen as unknown as Screen,
     reading: reading as unknown as ReadyRecord<AnyRecord>,
@@ -406,6 +499,16 @@ function RecordScreenRoot<T extends AnyRecord>({
       ),
     restoredAway,
     putRestoredAway: () => setRestoredAway(true),
+    links: linked.map((one) => {
+      if (!isRelated(one)) return one;
+      const count = counts[related.indexOf(one)];
+      return {
+        icon: one.icon,
+        label: one.label,
+        ...(count === null || count === undefined ? {} : { count }),
+        onClick: () => api.open(one.list.listRef(one.where as never, one.title)),
+      };
+    }),
   };
   const tree = children ?? (
     <>
@@ -420,6 +523,9 @@ function RecordScreenRoot<T extends AnyRecord>({
       <Record {...screen.record}>{resolveParts(tree, state)}</Record>
       {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
       {lifecycle.dialog}
+      {docked.map((one) => (
+        <Fragment key={one.action.id}>{one.dialog}</Fragment>
+      ))}
     </RecordScreenContext.Provider>
   );
 }
@@ -432,6 +538,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Rail,
   Crumbs,
   Pager,
+  Smart,
   Actions,
   Paper,
   Notices,
@@ -457,4 +564,32 @@ export function EntityRecord<T extends AnyRecord>(
   props: Omit<RecordScreenProps<T>, "children" | "history">,
 ) {
   return <RecordScreen {...props} />;
+}
+
+/** An action that brings its own dialog, told from one that is only data. */
+function isDocked(one: unknown): one is DockedAction {
+  return typeof one === "object" && one !== null && "action" in one && "dialog" in one;
+}
+
+/**
+ * A list of records related to this one, declared — Odoo's smart button: its icon and words, the
+ * entity it lists and what keeps them (`where`, from the record), and the title its list opens
+ * with. The screen counts it and opens it; the application writes no hook for it.
+ *
+ *     links={(pago) => [
+ *       { icon: Receipt, label: "Sus pagos", list: pagos, title: pago.colegiado_nombre,
+ *         where: { field: "colegiado_id", operator: "=", value: pago.colegiado_id } },
+ *     ]}
+ */
+export type RelatedLink = {
+  icon: SmartLink["icon"];
+  label: string;
+  list: Entity;
+  where: Expression;
+  /** Whose the list is: «María» of «Pagos · María». */
+  title?: string;
+};
+
+function isRelated(one: SmartLink | RelatedLink): one is RelatedLink {
+  return "list" in one;
 }

@@ -14,6 +14,7 @@ import {
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   type Advice,
+  canCreate,
   changesOf,
   computedLocally,
   creationOf,
@@ -356,7 +357,7 @@ export function useRecord<T extends AnyRecord>(
   // neither — every field of it is read only, whatever the model's hints say: an input nothing
   // can save is an invitation that lies.
   const writable = isNew
-    ? byEdit || entity.create !== undefined
+    ? canCreate(entity, state.meta)
     : (entity.edit ?? entity.save) !== undefined;
   /** The record's key for a write: its own, or the one minted for it while it is new. */
   const keyNow = (): string => {

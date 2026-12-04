@@ -4,6 +4,7 @@ import {
   entityView,
   RecordScreen,
   SincproApp,
+  useScreenColumns,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -30,7 +31,13 @@ type Story = StoryObj;
 /** The application's own block, inside the screen: it reads the record the screen holds. */
 function Encabezado() {
   const factura = useScreenRecord(facturas);
-  return <p className="text-meta">Pantalla por partes · {factura.record.number}</p>;
+  // Laid out as the screen's form is: two columns on a page.
+  const columnas = useScreenColumns();
+  return (
+    <p className="text-meta">
+      Pantalla por partes · {factura.record.number} · {columnas} columnas
+    </p>
+  );
 }
 
 /** An invoice screen by parts: the framework's rail, its own block, two chosen fields. */
@@ -90,7 +97,9 @@ export const LaPantallaSeEscribePorPartes: Story = {
     const number = first!.textContent ?? "";
     await userEvent.click(first!);
     // The application's block reads the record the screen holds.
-    await expect(await canvas.findByText(`Pantalla por partes · ${number}`)).toBeVisible();
+    await expect(
+      await canvas.findByText(`Pantalla por partes · ${number} · 2 columnas`),
+    ).toBeVisible();
     // The line under its name is the screen's.
     await expect(await canvas.findByText(/^Factura de /)).toBeVisible();
     // The rail written empty brings the framework's: where it stands in the list it came from.

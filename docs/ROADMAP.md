@@ -1998,8 +1998,8 @@ set, the rest as «Agregar una línea» leaves it; the chosen read once with a c
 `BATCH_LIMIT`). A line whose many2one record is not beside its key — added that way, or a key alone
 — reads by the record's name through the name book (`LineKeyName`), as a list's column does; it
 showed the key before. Story 84 (fails without the button and without the name);
-`tests/lines.test.ts`. web-ui's `LineItems` has no place for a second «add» in its last row, so the
-button sits under the lines: asked of web-ui (Sincpro-SRL/sincpro_web_ui#105).
+`tests/lines.test.ts`. It sits in web-ui's own add row, beside «Agregar una línea» (`LineItems
+moreAdds`, web-ui 2.22, Sincpro-SRL/sincpro_web_ui#105).
 
 ## «Buscar más…» in the bar, paths in the builder (2026-11-19, #64, web-ui 2.8)
 
@@ -2520,6 +2520,51 @@ into `Record.Notice` instead of drawing `Callout`s among the fields. Someone who
 back is `info`, in the rail's indicator, and can be put away; the server's advice is `info`, or
 `warn` when the save will refuse it. Story `82 · Los avisos de un registro` (both plays fail with
 the notices among the fields).
+
+A record screen without a factory (2026-12-04): rewriting quipu's `registroSimple` — seventeen
+options, `useEnlaces` and `useOtras` hooks passed as data — with `RecordScreen` showed what the root
+could not say as values. Now: `tag` (the heading's tag, the screen's way), `creating` («Nueva
+noticia»), `links` (what hangs off the record: `RecordScreen.Smart`, in the default rail), `actions`
+that bring their own dialog (`DockedAction`: the screen calls the hook, the root draws the dialog),
+and `RecordScreen.Fields hint controls` (a section's words; a field drawn the screen's way — a body
+with pictures, a year — with its control and the record). Story 85 (each of the five fails it
+alone).
+
+The voice (2026-12-04, #109): `SincproApp voice="tú"` installs web-ui's and the framework's Spanish
+in tú (`SPANISH_COPY_TU`, web-ui 2.22; `SPANISH_FRAMEWORK_COPY_TU`); vos stays the default. The
+composer's Spanish never addresses the person: one table. Story 88.
+
+«Exportar» (2026-12-04, #32): the list's question on screen — filter and order, every page — as a
+spreadsheet. The server exports JSON Lines (`exportRoute` + `downloadRoute`, client-framework; no
+page of the list is fetched for it), and `core/export` writes the CSV a person opens: the model's
+words as headers, the region's separator and decimal («;» and «1150,5» in `es-BO»), a BOM for the
+accents. Offered, tucked among the list's actions, when the entity declares `export`. Decided
+over Parquet for this: whoever asks «export it for the accountant» opens a spreadsheet. Left:
+reading the export as it streams (it is read whole today) and the list's visible columns instead
+of the model's. Story 87, `tests/export.test.ts`.
+
+«Nuevo» for an entity that creates through `Edit` (2026-12-04): the list offered «Nuevo» only for
+`create`, while the record it opens creates through `Edit` under the key the client mints — quipu
+wrote its own «Nuevo» for every list. One rule now, `canCreate(entity, meta)`, for the list and the
+record (`useRecord`). Story 85, `tests/edit.test.ts`.
+
+A list's «new» in the business's words (2026-12-04): `EntityList create="Nueva noticia"` — quipu
+turned «Nuevo» off and wrote the same action by hand to say it its way (`listaSimple`), and with
+`useScreenColumns` a block lays itself out as the screen's form without asking the composer
+where it opened. Stories 85 and 79.
+
+A record's related lists, declared (2026-12-04): quipu counted what hangs off a record with a hook
+per link (`useLoDelColegiado`, `useInscritosAlCurso`…), called before the record was read — each
+asked once with an empty key. `RecordScreen links` now takes a `RelatedLink` — icon, words, the
+entity listed, `where` from the record, the title its list opens with —; the root counts them
+together once the record is read (`useCounts`) and opens the list. Story 85.
+
+Who is who, and the screen's moment (2026-12-04): quipu's review screens renamed every username
+of a record's history and authorship by hand (`usePorNombre`) and computed the dock's pill from
+who looks (`can`). Now `FrameworkProvider people` / `SincproApp people` — the application's use
+case, usernames → names, asked once per screen (`usePeopleOf`) — names them in every record
+screen, and `RecordScreen moment` is the pill's word the screen's way, over the entity's
+(`presented`). Story 86 (each fails it alone).
 
 Open, from this work: the server-state cache to decide (#102 — §7 of ARCHITECTURE promises TanStack
 Query, the code keeps its own), a record's notices as web-ui's `Record.Notice` (#103), and quipu's

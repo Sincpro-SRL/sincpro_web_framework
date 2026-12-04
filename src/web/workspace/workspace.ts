@@ -37,7 +37,11 @@ import { useEffect } from "react";
 export function useRecordInWorkspace<T extends AnyRecord>(
   api: WorkspaceApi,
   record: RecordReading<T>,
-  options: { title?: ((record: T) => string | null) | undefined } = {},
+  options: {
+    title?: ((record: T) => string | null) | undefined;
+    /** How a new one is named in its tab: «Nueva noticia». Without it, «Noticia · nuevo». */
+    creating?: string | undefined;
+  } = {},
 ): void {
   const display = record.meta?.display || record.meta?.identity || "";
   const named =
@@ -45,7 +49,7 @@ export function useRecordInWorkspace<T extends AnyRecord>(
       ? options.title(record.record)
       : null;
   const title = record.isNew
-    ? newTitle(record.meta, record.locale)
+    ? (options.creating ?? newTitle(record.meta, record.locale))
     : named !== null
       ? named
       : record.status === "ready" && display !== ""
