@@ -121,7 +121,6 @@ const operations = restOperations(transport);
 <SincproApp
   operations={operations}
   transport={transport} // only where a file goes (`uploadTo`)
-  metas={metasOf(project, "project")}
   entities={[...projectEntities.entities]}
 >
 ```
@@ -275,10 +274,11 @@ application. Give the `FrameworkProvider` the business's `timeZone` and `locale`
 renders on a server: without them an instant is written on the server's clock and a number in
 its language, then the browser's, and hydration differs.
 
-Each face brings its own model definitions. The `FrameworkProvider` at the root of a site carries
-none; the backoffice — or a bounded context loaded lazily — wraps its screens in
-`<ModelDefinitions metas={metasOf(contract)} events={eventMetasOf(contract)}>`, so the contracts
-travel with the code that draws them and a public page never downloads them. The backoffice is a
+Each face brings its own model definitions, with nothing to declare: a generated entity carries its
+model (`meta`), so a page has the models of the entities it imports and never downloads a
+contract. A history's facts are named by the contract's events: the backoffice — or a bounded
+context loaded lazily — wraps its screens in `<ModelDefinitions events={eventMetasOf(contract)}>`,
+so those travel with the code that draws them. The backoffice is a
 `SincproApp` without `transport`: it joins that one provider instead of mounting a second one
 with its own cache, and takes `entities`, `metas` and `events` to bring them the same way.
 
@@ -318,7 +318,8 @@ names a route any more:
 
 - **The provider**: `FrameworkProvider operations={restOperations(transport)}` (and `SincproApp
 operations`), instead of `transport`. `transport` stays only where a file goes (`uploadTo`).
-- **The models**: the contract's (`metas={metasOf(contract, "<context>")}`, or
+- **The models**: the contract's, carried by each generated entity (`meta`) — delete any
+  `metasOf` wiring; `metas` only replaces one (or
   `ModelDefinitions`). No answer carries a model, and no screen reads one at runtime.
 - **The entities**: regenerate (`sincpro-client generate`): each `entity()` is an index over the
   client's operations. A hand entity of routes (`list`, `save`, `commands: { … "POST …" }`) is
@@ -368,5 +369,5 @@ The generator made them; the team can change them before the refactor:
   generating.
 - `@sincpro/criteria` 1.1 or later: with 1.0 a value pointed at by `$ref` loses its definition.
 - The generator runs on Node 26 (`nvm use`), like the rest of the package.
-- A new record of an entity listed under another record needs its definition preloaded
-  (`metasOf`): there is no list to ask without the key.
+- A new record of an entity listed under another record starts from the model its entity carries:
+  there is no list to ask without the key.

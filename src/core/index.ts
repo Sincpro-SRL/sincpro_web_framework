@@ -12,7 +12,14 @@ export {
   cachedOperations,
   type CacheOptions,
 } from "@sincpro/web-framework/core/cache";
-export { type AnswerOf, callFor, type InputOf } from "@sincpro/web-framework/core/command";
+export {
+  type AnswerOf,
+  type BodyOf,
+  callFor,
+  type CommandName,
+  type CommandsOf,
+  type InputOf,
+} from "@sincpro/web-framework/core/command";
 export {
   ENGLISH_FRAMEWORK_COPY,
   type FrameworkCopy,
@@ -121,6 +128,7 @@ export {
   type Total,
   totalOf,
 } from "@sincpro/web-framework/core/measure";
+export { knownModelOf, modelsOf } from "@sincpro/web-framework/core/models";
 export {
   amountTextOf,
   BOOKKEEPING,

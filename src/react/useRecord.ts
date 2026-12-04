@@ -30,6 +30,7 @@ import {
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
 import { linesAnswered } from "@sincpro/web-framework/core/lines";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
@@ -177,7 +178,7 @@ export function useRecord<T extends AnyRecord>(
    *  its reference carries), its model — the same the effect below sets. */
   const startedFrom = (read: RecordRead<T>): RecordState<T> => {
     if (read.meta) metas.set(entity.key, read.meta);
-    const meta = read.meta ?? metas.get(entity.key) ?? null;
+    const meta = read.meta ?? knownModelOf(metas, entity) ?? null;
     const starting =
       start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } });
     return {
@@ -264,7 +265,7 @@ export function useRecord<T extends AnyRecord>(
       setState((now) => ({ status: "loading", record: null, meta: now.meta, error: null }));
     if (isNew) {
       // Nothing to read but the model: the contract's, or a face's (`ModelDefinitions`).
-      Promise.resolve(metas.get(entity.key) ?? null).then(
+      Promise.resolve(knownModelOf(metas, entity) ?? null).then(
         (meta) => {
           if (meta) metas.set(entity.key, meta);
           if (aborter.signal.aborted) return;
@@ -290,7 +291,7 @@ export function useRecord<T extends AnyRecord>(
     }
     readRecord<T>(operations, entity, id, {
       signal: aborter.signal,
-      meta: metas.get(entity.key) ?? null,
+      meta: knownModelOf(metas, entity) ?? null,
     }).then(
       (answer) => {
         if (answer.meta) metas.set(entity.key, answer.meta);
@@ -304,7 +305,7 @@ export function useRecord<T extends AnyRecord>(
         setState({
           status: "ready",
           record: answer.record,
-          meta: answer.meta ?? metas.get(entity.key) ?? null,
+          meta: answer.meta ?? knownModelOf(metas, entity) ?? null,
           error: null,
         });
       },

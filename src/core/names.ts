@@ -8,6 +8,7 @@ import {
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { touches } from "@sincpro/web-framework/core/changes";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 
 /**
  * The names of records by their keys — what a cell, a fact or a chip that holds only a key shows
@@ -59,7 +60,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
     if (batch === undefined) return;
     asking.delete(entityKey);
     const { entity, waiting } = batch;
-    const meta = metas.get(entity.key);
+    const meta = knownModelOf(metas, entity);
     const field = meta?.get_id || meta?.identity || "id";
     const keys = [...waiting.keys()];
     for (let at = 0; at < keys.length; at += SLICE) {

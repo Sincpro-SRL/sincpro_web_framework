@@ -22,6 +22,7 @@ import {
   sameLine,
   writtenInCell,
 } from "@sincpro/web-framework/core/lines";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { textOf, viewOf } from "@sincpro/web-framework/core/present";
 import {
   entityFor,
@@ -350,7 +351,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
           chooseMany(
             manyEntity,
             (selection: Selection) => {
-              const meta = metas.get(manyEntity.key);
+              const meta = knownModelOf(metas, manyEntity);
               keysOf(selection, {
                 transport: operations,
                 entity: manyEntity,

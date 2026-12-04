@@ -205,10 +205,11 @@ export const transport = restTransport({
 export const operations = restOperations(transport); // JSON-RPC: jsonRpcOperations(…)
 ```
 
-The definition of every model — its fields, operators, hints, widgets, formulas — comes with the
-contract (`metasOf(contract, "sales")`), handed to the app once (`SincproApp metas`, or
-`ModelDefinitions` for the face that needs them): an answer says only its `model_version`, and
-nothing reads a model at runtime. A form computes a published formula itself and asks the server
+The definition of every model — its fields, operators, hints, widgets, formulas — is the
+contract's, and each generated entity carries its own (`meta`): a face that imports an entity has
+its model, with nothing to declare and no contract to download. An answer says only its
+`model_version`, and nothing reads a model at runtime. `metas` (on `SincproApp`,
+`FrameworkProvider` or `ModelDefinitions`) only replaces one. A form computes a published formula itself and asks the server
 for a preview only when a change reaches something it cannot answer.
 
 **3. The entities** — written by `sincpro-client generate` from the contract («From the
@@ -316,7 +317,6 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 ```tsx
 <SincproApp
   operations={operations}
-  metas={metasOf(salesContract, "sales")}
   transport={transport}
   views={views}
   entities={[invoices, customers]} // a relation of a model resolves to one of these, alone
@@ -855,7 +855,7 @@ moves to the generated one — is [`docs/ADOPTION.md`](docs/ADOPTION.md).
 | `selection`                             | Filters named as criteria 2.0 and the backend read them, the search bar's included              | ✅     |
 | `useListing`, `EntityList`              | N records: criteria, search bar, builder, paging                                                | ✅     |
 | `useRecord`, `factsOf`, `RecordLines`   | One record: facts, relations with their real total                                              | ✅     |
-| Definitions                             | `FrameworkProvider metas`: the contract's models (`metasOf`); no answer carries one             | ✅     |
+| Definitions                             | Each generated entity carries its model (`meta`); `metas` replaces one; no answer carries one   | ✅     |
 | `useLookup`, `EntityPicker`             | Literal search: a many2one select, ⌘K                                                           | ✅     |
 | `useRecord` + `RecordField`, `dirtyOf`  | Editing: hints evaluated live, preview, save with version (409), server drafts                  | ✅     |
 | `useCommand`, `CommandButton`           | An entity's actions, with a dry run before what destroys                                        | ✅     |

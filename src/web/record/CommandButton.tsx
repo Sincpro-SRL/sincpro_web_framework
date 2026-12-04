@@ -3,6 +3,7 @@
 import { type Entity, type EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { BodyOf, CommandAnswer, CommandName } from "@sincpro/web-framework/core/command";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useCommand } from "@sincpro/web-framework/react/useCommand";
@@ -160,7 +161,7 @@ function useCommandBehind<
     ask === undefined
       ? undefined
       : askFormOf(ask, {
-          meta: metas.get(entity.key),
+          meta: knownModelOf(metas, entity),
           locale,
           record,
           entityFor: (target) => entityFor(entities, target, metas.get),

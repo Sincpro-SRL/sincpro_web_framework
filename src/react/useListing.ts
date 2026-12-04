@@ -23,6 +23,7 @@ import {
 } from "@sincpro/criteria";
 import { useReading } from "@sincpro/criteria-react";
 import { isList, type ListDefinition, listingAsk } from "@sincpro/web-framework/core/list";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListScope } from "@sincpro/web-framework/react/scope";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
@@ -177,7 +178,7 @@ export function useListing<
           signal,
           input,
           // Read when asked: a definition a face brought later (`ModelDefinitions`) counts.
-          meta: metas.get(entity.key) ?? null,
+          meta: knownModelOf(metas, entity) ?? null,
         }),
       ),
     // `input` is the caller's literal: its content is what counts.
@@ -187,7 +188,7 @@ export function useListing<
 
   // A definition already known — the contract's, a face's — draws the columns before the first
   // page arrives.
-  const [preloaded] = useState(() => metas.get(entity.key));
+  const [preloaded] = useState(() => knownModelOf(metas, entity));
   const paging = own.paging ?? "pages";
   const size = asked.pagination?.limit ?? 50;
   const maxRows = own.maxRows ?? 500;

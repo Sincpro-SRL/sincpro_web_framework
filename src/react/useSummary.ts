@@ -2,6 +2,7 @@
 
 import { type Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { type RecordSummary, summaryOf } from "@sincpro/web-framework/core/summary";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useCallback } from "react";
@@ -23,7 +24,7 @@ export function useSummaryOf<T extends AnyRecord>(
   const { metas, locale } = useFramework();
   return useCallback(
     (record, meta) =>
-      summaryOf(meta ?? metas.get(entity.key) ?? null, record, {
+      summaryOf(meta ?? knownModelOf(metas, entity) ?? null, record, {
         fields: entity.summary,
         ...(locale === undefined ? {} : { locale }),
       }),

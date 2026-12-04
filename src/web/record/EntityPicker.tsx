@@ -5,6 +5,7 @@ import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
@@ -117,7 +118,7 @@ export function EntityPicker<T extends AnyRecord>({
     ...(exclude === undefined ? {} : { exclude }),
   });
   // The chooser opens after the picker read the definition: it excludes from its first page.
-  const scope = excluding(criteria, exclude, metas.get(base.key));
+  const scope = excluding(criteria, exclude, knownModelOf(metas, base));
   const person = base.summary.person === true;
   const nothing =
     none === undefined || none === false || lookup.text !== ""

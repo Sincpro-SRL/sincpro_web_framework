@@ -13,6 +13,7 @@ import { type AnyRecord, type Expression, matching, type Meta } from "@sincpro/c
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { type NameBook, searchedAlone } from "@sincpro/web-framework/core/names";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { summaryOf } from "@sincpro/web-framework/core/summary";
@@ -110,7 +111,7 @@ export function recordsSearch(
         })),
       );
     if (!searchedAlone(entity)) return [];
-    const meta = framework.metas.get(entity.key);
+    const meta = knownModelOf(framework.metas, entity);
     if (meta === undefined) return [];
     const choices = await findChoices(framework.operations, entity, meta, text, locale, {
       signal,
@@ -159,7 +160,7 @@ export function modelLoader(
       typeof field.relation === "string"
         ? entityFor(framework.entities, field.relation, framework.metas.get)
         : undefined;
-    return entity === undefined ? undefined : framework.metas.get(entity.key);
+    return entity === undefined ? undefined : knownModelOf(framework.metas, entity);
   };
   return async (path) => {
     let meta = root;
@@ -217,7 +218,7 @@ export function recordsBrowser(
   return (browse) => {
     const entity = entityFor(framework.entities, browse.relation, framework.metas.get);
     if (entity === undefined) return;
-    const meta = framework.metas.get(entity.key);
+    const meta = knownModelOf(framework.metas, entity);
     const identity = meta?.get_id || meta?.identity || "id";
     const chosen = browse.chosen.map((one) => String(one.id));
     const scope =

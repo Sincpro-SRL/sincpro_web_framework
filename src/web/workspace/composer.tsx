@@ -22,6 +22,7 @@ import {
   type WorkspaceApi,
 } from "@sincpro/web-composer";
 import { CHOOSE_MANY, type ListDefinition } from "@sincpro/web-framework/core/list";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { ListScopeProvider } from "@sincpro/web-framework/react/scope";
 import { useListing } from "@sincpro/web-framework/react/useListing";
@@ -60,8 +61,8 @@ import { type ComponentType, type ReactNode, useEffect, useMemo } from "react";
  * ⌘K asks the server with `matching` — 8 records — the same question a many2one asks. Each hit
  * says what it is (`noun`, composer's) and, beside it, what tells it apart: the entity's own
  * `option` look, else its summary's description or type — never its key, which tells a person
- * nothing a UUID long («María Fernanda Apaza Quispe 01a1ebd4…»). Its model is `meta`, else the workspace's
- * (`SincproApp`: the contract's, `metasOf`); without one, ⌘K finds nothing of it. A search that answers a SCOPE by a field of its input (forge's projects
+ * nothing a UUID long («María Fernanda Apaza Quispe 01a1ebd4…»). Its model is `meta`, else the
+ * workspace's, else the one the entity carries (a generated entity always does). A search that answers a SCOPE by a field of its input (forge's projects
  * without `tenant_id` are the projects with NO tenant) is searched in the one ⌘K should see:
  * `search: { input }`.
  *
@@ -275,7 +276,8 @@ export function entityView<T extends AnyRecord>(
     ...(options.actions === undefined ? {} : { actions: options.actions }),
     search: async (query): Promise<readonly SearchHit[]> => {
       if (query.trim() === "") return [];
-      meta ??= mounted.metas?.get(entity.key) ?? null;
+      meta ??=
+        (mounted.metas === null ? entity.meta : knownModelOf(mounted.metas, entity)) ?? null;
       if (meta?.search == null) return [];
       // A hit reads as a choice anywhere a record is picked by name: its name and what tells it
       // apart, never its key (`findChoices`).

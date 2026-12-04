@@ -2,13 +2,18 @@ import assert from "node:assert/strict";
 
 import {
   defineMeta,
+  entity,
   field,
   memoryTransport,
+  metaStore,
+  operation,
   restOperations,
 } from "@sincpro/client-framework";
 import {
   FrameworkProvider,
+  knownModelOf,
   ModelDefinitions,
+  modelsOf,
   type People,
   useFramework,
 } from "@sincpro/web-framework";
@@ -16,6 +21,7 @@ import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
+import { issues } from "../stories/support/forge-contract/project/adapters/generated/entities";
 
 const invoice = defineMeta({
   aggregate: "Invoice",
@@ -132,4 +138,72 @@ test("a face brings who is who for its screens, when the provider around it does
 
   assert.match(html, /<p id="inside">named<\/p>/);
   assert.match(html, /<p id="after">usernames<\/p>/);
+});
+
+/** An entity as a generated one is: its operations, and the model it carries. */
+const carried = (meta = invoice) =>
+  entity("billing:invoice", {
+    model: "Invoice",
+    search: operation({
+      identity: "billing.QueryListInvoices",
+      role: "search",
+      query: true,
+      entities: ["Invoice"],
+      targets: {},
+    }),
+    meta,
+  });
+
+test("the provider knows the model each of its entities carries, with nothing else declared", () => {
+  const html = renderToString(
+    <FrameworkProvider
+      operations={restOperations(memoryTransport({}))}
+      entities={[carried()]}
+    >
+      <Known id="root" />
+    </FrameworkProvider>,
+  );
+  assert.match(html, /id="root">Invoices \|/);
+});
+
+test("a model the app gives wins over the one its entity carries", () => {
+  const renamed = { ...invoice, name: { default: "Facturas" } };
+  const html = renderToString(
+    <FrameworkProvider
+      operations={restOperations(memoryTransport({}))}
+      entities={[carried()]}
+      metas={{ "billing:invoice": renamed }}
+    >
+      <Known id="root" />
+    </FrameworkProvider>,
+  );
+  assert.match(html, /id="root">Facturas \|/);
+});
+
+test("a face's entities bring their models too, for every screen once it is mounted", () => {
+  const html = render(
+    <>
+      <Known id="before" />
+      <ModelDefinitions entities={[carried()]}>
+        <Known id="inside" />
+      </ModelDefinitions>
+    </>,
+  );
+  assert.match(html, /id="before">— \|/);
+  assert.match(html, /id="inside">Invoices \|/);
+});
+
+test("an entity's model as the screens know it: the store's, else the one it carries", () => {
+  const store = metaStore();
+  assert.equal(knownModelOf(store, carried()), invoice);
+  const renamed = { ...invoice, name: { default: "Facturas" } };
+  store.set("billing:invoice", renamed);
+  assert.equal(knownModelOf(store, carried()), renamed);
+  assert.deepEqual(modelsOf([carried(), restEntity("billing:note", { list: "/notes" })]), {
+    "billing:invoice": invoice,
+  });
+});
+
+test("a generated entity carries the model of its contract", () => {
+  assert.equal(issues.meta?.aggregate, "Issue");
 });

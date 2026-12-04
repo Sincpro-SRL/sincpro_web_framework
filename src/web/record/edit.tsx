@@ -37,6 +37,7 @@ import { RecordLines } from "@sincpro/web-framework/web/record/record";
 import { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
 import { RichTextControl } from "@sincpro/web-framework/web/record/richText";
 export type { FieldControl } from "@sincpro/web-framework/web/record/control";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import {
   Checkbox,
   type DirtyState,
@@ -262,7 +263,7 @@ export function RecordField<T extends Record<string, unknown>>({
           ? {}
           : (() => {
               const refOf = (row: AnyRecord) => {
-                const known = metas.get(target.key);
+                const known = knownModelOf(metas, target);
                 const key = known?.get_id || known?.identity || "id";
                 return target.ref(String(row[key]));
               };

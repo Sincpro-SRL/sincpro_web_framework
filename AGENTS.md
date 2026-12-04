@@ -103,10 +103,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **Typed criteria refuse unknown fields at compile time**, which is right for code and wrong
   for a reading that came from a URL or a saved filter: those are read untyped.
 - **The model definition is the contract's, never a read's.** An answer carries only
-  `model_version`; the screens know a model from `metasOf(contract)` (`FrameworkProvider metas`,
-  `ModelDefinitions`). No reading asks the server for one — a page read to learn a model learned
-  nothing. ⌘K reads it from the workspace's store (`SincproApp` mounts `WorkspaceModels`); an app
-  that mounts the composer itself gives each `entityView` its `meta`. A story's models are its
+  `model_version`; a generated entity carries its model (`meta`), the provider starts its store
+  with its entities' (`modelsOf`), and a screen reads `knownModelOf(metas, entity)` — the store's,
+  else the entity's —, never `metas.get(entity.key)` alone. `metas` only replaces one. No reading
+  asks the server for one — a page read to learn a model learned nothing. ⌘K reads the view's
+  `meta`, else the workspace's store (`WorkspaceModels`), else its entity's. A story's models are its
   tables' (`metasOfTables`, `stories/support/entidad.ts`), as an app's are its contract's.
 - **`EntityList`'s `cells` is memoised by identity** — its functions may close over state.
   Memoise it in the screen, or the table redraws every cell on every render.
