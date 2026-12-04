@@ -95,7 +95,7 @@ export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
   choosing: boolean;
   choosingMany: boolean;
   embedded: boolean;
-  create: boolean;
+  create: boolean | string;
   actions: ScreenActions | undefined;
   onOpen: ((row: T) => void) | undefined;
   onPeek: ((row: T) => void) | undefined;
@@ -139,7 +139,7 @@ export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
             : [
                 {
                   id: "create",
-                  label: frameworkCopy().record.create,
+                  label: typeof create === "string" ? create : frameworkCopy().record.create,
                   icon: Plus,
                   primary: true,
                   onSelect: creating,

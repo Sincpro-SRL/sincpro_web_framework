@@ -2530,6 +2530,11 @@ and `RecordScreen.Fields hint controls` (a section's words; a field drawn the sc
 with pictures, a year — with its control and the record). Story 85 (each of the five fails it
 alone).
 
+A list's «new» in the business's words (2026-12-04): `EntityList create="Nueva noticia"` — quipu
+turned «Nuevo» off and wrote the same action by hand to say it its way (`listaSimple`), and with
+`useScreenColumns` a block lays itself out as the screen's form without asking the composer
+where it opened. Stories 85 and 79.
+
 A record's related lists, declared (2026-12-04): quipu counted what hangs off a record with a hook
 per link (`useLoDelColegiado`, `useInscritosAlCurso`…), called before the record was read — each
 asked once with an empty key. `RecordScreen links` now takes a `RelatedLink` — icon, words, the

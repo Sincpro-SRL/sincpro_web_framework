@@ -2,9 +2,11 @@ import { memoryTransport } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import {
   type DockedAction,
+  EntityList,
   entityView,
   RecordScreen,
   SincproApp,
+  useListing,
 } from "@sincpro/web-framework";
 import { Button, Dialog } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -182,5 +184,47 @@ export const UnaNuevaConSuNombre: Story = {
       expect(canvas.getAllByText("Nueva factura").length).toBeGreaterThan(1),
     );
     await expect(canvas.queryByText(/· nuevo/)).toBeNull();
+  },
+};
+
+/** The list says «new» in the business's words, with no action written by hand. */
+function ListaDeFacturas(props: ViewProps) {
+  return <EntityList listing={useListing(facturas)} api={props.api} create="Nueva factura" />;
+}
+
+function AppLista() {
+  const transport = useMemo(() => {
+    const servidor = servidorVentas();
+    return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
+  }, []);
+  const views = useMemo(
+    () => [
+      entityView(facturas, {
+        transport,
+        name: "Facturas",
+        list: (props) => <ListaDeFacturas {...props} />,
+      }),
+    ],
+    [transport],
+  );
+  return (
+    <div className="flex h-dvh min-h-0 flex-col bg-ground">
+      <SincproApp
+        transport={transport}
+        views={views}
+        entities={[facturas, clientes]}
+        start={facturas.ref()}
+        metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}
+      />
+    </div>
+  );
+}
+
+export const UnaListaConSusPalabras: Story = {
+  render: () => <AppLista />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("button", { name: /Nueva factura/ })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /^Nuevo$/ })).toBeNull();
   },
 };
