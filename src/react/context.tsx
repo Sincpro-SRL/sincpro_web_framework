@@ -289,6 +289,7 @@ export function ModelDefinitions({
   entities,
   metas,
   events,
+  people,
   children,
 }: {
   /** Its entities: a relation of one of its models is drawn with them. */
@@ -297,6 +298,9 @@ export function ModelDefinitions({
   metas?: Readonly<Record<string, Meta>> | undefined;
   /** Each domain event's definition by its name (`eventMetasOf(contract)`). */
   events?: Readonly<Record<string, Meta>> | undefined;
+  /** Who is who on this face's screens (`FrameworkProvider people`), when the face names its
+   *  people and the provider around it does not. */
+  people?: People | undefined;
   children?: ReactNode;
 }) {
   const above = useFramework();
@@ -309,7 +313,7 @@ export function ModelDefinitions({
   }
   const value = useMemo(
     () =>
-      entities === undefined && events === undefined
+      entities === undefined && events === undefined && people === undefined
         ? above
         : {
             ...above,
@@ -322,8 +326,9 @@ export function ModelDefinitions({
                   ],
                 }),
             ...(events === undefined ? {} : { events: { ...above.events, ...events } }),
+            ...(people === undefined ? {} : { people }),
           },
-    [above, entities, events],
+    [above, entities, events, people],
   );
   return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
 }

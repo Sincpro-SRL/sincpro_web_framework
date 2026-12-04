@@ -273,6 +273,7 @@ export function SincproApp({
         {...(entities === undefined ? {} : { entities })}
         {...(metas === undefined ? {} : { metas })}
         {...(events === undefined ? {} : { events })}
+        {...(people === undefined ? {} : { people })}
       >
         {shell}
       </ModelDefinitions>
