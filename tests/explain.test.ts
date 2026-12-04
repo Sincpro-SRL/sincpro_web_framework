@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import {
+  CircuitOpen,
   memoryTransport,
   operation,
   type OperationTransport,
@@ -148,4 +149,34 @@ test("the cache hands a call's own headers to the operations under it, and keeps
   await cached.call(projects, {}, { headers: { traceparent: "00-a-b-01" } });
   await cached.call(projects, {}, { headers: { traceparent: "00-c-d-01" } });
   assert.deepEqual(seen, [{ traceparent: "00-a-b-01" }]);
+});
+
+test("whether to retry is client-framework's reading: a 404 without a Problem is not, a 502 is", async () => {
+  const missing = restTransport({ fetch: server(404, "<html>not here</html>", []) });
+  await assert.rejects(missing.list("/projects", {}), (error: unknown) => {
+    assert.equal(explain(error).heading, "El servidor respondió 404");
+    assert.equal(explain(error).retryable, false);
+    return true;
+  });
+  const down = restTransport({ fetch: server(502, "<html>bad gateway</html>", []) });
+  await assert.rejects(down.list("/projects", {}), (error: unknown) => {
+    assert.equal(explain(error).retryable, true);
+    return true;
+  });
+});
+
+test("an error that declares its kind is headed by it — a circuit open is not «could not reach»", () => {
+  const open = new CircuitOpen("customer_cauor", 30);
+  const said = explain(open);
+
+  assert.equal(said.heading, SPANISH_FRAMEWORK_COPY.failure.kind.unavailable);
+  assert.notEqual(said.heading, SPANISH_FRAMEWORK_COPY.failure.unreachable);
+  assert.equal(said.retryable, true);
+  assert.doesNotMatch(said.sentence, /circuit customer_cauor/);
+});
+
+test("what says nothing of itself is still «could not reach the server», worth a retry", () => {
+  const said = explain(new TypeError("Failed to fetch"));
+  assert.equal(said.heading, SPANISH_FRAMEWORK_COPY.failure.unreachable);
+  assert.equal(said.retryable, true);
 });
