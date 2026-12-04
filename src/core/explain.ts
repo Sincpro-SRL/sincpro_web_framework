@@ -19,6 +19,10 @@ import { NotGrouped } from "@sincpro/web-framework/core/groups";
  * default `guidance` too — so the heading and the generic next step are the copy's, and the
  * server's words are kept where only it knows them: what happened, and how to fix a refusal of
  * its own. quipu drew its own box because the server's English headed every refusal.
+ *
+ * `unauthenticated` has a fixed next step too: the server's default guidance for it is English,
+ * and appended it mixed two languages in one sentence. Its heading does not assume an expired
+ * session — on a sign-in form a 401 answers the credentials just typed.
  */
 export function explain(error: unknown): {
   heading: string;

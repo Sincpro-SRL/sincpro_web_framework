@@ -275,7 +275,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     retry: "Retry",
     kind: {
       invalid: "The request is not valid",
-      unauthenticated: "Sign in again",
+      unauthenticated: "We could not identify you",
       permission_denied: "You do not have access",
       not_found: "It does not exist",
       conflict: "Someone changed it first",
@@ -288,6 +288,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
       internal: "Something failed on the server",
     },
     next: {
+      unauthenticated: "If the session expired, sign in again.",
       permission_denied: "Ask whoever administers it for access.",
       not_found: "It may have been deleted, or the link is old.",
       conflict: "Read it again before changing it.",
@@ -392,7 +393,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     retry: "Reintentar",
     kind: {
       invalid: "El pedido no es válido",
-      unauthenticated: "Volvé a iniciar sesión",
+      unauthenticated: "No pudimos identificarte",
       permission_denied: "No tenés acceso",
       not_found: "No existe",
       conflict: "Alguien lo cambió antes",
@@ -405,6 +406,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
       internal: "Algo falló en el servidor",
     },
     next: {
+      unauthenticated: "Si la sesión venció, hay que iniciarla de nuevo.",
       permission_denied: "Pedí acceso a quien lo administra.",
       not_found: "Puede que lo hayan eliminado, o el enlace es viejo.",
       conflict: "Volvé a leerlo antes de cambiarlo.",

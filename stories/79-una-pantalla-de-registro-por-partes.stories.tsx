@@ -36,7 +36,11 @@ function Encabezado() {
 /** An invoice screen by parts: the framework's rail, its own block, two chosen fields. */
 function FacturaPorPartes(props: ViewProps) {
   return (
-    <RecordScreen entity={facturas} {...props}>
+    <RecordScreen
+      entity={facturas}
+      {...props}
+      subtitle={(factura) => `Factura de ${factura.customer.name}`}
+    >
       <RecordScreen.Rail />
       <RecordScreen.Paper>
         <RecordScreen.Notices />
@@ -87,6 +91,8 @@ export const LaPantallaSeEscribePorPartes: Story = {
     await userEvent.click(first!);
     // The application's block reads the record the screen holds.
     await expect(await canvas.findByText(`Pantalla por partes · ${number}`)).toBeVisible();
+    // The line under its name is the screen's.
+    await expect(await canvas.findByText(/^Factura de /)).toBeVisible();
     // The rail written empty brings the framework's: where it stands in the list it came from.
     await expect(await canvas.findByText("1 / 64")).toBeVisible();
     // Only the fields written are there.

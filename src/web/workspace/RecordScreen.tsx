@@ -319,6 +319,8 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
   initial?: RecordRead<T> | undefined;
   /** Its name, the screen's way — for a record whose model has no display field. */
   title?: ((record: T) => string | null) | undefined;
+  /** The line under its name, the screen's way. Without it, the record's type, if any. */
+  subtitle?: ((record: T) => string | null) | undefined;
   /** The fields `RecordScreen.Fields` shows, in this order. Without it, the model's (`formOf`). */
   fields?: readonly string[] | undefined;
   /** The one2many `RecordScreen.Pages` shows, in this order. Without it, every one the model has. */
@@ -341,13 +343,18 @@ function RecordScreenRoot<T extends AnyRecord>({
   entity,
   initial,
   title,
+  subtitle,
   fields,
   pages,
   actions,
   history,
   children,
 }: RecordScreenProps<T>) {
-  const screen = useRecordScreen(entity, { api, resource }, { title, initial, history });
+  const screen = useRecordScreen(
+    entity,
+    { api, resource },
+    { title, subtitle, initial, history },
+  );
   const { reading } = screen;
   const [page, setPage] = useState<string | undefined>(undefined);
   const [restoredAway, setRestoredAway] = useState(false);

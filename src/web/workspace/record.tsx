@@ -60,6 +60,9 @@ export function useRecordScreen<T extends AnyRecord>(
   { api, resource }: Pick<ViewProps, "api" | "resource">,
   options: {
     title?: ((record: T) => string | null) | undefined;
+    /** The line under its name, the screen's way (an enrollment's course, an order's detail).
+     *  Without it, or when it answers `null`, the record's type when the model has one. */
+    subtitle?: ((record: T) => string | null) | undefined;
     /** `false`: the screen draws its own history — it is not read here. */
     history?: boolean | undefined;
     /** The record and its model already read on the server that renders the screen
@@ -115,6 +118,8 @@ export function useRecordScreen<T extends AnyRecord>(
   ): Stamp | undefined =>
     one?.at == null ? undefined : { at: one.at, ...(one.by == null ? {} : { by: one.by }) };
   const created = stamp(summary?.created);
+  const subtitle =
+    (ready && !reading.isNew ? options.subtitle?.(reading.record) : null) ?? summary?.type;
   const updated = stamp(summary?.updated);
   // Moving away with something typed would lose it: «save / discard» comes first.
   const place =
@@ -138,7 +143,7 @@ export function useRecordScreen<T extends AnyRecord>(
           (ready && !reading.isNew ? options.title?.(reading.record) : null) ??
           summary?.name ??
           (reading.isNew ? copy.creating(nameOf(reading.meta, reading.locale) || "") : ""),
-        ...(summary?.type == null ? {} : { subtitle: summary.type }),
+        ...(subtitle == null ? {} : { subtitle }),
         ...(summary?.state == null
           ? {}
           : { tag: { label: summary.state, ...(tone === undefined ? {} : { tone }) } }),

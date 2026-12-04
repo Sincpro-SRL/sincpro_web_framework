@@ -2305,6 +2305,13 @@ additive: no prop or behaviour that existed changes.
   «1150,50 BOB» for `es`; `useTextOf().money` and `amountTextOf` read a bare amount in the
   business's currency (a total a use case answered); `ChoiceTag` / `choiceTagOf` draw a choice's
   word in its declared tone outside a list. Points 2, 3, 6, 7 and 8 of #42 stay open.
+- **#42, the rest** (2026-12-04): a refusal of who is calling reads in the client's words whole —
+  `unauthenticated` has its own next step, so the server's English default is not appended, and
+  its heading no longer assumes an expired session («No pudimos identificarte»: on a sign-in form
+  a 401 answers the credentials just typed; `tests/explain.test.ts`). A record's line under its
+  name is the screen's (`subtitle`, beside `title`; story 79). Point 3 was story 58, point 7 is
+  `RecordScreen.Notices`, point 8 web-ui's level labels. The voice — tú or vos — is the three
+  packages' at once: #109.
 - **Rich text by its widget**: `widget: "html"` is `RichTextControl` — web-ui's editor written,
   `RichTextValue` read (in `RecordField` and as a record's fact), its plain words in a cell
   (`textOf`, `richTextPlainOf`). The toolbar, the embeds and `sanitized` are said once
