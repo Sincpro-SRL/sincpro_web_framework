@@ -2521,6 +2521,15 @@ back is `info`, in the rail's indicator, and can be put away; the server's advic
 `warn` when the save will refuse it. Story `82 · Los avisos de un registro` (both plays fail with
 the notices among the fields).
 
+A record screen without a factory (2026-12-04): rewriting quipu's `registroSimple` — seventeen
+options, `useEnlaces` and `useOtras` hooks passed as data — with `RecordScreen` showed what the root
+could not say as values. Now: `tag` (the heading's tag, the screen's way), `creating` («Nueva
+noticia»), `links` (what hangs off the record: `RecordScreen.Smart`, in the default rail), `actions`
+that bring their own dialog (`DockedAction`: the screen calls the hook, the root draws the dialog),
+and `RecordScreen.Fields hint controls` (a section's words; a field drawn the screen's way — a body
+with pictures, a year — with its control and the record). Story 85 (each of the five fails it
+alone).
+
 Open, from this work: the server-state cache to decide (#102 — §7 of ARCHITECTURE promises TanStack
 Query, the code keeps its own), a record's notices as web-ui's `Record.Notice` (#103), and quipu's
 adoption of these patterns (#104).

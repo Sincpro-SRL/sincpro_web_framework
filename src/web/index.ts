@@ -143,9 +143,14 @@ export {
   RelatedRecord,
   targetsFor,
 } from "@sincpro/web-framework/web/workspace/open";
-export { type Stamp, useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
+export {
+  type RecordTag,
+  type Stamp,
+  useRecordScreen,
+} from "@sincpro/web-framework/web/workspace/record";
 export {
   EntityRecord,
+  type FieldDrawn,
   type ReadyRecord,
   RecordScreen,
   type RecordScreenProps,

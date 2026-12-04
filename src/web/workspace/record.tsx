@@ -26,6 +26,12 @@ function refusalOf(failure: unknown): string {
 /** Who made a record, or changed it last, and when: `Record.Audit`'s. */
 export type Stamp = { at: string; by?: string };
 
+/** A record's tag in its heading: its word, and the tone that says how it is going. */
+export type RecordTag = {
+  label: string;
+  tone?: "neutral" | "good" | "warn" | "bad" | "info" | "accent";
+};
+
 /**
  * What every record screen in a workspace does before drawing its own — what `EntityRecord`
  * does, as values: read the record for editing, follow the workspace's breadcrumb, tell the
@@ -63,6 +69,12 @@ export function useRecordScreen<T extends AnyRecord>(
     /** The line under its name, the screen's way (an enrollment's course, an order's detail).
      *  Without it, or when it answers `null`, the record's type when the model has one. */
     subtitle?: ((record: T) => string | null) | undefined;
+    /** Its tag, the screen's way («Publicada», good). Without it, or `null`, the record's state
+     *  in the tone the entity declared. */
+    tag?: ((record: T) => RecordTag | null | undefined) | undefined;
+    /** How a new one is named in its heading and its tab: «Nueva noticia». Without it, the
+     *  model's name and «nuevo». */
+    creating?: string | undefined;
     /** `false`: the screen draws its own history — it is not read here. */
     history?: boolean | undefined;
     /** The record and its model already read on the server that renders the screen
@@ -118,6 +130,7 @@ export function useRecordScreen<T extends AnyRecord>(
   ): Stamp | undefined =>
     one?.at == null ? undefined : { at: one.at, ...(one.by == null ? {} : { by: one.by }) };
   const created = stamp(summary?.created);
+  const ownTag = ready && !reading.isNew ? options.tag?.(reading.record) : undefined;
   const subtitle =
     (ready && !reading.isNew ? options.subtitle?.(reading.record) : null) ?? summary?.type;
   const updated = stamp(summary?.updated);
@@ -142,11 +155,15 @@ export function useRecordScreen<T extends AnyRecord>(
         title:
           (ready && !reading.isNew ? options.title?.(reading.record) : null) ??
           summary?.name ??
-          (reading.isNew ? copy.creating(nameOf(reading.meta, reading.locale) || "") : ""),
+          (reading.isNew
+            ? (options.creating ?? copy.creating(nameOf(reading.meta, reading.locale) || ""))
+            : ""),
         ...(subtitle == null ? {} : { subtitle }),
-        ...(summary?.state == null
-          ? {}
-          : { tag: { label: summary.state, ...(tone === undefined ? {} : { tone }) } }),
+        ...(ownTag != null
+          ? { tag: ownTag }
+          : summary?.state == null
+            ? {}
+            : { tag: { label: summary.state, ...(tone === undefined ? {} : { tone }) } }),
       },
       ...(dirty === undefined ? {} : { dirty }),
       // The refusal in words; its heading when the server said nothing more (no detail).

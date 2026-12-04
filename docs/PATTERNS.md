@@ -53,10 +53,10 @@ DRAWN is web-ui's: `Notices` and `Advice` are the record's notices (`Record.Noti
 the top or in the paper — the blocking one stays in view between the rail and the paper, the rest
 gather in the rail's indicator; none goes among the fields.
 
-| Root           | At its top                                       | Inside                                                                                                      |
-| -------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                   |
+| Root           | At its top                                       | Inside                                                                                                               |
+| -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
+| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                            |
 
 **Not** a component with thirty props. A prop is right for a value (`entity`, `fields`,
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook

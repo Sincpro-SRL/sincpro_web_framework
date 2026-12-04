@@ -1,0 +1,165 @@
+import { memoryTransport } from "@sincpro/client-framework";
+import type { ViewProps } from "@sincpro/web-composer";
+import {
+  type DockedAction,
+  entityView,
+  RecordScreen,
+  SincproApp,
+} from "@sincpro/web-framework";
+import { Button, Dialog } from "@sincpro/web-ui";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Users } from "lucide-react";
+import { useMemo, useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { servidorVentas } from "./support/servidor";
+import { clienteMeta, clientes, type Factura, facturaMeta, facturas } from "./support/ventas";
+
+const meta: Meta = {
+  title: "Casos de uso/85 · Una ficha sin fábrica",
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Lo que una aplicación escribía con una fábrica de pantallas — diecisiete opciones y hooks pasados como datos — se escribe con `RecordScreen` y valores: su **etiqueta** (`tag`), cómo se llama uno **nuevo** (`creating`), lo que **cuelga** de él (`links`, los botones inteligentes de la barra), sus **acciones con su propio diálogo** (un `DockedAction`: el hook lo llama la pantalla, la raíz dibuja el diálogo) y **secciones** con su ayuda y un campo dibujado a su manera (`Fields hint controls`).",
+      },
+    },
+  },
+};
+export default meta;
+type Story = StoryObj;
+
+/** The screen's own action, with its dialog: the screen calls the hook, never passes it. */
+function useAvisarAlCliente(): DockedAction {
+  const [abierto, setAbierto] = useState(false);
+  return {
+    action: { id: "avisar", label: "Avisar al cliente", onSelect: () => setAbierto(true) },
+    dialog: (
+      <Dialog open={abierto} title="Avisar al cliente" onClose={() => setAbierto(false)}>
+        <p>Se enviará un aviso al cliente.</p>
+        <Button role="primary" onClick={() => setAbierto(false)}>
+          Enviar
+        </Button>
+      </Dialog>
+    ),
+  };
+}
+
+function FichaDeFactura(props: ViewProps) {
+  const avisar = useAvisarAlCliente();
+  return (
+    <RecordScreen<Factura>
+      entity={facturas}
+      {...props}
+      tag={(f) => (f.state === "draft" ? { label: "Por emitir", tone: "warn" } : null)}
+      links={(f) => [{ icon: Users, label: `Cliente ${f.customer.name}` }]}
+      actions={() => [avisar]}
+    >
+      <RecordScreen.Rail />
+      <RecordScreen.Paper>
+        <RecordScreen.Notices />
+        <RecordScreen.Fields
+          title="El cobro"
+          hint="Cuándo vence y qué se anotó."
+          names={["due_date", "notes"]}
+          controls={{
+            notes: (control) => <p>Nota propia: {String(control.value ?? "—")}</p>,
+          }}
+        />
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+
+function App({ start }: { start: ReturnType<typeof facturas.ref> }) {
+  const transport = useMemo(() => {
+    const servidor = servidorVentas();
+    return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
+  }, []);
+  const views = useMemo(
+    () => [
+      entityView(facturas, {
+        transport,
+        name: "Facturas",
+        record: (props) => <FichaDeFactura {...props} />,
+      }),
+    ],
+    [transport],
+  );
+  return (
+    <div className="flex h-dvh min-h-0 flex-col bg-ground">
+      <SincproApp
+        transport={transport}
+        views={views}
+        entities={[facturas, clientes]}
+        start={start}
+        metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}
+      />
+    </div>
+  );
+}
+
+/** A draft invoice (i = 6: draft, cash). */
+const BORRADOR = "F-2026-0007";
+
+export const LoQueLaFabricaPedia: Story = {
+  render: () => <App start={facturas.ref(BORRADOR)} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Its tag, the screen's way.
+    await expect(await canvas.findByText("Por emitir")).toBeVisible();
+    // What hangs off it, in the rail.
+    await expect(await canvas.findByText(/^Cliente /)).toBeVisible();
+    // A section with its words, and a field drawn the screen's way.
+    // The section's words are web-ui's hint (read with the section, drawn on demand).
+    await expect(canvas.getByText("Cuándo vence y qué se anotó.")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Nota propia:/)).toBeVisible();
+    // Its own action opens its own dialog, drawn by the root.
+    await userEvent.click(await canvas.findByRole("button", { name: "Avisar al cliente" }));
+    await waitFor(() =>
+      expect(
+        within(document.body).getByRole("dialog", { name: "Avisar al cliente" }),
+      ).toBeVisible(),
+    );
+  },
+};
+
+function FichaNueva(props: ViewProps) {
+  return <RecordScreen<Factura> entity={facturas} {...props} creating="Nueva factura" />;
+}
+
+function AppNueva() {
+  const transport = useMemo(() => {
+    const servidor = servidorVentas();
+    return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
+  }, []);
+  const views = useMemo(
+    () => [
+      entityView(facturas, {
+        transport,
+        name: "Facturas",
+        record: (props) => <FichaNueva {...props} />,
+      }),
+    ],
+    [transport],
+  );
+  return (
+    <div className="flex h-dvh min-h-0 flex-col bg-ground">
+      <SincproApp
+        transport={transport}
+        views={views}
+        entities={[facturas, clientes]}
+        start={facturas.newRef()}
+        metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}
+      />
+    </div>
+  );
+}
+
+export const UnaNuevaConSuNombre: Story = {
+  render: () => <AppNueva />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect((await canvas.findAllByText("Nueva factura")).length).toBeGreaterThan(0);
+  },
+};
