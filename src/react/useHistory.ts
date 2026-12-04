@@ -7,6 +7,7 @@ import {
   type HistoryEntry,
   historyOf,
 } from "@sincpro/web-framework/core/history";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { type DependencyList, useEffect, useState } from "react";
@@ -63,7 +64,7 @@ export function useHistory<T extends AnyRecord>(
         aborter.signal.aborted ||
         setEntries(
           historyOf(page.rows, page.meta, locale, {
-            record: metas.get(entity.key),
+            record: knownModelOf(metas, entity),
             events,
             tones,
           }),

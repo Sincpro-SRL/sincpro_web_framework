@@ -2,6 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
@@ -142,7 +143,12 @@ function useServiceBehind<R>({ run, rehearse, ask, entity, record }: ServiceActi
     ask === undefined
       ? undefined
       : askFormOf(ask, {
-          meta: entity === undefined ? undefined : framework?.metas.get(entity.key),
+          meta:
+            entity === undefined
+              ? undefined
+              : framework === null
+                ? undefined
+                : knownModelOf(framework.metas, entity),
           locale: framework?.locale,
           record,
           ...(framework === null

@@ -18,6 +18,7 @@ import {
   type CommandAnswer,
   type CommandName,
 } from "@sincpro/web-framework/core/command";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -148,7 +149,7 @@ export function useBatchCommand<
   return {
     run: async (selection, body) => {
       setError(null);
-      const meta = metas.get(entity.key);
+      const meta = knownModelOf(metas, entity);
       let keys: readonly string[];
       try {
         keys = await keysOf(selection, {

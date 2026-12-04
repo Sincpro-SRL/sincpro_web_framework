@@ -2,6 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
@@ -53,7 +54,8 @@ export function ChoiceTag<T extends AnyRecord>({
   meta?: Meta | null;
 }) {
   const framework = useFrameworkIfAny();
-  const model = meta ?? framework?.metas.get(entity.key) ?? null;
+  const model =
+    meta ?? (framework === null ? undefined : knownModelOf(framework.metas, entity)) ?? null;
   const look = choiceTagOf(entity, model, field, value, framework?.locale);
   return <Tag tone={look.tone}>{look.label}</Tag>;
 }

@@ -4,6 +4,7 @@ import { type Entity, keysOf, type Selection } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatchCommand";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
@@ -82,7 +83,7 @@ export function EntityTags<T extends AnyRecord>({
   };
   /** The keys of what a chooser of several answered — in hand, or read once with a ceiling. */
   const addChosen = (selection: Selection) => {
-    const meta = metas.get(base.key);
+    const meta = knownModelOf(metas, base);
     keysOf(selection, {
       transport: operations,
       entity: base,
@@ -90,7 +91,8 @@ export function EntityTags<T extends AnyRecord>({
       limit: BATCH_LIMIT,
     }).then(add, (failure: unknown) => toast?.show(refusalNotice(failure)));
   };
-  const scope = () => chooserScopeOf(entity, excluding(criteria, value, metas.get(base.key)));
+  const scope = () =>
+    chooserScopeOf(entity, excluding(criteria, value, knownModelOf(metas, base)));
   const { choose, chooseMany } = opening ?? {};
   const browseAll =
     onBrowseAll ??

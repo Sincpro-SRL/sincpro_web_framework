@@ -4,6 +4,7 @@ import { type Entity, readPage } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criteria";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf, type LookupOption } from "@sincpro/web-framework/core/lookup";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { useEffect, useRef, useState } from "react";
@@ -87,9 +88,9 @@ export function useLookup<T extends AnyRecord>(
   // answer — then this renders again and the reading starts over without the excluded.
   const [definition, setDefinition] = useState(() => ({
     key: base.key,
-    meta: metas.get(base.key),
+    meta: knownModelOf(metas, base),
   }));
-  const keyed = definition.key === base.key ? definition.meta : metas.get(base.key);
+  const keyed = definition.key === base.key ? definition.meta : knownModelOf(metas, base);
   const scope = excluding(options.criteria, options.exclude, keyed);
   // «More», not pages: a choice list grows downwards, and its ceiling keeps it light.
   const listing = useListing(entity, {

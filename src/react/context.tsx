@@ -14,6 +14,7 @@ import {
 } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
 import type { Uploads } from "@sincpro/web-framework/core/files";
+import { modelsOf } from "@sincpro/web-framework/core/models";
 import { type NameBook, nameBook } from "@sincpro/web-framework/core/names";
 import {
   type DateStyle,
@@ -197,7 +198,8 @@ export function FrameworkProvider({
   }
   // One store for the provider's life: a new seed object on a re-render must not forget what
   // the screens already learned.
-  const [metas] = useState(() => metaStore(seed));
+  // What the entities carry (a generated entity has its model), under what the app gives.
+  const [metas] = useState(() => metaStore({ ...modelsOf(entities), ...seed }));
   const [trails] = useState(() => new Map<string, Trail>());
   // What the screens read and write is a use case of `screens` (`screensOperations`,
   // client-framework): each call traced, carrying the process's context (the company, the
@@ -317,10 +319,17 @@ export function ModelDefinitions({
   const above = useFramework();
   // Added while rendering, before the screens under it render: they read the store as they draw.
   const brought = useRef<Readonly<Record<string, Meta>> | undefined>(undefined);
+  const carried = useRef<readonly Entity[] | undefined>(undefined);
   if (metas !== undefined && brought.current !== metas) {
     for (const [key, meta] of Object.entries(metas))
       if (above.metas.get(key) === undefined) above.metas.set(key, meta);
     brought.current = metas;
+  }
+  // The models its entities carry, under what it brought: a face's entities are its models.
+  if (entities !== undefined && carried.current !== entities) {
+    for (const [key, meta] of Object.entries(modelsOf(entities)))
+      if (above.metas.get(key) === undefined) above.metas.set(key, meta);
+    carried.current = entities;
   }
   const value = useMemo(
     () =>
