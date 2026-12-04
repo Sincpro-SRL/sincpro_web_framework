@@ -258,7 +258,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   Components, the server render of Client Components — each its own copy of this package and of
   client-framework). What is per process goes on `globalThis`, as OpenTelemetry's provider does
   (`registerServerTracing`); `configureProcess` is per realm, once (`configureServerProcess`,
-  never in a browser). A server piece never imports React or the root entry: `readOnServer` is
+  never in a browser). A server piece never imports React or the root entry: `prefetchQueries` is
   `core/`'s, the server's telemetry `./telemetry/server` — the root loads only through a bundler.
 - **What a screen reads and writes is a use case of `screens`, and a change of context reads
   again — never starts over.** `FrameworkProvider` reads and writes through `screensOperations`
@@ -316,13 +316,20 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   operations carry their input and answer (`Operation<I, O>`); `useCommand(issues, "send")` infers
   the operations and the name. `useCommand<Issue, Answer>(…)` falls back to the loose default
   (TypeScript never infers part of a list), so a screen that wants the check writes none.
-- **`useService` is an action; a reading through a use case is `useServiceReading`.** An action
-  never runs on mount and follows nothing; a reading is keyed by its arguments (as JSON), reads
-  again on another context or a followed write, and never shows another argument's answer. Do
-  not give `useService` dependencies: a screen that read with it showed the tab it had left.
+- **A Command executed on a gesture is `useServiceCommand`; a Command that reads is
+  `useServiceQuery`.** Both take the bounded context and the Command, never a function around it:
+  `useServiceCommand(boundedContext, CommandX)` then `execute(new CommandX(…))` — the class types
+  the Response —, and `useServiceQuery(boundedContext, new CommandX(…))`. A command never runs on
+  mount and follows nothing; a query is keyed by its bounded context, its Command's identity and
+  its values (`queryKeyOf`), cached and shared by the provider (`QueryCache`), fetched again when
+  invalidated — another context, a followed write, `refetch()` —, and never shows another key's
+  Response. Who is signed in is the application's, not the process's context: it clears the
+  cache when another person signs in or out (`useQueryCache().clear()`), so a query that names
+  nobody («my orders») never shows the last person's Response. The names are the known ones
+  (query, command, cache, prefetch, hydrate): no word of our own where the industry has one.
 - **A bounded context, its services, the process and the context are @sincpro/client-framework's**
   (`BoundedContext`, `servicesWith`, `configureProcess`, `processContext`): a screen runs a use
-  case with `useService((id) => projectBoundedContext.execute(new CommandCloseIssue(id)))` and
+  case with `useServiceCommand(projectBoundedContext, CommandCloseIssue)` and
   reads the context with `useContextValues(level)` — never
   a second store of the context here, never a wrapper that calls a service outside its bounded
   context (it would skip the trace). The process is global: a story that needs its own tracer
@@ -336,7 +343,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **A `DELETE`'s fields travel in its query string** (client-framework 1.12): sincpro_framework
   reads a `DELETE` from its URL and refuses a field in its body. `memoryTransport` hands them to
   `handle` as the body, so a fake answers a `Delete` from `body` — and returns `null` for «done»:
-  `undefined` reads as a failure in `ActionButton` / `useService`.
+  `undefined` reads as a failure in `ActionButton` / `useServiceCommand`.
 - **The cache forwards a call's own options** (`OperationOptions`): `cachedOperations` hands
   them down and keeps answers by the question alone — operation and input —; the headers are a
   use case's trace.

@@ -6,7 +6,7 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
-import { useService } from "@sincpro/web-framework/react/useService";
+import { useRunning } from "@sincpro/web-framework/react/useRunning";
 import {
   ActionButton,
   type ActionDialog,
@@ -43,7 +43,7 @@ const NOTHING_ASKED: Asked = {};
  *
  * Context: an action of an application is a use case — its logic, its composition, its span
  * `<context>/<Service>`, its request carrying the run's trace to the server —, never a request a
- * screen sends; what the screen adds is the state of running it (`useService`). The gesture is
+ * screen sends; what the screen adds is the state of running it. The gesture is
  * `CommandButton`'s, drawn once by `ActionButton`: run on the click, off while it runs, a refusal
  * where it happened; and an action that destroys asks first (`rehearse`, the use case run dry)
  * and shows what it would do. What it changed, every screen hears by itself: the use case's
@@ -133,8 +133,8 @@ function useServiceBehind<R>({ run, rehearse, ask, entity, record }: ServiceActi
   action: ButtonAction<R>;
   form: AskForm | undefined;
 } {
-  const running = useService((asked?: Asked) => run(asked ?? NOTHING_ASKED));
-  const rehearsing = useService((asked?: Asked) =>
+  const running = useRunning((asked?: Asked) => run(asked ?? NOTHING_ASKED));
+  const rehearsing = useRunning((asked?: Asked) =>
     (rehearse ?? NO_REHEARSAL)(asked ?? NOTHING_ASKED),
   );
   // Outside a provider it still runs: the asked fields are then drawn by what `ask` says.

@@ -154,6 +154,15 @@ export {
   valueAt,
   viewOf,
 } from "@sincpro/web-framework/core/present";
+export {
+  type DehydratedState,
+  getQueryData,
+  type QueryBoundedContext,
+  QueryCache,
+  queryKeyOf,
+  type QueryState,
+  type ResponseOf,
+} from "@sincpro/web-framework/core/queries";
 export { type Related, relatedOf } from "@sincpro/web-framework/core/related";
 export {
   backReference,
@@ -179,10 +188,9 @@ export {
   type RichTextSettings,
 } from "@sincpro/web-framework/core/richText";
 export {
-  readOnServer,
+  prefetchQueries,
   readRecordOnServer,
   type RecordRead,
-  type ServerRead,
 } from "@sincpro/web-framework/core/server";
 export {
   type RecordSummary,

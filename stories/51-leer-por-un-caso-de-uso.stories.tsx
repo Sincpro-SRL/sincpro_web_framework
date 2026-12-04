@@ -7,7 +7,11 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import { FrameworkProvider, useService, useServiceReading } from "@sincpro/web-framework";
+import {
+  FrameworkProvider,
+  useServiceCommand,
+  useServiceQuery,
+} from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -21,7 +25,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Lo que una pantalla **lee** por un caso de uso —el saldo de un socio, que no es una lista ni un registro— se lee con `useServiceReading(caso, argumentos, { follows })`: corre al montar, **otra vez cuando cambian los argumentos** (otra pestaña, otro socio), cuando cambia el contexto del proceso (otra empresa) y cuando alguien escribe en una entidad que sigue. Nunca muestra la respuesta de otros argumentos: otro socio empieza «leyendo», y una respuesta lenta del socio que se dejó se descarta. `useService` sigue siendo el de las **acciones**: corre cuando la persona aprieta.",
+          "Lo que una pantalla **lee** por un caso de uso —el saldo de un socio, que no es una lista ni un registro— se lee con `useServiceQuery(boundedContext, new QuerySaldo(socio), { follows })`: el Command es la consulta. Se ejecuta al montar, **otra vez cuando cambian sus valores** (otro socio), cuando cambia el contexto del proceso (otra empresa) y cuando alguien escribe en una entidad que sigue. Nunca muestra la respuesta de otros valores: otro socio empieza «leyendo». Las respuestas quedan en caché por consulta: dos pantallas con la misma consulta comparten un pedido, y volver a un socio ya leído lo muestra al instante. `useServiceCommand(boundedContext, CommandPagar)` es el de las **acciones**: se ejecuta cuando la persona aprieta.",
       },
     },
   },
@@ -107,16 +111,14 @@ function asociacion() {
   return {
     operations,
     lecturas,
-    saldo: (member: string) => socios.execute(new QuerySaldo(member)),
-    pagar: (member: string, amount: string) =>
-      socios.execute(new CommandPagar(member, amount)),
+    socios,
   };
 }
 
 function Cuenta({ app }: { app: ReturnType<typeof asociacion> }) {
   const [quien, setQuien] = useState("beto");
-  const saldo = useServiceReading(app.saldo, [quien], { follows: [pagos] });
-  const pagar = useService(app.pagar);
+  const saldo = useServiceQuery(app.socios, new QuerySaldo(quien), { follows: [pagos] });
+  const pagar = useServiceCommand(app.socios, CommandPagar);
   return (
     <div className="flex max-w-md flex-col gap-3 p-6">
       <div className="flex gap-2">
@@ -132,11 +134,11 @@ function Cuenta({ app }: { app: ReturnType<typeof asociacion> }) {
         ))}
       </div>
       <p aria-label="Saldo" className="text-meta">
-        {saldo.status === "ready" && saldo.answer !== undefined
-          ? `${saldo.answer.member}: ${saldo.answer.balance}`
+        {saldo.status === "ready" && saldo.response !== undefined
+          ? `${saldo.response.member}: ${saldo.response.balance}`
           : "Leyendo…"}
       </p>
-      <Button size="sm" onClick={() => void pagar.run(quien, "20")}>
+      <Button size="sm" onClick={() => void pagar.execute(new CommandPagar(quien, "20"))}>
         Pagar 20
       </Button>
     </div>
@@ -184,15 +186,15 @@ export const UnPagoLoLeeDeNuevo: Story = {
 /** The balance of whoever signs in: nobody yet, so nothing to read. */
 function CuentaConSesion({ app }: { app: ReturnType<typeof asociacion> }) {
   const [quien, setQuien] = useState("");
-  const saldo = useServiceReading(app.saldo, [quien], { enabled: quien !== "" });
+  const saldo = useServiceQuery(app.socios, new QuerySaldo(quien), { enabled: quien !== "" });
   return (
     <div className="flex max-w-md flex-col gap-3 p-6">
       <Button size="sm" onClick={() => setQuien("beto")}>
         Entrar como Beto
       </Button>
       <p aria-label="Saldo" className="text-meta">
-        {saldo.status === "ready" && saldo.answer !== undefined
-          ? `${saldo.answer.member}: ${saldo.answer.balance}`
+        {saldo.status === "ready" && saldo.response !== undefined
+          ? `${saldo.response.member}: ${saldo.response.balance}`
           : "Leyendo…"}
       </p>
       <p aria-label="Pedidos" className="text-meta">

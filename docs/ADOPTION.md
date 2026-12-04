@@ -208,7 +208,7 @@ rewrote pieces that were already here. Each of these is one import:
 | A related list inside the record                           | `RecordField name="payments"` (`RelatedList`), `useRelated`                                             |
 | A long text written in several lines                       | nothing: the contract's `widget: "textarea"` (`presentation(widgets=…)`)                                |
 | Money and dates in a screen of its own                     | `useTextOf()` — the provider's locale, the installed zone                                               |
-| A reading through a use case that follows its arguments    | `useServiceReading(useCase, args, { follows })` — `useService` is for actions                           |
+| A reading through a use case that follows its values       | `useServiceQuery(boundedContext, new CommandX(…), { follows })` — `useServiceCommand` is for actions    |
 | «Group by» without technical fields                        | `EntityList groupable={[…]}` / `defineList({ groupable })`                                              |
 | `SincproApp` inside web-ui's `AppFrame`                    | `AppFrame scroll="view"` (web-ui 2.3): the workspace scrolls itself — never `--sticky-top: 0px` by hand |
 
@@ -221,12 +221,12 @@ What this package adds is how a SCREEN runs each — and a reading and an action
 | The call…                                                                | The way (client-framework)                         | From a screen                                                          |
 | ------------------------------------------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------- |
 | lists, opens, edits or runs a declared Command of an entity              | the entity screens                                 | `useListing`, `useRecord`, `useCommand`, `CommandButton`, `EntityList` |
-| writes once, with no logic of its own — forwards what was typed          | the generated client over the screens transport    | `useService` / `ServiceButton`: runs when the person presses           |
-| reads once, with no logic of its own — a panel, `GET /me`                | the generated client over the screens transport    | `useServiceReading`: runs on mount, again on other arguments           |
-| decides, composes several calls, publishes an event, is reused elsewhere | a Command and its `Feature` / `ApplicationService` | `useService` for an action, `useServiceReading` for a reading          |
+| writes once, with no logic of its own — forwards what was typed          | the generated client over the screens transport    | `useServiceCommand` / `ServiceButton`: runs when the person presses    |
+| reads once, with no logic of its own — a panel, `GET /me`                | the generated client over the screens transport    | `useServiceQuery`: runs on mount, again on other values                |
+| decides, composes several calls, publishes an event, is reused elsewhere | a Command and its `Feature` / `ApplicationService` | `useServiceCommand` for an action, `useServiceQuery` for a reading     |
 
 Start with the lightest that fits. A use case that answers nothing answers `null` (a 204 does):
-`useService.run` resolves `undefined` only when it failed. A screen never writes
+`useServiceCommand`'s `execute` resolves `undefined` only when it failed. A screen never writes
 `transport.send` by hand.
 
 ## Testing a screen
@@ -261,8 +261,8 @@ token for anonymous reads, and modules that touch no `window` or `document` when
 SSR framework can render them.
 
 Data read on the server and hydrated: a list's first page with `readListing` (handed to
-`useListing(list, { page })`), a use case's answer with `readOnServer` (handed to
-`useServiceReading(useCase, args, { initial })`, typed by `ServerRead<typeof useCase>`), and a
+`useListing(list, { page })`), a use case's Response with `prefetchQueries` (hydrated by
+`<HydrationBoundary state>` for `useServiceQuery(boundedContext, new CommandX(…))`), and a
 record with `readRecordOnServer(operations, entity, id, { meta })` (handed to
 `useRecord(entity, id, { initial })`, `useRecordScreen(…, { initial })` or `EntityRecord initial`,
 typed by `RecordRead<T>`) — all from `@sincpro/web-framework/core`, which loads no screen. The

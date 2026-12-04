@@ -9,7 +9,7 @@ import {
   TransportError,
 } from "@sincpro/client-framework";
 import { memoryReporter, memoryTracer } from "@sincpro/client-framework/testing";
-import { Refused, useContextValues, useService } from "@sincpro/web-framework";
+import { Refused, useContextValues, useServiceCommand } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -20,7 +20,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "La lógica de una aplicación vive en los **casos de uso** de cada bounded context — `Feature` y `ApplicationService` de @sincpro/client-framework, armados como en sincpro_framework: un Command, el servicio registrado para él y las dependencias heredadas (`servicesWith`) — y la pantalla sólo los corre: `useService((closing) => projectBoundedContext.execute(new CommandCloseIssue(closing.issue_id)))` da `run`, `busy`, `answer` y `error`, sin escribir a mano el estado de cada pantalla. La traza y el reporte son del bounded context: cada caso de uso es un span `<bounded context>/<Service>`, las Features que compone son hijas, y sólo se reporta lo que nadie esperaba — un rechazo que el servidor explicó (un 409) se muestra, no se reporta. El contexto (la empresa, el tenant) es del proceso: los servicios lo leen en `this.context` y una pantalla con `useContextValues`.",
+          "La lógica de una aplicación vive en los **casos de uso** de cada bounded context — `Feature` y `ApplicationService` de @sincpro/client-framework, armados como en sincpro_framework: un Command, el servicio registrado para él y las dependencias heredadas (`servicesWith`) — y la pantalla sólo los ejecuta: `useServiceCommand(projectBoundedContext, CommandCloseIssue)` da `execute(new CommandCloseIssue(id))`, `busy`, `response` y `error`, sin escribir a mano el estado de cada pantalla. La traza y el reporte son del bounded context: cada caso de uso es un span `<bounded context>/<Service>`, las Features que compone son hijas, y sólo se reporta lo que nadie esperaba — un rechazo que el servidor explicó (un 409) se muestra, no se reporta. El contexto (la empresa, el tenant) es del proceso: los servicios lo leen en `this.context` y una pantalla con `useContextValues`.",
       },
     },
   },
@@ -28,8 +28,6 @@ const meta: Meta = {
 
 export default meta;
 type Story = StoryObj;
-
-type Closing = { issue_id: string };
 
 /** What the services of «project» can count on: `this.transport`. */
 type ProjectDependencies = { transport: Transport };
@@ -116,21 +114,22 @@ function application(answer: (route: string) => unknown) {
   projectBoundedContext.appService(CommandCloseIssue)(CloseIssue);
   // The process is the page's: each story starts it with its own tracer and reporter.
   const start = () => configureProcess({ tracer, reporter });
-  const closeIssue = (closing: Closing) =>
-    projectBoundedContext.execute(new CommandCloseIssue(closing.issue_id));
-  return { tracer, reporter, closeIssue, start };
+  return { tracer, reporter, projectBoundedContext, start };
 }
 
-type Project = Pick<ReturnType<typeof application>, "closeIssue">;
+type Project = Pick<ReturnType<typeof application>, "projectBoundedContext">;
 
 function Screen({ project }: { project: Project }) {
-  const close = useService(project.closeIssue);
+  const close = useServiceCommand(project.projectBoundedContext, CommandCloseIssue);
   return (
     <div className="flex max-w-md flex-col gap-3 p-6">
-      <Button disabled={close.busy} onClick={() => void close.run({ issue_id: "acme-3" })}>
+      <Button
+        disabled={close.busy}
+        onClick={() => void close.execute(new CommandCloseIssue("acme-3"))}
+      >
         {close.busy ? "Cerrando…" : "Cerrar la incidencia"}
       </Button>
-      {close.answer?.closed ? <p className="text-meta">Cerrada</p> : null}
+      {close.response?.closed ? <p className="text-meta">Cerrada</p> : null}
       {close.error ? <Refused error={close.error} /> : null}
     </div>
   );
@@ -223,18 +222,21 @@ export const LoQueNadieEsperabaSeReportaConSuTraza: Story = {
 
 function ScreenWithCompany({ project }: { project: Project }) {
   const { company_id } = useContextValues<ProjectContext>(processContext);
-  const close = useService(project.closeIssue);
+  const close = useServiceCommand(project.projectBoundedContext, CommandCloseIssue);
   return (
     <div className="flex max-w-md flex-col gap-3 p-6">
       <p className="text-meta">{`Empresa ${company_id ?? "—"}`}</p>
       <Button onClick={() => processContext.set({ company_id: 2 })}>
         Cambiar a la empresa 2
       </Button>
-      <Button disabled={close.busy} onClick={() => void close.run({ issue_id: "acme-3" })}>
+      <Button
+        disabled={close.busy}
+        onClick={() => void close.execute(new CommandCloseIssue("acme-3"))}
+      >
         Cerrar la incidencia
       </Button>
-      {close.answer?.closed ? (
-        <p className="text-meta">{`Cerrada en la empresa ${close.answer.company}`}</p>
+      {close.response?.closed ? (
+        <p className="text-meta">{`Cerrada en la empresa ${close.response.company}`}</p>
       ) : null}
     </div>
   );

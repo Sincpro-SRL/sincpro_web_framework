@@ -2603,3 +2603,20 @@ Next:
 The server-state cache is decided (2026-12-04, #102): the framework's own (`cachedTransport` and
 the change feed), not TanStack Query — ARCHITECTURE §7 promised the latter and the code never had
 it. Everything §7 wanted from it is done here; persistence is the POS's, behind its transport.
+
+## 2026-12-04 — useServiceQuery and useServiceCommand (5.0)
+
+- **The Command is the query.** `useServiceQuery(boundedContext, new CommandX(…), { follows,
+enabled })` replaces `useServiceReading(useCase, args, { initial })`: no function around the
+  Command, no list of arguments beside it. Keyed by `queryKeyOf` (bounded context, the Command's
+  registered identity, its values), cached and shared by the provider's `QueryCache`
+  (deduplicated in flight), invalidated by a followed write, another context or `refetch()`.
+- **A command typed by its class.** `useServiceCommand(boundedContext, CommandX)` and
+  `execute(new CommandX(…))` replace `useService(fn)` and `run(…)`; the Response is typed by the
+  class and another Command is refused. `ServiceButton` keeps running the app's own function.
+- **Prefetch and hydrate.** `prefetchQueries([[boundedContext, new CommandX()]])` and
+  `<HydrationBoundary state>` replace `readOnServer` and the `initial` prop (`ServerRead`): a page
+  hands its screens no props, they find the prefetched Response by running the same query.
+- Known names on purpose — query, command, cache, prefetch, hydrate, response —: the user asked
+  for the industry's words, never ours, where the industry has one. Measured in quipu: see its
+  pull request.

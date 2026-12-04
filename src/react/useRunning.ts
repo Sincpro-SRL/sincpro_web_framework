@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * What a screen keeps of running one of the application's use cases.
+ * @internal — what a screen keeps of running something on a gesture: `useServiceCommand`'s state,
+ * and `ServiceButton`'s, whose `run` is the app's own function.
  *
  * `run` answers what the use case answered, or `undefined` when it failed — the failure is in
  * `error`, for the screen to say (`explain`, `Refused`); it never throws at the screen. So a use
@@ -12,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * itself `void` — or «done» and «failed» look the same to the screen
  * (Sincpro-SRL/sincpro_client_framework#51).
  */
-export type ServiceState<A extends unknown[], R> = {
+export type Running<A extends unknown[], R> = {
   run: (...args: A) => Promise<R | undefined>;
   /** A run is on its way. */
   busy: boolean;
@@ -22,31 +23,20 @@ export type ServiceState<A extends unknown[], R> = {
   reset: () => void;
 };
 
-/** A use case as a screen runs it: a method of a service, read from its bounded context. */
-type UseCase<A extends unknown[], R> = (...args: A) => R | Promise<R>;
+/** What is run: a use case reached through its bounded context. */
+type Run<A extends unknown[], R> = (...args: A) => R | Promise<R>;
 
 /**
- * One of the application's use cases, run from a screen.
+ * @internal — runs `useCase` on a gesture and keeps its state: busy, the answer, the failure.
  *
- *     const close = useService(project.Issues.close);
- *     <Button disabled={close.busy} onPress={() => close.run({ issue_id })}>Cerrar</Button>
- *     {close.error ? <Refused error={close.error} /> : null}
- *
- * Context: all of an application's logic lives in its services (@sincpro/client-framework's
- * `Feature` and `ApplicationService`, reached through their bounded context), traced and reported
- * by its interceptors; what a screen adds is the state of running one — busy, the answer, the
- * failure. Written by hand, that state is the 300-line context every mobile screen repeats; here
- * it is one hook, the same for every use case. The span and the report are the service's: this
- * hook neither opens one nor reports. A bounded context answers the same function every time a
- * method is read, so `project.Issues.close` can be handed as it is.
- *
+ * Context: the span and the report are the use case's: this hook neither opens one nor reports.
  * The last run wins: an answer that arrives after a newer run started is dropped, so a slow first
  * click never overwrites the second. A run is never aborted — the server may have done it — but
  * its answer does not land on a screen that left.
  */
-export function useService<A extends unknown[], R>(
-  useCase: UseCase<A, R>,
-): ServiceState<A, Awaited<R>> {
+export function useRunning<A extends unknown[], R>(
+  useCase: Run<A, R>,
+): Running<A, Awaited<R>> {
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<Awaited<R> | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);

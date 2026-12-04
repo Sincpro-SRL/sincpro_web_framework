@@ -1,4 +1,5 @@
 import {
+  type Command,
   describeFailure,
   type Draft,
   type Entity,
@@ -10,55 +11,59 @@ import {
   screensOperations,
 } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import {
+  type DehydratedState,
+  type QueryBoundedContext,
+  queryKeyOf,
+} from "@sincpro/web-framework/core/queries";
 
 /**
- * A use case's answer read on the server that renders a page, before it is drawn — the very use
- * case the page reads with in the browser (`useServiceReading`), so the page arrives with its
- * data in the HTML (what a search engine, a crawler and a shared link read) and the browser does
- * not ask again.
+ * Prefetches, on the server that renders a page, the queries its screens will run — the very
+ * Commands they run with `useServiceQuery` —, so the page arrives with its data in the HTML (what
+ * a search engine, a crawler and a shared link read) and the browser does not fetch them again.
  *
- *     // the server: a route's loader, a Server Component
- *     const balance = await readOnServer(project.Accounts.balance, [{ member_id }]);
- *     <Balance member={member_id} initial={balance} />
+ *     // the server: a route, a Server Component
+ *     const state = await prefetchQueries([
+ *       [shopBoundedContext, new CommandReadShowcase()],
+ *       [coursesBoundedContext, new CommandReadCourse(id)],
+ *     ]);
+ *     return <HydrationBoundary state={state}><Showcase /></HydrationBoundary>;
  *
- *     // the page, rendered there and hydrated in the browser: the same use case, the same args
- *     type Props = { member: string; initial?: ServerRead<typeof project.Accounts.balance> };
- *     function Balance({ member, initial }: Props) {
- *       const balance = useServiceReading(project.Accounts.balance, [{ member_id: member }], {
- *         initial,
- *       });
- *     }
+ *     // the screen, rendered there and hydrated in the browser: the same query, no props
+ *     const showcase = useServiceQuery(shopBoundedContext, new CommandReadShowcase());
  *
  * Context: what crosses from the server to the browser is plain JSON — a Client Component is
- * handed data, never instances, and a `Date` arrives as its text —, so the answer is written and
- * read back as JSON here: a framework that refuses a class instance as a prop never sees one.
+ * handed data, never instances, and a `Date` arrives as its text —, so each Response is written
+ * and read back as JSON here, keyed by its query (`queryKeyOf`): a screen finds it by running the
+ * same Command with the same values.
  *
- * A read that fails never refuses the page: it answers `undefined`, the page is drawn without
- * it, and the browser reads it on mount, as a single-page application does. The failure is one
- * line on the process's log (client-framework's `logger`, WARN: it always speaks) saying `what`
- * was not read — the use case's own name when not given. A use case run through its bounded
- * context already traced and reported its failure, so nothing is reported twice here; and, as
- * there, a refusal (a 404, a permission) says its type and kind, never its message. A use case
- * that answers nothing stays nothing, without a line.
+ * A query that fails never refuses the page: it is left out, the page is drawn without it, and the
+ * browser fetches it on mount, as a single-page application does. The failure is one line on the
+ * process's log (client-framework's `logger`, WARN: it always speaks) naming the Command. A use
+ * case run through its bounded context already traced and reported its failure, so nothing is
+ * reported twice here; and, as there, a refusal (a 404, a permission) says its type and kind,
+ * never its message. A Command that returns nothing is left out, without a line.
  *
  * Plain logic, without React or the DOM (`core/`): a route's loader, a Server Component and a
  * script import it from `@sincpro/web-framework/core` without loading any screen.
  */
-export async function readOnServer<A extends unknown[], R>(
-  useCase: (...args: A) => R | Promise<R>,
-  args: A,
-  options: { what?: string } = {},
-): Promise<Awaited<R> | undefined> {
-  // A use case, not a hook: the linter reads any call to `use…` as one.
-  const run = useCase;
-  try {
-    const answer = await run(...args);
-    if (answer === undefined) return undefined;
-    return JSON.parse(JSON.stringify(answer)) as Awaited<R>;
-  } catch (error) {
-    notRead(options.what ?? (useCase.name || "a use case"), error);
-    return undefined;
-  }
+export async function prefetchQueries(
+  queries: readonly (readonly [QueryBoundedContext, Command<unknown>])[],
+): Promise<DehydratedState> {
+  const fetched = await Promise.all(
+    queries.map(async ([boundedContext, command]) => {
+      const key = queryKeyOf(boundedContext, command);
+      try {
+        const response = await boundedContext.execute(command);
+        if (response === undefined) return undefined;
+        return [key, JSON.parse(JSON.stringify(response)) as unknown] as const;
+      } catch (error) {
+        notRead(key.split("|")[1] ?? "a Command", error);
+        return undefined;
+      }
+    }),
+  );
+  return Object.fromEntries(fetched.filter((one) => one !== undefined));
 }
 
 /** The one line a read on the server that failed leaves on the process's log (WARN: it always
@@ -72,16 +77,6 @@ function notRead(what: string, error: unknown): void {
     ...(failure.message === undefined ? {} : { "error.message": failure.message }),
   });
 }
-
-/**
- * What `readOnServer` answers for a use case — its answer, or `undefined` when it could not be
- * read —: the type of a page's `initial`, handed to `useServiceReading(useCase, args, {
- * initial })` as it is.
- *
- *     type Props = { initial?: ServerRead<typeof project.Accounts.balance> };
- */
-export type ServerRead<U extends (...args: never[]) => unknown> =
-  Awaited<ReturnType<U>> | undefined;
 
 /**
  * One record of an entity and its model, as the server that renders a page read it: what
@@ -125,7 +120,7 @@ export type RecordRead<T> = {
  * Context: it asks through the screens' use case (`screensOperations`), as `useRecord` and
  * `readListing` do — traced like the browser's reads, with the process's context — and answers
  * plain JSON (`RecordRead`): a Client Component is handed data, never instances. A read that
- * fails never refuses the page, as `readOnServer`: it answers `undefined` and one WARN line on
+ * fails never refuses the page, as `prefetchQueries`: it answers `undefined` and one WARN line on
  * the process's log — `what` (the entity's key when not given), the failure's type and kind, and
  * never a refusal's message (a 404, a permission) —, the page is drawn without it and the
  * browser reads the record on mount, as a single-page application does. A read the caller
