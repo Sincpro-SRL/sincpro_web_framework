@@ -1,4 +1,9 @@
-import { entity, field, memoryTransport, type Transport } from "@sincpro/client-framework";
+import {
+  field,
+  memoryTransport,
+  restOperations,
+  type Transport,
+} from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, Meta as Model } from "@sincpro/criteria";
 import { useWorkspace } from "@sincpro/web-composer";
 import { entityView, listView, SincproApp, trashOf } from "@sincpro/web-framework";
@@ -7,6 +12,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { type Cliente, clienteMeta, CLIENTES } from "./support/ventas";
 
 const meta: Meta = {
@@ -36,7 +42,7 @@ const clienteArchivableMeta: Model = {
   },
 };
 
-const clientes = entity<Cliente & { archived_at: string | null }>("ventas:cliente", {
+const clientes = restEntity<Cliente & { archived_at: string | null }>("ventas:cliente", {
   list: "/clientes",
   archive: "POST /clientes/{id}/archive",
   restore: "POST /clientes/{id}/restore",
@@ -73,44 +79,53 @@ function servidor(): Transport {
       },
     },
   );
+  // The server's own rule: what is archived is out of a search that does not name it.
+  const live = (criteria: Criteria<AnyRecord>): Criteria<AnyRecord> =>
+    namesArchived(criteria)
+      ? criteria
+      : {
+          ...criteria,
+          selection:
+            criteria.selection === undefined
+              ? { field: "archived_at", operator: "is null", value: true }
+              : {
+                  all: [
+                    criteria.selection,
+                    { field: "archived_at", operator: "is null", value: true },
+                  ],
+                },
+        };
   return {
     ...memory,
-    list: (route, criteria, signal, options) =>
-      memory.list(
-        route,
-        namesArchived(criteria as Criteria<AnyRecord>)
-          ? criteria
-          : ({
-              ...criteria,
-              selection:
-                criteria.selection === undefined
-                  ? { field: "archived_at", operator: "is null", value: true }
-                  : {
-                      all: [
-                        criteria.selection,
-                        { field: "archived_at", operator: "is null", value: true },
-                      ],
-                    },
-            } as typeof criteria),
-        signal,
-        options,
-      ),
+    read: (route, signal, options) => {
+      const [path = route, query = ""] = route.split("?");
+      const params = new URLSearchParams(query);
+      const written = params.get("criteria");
+      if (written === null) return memory.read!(route, signal, options);
+      params.set(
+        "criteria",
+        JSON.stringify(live(JSON.parse(written) as Criteria<AnyRecord>)),
+      );
+      return memory.read!(`${path}?${params.toString()}`, signal, options);
+    },
   };
 }
 
 function App() {
   const transport = useMemo(servidor, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const workspace = useWorkspace();
   const views = useMemo(
     () => [
-      entityView(clientes, { transport, name: "Clientes", meta: clienteArchivableMeta }),
+      entityView(clientes, { operations, name: "Clientes", meta: clienteArchivableMeta }),
       listView(papelera),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         start={clientes.ref()}

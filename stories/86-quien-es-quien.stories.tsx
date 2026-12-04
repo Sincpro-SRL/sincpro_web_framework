@@ -1,3 +1,4 @@
+import { restOperations } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import { entityView, type People, RecordScreen, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -40,21 +41,23 @@ function FichaDePago(props: ViewProps) {
 
 function App() {
   const transport = useMemo(() => servidorPagos(), []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
       entityView(pagos, {
-        transport,
+        operations,
         name: "Pagos",
         meta: pagoMeta,
         record: (props) => <FichaDePago {...props} />,
       }),
-      entityView(cuotas, { transport, name: "Cuotas", meta: cuotaMeta }),
+      entityView(cuotas, { operations, name: "Cuotas", meta: cuotaMeta }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[pagos, cuotas]}

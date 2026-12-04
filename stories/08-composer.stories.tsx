@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { Composer, useCrumbs, useWorkspace, type ViewProps } from "@sincpro/web-composer";
 import { createRegistry } from "@sincpro/web-composer/domain";
@@ -17,7 +17,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { clienteMeta, clientes, facturaMeta, facturas, VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/08 · Varias entidades en el workspace",
@@ -35,6 +39,7 @@ export default meta;
 type Story = StoryObj;
 
 const transport = memoryTransport(VENTAS, { latency: 150 });
+const operations = restOperations(transport);
 
 function ListaDe<T extends AnyRecord>({
   api,
@@ -103,14 +108,14 @@ function Workspace() {
     () =>
       createRegistry([
         entityView(facturas, {
-          transport,
+          operations,
           name: "Facturas",
           meta: facturaMeta,
           list: FACTURAS_LISTA,
           record: FACTURA,
         }),
         entityView(clientes, {
-          transport,
+          operations,
           name: "Clientes",
           meta: clienteMeta,
           list: CLIENTES_LISTA,
@@ -121,7 +126,12 @@ function Workspace() {
   );
   useMemo(() => workspace.push(facturas.ref()), [workspace]);
   return (
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider
+      metas={MODELOS}
+      operations={operations}
+      transport={transport}
+      locale="es"
+    >
       <div className="flex h-dvh flex-col bg-ground">
         <Composer workspace={workspace} registry={registry} />
       </div>

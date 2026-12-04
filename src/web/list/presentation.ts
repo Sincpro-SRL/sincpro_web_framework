@@ -1,8 +1,4 @@
-import {
-  type CommandAnswers,
-  type CommandBodies,
-  type Entity,
-} from "@sincpro/client-framework";
+import { type Entity, type EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
@@ -128,18 +124,16 @@ export type PartLooks<T> = {
 
 export type Presented<
   T extends AnyRecord,
-  C extends CommandBodies = CommandBodies,
-  A extends CommandAnswers = CommandAnswers,
-> = Entity<T, C, A> & {
+  O extends EntityOperations = EntityOperations,
+> = Entity<T, O> & {
   readonly presentation: Presentation<T>;
 };
 
 /** The entity with how its records look: pass it wherever an entity goes. */
-export function presented<
-  T extends AnyRecord,
-  C extends CommandBodies = CommandBodies,
-  A extends CommandAnswers = CommandAnswers,
->(entity: Entity<T, C, A>, presentation: Presentation<T>): Presented<T, C, A> {
+export function presented<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
+  entity: Entity<T, O>,
+  presentation: Presentation<T>,
+): Presented<T, O> {
   // Its typed Commands and answers go with it: a generated entity, presented, is still checked.
   return { ...entity, presentation };
 }

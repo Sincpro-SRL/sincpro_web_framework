@@ -3,180 +3,202 @@ import assert from "node:assert/strict";
 import {
   BIND,
   memoryTransport,
-  pathFor,
-  type Transport,
-  uploadTo,
+  operation,
+  type OperationTransport,
+  readPage,
+  readRecord,
+  restOperations,
+  targeted,
 } from "@sincpro/client-framework";
-import { cachedTransport, type CacheOptions } from "@sincpro/web-framework";
+import { cachedOperations, type CacheOptions } from "@sincpro/web-framework";
 import { test } from "vitest";
 
 import { servidorVentas } from "../stories/support/servidor";
-import { facturas } from "../stories/support/ventas";
+import { clientes, facturas } from "../stories/support/ventas";
 
 function counted() {
   const servidor = servidorVentas();
   let reads = 0;
-  const inner = memoryTransport(servidor.tables, {
-    handle: servidor.handle,
-    observe: () => void (reads += 1),
-  });
+  const inner = restOperations(
+    memoryTransport(servidor.tables, {
+      handle: servidor.handle,
+      observe: () => void (reads += 1),
+    }),
+  );
   let clock = 0;
-  const transport = cachedTransport(inner, { ttl: 1000, now: () => clock });
-  return { transport, reads: () => reads, tick: (ms: number) => void (clock += ms) };
+  const operations = cachedOperations(inner, { ttl: 1000, now: () => clock });
+  return { operations, reads: () => reads, tick: (ms: number) => void (clock += ms) };
 }
 
+const confirmar = facturas.operations.commands.confirmar!;
+
 test("the same question while fresh is answered from memory", async () => {
-  const { transport, reads } = counted();
-  await transport.list("/facturas", { pagination: { limit: 5 } });
-  await transport.list("/facturas", { pagination: { limit: 5 } });
+  const { operations, reads } = counted();
+  await readPage(operations, facturas, { pagination: { limit: 5 } });
+  await readPage(operations, facturas, { pagination: { limit: 5 } });
   assert.equal(reads(), 1);
-  await transport.list("/facturas", { pagination: { limit: 6 } });
+  await readPage(operations, facturas, { pagination: { limit: 6 } });
   assert.equal(reads(), 2, "another question is another answer");
 });
 
 test("an answer older than its ttl is asked again", async () => {
-  const { transport, reads, tick } = counted();
-  await transport.list("/facturas", {});
+  const { operations, reads, tick } = counted();
+  await readPage(operations, facturas, {});
   tick(1001);
-  await transport.list("/facturas", {});
+  await readPage(operations, facturas, {});
   assert.equal(reads(), 2);
 });
 
 test("a write forgets what was read of that entity, and only of it", async () => {
-  const { transport, reads } = counted();
-  await transport.list("/facturas", {});
-  await transport.list("/clientes", {});
-  const confirm = facturas.commands["confirmar"]!;
-  await transport.send(confirm.method, pathFor(confirm, "F-2026-0007"), {});
-  await transport.list("/facturas", {});
-  await transport.list("/clientes", {});
+  const { operations, reads } = counted();
+  await readPage(operations, facturas, {});
+  await readPage(operations, clientes, {});
+  await operations.call(confirmar, targeted(facturas, confirmar, "F-2026-0007", {}));
+  await readPage(operations, facturas, {});
+  await readPage(operations, clientes, {});
   assert.equal(reads(), 3, "facturas read again, clientes still remembered");
-  const one = await transport.one<{ state: string }>(facturas.one("F-2026-0007"));
+  const one = await readRecord<{ state: string }>(operations, facturas, "F-2026-0007");
   assert.equal(one.record.state, "posted", "the record read after the write is the new one");
 });
 
 test("a refused write also forgets: a 409 says someone else changed it", async () => {
-  const { transport, reads } = counted();
-  await transport.list("/facturas", {});
-  const save = facturas.save!;
+  const { operations, reads } = counted();
+  await readPage(operations, facturas, {});
+  const edit = facturas.operations.edit!;
   await assert.rejects(
-    transport.send(save.method, pathFor(save, "F-2026-0007"), { version: -1 }),
+    operations.call(edit, targeted(facturas, edit, "F-2026-0007", { version: -1 })),
   );
-  await transport.list("/facturas", {});
+  await readPage(operations, facturas, {});
   assert.equal(reads(), 2);
 });
 
 test("a preview writes nothing and forgets nothing", async () => {
-  const { transport, reads } = counted();
-  await transport.list("/facturas", {});
-  const preview = facturas.preview!;
-  await transport.send(preview.method, preview.path, { values: {} });
-  await transport.list("/facturas", {});
+  const { operations, reads } = counted();
+  await readPage(operations, facturas, {});
+  await operations.call(facturas.operations.preview!, { values: {} });
+  await readPage(operations, facturas, {});
   assert.equal(reads(), 1);
 });
 
-/** Any route answers: what is counted is which questions reached the server. */
-function anyServer(options: CacheOptions) {
+/** An operation of the contract: what is counted is which questions reached the server. */
+const of = (identity: string, entities: string[], query = true, targets = {}) =>
+  operation({ identity, role: query ? "search" : "command", query, entities, targets });
+
+/** Any operation answers: what is counted is which questions reached the operations below. */
+function anyServer(options: CacheOptions = {}) {
   const asked: string[] = [];
-  const inner: Transport = {
-    list: async (route) => {
-      asked.push(route);
-      return { rows: [], meta: null } as never;
+  const inner: OperationTransport = {
+    call: async (called, input) => {
+      if (called.query) asked.push(`${called.identity} ${JSON.stringify(input)}`);
+      return { records: [] } as never;
     },
-    one: async (route) => {
-      asked.push(route);
-      return { record: {} } as never;
-    },
-    send: async () => ({}) as never,
   };
-  return { transport: cachedTransport(inner, options), asked };
+  return { operations: cachedOperations(inner, options), asked };
 }
 
-test("a write forgets every collection its route names, not only the first", async () => {
-  const { transport, asked } = anyServer({});
-  await transport.list("/tenants/acme/members", {});
-  await transport.list("/projects", {});
-  await transport.send("POST", "/users/ana@x.bo/tenants/acme/leave", {});
-  await transport.list("/tenants/acme/members", {});
-  await transport.list("/projects", {});
-  assert.deepEqual(asked, ["/tenants/acme/members", "/projects", "/tenants/acme/members"]);
+const members = of("auth.QueryListMembers", ["Membership", "Tenant"]);
+const projects = of("forge.QueryListProjects", ["Project"]);
+const leave = of("auth.CommandLeaveTenant", ["User", "Tenant"], false, {
+  Tenant: "tenant_id",
 });
 
-test("a write under an entity forgets its history too, wherever its events live", async () => {
-  // A record's events on a route of their own, not under the entity's list.
-  const elsewhere = { ...facturas, history: "/factura-events/{id}" };
-  const { transport, asked } = anyServer({ entities: [elsewhere] });
-  await transport.list("/factura-events/F-2026-0007", {});
-  const confirm = facturas.commands["confirmar"]!;
-  await transport.send(confirm.method, pathFor(confirm, "F-2026-0007"), {});
-  await transport.list("/factura-events/F-2026-0007", {});
+test("a write forgets every reading of every entity its operation names", async () => {
+  const { operations, asked } = anyServer();
+  await operations.call(members, { tenant_id: "acme" });
+  await operations.call(projects, {});
+  await operations.call(leave, { tenant_id: "acme" });
+  await operations.call(members, { tenant_id: "acme" });
+  await operations.call(projects, {});
+  assert.deepEqual(asked, [
+    'auth.QueryListMembers {"tenant_id":"acme"}',
+    "forge.QueryListProjects {}",
+    'auth.QueryListMembers {"tenant_id":"acme"}',
+  ]);
+});
+
+test("a write to an entity forgets its history: an operation of the same entity", async () => {
+  const { operations, asked } = anyServer();
+  const events = facturas.operations.events!;
+  await operations.call(events, { id: "F-2026-0007" });
+  await operations.call(confirmar, { id: "F-2026-0007" });
+  await operations.call(events, { id: "F-2026-0007" });
   assert.equal(asked.length, 2, "the events were asked again");
 });
 
-test("forgetting a collection keeps its namesakes: /facturas is not /facturas-events", async () => {
-  const { transport, asked } = anyServer({});
-  await transport.list("/facturas-events", {});
-  transport.invalidate("/facturas");
-  await transport.list("/facturas-events", {});
+test("forgetting an entity keeps every other: Factura is not FacturaEvent", async () => {
+  const { operations, asked } = anyServer();
+  const facturaEvents = of("ventas.QueryFacturaEvents", ["FacturaEvent"]);
+  await operations.call(facturaEvents, {});
+  operations.invalidate(["Factura"]);
+  await operations.call(facturaEvents, {});
   assert.equal(asked.length, 1);
-});
-
-test("forgetting a list route with its params forgets that collection", async () => {
-  const { transport, asked } = anyServer({});
-  await transport.list("/projects?tenant_id=acme", {});
-  transport.invalidate("/projects?tenant_id=acme");
-  await transport.list("/projects?tenant_id=acme", {});
-  assert.equal(asked.length, 2, "the list was asked again");
+  operations.invalidate();
+  await operations.call(facturaEvents, {});
+  assert.equal(asked.length, 2, "forgetting everything forgets it too");
 });
 
 test("a write made elsewhere — a use case's own client — is told with `changed` and forgets the same", async () => {
-  const { transport, asked } = anyServer({});
-  await transport.list("/issues?project_id=acme", {});
-  await transport.list("/projects", {});
-  // The write went through another transport; the process's change feed tells the cache.
-  transport.changed({ method: "POST", route: "/issues/acme-7/cancel" });
-  await transport.list("/issues?project_id=acme", {});
-  await transport.list("/projects", {});
+  const issues = of("forge.QueryListIssues", ["Issue"]);
+  const { operations, asked } = anyServer();
+  await operations.call(issues, { project_id: "acme" });
+  await operations.call(projects, {});
+  // The write went through other operations; the process's change feed tells the cache.
+  operations.changed({
+    operation: "forge.CommandCancelIssue",
+    entities: ["Issue"],
+    keys: { Issue: ["acme-7"] },
+  });
+  await operations.call(issues, { project_id: "acme" });
+  await operations.call(projects, {});
   assert.deepEqual(asked, [
-    "/issues?project_id=acme",
-    "/projects",
-    "/issues?project_id=acme",
+    'forge.QueryListIssues {"project_id":"acme"}',
+    "forge.QueryListProjects {}",
+    'forge.QueryListIssues {"project_id":"acme"}',
   ]);
 });
 
 test("a dry run through the cache changes nothing, as a preview does", async () => {
-  const { transport, asked } = anyServer({});
-  await transport.list("/facturas", {});
-  await transport.send("POST", "/facturas/F-1/cancel", { dry_run: true });
-  await transport.list("/facturas", {});
+  const { operations, asked } = anyServer();
+  const cancel = of("ventas.CommandCancelFactura", ["Factura"], false, { Factura: "id" });
+  await operations.call(facturas.operations.search, {});
+  await operations.call(cancel, { id: "F-1", dry_run: true });
+  await operations.call(facturas.operations.search, {});
   assert.equal(asked.length, 1);
+});
+
+test("an answer of bytes passes through, never kept", async () => {
+  const { operations, asked } = anyServer();
+  const exporting = operation({ ...of("ventas.QueryExport", ["Factura"]), streamed: true });
+  await operations.call(exporting, {});
+  await operations.call(exporting, {});
+  assert.equal(asked.length, 2);
 });
 
 /** A server whose answers wait until the test lets them go, each read counted. */
 function heldServer() {
-  const asked: { route: string; signal: AbortSignal | undefined }[] = [];
+  const asked: { identity: string; signal: AbortSignal | undefined }[] = [];
   const pending: (() => void)[] = [];
-  const inner: Transport = {
-    list: (route, _criteria, signal) => {
-      asked.push({ route, signal });
+  const inner: OperationTransport = {
+    call: (called, _input, options) => {
+      const signal = options?.signal;
+      if (!called.query) return Promise.resolve({} as never);
+      asked.push({ identity: called.identity, signal });
       return new Promise((answer, refuse) => {
         signal?.addEventListener("abort", () => refuse(signal.reason));
-        pending.push(() => answer({ rows: [{ id: asked.length }], meta: null } as never));
+        pending.push(() => answer({ records: [{ id: asked.length }] } as never));
       });
     },
-    one: async () => ({ record: {} }) as never,
-    send: async () => ({}) as never,
   };
   const release = () => {
     for (const answer of pending.splice(0)) answer();
   };
-  return { transport: cachedTransport(inner, {}), asked, release };
+  return { operations: cachedOperations(inner), asked, release };
 }
 
 test("the same question asked again while its answer flies joins it: one request", async () => {
-  const { transport, asked, release } = heldServer();
-  const first = transport.list("/facturas", {});
-  const second = transport.list("/facturas", {});
+  const { operations, asked, release } = heldServer();
+  const first = operations.call(facturas.operations.search, {});
+  const second = operations.call(facturas.operations.search, {});
   release();
   const [a, b] = await Promise.all([first, second]);
   assert.equal(asked.length, 1);
@@ -184,10 +206,11 @@ test("the same question asked again while its answer flies joins it: one request
 });
 
 test("a reader who gives up leaves alone; the last one to leave cancels the request", async () => {
-  const { transport, asked, release } = heldServer();
+  const { operations, asked, release } = heldServer();
   const leaving = new AbortController();
-  const staying = transport.list("/facturas", {}, new AbortController().signal);
-  const gone = transport.list("/facturas", {}, leaving.signal);
+  const search = facturas.operations.search;
+  const staying = operations.call(search, {}, { signal: new AbortController().signal });
+  const gone = operations.call(search, {}, { signal: leaving.signal });
   leaving.abort();
   await assert.rejects(gone);
   assert.equal(asked[0]?.signal?.aborted, false, "someone still waits: the request goes on");
@@ -195,53 +218,26 @@ test("a reader who gives up leaves alone; the last one to leave cancels the requ
   await staying;
 
   const alone = new AbortController();
-  const lonely = transport.list("/clientes", {}, alone.signal);
+  const lonely = operations.call(clientes.operations.search, {}, { signal: alone.signal });
   alone.abort();
   await assert.rejects(lonely);
   assert.equal(asked[1]?.signal?.aborted, true, "nobody waits: the request is cancelled");
 });
 
 test("a write while a read flies: its answer is handed over but never kept", async () => {
-  const { transport, asked, release } = heldServer();
-  const before = transport.list("/facturas", {});
-  await transport.send("POST", "/facturas/F-1/confirm", {});
-  const after = transport.list("/facturas", {});
+  const { operations, asked, release } = heldServer();
+  const search = facturas.operations.search;
+  const before = operations.call(search, {});
+  await operations.call(confirmar, { id: "F-1" });
+  const after = operations.call(search, {});
   release();
   await Promise.all([before, after]);
   assert.equal(asked.length, 2, "the reader after the write did not join the old answer");
-  await transport.list("/facturas", {});
+  await operations.call(search, {});
   assert.equal(asked.length, 2, "the answer read after the write is the one kept");
 });
 
-test("a run binds the cache like any transport of the framework", () => {
-  const { transport } = anyServer({});
-  assert.equal(typeof (transport as unknown as Record<symbol, unknown>)[BIND], "function");
-});
-
-test("a file's bytes pass through to the transport below, never kept", async () => {
-  const kept: string[] = [];
-  const inner = memoryTransport(
-    {},
-    {
-      upload: (link, file) => {
-        kept.push(link);
-        return { key: "fotos/1.jpg", size: file.size, content_type: "image/jpeg" };
-      },
-    },
-  );
-  const transport = cachedTransport(inner);
-  const photo = new Blob(["\xff\xd8"], { type: "image/jpeg" });
-  // Through SincproApp the screens' transport is this one: without it no file was sent.
-  assert.deepEqual(await uploadTo(transport, "/files/uploads/u1", photo), {
-    key: "fotos/1.jpg",
-    size: photo.size,
-    content_type: "image/jpeg",
-  });
-  await uploadTo(transport, "/files/uploads/u1", photo);
-  assert.deepEqual(kept, ["/files/uploads/u1", "/files/uploads/u1"]);
-  // A transport with no upload says so by name, as client-framework does.
-  await assert.rejects(
-    uploadTo(cachedTransport(memoryTransport({})), "/x", photo),
-    /no upload/,
-  );
+test("a run binds the cache like any operation adapter of the framework", () => {
+  const { operations } = anyServer();
+  assert.equal(typeof (operations as unknown as Record<symbol, unknown>)[BIND], "function");
 });

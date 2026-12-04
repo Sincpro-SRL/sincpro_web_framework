@@ -3,6 +3,7 @@
 import {
   type ChangeFeed,
   type Entity,
+  type OperationTransport,
   processChanges,
   processContext,
   reportError,
@@ -22,8 +23,8 @@ import {
 } from "@sincpro/web-composer";
 import { createRegistry, formatRef, PHONE_WIDTH } from "@sincpro/web-composer/domain";
 import {
-  type CachedTransport,
-  cachedTransport,
+  type CachedOperations,
+  cachedOperations,
   type CacheOptions,
 } from "@sincpro/web-framework/core/cache";
 import {
@@ -41,6 +42,7 @@ import {
   useFrameworkIfAny,
 } from "@sincpro/web-framework/react/context";
 import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
+import { WorkspaceModels } from "@sincpro/web-framework/web/workspace/composer";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 import {
   installCopy,
@@ -53,14 +55,14 @@ import {
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 /**
- * The application context in one place: who answers (the transport), in which language, which
+ * The application context in one place: who answers (the operations), in which language, which
  * model definitions are already known, the toasts, and the workspace with its views, ⌘K and
  * shortcuts.
  *
  * Context: forge's `main.tsx` + `console.tsx` installed three copy tables, a toast provider, a
  * context of its own and a composer by hand. This is that, once. It is a convenience, not the
  * only door: everything it mounts is exported, and an app with its own shell mounts them itself.
- * What it does NOT own: the session (the app builds the transport with its headers) and what the
+ * What it does NOT own: the session (the app builds the operations with its headers) and what the
  * application bar says. The bar is the app's (`bar`), drawn above the workspace inside every
  * provider; a menu in it opens views through the workspace the app holds (`workspace`, from
  * composer's `useWorkspace()`) — a workspace owned in here could not be reached from outside.
@@ -68,13 +70,13 @@ import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } fr
  *     const workspace = useWorkspace();
  *     <SincproApp workspace={workspace} bar={<Menu onOpen={(ref) => workspace.push(ref)} />} … />
  *
- * Inside a product with several faces it is ONE of them: without `transport` it joins the
- * `FrameworkProvider` around it — its transport and cache, its context, its zone and currency —
+ * Inside a product with several faces it is ONE of them: without `operations` it joins the
+ * `FrameworkProvider` around it — its operations and cache, its context, its zone and currency —
  * and brings only what is its own: its entities, the definitions of their models and their facts
  * (`ModelDefinitions`). The configuration of the provider's (`timeZone`, `currency`, `region`,
  * `dateStyle`, `richText`, `uploads`, `people`, `cache`, `changes`) is then the provider's: said once.
  *
- *     <FrameworkProvider transport={transport} timeZone="America/La_Paz" currency="BOB">
+ *     <FrameworkProvider operations={operations} timeZone="America/La_Paz" currency="BOB">
  *       <Site />
  *       <SincproApp views={views} entities={billing.entities} metas={metasOf(billing)} />
  *     </FrameworkProvider>
@@ -99,7 +101,7 @@ const isPhone = () =>
 /**
  * The framework's search of a relation's records for every web-ui bar and builder below — a
  * screen's own `SearchBar` included —, unless the application put its own around the app.
- * Inside the `FrameworkProvider`: it searches through the screens' transport.
+ * Inside the `FrameworkProvider`: it searches through the screens' operations.
  */
 function FrameworkSearch({ children }: { children: ReactNode }) {
   const framework = useSearchRecords();
@@ -116,6 +118,7 @@ const reportViewError: OnViewError = (error, { resource }) =>
   reportError(error, `view ${formatRef(resource)}`);
 
 export function SincproApp({
+  operations,
   transport,
   views,
   start,
@@ -139,8 +142,10 @@ export function SincproApp({
   onViewError = reportViewError,
   changes = processChanges,
 }: {
-  /** Who answers. Without it, the `FrameworkProvider` around the app — one provider for every
-   *  face of a product. */
+  /** Who answers: the client's operations over its wire (`restOperations(…)`). Without them,
+   *  the `FrameworkProvider` around the app — one provider for every face of a product. */
+  operations?: OperationTransport;
+  /** Where a file goes (`uploadTo`): the REST transport, when the app takes files. */
   transport?: Transport;
   /** The entities as composer views — `entityView(…)` — and any other view of the app. */
   views: readonly ViewSpec[];
@@ -165,7 +170,7 @@ export function SincproApp({
   skin?: ComposerSkin;
   /**
    * Repeated reads served from memory — the list gone back to, the record reopened — and
-   * forgotten the moment a write touches their entity (`cachedTransport`). 30 s by default;
+   * forgotten the moment a write touches their entity (`cachedOperations`). 30 s by default;
    * `false` asks the server every time.
    */
   cache?: CacheOptions | false;
@@ -203,7 +208,7 @@ export function SincproApp({
   onViewError?: OnViewError;
   /**
    * Where writes are announced — the process's (`processChanges`, @sincpro/client-framework),
-   * which every transport of the framework writes to, whoever sends: a screen, or a use case's
+   * which every operation adapter of the framework writes to, whoever sends: a screen, or a use case's
    * generated client. The cache forgets what each write touches, and the screens read it again.
    */
   changes?: ChangeFeed;
@@ -220,26 +225,23 @@ export function SincproApp({
     return null;
   });
   const around = useFrameworkIfAny();
-  if (transport === undefined && around === null)
-    throw new Error("SincproApp needs a transport, or a FrameworkProvider around it.");
+  if (operations === undefined && around === null)
+    throw new Error("SincproApp needs operations, or a FrameworkProvider around it.");
   const cached = useMemo(
     () =>
-      transport === undefined || cache === false
-        ? transport
-        : cachedTransport(transport, {
-            ...(entities === undefined ? {} : { entities }),
-            ...cache,
-          }),
+      operations === undefined || cache === false
+        ? operations
+        : cachedOperations(operations, cache),
     // The options are read once: a cache that changes shape mid-session forgets everything.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [transport],
+    [operations],
   );
   // What was read in one company is not the other's, and what anyone wrote is no longer what was
   // read: a change of context forgets every answer, a write what it touched — whoever wrote it, a
   // use case's client as much as a screen — before the screens read again.
   useEffect(() => {
     if (cached === undefined || cache === false) return;
-    const forgetting = cached as CachedTransport;
+    const forgetting = cached as CachedOperations;
     const unwatch = processContext.watch(() => forgetting.invalidate());
     const unfollow = changes.follow((change) => forgetting.changed(change));
     return () => {
@@ -261,6 +263,7 @@ export function SincproApp({
 
   const shell = (
     <FrameworkSearch>
+      <WorkspaceModels />
       <ToastProvider>
         <div className="flex h-dvh min-h-0 flex-col bg-ground">
           {bar}
@@ -292,7 +295,8 @@ export function SincproApp({
     );
   return (
     <FrameworkProvider
-      transport={cached}
+      operations={cached}
+      {...(transport === undefined ? {} : { transport })}
       locale={language}
       changes={changes}
       {...(metas === undefined ? {} : { metas })}

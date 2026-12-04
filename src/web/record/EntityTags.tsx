@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, keysOf, listRoute, type Selection } from "@sincpro/client-framework";
+import { type Entity, keysOf, type Selection } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
@@ -63,7 +63,7 @@ export function EntityTags<T extends AnyRecord>({
   disabled?: boolean;
   "aria-label"?: string;
 }) {
-  const { metas, transport } = useFramework();
+  const { metas, operations } = useFramework();
   const opening = useRecordOpening();
   const toast = useToastIfAny();
   const base = isList(entity) ? entity.entity : entity;
@@ -84,8 +84,8 @@ export function EntityTags<T extends AnyRecord>({
   const addChosen = (selection: Selection) => {
     const meta = metas.get(base.key);
     keysOf(selection, {
-      transport,
-      route: listRoute(base.list),
+      transport: operations,
+      entity: base,
       identity: meta?.get_id || meta?.identity || "id",
       limit: BATCH_LIMIT,
     }).then(add, (failure: unknown) => toast?.show(refusalNotice(failure)));

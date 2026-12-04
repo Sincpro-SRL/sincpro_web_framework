@@ -2,16 +2,22 @@ import {
   BoundedContext,
   Command,
   memoryTransport,
+  type OperationTransport,
+  restOperations,
   servicesWith,
-  type Transport,
 } from "@sincpro/client-framework";
 import { FrameworkProvider, ServiceButton, textOf, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { servidorVentas } from "./support/servidor";
 import { facturas } from "./support/ventas";
+import { VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/48 · Una acción es un caso de uso",
@@ -28,7 +34,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-type VentasDependencies = { transport: Transport };
+type VentasDependencies = { operations: OperationTransport };
 type Answer = { number: string; state: string };
 
 const { Feature } = servicesWith<VentasDependencies>();
@@ -56,27 +62,32 @@ class CancelInvoice extends Feature<
   Answer | { text: string; data: Record<string, unknown> }
 > {
   execute(command: CommandCancelInvoice) {
-    return this.transport.send<Answer | { text: string; data: Record<string, unknown> }>(
-      "POST",
-      `/facturas/${command.number}/cancel`,
-      { dry_run: command.dry_run },
+    return this.operations.call<Answer | { text: string; data: Record<string, unknown> }>(
+      facturas.operations.commands.anular!,
+      { id: command.number, dry_run: command.dry_run },
     );
   }
 }
 
 class ConfirmInvoice extends Feature<CommandConfirmInvoice, Answer> {
   execute(command: CommandConfirmInvoice) {
-    return this.transport.send<Answer>("POST", `/facturas/${command.number}/confirm`, {});
+    return this.operations.call<Answer>(facturas.operations.commands.confirmar!, {
+      id: command.number,
+    });
   }
 }
 
 function application() {
   const servidor = servidorVentas();
-  const screens = memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 });
+  const screens = restOperations(
+    memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 }),
+  );
   const ventasBoundedContext = new BoundedContext<VentasDependencies>("ventas");
   ventasBoundedContext.addDependency(
-    "transport",
-    memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 }),
+    "operations",
+    restOperations(
+      memoryTransport(servidor.tables, { handle: servidor.handle, latency: 60 }),
+    ),
   );
   ventasBoundedContext.feature(CommandCancelInvoice)(CancelInvoice);
   ventasBoundedContext.feature(CommandConfirmInvoice)(ConfirmInvoice);
@@ -124,7 +135,7 @@ function Invoice({ number, app }: { number: string; app: Application }) {
 function Screen({ number }: { number: string }) {
   const app = useMemo(application, []);
   return (
-    <FrameworkProvider transport={app.screens} entities={[facturas]}>
+    <FrameworkProvider metas={MODELOS} operations={app.screens} entities={[facturas]}>
       <div className="p-4">
         <Invoice number={number} app={app} />
       </div>

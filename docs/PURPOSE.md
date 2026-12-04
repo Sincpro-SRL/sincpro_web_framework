@@ -16,11 +16,11 @@ asking us for permission. So:
 - **We give defaults, never cages.** Each piece is used at three levels, and any of them can be
   skipped:
 
-  | Level           | What the user writes                               | Example                           |
-  | --------------- | -------------------------------------------------- | --------------------------------- |
-  | 1. Declarative  | names fields and entities                          | `<EntityList columns={[...]}/>`   |
-  | 2. Hooks        | builds their own screen with our state             | `useListing` + web-ui's `List`    |
-  | 3. Loose pieces | goes straight to criteria, the transport or web-ui | `transport.list(route, criteria)` |
+  | Level           | What the user writes                            | Example                           |
+  | --------------- | ----------------------------------------------- | --------------------------------- |
+  | 1. Declarative  | names fields and entities                       | `<EntityList columns={[...]}/>`   |
+  | 2. Hooks        | builds their own screen with our state          | `useListing` + web-ui's `List`    |
+  | 3. Loose pieces | goes straight to criteria, the client or web-ui | `readPage(operations, entity, c)` |
 
 - **What we give are good practices, not business rules.** The rule lives in the backend; here we
   read what the backend publishes (meta, hints, preview) and never re-implement it.
@@ -55,7 +55,7 @@ asking us for permission. So:
 | `useCommand`                    | An entity's actions, with a dry-run before anything destructive                                                  | ✅                          |
 | `useHistory`                    | Business events (and comments, once the backend has them) → `Record.Activity`                                    | ✅                          |
 | `entityView()`                  | The entity as composer views: open, search in ⌘K (each hit says what it is), actions                             | ✅ (`entityView`, `noun`)   |
-| `<SincproApp>`                  | The application's context: transport, language, metas, composer, shortcuts                                       | ✅                          |
+| `<SincproApp>`                  | The application's context: operations, language, metas, composer, shortcuts                                      | ✅                          |
 | `defineList` / `listView`       | An entity with a fixed cut (receivable, drafts): data, list and view                                             | ✅                          |
 | `useGroups`                     | Group on the server: groups counted over the whole set, rows on open                                             | ✅                          |
 | `useFollowed`                   | A detail panel that follows the record the person is on                                                          | ✅                          |

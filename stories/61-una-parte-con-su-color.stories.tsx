@@ -1,10 +1,11 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { presented, RecordField, RecordLines, useRecord } from "@sincpro/web-framework";
 import { Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -54,7 +55,7 @@ const issueMeta = defineMeta({
 
 /** How an issue's runs look: said once, with the issue. */
 const issues = presented(
-  entity<Issue>("forge:issue", { list: "/issues", aggregate: "Issue" }),
+  restEntity<Issue>("forge:issue", { list: "/issues", aggregate: "Issue" }),
   {
     parts: { runs: { tones: { status: { running: "info", done: "good", failed: "bad" } } } },
   },

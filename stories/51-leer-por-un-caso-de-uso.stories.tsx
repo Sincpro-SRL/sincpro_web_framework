@@ -1,17 +1,19 @@
 import {
   BoundedContext,
   Command,
-  entity,
   memoryTransport,
-  readRoute,
+  operation,
+  type OperationTransport,
+  restOperations,
   servicesWith,
-  type Transport,
 } from "@sincpro/client-framework";
 import { FrameworkProvider, useService, useServiceReading } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { restEntity } from "./support/entidad";
 
 const meta: Meta = {
   title: "Casos de uso/51 · Leer por un caso de uso",
@@ -28,7 +30,7 @@ export default meta;
 type Story = StoryObj;
 
 type Saldo = { member: string; balance: string };
-type Dependencies = { transport: Transport };
+type Dependencies = { operations: OperationTransport };
 const { Feature } = servicesWith<Dependencies>();
 
 class QuerySaldo extends Command<Saldo> {
@@ -46,23 +48,33 @@ class CommandPagar extends Command<{ ok: boolean }> {
   }
 }
 
+/** The payments: what a payment writes, and what the balance follows. */
+const pagos = restEntity("socios:pago", { list: "/pagos", create: "POST /pagos" });
+
+/** A member's balance: a Query of the association's contract. */
+const saldoDe = operation<{ member_id: string }, Saldo>({
+  identity: "socios.QuerySaldo",
+  role: "query",
+  query: true,
+  entities: [],
+  targets: {},
+  rest: { method: "GET", path: "/socios/{member_id}/saldo" },
+});
+
 class LeerSaldo extends Feature<QuerySaldo, Saldo> {
   execute(query: QuerySaldo) {
-    return readRoute<Saldo>(this.transport, `/socios/${query.member_id}/saldo`);
+    return this.operations.call<Saldo>(saldoDe, { member_id: query.member_id });
   }
 }
 
 class Pagar extends Feature<CommandPagar, { ok: boolean }> {
   execute(command: CommandPagar) {
-    return this.transport.send<{ ok: boolean }>("POST", "/pagos", {
+    return this.operations.call<{ ok: boolean }>(pagos.operations.commands.create!, {
       member_id: command.member_id,
       amount: command.amount,
     });
   }
 }
-
-/** The payments: what a payment writes, and what the balance follows. */
-const pagos = entity("socios:pago", { list: "/pagos" });
 
 /** The association's bounded context over its own in-memory server. Ana's balance is slow to
  *  answer — the tab a person leaves before it arrives. */
@@ -87,12 +99,13 @@ function asociacion() {
       },
     },
   );
+  const operations = restOperations(transport);
   const socios = new BoundedContext<Dependencies>("socios");
-  socios.addDependency("transport", transport);
+  socios.addDependency("operations", operations);
   socios.feature(QuerySaldo)(LeerSaldo);
   socios.feature(CommandPagar)(Pagar);
   return {
-    transport,
+    operations,
     lecturas,
     saldo: (member: string) => socios.execute(new QuerySaldo(member)),
     pagar: (member: string, amount: string) =>
@@ -133,7 +146,7 @@ function Cuenta({ app }: { app: ReturnType<typeof asociacion> }) {
 function Escena() {
   const app = useMemo(asociacion, []);
   return (
-    <FrameworkProvider transport={app.transport} locale="es">
+    <FrameworkProvider operations={app.operations} locale="es">
       <Cuenta app={app} />
     </FrameworkProvider>
   );
@@ -192,7 +205,7 @@ function CuentaConSesion({ app }: { app: ReturnType<typeof asociacion> }) {
 function EscenaConSesion() {
   const app = useMemo(asociacion, []);
   return (
-    <FrameworkProvider transport={app.transport} locale="es">
+    <FrameworkProvider operations={app.operations} locale="es">
       <CuentaConSesion app={app} />
     </FrameworkProvider>
   );

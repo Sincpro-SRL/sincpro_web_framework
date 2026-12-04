@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommandBodies, Entity } from "@sincpro/client-framework";
+import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { textOf } from "@sincpro/web-framework/core/present";
@@ -322,8 +322,8 @@ const FACES = [
  *  The root
  * ----------------------------------------------------------------------------------------- */
 
-function EntityListRoot<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
-  props: EntityListProps<T, C> & {
+function EntityListRoot<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
+  props: EntityListProps<T, O> & {
     /** The list's tree. Without it, the default: the bar, the faces of `views`, the notices. */
     children?: ReactNode;
   },

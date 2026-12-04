@@ -1,8 +1,9 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import { EntityList, RecordField, useListing, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -95,7 +96,7 @@ const ORGANOS = [
   { id: "o2", nombre: "Consejo Técnico", foto: null, reglamento: null },
 ];
 
-const organos = entity("contenido:organo", { list: "/organos" });
+const organos = restEntity("contenido:organo", { list: "/organos" });
 const TABLES = { "/organos": { meta: organoMeta, rows: ORGANOS } };
 
 function Organos() {

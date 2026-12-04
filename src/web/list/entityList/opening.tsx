@@ -1,6 +1,6 @@
 "use client";
 
-import { type CommandBodies, TRAIL_PARAM } from "@sincpro/client-framework";
+import { type Entity, type EntityOperations, TRAIL_PARAM } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
@@ -27,8 +27,8 @@ const TRAILS = 50;
  * the record it opened replaced it and still walks on it — so the oldest go past a ceiling
  * instead: one per list ever shown, fifty at most.
  */
-export function useListTrail<T extends AnyRecord, C extends CommandBodies>(
-  listing: Listing<T, C>,
+export function useListTrail<T extends AnyRecord, O extends EntityOperations>(
+  listing: Listing<T, O>,
   api: WorkspaceApi | undefined,
   identity: string,
   idOf: (row: T) => string,
@@ -39,7 +39,8 @@ export function useListTrail<T extends AnyRecord, C extends CommandBodies>(
     if (api === undefined) return;
     const pages = listing.paging === "pages";
     trails.set(trailKey, {
-      route: listing.route,
+      entity: listing.entity as Entity,
+      input: listing.input,
       question: listing.question as Criteria,
       key: identity,
       ids: listing.rows.map(idOf),
@@ -75,7 +76,7 @@ export function useListTrail<T extends AnyRecord, C extends CommandBodies>(
  * among the row's ways in, web-ui's (`openTargets` + `onOpenIn`): 👁 for a look, and «Abrir en…»
  * with the rest, in ONE place at the row's end. A chooser only chooses.
  */
-export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
+export function useListOpening<T extends AnyRecord, O extends EntityOperations>({
   listing,
   api,
   idOf,
@@ -90,7 +91,7 @@ export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
   openTargets,
   onOpenIn,
 }: {
-  listing: Listing<T, C>;
+  listing: Listing<T, O>;
   api: WorkspaceApi | undefined;
   idOf: (row: T) => string;
   chosen: ListSelection<T>;

@@ -4,7 +4,7 @@ import type { AnyRecord } from "@sincpro/criteria";
 import {
   type CommandState,
   type Rehearsal,
-  useRouteCommand,
+  useOperationCommand,
 } from "@sincpro/web-framework/react/useCommand";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 
@@ -53,9 +53,10 @@ export function useRecordLifecycle<T extends AnyRecord>(
   record: RecordReading<T>,
 ): RecordLifecycleActions {
   const { entity } = record;
-  const deletion = useRouteCommand<null>(entity.delete, entity.key);
-  const archival = useRouteCommand<null>(entity.archive, entity.key);
-  const restoral = useRouteCommand<null>(entity.restore, entity.key);
+  const { delete: remove, archive, restore } = entity.operations;
+  const deletion = useOperationCommand<null>(entity, remove);
+  const archival = useOperationCommand<null>(entity, archive);
+  const restoral = useOperationCommand<null>(entity, restore);
   const stored = !record.isNew && record.status === "ready";
   if (!stored) return {};
   const held = record.record as AnyRecord;
@@ -71,10 +72,8 @@ export function useRecordLifecycle<T extends AnyRecord>(
     reset: command.reset,
   });
   return {
-    ...(entity.delete === undefined ? {} : { delete: action(deletion, true) }),
-    ...(entity.archive === undefined || archived ? {} : { archive: action(archival, false) }),
-    ...(entity.restore === undefined || !archived
-      ? {}
-      : { restore: action(restoral, false) }),
+    ...(remove === undefined ? {} : { delete: action(deletion, true) }),
+    ...(archive === undefined || archived ? {} : { archive: action(archival, false) }),
+    ...(restore === undefined || !archived ? {} : { restore: action(restoral, false) }),
   };
 }

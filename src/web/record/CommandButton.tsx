@@ -1,14 +1,11 @@
 "use client";
 
-import {
-  type CommandAnswers,
-  type CommandBodies,
-  type Entity,
-} from "@sincpro/client-framework";
+import { type Entity, type EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import type { BodyOf, CommandAnswer, CommandName } from "@sincpro/web-framework/core/command";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import { type AnswerOf, useCommand } from "@sincpro/web-framework/react/useCommand";
+import { useCommand } from "@sincpro/web-framework/react/useCommand";
 import {
   ActionButton,
   type ActionDialog,
@@ -43,16 +40,15 @@ import {
 export type CommandActionProps<
   T extends AnyRecord,
   R,
-  C extends CommandBodies,
-  N extends keyof C & string,
-  A extends CommandAnswers,
+  O extends EntityOperations,
+  N extends CommandName<O>,
 > = {
-  entity: Entity<T, C, A>;
+  entity: Entity<T, O>;
   /** One the entity declares; a typed entity takes only its own names. */
   command: N;
   id?: string;
   /** What it is sent with — checked against a typed entity's `C[command]`. */
-  body?: C[N];
+  body?: BodyOf<O, N>;
   label: string;
   /** Asks the server what it would do before doing it. */
   destructive?: boolean;
@@ -64,19 +60,18 @@ export type CommandActionProps<
   record?: AnyRecord;
   /** What its window says — its title (the label without «…» by default), a sentence under it. */
   dialog?: ActionDialog;
-  onDone?: (answer: AnswerOf<R, A, N>) => void;
+  onDone?: (answer: CommandAnswer<R, O, N>) => void;
 };
 
 export function CommandButton<
   T extends AnyRecord,
   R = unknown,
-  C extends CommandBodies = CommandBodies,
-  N extends keyof C & string = keyof C & string,
-  A extends CommandAnswers = CommandAnswers,
+  O extends EntityOperations = EntityOperations,
+  N extends CommandName<O> = CommandName<O>,
 >({
   role = "secondary",
   ...props
-}: CommandActionProps<T, R, C, N, A> & { role?: "primary" | "secondary" | "ghost" }) {
+}: CommandActionProps<T, R, O, N> & { role?: "primary" | "secondary" | "ghost" }) {
   const { action, form } = useCommandBehind(props);
   return (
     <ActionButton
@@ -106,9 +101,8 @@ export function CommandButton<
 export function useCommandAction<
   T extends AnyRecord,
   R = unknown,
-  C extends CommandBodies = CommandBodies,
-  N extends keyof C & string = keyof C & string,
-  A extends CommandAnswers = CommandAnswers,
+  O extends EntityOperations = EntityOperations,
+  N extends CommandName<O> = CommandName<O>,
 >({
   icon,
   primary,
@@ -118,7 +112,7 @@ export function useCommandAction<
   hint,
   actionId,
   ...props
-}: CommandActionProps<T, R, C, N, A> &
+}: CommandActionProps<T, R, O, N> &
   Omit<ActionLook, "id"> & {
     /** The dock's id for it — the record's is `id`. Defaults to the label. */
     actionId?: string;
@@ -146,9 +140,8 @@ export function useCommandAction<
 function useCommandBehind<
   T extends AnyRecord,
   R,
-  C extends CommandBodies,
-  N extends keyof C & string,
-  A extends CommandAnswers,
+  O extends EntityOperations,
+  N extends CommandName<O>,
 >({
   entity,
   command,
@@ -157,11 +150,11 @@ function useCommandBehind<
   destructive = false,
   ask,
   record,
-}: CommandActionProps<T, R, C, N, A>): {
-  action: ButtonAction<AnswerOf<R, A, N>>;
+}: CommandActionProps<T, R, O, N>): {
+  action: ButtonAction<CommandAnswer<R, O, N>>;
   form: AskForm | undefined;
 } {
-  const sending = useCommand<T, R, C, N, A>(entity, command);
+  const sending = useCommand<T, R, O, N>(entity, command);
   const { metas, entities, locale } = useFramework();
   const form =
     ask === undefined
@@ -173,7 +166,7 @@ function useCommandBehind<
           entityFor: (target) => entityFor(entities, target, metas.get),
         });
   const bodyWith = (asked?: Asked) =>
-    (asked === undefined ? body : { ...body, ...asked }) as C[N] | undefined;
+    (asked === undefined ? body : { ...body, ...asked }) as BodyOf<O, N> | undefined;
   return {
     action: {
       run: (asked) => sending.run(id, bodyWith(asked)),

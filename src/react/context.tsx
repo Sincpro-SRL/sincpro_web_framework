@@ -6,9 +6,10 @@ import {
   installTimeZone,
   type MetaStore,
   metaStore,
+  type OperationTransport,
   processChanges,
   processContext,
-  screensTransport,
+  screensOperations,
   type Transport,
 } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
@@ -49,7 +50,7 @@ import {
  * what is selected). Read `~/dev/sincpro_web_composer/README.md` before writing a second one
  * here. A value the backend must see on every request (the active company) goes in the
  * process's context (`processContext.set({ company_id })`, @sincpro/client-framework): every
- * request under this provider carries it in `sincpro-context` (`screensTransport`), and a change
+ * request under this provider carries it in `sincpro-context` (`screensOperations`), and a change
  * reads every screen again. The language is one of those values: the provider puts its `locale`
  * there as `lang`, so what the server writes in the call's language — a dry run's «Se eliminará
  * «F-0042»», a use case's message — comes in the screen's. An application that sets `lang`
@@ -62,7 +63,10 @@ import {
  * transport and company (`nameBook`), and forget what a write touches.
  */
 type FrameworkContextValue = {
-  transport: Transport;
+  /** What the screens read and write: each call a use case of `screens` (`screensOperations`). */
+  operations: OperationTransport;
+  /** REST's own transport, for a file's bytes (`uploadTo`); none: a file field is read only. */
+  transport: Transport | undefined;
   locale: string | undefined;
   metas: MetaStore;
   /** The application's entities: what a relation of a model is resolved to. */
@@ -96,6 +100,7 @@ export type People = (who: readonly string[]) => Promise<Readonly<Record<string,
 const FrameworkContext = createContext<FrameworkContextValue | null>(null);
 
 export function FrameworkProvider({
+  operations,
   transport,
   locale,
   metas: seed,
@@ -111,7 +116,11 @@ export function FrameworkProvider({
   changes = processChanges,
   children,
 }: {
-  transport: Transport;
+  /** The operations every screen reads and writes through — `restOperations(…)`,
+   *  `jsonRpcOperations(…)`, a cache over one (`cachedOperations`). */
+  operations: OperationTransport;
+  /** REST's transport, where a file's bytes go (`uploadTo`) — needed only with `uploads`. */
+  transport?: Transport;
   /** The language labels and values are read in (`"es"`); the model's `default` without it. */
   locale?: string;
   /** Definitions known before any request, by entity key: the preload. */
@@ -190,25 +199,26 @@ export function FrameworkProvider({
   // the screens already learned.
   const [metas] = useState(() => metaStore(seed));
   const [trails] = useState(() => new Map<string, Trail>());
-  // What the screens read and write is a use case of `screens` (`screensTransport`,
-  // client-framework): each request traced, carrying the process's context (the company, the
+  // What the screens read and write is a use case of `screens` (`screensOperations`,
+  // client-framework): each call traced, carrying the process's context (the company, the
   // tenant) read at the moment it is sent, and reported when it failed unexpectedly.
-  const screens = useMemo(() => screensTransport(transport), [transport]);
+  const screens = useMemo(() => screensOperations(operations), [operations]);
   // When the context changes, every reading on screen reads its same question again — a list
   // keeps its filter, order and page, a record what was typed (`useListing`, `useRecord`). The
   // transport stays the same one: a new one would start every reading over.
   const context = useContextValues(processContext);
   // One book per transport and company: another company's names are not this one's.
   const names = useMemo(
-    () => nameBook(screens, metas, entities),
+    () => nameBook(screens, metas),
     // `context` renews it: what was named in one company is asked again in the next.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [screens, metas, entities, context],
+    [screens, metas, context],
   );
   useEffect(() => changes.follow((change) => names.changed(change)), [changes, names]);
   const value = useMemo(
     () => ({
-      transport: screens,
+      operations: screens,
+      transport,
       locale,
       metas,
       entities,
@@ -225,6 +235,7 @@ export function FrameworkProvider({
     }),
     [
       screens,
+      transport,
       locale,
       metas,
       entities,
@@ -270,7 +281,7 @@ export function useEntityFor(target: string | undefined): Entity | undefined {
  * their entities, their definitions and their facts, added to the provider's for the screens
  * under it.
  *
- *     <FrameworkProvider transport={transport}>                      ← the public site: none
+ *     <FrameworkProvider operations={operations}>                    ← the public site: none
  *       <ModelDefinitions metas={metasOf(billing)} events={eventMetasOf(billing)}>
  *         <Backoffice />                                             ← loads them with its code
  *       </ModelDefinitions>

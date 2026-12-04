@@ -66,7 +66,7 @@ export const ListarYEnviarSinEscribirUnaRuta: Story = {
           <CommandButton
             entity={issues}
             id="odoo-acme-1"
-            command="sendIssue"
+            command="send"
             body={{ message: "y el reporte también" }}
             label="Enviar"
           />
@@ -77,7 +77,12 @@ export const ListarYEnviarSinEscribirUnaRuta: Story = {
   decorators: [
     (Story) => (
       <Escenario
-        tables={{ [issues.list]: { meta: definitions[issues.key]!, rows: ISSUES } }}
+        tables={{
+          [issues.operations.search.rest!.path]: {
+            meta: definitions[issues.key]!,
+            rows: ISSUES,
+          },
+        }}
         metas={definitions}
         entities={entities}
         handle={atender}

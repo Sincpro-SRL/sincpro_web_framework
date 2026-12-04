@@ -3,13 +3,14 @@
 import {
   type Entity,
   isEntityId,
-  listRoute,
+  type MetaStore,
   NEW_PARAM,
+  type OperationTransport,
   processContext,
   scopeNameOf,
   scopeOfRef,
+  screensOperations,
   type Selection,
-  type Transport,
 } from "@sincpro/client-framework";
 import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import {
@@ -39,7 +40,7 @@ import {
 import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/workspace/open";
 import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
 import { useToastIfAny } from "@sincpro/web-ui";
-import { type ComponentType, type ReactNode, useMemo } from "react";
+import { type ComponentType, type ReactNode, useEffect, useMemo } from "react";
 
 /**
  * An entity as the composer's view: one `ViewSpec` for its list (a reference without an id)
@@ -59,20 +60,22 @@ import { type ComponentType, type ReactNode, useMemo } from "react";
  * ⌘K asks the server with `matching` — 8 records — the same question a many2one asks. Each hit
  * says what it is (`noun`, composer's) and, beside it, what tells it apart: the entity's own
  * `option` look, else its summary's description or type — never its key, which tells a person
- * nothing a UUID long («María Fernanda Apaza Quispe 01a1ebd4…»). The model definition is asked for once, on the first search, unless `meta`
- * is handed over. A list whose route answers a SCOPE by its params (forge's `/projects`
- * without `tenant_id` is the projects with NO tenant) is searched in the one ⌘K should see:
- * `search: { params }`.
+ * nothing a UUID long («María Fernanda Apaza Quispe 01a1ebd4…»). Its model is `meta`, else the workspace's
+ * (`SincproApp`: the contract's, `metasOf`); without one, ⌘K finds nothing of it. A search that answers a SCOPE by a field of its input (forge's projects
+ * without `tenant_id` are the projects with NO tenant) is searched in the one ⌘K should see:
+ * `search: { input }`.
  *
  * The screens can come in a chunk of their own (`load`): the composer asks for a view's
  * component when it first opens, so the application's bundle does not carry every screen of
  * every entity — `entityView` keeps that, where handing it the components had lost it.
  *
- *     entityView(invoices, { transport, name: "Facturas",
+ *     entityView(invoices, { operations, name: "Facturas",
  *       load: () => import("./invoice_views").then((m) => ({ list: m.Invoices, record: m.Invoice })) })
  */
 export type EntityViewOptions = {
-  transport: Transport;
+  /** What ⌘K's search calls — the screens' operations (`screensOperations`, wrapped here when
+   *  they are not). */
+  operations: OperationTransport;
   /** How it reads in the palette, a panel's frame and the breadcrumb. */
   name: string;
   /** What ONE of its records is called — «Colegiado» —, beside each record ⌘K finds, so two
@@ -92,8 +95,9 @@ export type EntityViewOptions = {
    *  `useRecordInWorkspace` / `useRecordScreen`. */
   title?: (record: AnyRecord) => string | null;
   actions?: ViewSpec["actions"];
-  /** ⌘K's question: the list route's params that say which records it searches. */
-  search?: { params?: Readonly<Record<string, string>> };
+  /** ⌘K's question: the fields of the search's input, beside the criteria, that say which
+   *  records it searches. */
+  search?: { input?: Readonly<Record<string, unknown>> };
   /** The screens, loaded when the view first opens — a dynamic `import()`. What it does not
    *  bring is `list` / `record`, or the defaults. */
   load?: () => Promise<{
@@ -136,15 +140,15 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
     };
   }, [api, targets]);
   // «Buscar más…» in the view's search bars: the same choosers, named by the framework's book.
-  const { transport, metas, names, entities } = useFramework();
+  const { operations, metas, names, entities } = useFramework();
   const named = useSearchRecords();
   const toast = useToastIfAny();
   const browser = useMemo(
     () =>
-      recordsBrowser({ transport, metas, names, entities }, opening, named, (failure) =>
+      recordsBrowser({ operations, metas, names, entities }, opening, named, (failure) =>
         toast?.show(refusalNotice(failure)),
       ),
-    [transport, metas, names, entities, opening, named, toast],
+    [operations, metas, names, entities, opening, named, toast],
   );
   return (
     <RecordOpeningProvider value={opening}>
@@ -184,6 +188,26 @@ function recordOf<T extends AnyRecord>(
 }
 
 /** The language the screens speak now — the provider puts it in the process's context. */
+/**
+ * The models the mounted workspace knows — its `FrameworkProvider`'s store, the contract's
+ * (`metasOf`) and what the screens learned —, for ⌘K: a view searches outside React, before any of
+ * its screens is open. Set by `SincproApp` (`WorkspaceModels`); an application that mounts the
+ * composer itself gives each view its `meta`.
+ */
+const mounted: { metas: MetaStore | null } = { metas: null };
+
+/** Inside the `FrameworkProvider`: hands its models to the views' searches while mounted. */
+export function WorkspaceModels() {
+  const { metas } = useFramework();
+  useEffect(() => {
+    mounted.metas = metas;
+    return () => {
+      if (mounted.metas === metas) mounted.metas = null;
+    };
+  }, [metas]);
+  return null;
+}
+
 function localeNow(): string | undefined {
   const lang = processContext.get("lang");
   return typeof lang === "string" && lang !== "" ? lang : undefined;
@@ -208,7 +232,8 @@ export function entityView<T extends AnyRecord>(
   options: EntityViewOptions,
 ): ViewSpec {
   let meta: Meta | null = options.meta ?? null;
-  const route = listRoute(entity.list, options.search?.params);
+  const operations = screensOperations(options.operations);
+  const input = options.search?.input ?? {};
 
   async function screens(): Promise<ComponentType<ViewProps>> {
     const loaded = options.load === undefined ? {} : await options.load();
@@ -250,19 +275,13 @@ export function entityView<T extends AnyRecord>(
     ...(options.actions === undefined ? {} : { actions: options.actions }),
     search: async (query): Promise<readonly SearchHit[]> => {
       if (query.trim() === "") return [];
-      if (meta === null)
-        meta = (await options.transport.list(route, { pagination: { limit: 1 } })).meta;
+      meta ??= mounted.metas?.get(entity.key) ?? null;
       if (meta?.search == null) return [];
       // A hit reads as a choice anywhere a record is picked by name: its name and what tells it
       // apart, never its key (`findChoices`).
-      const choices = await findChoices(
-        options.transport,
-        entity,
-        meta,
-        route,
-        query,
-        localeNow(),
-      );
+      const choices = await findChoices(operations, entity, meta, query, localeNow(), {
+        input,
+      });
       return choices.map((one) => ({
         ref: entity.ref(one.id),
         label: one.name,

@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import { useCrumbs, useWorkspace } from "@sincpro/web-composer";
 import {
@@ -39,6 +39,7 @@ const transport = memoryTransport(servidor.tables, {
   handle: servidor.handle,
   draft: servidor.draft,
 });
+const operations = restOperations(transport);
 
 function Facturas({ api }: ViewProps) {
   const listing = useListing(facturas, { paging: "more", pageSize: 20 });
@@ -106,14 +107,14 @@ function Cliente({ api, resource }: ViewProps) {
 
 const VIEWS = [
   entityView(facturas, {
-    transport,
+    operations,
     name: "Facturas",
     meta: facturaMeta,
     list: Facturas,
     record: Factura,
   }),
   entityView(clientes, {
-    transport,
+    operations,
     name: "Clientes",
     meta: clienteMeta,
     list: Clientes,
@@ -124,6 +125,7 @@ const VIEWS = [
 export const FacturasYClientes: Story = {
   render: () => (
     <SincproApp
+      operations={operations}
       transport={transport}
       views={VIEWS}
       start={facturas.ref()}
@@ -146,6 +148,7 @@ export const ConLaBarraDeLaAplicacion: Story = {
     const workspace = useWorkspace();
     return (
       <SincproApp
+        operations={operations}
         transport={transport}
         views={VIEWS}
         start={facturas.ref()}

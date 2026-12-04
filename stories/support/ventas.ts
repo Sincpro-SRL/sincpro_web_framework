@@ -1,4 +1,6 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
+
+import { restEntity } from "./entidad";
 
 /**
  * A sales domain DECLARED BY HAND — no sincpro_framework behind it. The same thing an app does
@@ -143,13 +145,13 @@ export const facturaMeta = defineMeta({
   },
 });
 
-export const clientes = entity<Cliente>("ventas:cliente", { list: "/clientes" });
-export const facturas = entity<Factura>("ventas:factura", {
+export const clientes = restEntity<Cliente>("ventas:cliente", { list: "/clientes" });
+export const facturas = restEntity<Factura>("ventas:factura", {
   list: "/facturas",
   create: "POST /facturas",
-  save: "PUT /facturas/{id}",
+  edit: "PUT /facturas/{id}/draft",
   preview: "POST /facturas/preview",
-  draft: "PUT /facturas/{id}/draft",
+  drafts: true,
   commands: {
     confirmar: "POST /facturas/{id}/confirm",
     anular: "POST /facturas/{id}/cancel",

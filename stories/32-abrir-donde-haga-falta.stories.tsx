@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { EntityList, entityView, SincproApp, useListing } from "@sincpro/web-framework";
 import type { OpenTarget } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -30,16 +30,18 @@ function App() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(facturas, { transport, name: "Facturas" }),
-      entityView(clientes, { transport, name: "Clientes" }),
+      entityView(facturas, { operations, name: "Facturas" }),
+      entityView(clientes, { operations, name: "Clientes" }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}

@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
 
 import {
-  entity,
   memoryTransport,
   metaStore,
+  restOperations,
   type Transport,
 } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import { nameBook } from "@sincpro/web-framework/core/names";
 import { test } from "vitest";
 
+import { metasOfTables, restEntity } from "../stories/support/entidad";
 import { servidorVentas } from "../stories/support/servidor";
 import { clientes } from "../stories/support/ventas";
 
@@ -23,7 +24,11 @@ function counted(around: (transport: Transport) => Transport = (one) => one) {
       observe: (route, criteria) => void asked.push({ route, criteria }),
     }),
   );
-  return { names: nameBook(transport, metaStore(), [clientes]), asked, servidor };
+  return {
+    names: nameBook(restOperations(transport), metaStore(metasOfTables(servidor.tables))),
+    asked,
+    servidor,
+  };
 }
 
 const [first, second, third] = ["C-001", "C-002", "C-003"];
@@ -47,17 +52,25 @@ test("a name already asked is shared; a write to its entity asks again", async (
   await names.nameOf(clientes, first!);
   await names.nameOf(clientes, first!);
   assert.equal(asked.length, 1);
-  names.changed({ method: "PUT", route: `/clientes/${first}/edit` });
+  names.changed({
+    operation: "ventas.editCliente",
+    entities: ["Cliente"],
+    keys: { Cliente: [first!] },
+  });
   await names.nameOf(clientes, first!);
   assert.equal(asked.length, 2, "a rename may have changed it");
-  names.changed({ method: "POST", route: "/facturas/F-1/confirm" });
+  names.changed({
+    operation: "ventas.CommandconfirmarFactura",
+    entities: ["Factura"],
+    keys: { Factura: ["F-1"] },
+  });
   await names.nameOf(clientes, first!);
   assert.equal(asked.length, 2, "another entity's write changes no client's name");
 });
 
 test("an entity listed only under a record stays unnamed, and nothing is asked", async () => {
   const { names, asked } = counted();
-  const members = entity("ventas:member", { list: "/tenants/{tenant_id}/members" });
+  const members = restEntity("ventas:member", { list: "/tenants/{tenant_id}/members" });
   assert.equal(await names.nameOf(members, "ana"), undefined);
   assert.equal(asked.length, 0);
 });
@@ -66,13 +79,13 @@ test("a request that fails is not kept: the next place asks again", async () => 
   let failing = true;
   const { names, asked } = counted((inner) => ({
     ...inner,
-    list: (route, criteria, signal, options) => {
+    read: (route, signal, options) => {
       if (failing) {
         failing = false;
-        asked.push({ route, criteria: criteria as Criteria });
+        asked.push({ route, criteria: {} });
         return Promise.reject(new Error("the network went away"));
       }
-      return inner.list(route, criteria, signal, options);
+      return inner.read!(route, signal, options);
     },
   }));
   assert.equal(await names.nameOf(clientes, first!), undefined);

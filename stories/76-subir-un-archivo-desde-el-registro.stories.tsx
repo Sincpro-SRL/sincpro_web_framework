@@ -1,14 +1,9 @@
-import {
-  defineMeta,
-  entity,
-  field,
-  TransportError,
-  type Uploaded,
-} from "@sincpro/client-framework";
+import { defineMeta, field, TransportError, type Uploaded } from "@sincpro/client-framework";
 import { RecordField, type Uploads, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -68,7 +63,10 @@ const TABLES = {
   },
 };
 
-const organos = entity("contenido:organo", { list: "/organos", save: "PUT /organos/{id}" });
+const organos = restEntity("contenido:organo", {
+  list: "/organos",
+  edit: "PUT /organos/{id}",
+});
 
 /** What the application's Command was asked, and the id it answered. */
 const pedidos: string[] = [];

@@ -1,4 +1,4 @@
-import { defineMeta, entity, field, type ResourceRef } from "@sincpro/client-framework";
+import { defineMeta, field, type ResourceRef } from "@sincpro/client-framework";
 import {
   factsOf,
   RecordField,
@@ -11,6 +11,7 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { contactoMeta, CONTACTOS, contactos } from "./support/contactos";
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -46,7 +47,7 @@ const tareaMeta = defineMeta({
   },
 });
 
-const tareas = entity("crm:tarea", { list: "/tareas" });
+const tareas = restEntity("crm:tarea", { list: "/tareas" });
 
 const TABLES = {
   "/tareas": {

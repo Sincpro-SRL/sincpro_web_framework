@@ -13,7 +13,11 @@ import {
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { measuresOf, sumsOf } from "@sincpro/web-framework/core/measure";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+import {
+  type Listing,
+  listingKeyOf,
+  readerOf,
+} from "@sincpro/web-framework/react/useListing";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -179,7 +183,7 @@ export function useGroups<T extends AnyRecord>(
     maxRows?: number;
   } = {},
 ): Groups<T> {
-  const { transport, context } = useFramework();
+  const { operations, context } = useFramework();
   // A named list may open grouped (`groupBy`); a person regroups from there.
   const [levels, setLevels] = useState<readonly GroupLevel[]>(
     () => listing.definition?.groupBy ?? [],
@@ -201,9 +205,15 @@ export function useGroups<T extends AnyRecord>(
   // The question without what pages it: a cursor or a limit of rows has no meaning for groups.
   const { pagination: _page, ...asked } = listing.question;
   const question = JSON.stringify(asked);
-  const route = listing.route;
+  const entityKey = listing.entity.key;
+  const read = useMemo(
+    () => readerOf(operations, listing),
+    // What it reads is its entity and input (`listingKeyOf`) under its definition.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [operations, listingKeyOf(listing), listing.meta],
+  );
   // Written by anyone — a save, a use case, a panel beside: the groups are counted again.
-  const writes = useWrites(route);
+  const writes = useWrites(listing.entity);
   const sums = (options.sums ?? sumsOf(listing.meta)).join(",");
   // Each by the function the model adds it up with (`total`), as text: compared by content.
   const measured =
@@ -266,7 +276,7 @@ export function useGroups<T extends AnyRecord>(
       const criteria = at === null ? first : resumingFrom(first, at);
       if (had !== undefined)
         setRows((map) => new Map(map).set(key, { ...had, reading: true, error: null }));
-      transport.list<T>(route, criteria, signal).then(
+      read<T>(criteria, signal).then(
         (page) => {
           inFlight.current.delete(tag);
           if (generation.current.id !== id) return;
@@ -316,7 +326,7 @@ export function useGroups<T extends AnyRecord>(
         },
       );
     },
-    [transport, route, pageSize, maxRows],
+    [read, pageSize, maxRows],
   );
 
   /**
@@ -355,12 +365,12 @@ export function useGroups<T extends AnyRecord>(
           error: null,
         }),
       );
-      transport.list<Bucket<T>>(route, criteria as never, signal).then(
+      read<Bucket<T>>(criteria as never, signal).then(
         (page) => {
           inFlight.current.delete(tag);
           if (generation.current.id !== id) return;
           if (!areGroups(page.rows)) {
-            const error = new NotGrouped(route);
+            const error = new NotGrouped(entityKey);
             setBelow((map) =>
               new Map(map).set(key, {
                 ...(map.get(key) ?? { path, buckets: [], count: null }),
@@ -396,7 +406,7 @@ export function useGroups<T extends AnyRecord>(
         },
       );
     },
-    [transport, route, groupPageSize, ordered],
+    [read, entityKey, groupPageSize, ordered],
   );
 
   arrived.current = (buckets, above) => {
@@ -475,13 +485,17 @@ export function useGroups<T extends AnyRecord>(
       { limit: Math.max(groupPageSize, shown) },
       { ...ordered, counted: true, ...(measures === undefined ? {} : { measures }) },
     );
-    transport.list<Bucket<T>>(route, criteria as never, aborter.signal).then(
+    read<Bucket<T>>(criteria as never, aborter.signal).then(
       (page) => {
         if (generation.current.id !== id) return;
         // Records answered to a grouped question are not groups: the list's failure, never a
         // table drawing piles without a count.
         if (!isGroupedAnswer(page)) {
-          setRoot({ ...(IDLE as Root<T>), status: "failed", error: new NotGrouped(route) });
+          setRoot({
+            ...(IDLE as Root<T>),
+            status: "failed",
+            error: new NotGrouped(entityKey),
+          });
           return;
         }
         const buckets = page.rows as readonly Bucket<T>[];
@@ -503,7 +517,7 @@ export function useGroups<T extends AnyRecord>(
     return () => aborter.abort();
     // `listing.question` is read through `question`, its content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transport, route, question, split, measured, waiting, context, writes, groupPageSize]);
+  }, [read, entityKey, question, split, measured, waiting, context, writes, groupPageSize]);
 
   /** The first page of the root, more of it: offset past what is in hand. */
   const moreRoot = () => {
@@ -521,12 +535,12 @@ export function useGroups<T extends AnyRecord>(
       { ...ordered, ...(measures === undefined ? {} : { measures }) },
     );
     setRoot((was) => ({ ...was, status: "loading" }));
-    transport.list<Bucket<T>>(route, criteria as never, signal).then(
+    read<Bucket<T>>(criteria as never, signal).then(
       (page) => {
         inFlight.current.delete(tag);
         if (generation.current.id !== id) return;
         if (!areGroups(page.rows)) {
-          setRoot((was) => ({ ...was, status: "failed", error: new NotGrouped(route) }));
+          setRoot((was) => ({ ...was, status: "failed", error: new NotGrouped(entityKey) }));
           return;
         }
         const arriving = page.rows as readonly Bucket<T>[];

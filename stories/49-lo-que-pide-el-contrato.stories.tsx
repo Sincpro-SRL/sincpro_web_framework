@@ -1,8 +1,9 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import { RecordField, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -35,7 +36,10 @@ const noticiaMeta = defineMeta({
 });
 
 // It can be stored (`save`): a record of an entity nothing can write is drawn read only.
-const noticias = entity("portal:noticia", { list: "/noticias", save: "PUT /noticias/{id}" });
+const noticias = restEntity("portal:noticia", {
+  list: "/noticias",
+  edit: "PUT /noticias/{id}",
+});
 
 const NOTICIAS = [{ id: "n1", title: "Asamblea de diciembre", body: "" }];
 

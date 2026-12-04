@@ -3,17 +3,17 @@
 import {
   type Entity,
   keysOf,
-  listRoute,
   type MetaStore,
+  type OperationTransport,
+  readPage,
   type Selection,
   SelectionTooLarge,
-  type Transport,
 } from "@sincpro/client-framework";
 import { type AnyRecord, type Expression, matching, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
-import type { NameBook } from "@sincpro/web-framework/core/names";
+import { type NameBook, searchedAlone } from "@sincpro/web-framework/core/names";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { summaryOf } from "@sincpro/web-framework/core/summary";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -38,7 +38,7 @@ export type Choice = { id: string; name: string; detail?: string };
  * template and a short page), each record whole, read as its name and, beside it, what tells it
  * apart — the entity's `option` look, else its summary's description or type. Never its key.
  *
- *     await findChoices(transport, clientes, clienteMeta, "/clientes", "andres", "es")
+ *     await findChoices(operations, clientes, clienteMeta, "andres", "es")
  *       -> [{ id: "C-7", name: "Andrés Pérez", detail: "NIT 4455667" }, …]
  *
  * Context: `matching` asks for references (identity and display), and the `option` look and the
@@ -47,16 +47,15 @@ export type Choice = { id: string; name: string; detail?: string };
  * whole. ⌘K and the search bar's records (web-ui 2.7) read a record the same way, here.
  */
 export async function findChoices<T extends AnyRecord>(
-  transport: Transport,
+  operations: OperationTransport,
   entity: Entity<T>,
   meta: Meta,
-  route: string,
   text: string,
   locale: string | undefined,
-  signal?: AbortSignal,
+  options: { signal?: AbortSignal; input?: Readonly<Record<string, unknown>> } = {},
 ): Promise<Choice[]> {
   const { specification: _reference, ...question } = matching(meta, text);
-  const page = await transport.list<AnyRecord>(route, question, signal);
+  const page = await readPage<AnyRecord>(operations, entity, question, { ...options, meta });
   const look = presentationOf(entity).option;
   return lookupOf(meta, page.rows, entity.summary).map((one) => {
     const own = look === undefined || one.record === undefined ? {} : look(one.record as T);
@@ -76,40 +75,14 @@ export async function findChoices<T extends AnyRecord>(
   });
 }
 
-/** Where an entity is listed, or `undefined` when only under another record (`/{id}/lines`). */
-function routeOf(entity: Entity): string | undefined {
-  try {
-    return listRoute(entity.list);
-  } catch {
-    return undefined;
-  }
-}
-
-/** What the searches of records ask of the framework: its transport, its definitions, its
- *  names and its entities — `useFramework()`'s. */
+/** What the searches of records ask of the framework: the screens' operations, its definitions,
+ *  its names and its entities — `useFramework()`'s. */
 export type FrameworkReads = {
-  transport: Transport;
+  operations: OperationTransport;
   metas: MetaStore;
   names: NameBook;
   entities: readonly Entity[];
 };
-
-/** An entity's definition: known, or read once (one row) and kept for every place after. */
-async function metaOf(
-  framework: FrameworkReads,
-  entity: Entity,
-  signal?: AbortSignal,
-): Promise<Meta | undefined> {
-  const known = framework.metas.get(entity.key);
-  if (known !== undefined) return known;
-  const route = routeOf(entity);
-  if (route === undefined) return undefined;
-  const read = (await framework.transport.list(route, { pagination: { limit: 1 } }, signal))
-    .meta;
-  if (read == null) return undefined;
-  framework.metas.set(entity.key, read);
-  return read;
-}
 
 /**
  * web-ui's `searchRecords` (2.7) answered by the framework: the records of a relation the search
@@ -120,7 +93,7 @@ async function metaOf(
  *    application did not declare finds nothing — the bar still offers the relation's text.
  * 2. Keys instead of a text (a filter read back from a link): their names, through the book every
  *    cell asks (`NameBook`: one request per entity, kept) — a key without one reads as itself.
- * 3. Else the entity's literal search (`findChoices`), its definition known or read once.
+ * 3. Else the entity's literal search (`findChoices`), by its definition (the contract's, `metas`).
  */
 export function recordsSearch(
   framework: FrameworkReads,
@@ -136,18 +109,12 @@ export function recordsSearch(
           name: (await framework.names.nameOf(entity, String(key))) ?? String(key),
         })),
       );
-    const route = routeOf(entity);
-    const meta = await metaOf(framework, entity, signal);
-    if (route === undefined || meta === undefined) return [];
-    const choices = await findChoices(
-      framework.transport,
-      entity,
-      meta,
-      route,
-      text,
-      locale,
+    if (!searchedAlone(entity)) return [];
+    const meta = framework.metas.get(entity.key);
+    if (meta === undefined) return [];
+    const choices = await findChoices(framework.operations, entity, meta, text, locale, {
       signal,
-    );
+    });
     return choices.map((one): RecordOption => ({
       id: one.id,
       name: one.name,
@@ -156,13 +123,13 @@ export function recordsSearch(
   };
 }
 
-/** `recordsSearch` over the framework's context: the screens' transport, its definitions and
+/** `recordsSearch` over the framework's context: the screens' operations, its definitions and
  *  its names, in the provider's language. */
 export function useSearchRecords(): SearchRecords {
-  const { transport, metas, names, entities, locale } = useFramework();
+  const { operations, metas, names, entities, locale } = useFramework();
   return useMemo(
-    () => recordsSearch({ transport, metas, names, entities }, locale),
-    [transport, metas, names, entities, locale],
+    () => recordsSearch({ operations, metas, names, entities }, locale),
+    [operations, metas, names, entities, locale],
   );
 }
 
@@ -175,7 +142,7 @@ export function useSearchRecords(): SearchRecords {
  *
  * 1. From the root's definition, each name of the path is a relation of the model before it.
  * 2. Its model is the relation's own definition, when the server published it inside; else its
- *    entity's (`entityFor` by the aggregate it names), known or read once.
+ *    entity's (`entityFor` by the aggregate it names), as the screens know it (`metas`).
  * Final: that definition as web-ui reads a model (`modelOf`); a path that leads nowhere — a name
  *    the model lacks, a relation to an entity the application did not declare — is refused.
  */
@@ -192,7 +159,7 @@ export function modelLoader(
       typeof field.relation === "string"
         ? entityFor(framework.entities, field.relation, framework.metas.get)
         : undefined;
-    return entity === undefined ? undefined : metaOf(framework, entity);
+    return entity === undefined ? undefined : framework.metas.get(entity.key);
   };
   return async (path) => {
     let meta = root;
@@ -207,13 +174,13 @@ export function modelLoader(
 
 /** `modelLoader` over the framework's context, from a list's definition (none yet: none). */
 export function useLoadModel(root: Meta | null | undefined): LoadModel | undefined {
-  const { transport, metas, names, entities, locale } = useFramework();
+  const { operations, metas, names, entities, locale } = useFramework();
   return useMemo(
     () =>
       root == null
         ? undefined
-        : modelLoader({ transport, metas, names, entities }, root, locale),
-    [root, transport, metas, names, entities, locale],
+        : modelLoader({ operations, metas, names, entities }, root, locale),
+    [root, operations, metas, names, entities, locale],
   );
 }
 
@@ -265,14 +232,13 @@ export function recordsBrowser(
         keys,
         signal: new AbortController().signal,
       }).then(browse.choose, refused);
-    const route = routeOf(entity);
-    if (browse.many && open.chooseMany !== undefined && route !== undefined)
+    if (browse.many && open.chooseMany !== undefined && searchedAlone(entity))
       open.chooseMany(
         entity,
         (selection) =>
           void keysOf(selection, {
-            transport: framework.transport,
-            route,
+            transport: framework.operations,
+            entity,
             identity,
             limit: BATCH_LIMIT,
           }).then(answer, refused),

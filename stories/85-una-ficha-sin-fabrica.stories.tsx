@@ -1,4 +1,4 @@
-import { entity, memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import {
   type DockedAction,
@@ -14,6 +14,7 @@ import { FileText, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { servidorVentas } from "./support/servidor";
 import { clienteMeta, clientes, type Factura, facturaMeta, facturas } from "./support/ventas";
 
@@ -90,19 +91,21 @@ function App({ start }: { start: ReturnType<typeof facturas.ref> }) {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
       entityView(facturas, {
-        transport,
+        operations,
         name: "Facturas",
         record: (props) => <FichaDeFactura {...props} />,
       }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}
@@ -152,19 +155,21 @@ function AppNueva() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
       entityView(facturas, {
-        transport,
+        operations,
         name: "Facturas",
         record: (props) => <FichaNueva {...props} />,
       }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}
@@ -197,19 +202,21 @@ function AppLista() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
       entityView(facturas, {
-        transport,
+        operations,
         name: "Facturas",
         list: (props) => <ListaDeFacturas {...props} />,
       }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}
@@ -231,7 +238,7 @@ export const UnaListaConSusPalabras: Story = {
 
 /** Customers served by sincpro_framework's `Edit` alone: no `create` route — a new one is created
  *  under the id the client mints. */
-const clientesPorEdit = entity("ventas:cliente", {
+const clientesPorEdit = restEntity("ventas:cliente", {
   list: "/clientes",
   edit: "PUT /clientes/{id}/edit",
 });
@@ -251,19 +258,21 @@ function AppClientes() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
       entityView(clientesPorEdit, {
-        transport,
+        operations,
         name: "Clientes",
         list: (props) => <ListaDeClientes {...props} />,
       }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[clientesPorEdit]}

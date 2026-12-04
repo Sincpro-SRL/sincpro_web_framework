@@ -1,11 +1,7 @@
-import {
-  defineMeta,
-  entity,
-  field,
-  type MemoryTable,
-  type Method,
-} from "@sincpro/client-framework";
+import { defineMeta, field, type MemoryTable, type Method } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+
+import { restEntity } from "./entidad";
 
 /**
  * An appointment at an instant: what the server keeps is UTC (`2026-03-12T14:30:00Z`), what a
@@ -27,13 +23,16 @@ export const citaMeta = defineMeta({
   },
 });
 
-export const citas = entity<Cita>("agenda:cita", { list: "/citas", save: "PUT /citas/{id}" });
+export const citas = restEntity<Cita>("agenda:cita", {
+  list: "/citas",
+  edit: "PUT /citas/{id}",
+});
 
 export const CITA = "CT-1";
 /** 14:30 UTC: 10:30 in La Paz, 15:30 in Madrid. */
 export const A_LAS = "2026-03-12T14:30:00.000Z";
 
-/** The service in memory: one appointment, and the save that keeps what it was sent. */
+/** The service in memory: one appointment, and the `Edit` that keeps what it was sent. */
 export function servidorAgenda(onSaved: (at: string) => void) {
   const cita: Cita = { id: CITA, title: "Revisión del contrato", at: A_LAS, version: 1 };
   const tables: Record<string, MemoryTable> = {
@@ -41,7 +40,8 @@ export function servidorAgenda(onSaved: (at: string) => void) {
   };
   function handle(method: Method, route: string, body: unknown): unknown {
     if (method !== "PUT" || route !== `/citas/${CITA}`) return undefined;
-    const sent = body as Partial<Cita>;
+    // sincpro_framework's `Edit`: the values the form changed.
+    const sent = (body as { values?: Partial<Cita> }).values ?? {};
     if (sent.at !== undefined) {
       cita.at = sent.at;
       onSaved(sent.at);

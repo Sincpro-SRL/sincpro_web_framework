@@ -44,20 +44,21 @@ const EDITABLE = FACTURAS.find(
 )!;
 const LINEAS = EDITABLE.lines.items.length;
 
-/** What the last save sent, as the server read it: each line's id — or «nueva» — and the version. */
+/** What the last save sent (sincpro_framework's `Edit`), as the server read it: each line's id —
+ *  or «nueva» — and the version of the record it was written over. */
 function Guardado({ calls, numero }: { calls: readonly Call[]; numero: string }) {
   const saved = [...calls]
     .reverse()
-    .find((call) => call.method === "PUT" && call.url.endsWith(`/facturas/${numero}`));
+    .find((call) => call.method === "PUT" && call.url.endsWith(`/facturas/${numero}/draft`));
   const body = (saved?.body ?? null) as {
-    lines?: { id?: string }[];
-    version?: number;
+    values?: { lines?: { id?: string }[] };
+    origin_version?: number;
   } | null;
   return (
     <p aria-label="Lo que se guardó" className="px-4 pb-4 font-mono text-micro text-muted">
       {body === null
         ? "—"
-        : `versión ${String(body.version)} · ${(body.lines ?? []).map((l) => l.id ?? "nueva").join(", ")}`}
+        : `versión ${String(body.origin_version)} · ${(body.values?.lines ?? []).map((l) => l.id ?? "nueva").join(", ")}`}
     </p>
   );
 }
@@ -150,7 +151,7 @@ function EscenaPedido({ declarado = true }: { declarado?: boolean }) {
     const own = servidorPedidos();
     // What each save sent, as the server read it: «product_code×quantity» per line.
     const handle = (method: Method, route: string, body: unknown) => {
-      const lines = (body as { lines?: LineaPedido[] }).lines ?? [];
+      const lines = (body as { values?: { lines?: LineaPedido[] } }).values?.lines ?? [];
       queueMicrotask(() =>
         setGuardado(lines.map((one) => `${one.product_code}×${one.quantity}`).join(", ")),
       );

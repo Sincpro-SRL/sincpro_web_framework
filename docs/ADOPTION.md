@@ -8,14 +8,14 @@ written and where, and how a hand-written screen moves to what is generated. The
 
 ## What each piece provides
 
-| Piece                                                 | Provides                                                                                                                                                                                              |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| sincpro_framework (≥ 3.32)                            | The **client contract** of each bounded context: models, operations (what each one is for its entity, what it receives, what it answers, in which field its record goes) and how each port is reached |
-| `sincpro-client generate` (@sincpro/client-framework) | From that contract: `domain.ts` (the DTOs), `client.ts` (each operation and `clientOf`), `entities.ts` (one `entity<T, C, A>()` per model that is listed), `contract.json` (the snapshot)             |
-| `sincpro-client scaffold` (@sincpro/client-framework) | Once, the bounded context's skeleton: its dependencies (the generated client), its `Feature` and `ApplicationService`, its services' index and `export const <alias>` — never overwritten             |
-| @sincpro/web-framework                                | The state and the drawing: `useListing`, `useRecord`, `useCommand`, `EntityList`, `RecordField`…, over the transport, reading the server's LIVE definition                                            |
-| @sincpro/criteria (≥ 1.1)                             | The read grammar and the reading of definitions (a value a record holds, pointed at by `$ref`, needs 1.1)                                                                                             |
-| The application                                       | How each record looks (`presented`), its views, what the contract does not say yet (the history)                                                                                                      |
+| Piece                                                 | Provides                                                                                                                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| sincpro_framework (≥ 3.32)                            | The **client contract** of each bounded context: models, operations (what each one is for its entity, what it receives, what it answers, in which field its record goes) and how each port is reached                    |
+| `sincpro-client generate` (@sincpro/client-framework) | From that contract: `domain.ts` (the DTOs), `client.ts` (each operation as typed data, and `api`), `entities.ts` (one `entity()` per model that is listed: an index over its operations), `contract.json` (the snapshot) |
+| `sincpro-client scaffold` (@sincpro/client-framework) | Once, the bounded context's skeleton: its dependencies (the generated client), its `Feature` and `ApplicationService`, its services' index and `export const <alias>` — never overwritten                                |
+| @sincpro/web-framework                                | The state and the drawing: `useListing`, `useRecord`, `useCommand`, `EntityList`, `RecordField`…, over the client's operations, each model the contract's                                                                |
+| @sincpro/criteria (≥ 1.1)                             | The read grammar and the reading of definitions (a value a record holds, pointed at by `$ref`, needs 1.1)                                                                                                                |
+| The application                                       | How each record looks (`presented`), its views, what the contract does not say yet (the history)                                                                                                                         |
 
 ## The flow, end to end
 
@@ -76,7 +76,7 @@ changes it.
 ```text
 src/generated/<alias>/     what is generated — NEVER edited; outside prettier and eslint
   domain.ts                the DTOs: models, values, each operation's input and answer
-  client.ts                operations (data) and clientOf(transport)
+  client.ts                operations (data), api, and clientOf(operations)
   entities.ts              issues, projects, … and `entities` (all of them)
   contract.json            the snapshot: metasOf, versionsOf
 src/domains/<alias>/       yours
@@ -116,9 +116,11 @@ const transport = restTransport({
   snapshot: versionsOf(project),
   onVersionDrift: ({ model, snapshot, live }) => report(model, snapshot, live),
 });
+const operations = restOperations(transport);
 
 <SincproApp
-  transport={transport}
+  operations={operations}
+  transport={transport} // only where a file goes (`uploadTo`)
   metas={metasOf(project, "project")}
   entities={[...projectEntities.entities]}
 >
@@ -126,7 +128,7 @@ const transport = restTransport({
 
 `onVersionDrift` warns once per model when the server answers a different version than the
 snapshot: someone changed the backend and nobody regenerated. It is never an error; the screen
-carries on with the live definition.
+carries on with the contract's definition — regenerate.
 
 **Commands**, without type arguments — the name, the body and the answer are checked by the
 compiler:
@@ -172,9 +174,9 @@ application's `entities`.
 **Without a screen** (a script, a test, a hook of your own):
 
 ```ts
-const project = clientOf(transport);
-await project.sendIssue({ issue_id: "i1", message: "y el reporte" });
-const caller = await auth.getCaller(); // a GET of its own: the transport needs `read`
+const project = clientOf(restOperations(transport));
+await project.issue.send({ issue_id: "i1", message: "y el reporte" });
+const caller = await auth.getCaller(); // a Query of the context's own
 ```
 
 ## Before writing a piece, look for it
@@ -234,12 +236,13 @@ The stack ships what a screen's test needs; nothing here needs a second runner.
 
 - **The server**: `memoryTransport(tables, { latency, handle, read, draft, refuse })`
   (@sincpro/client-framework) answers lists and records over in-memory rows with the real
-  criteria — searches, filters, order, keyset pages — and announces writes like a real transport.
+  criteria — searches, filters, order, keyset pages —, read through `restOperations` as a real
+  server is, which announces each write.
   `handle` answers Commands; make it refuse what sincpro_framework refuses (a field the framework
   writes, a page of a relation written back): a fake that takes whatever comes hides bugs
   (`stories/support/servidor.ts`, `applied`).
-- **The screen**: inside `FrameworkProvider transport={…}` (or `<SincproApp>` for a workspace),
-  the same provider the application mounts.
+- **The screen**: inside `FrameworkProvider operations={restOperations(memoryTransport(…))}
+metas={…}` (or `<SincproApp>` for a workspace), the same provider the application mounts.
 - **The runner**: a Storybook story with a `play`, run by `@storybook/addon-vitest` in a real
   Chrome (`npx vitest run --project storybook`), as this package does — the story is the test,
   and the same story is the screen's documentation. Without Storybook, vitest's browser mode with
@@ -254,14 +257,14 @@ What is not shipped yet: a memory server that speaks sincpro_framework's `Edit` 
 ## A public site with an application inside
 
 What works today: readings without the composer (`FrameworkProvider` + `useListing` /
-`useRecord`; `react/` and `web/record/` never import it, `make doctor`), a transport without a
+`useRecord`; `react/` and `web/record/` never import it, `make doctor`), operations without a
 token for anonymous reads, and modules that touch no `window` or `document` when imported, so an
 SSR framework can render them.
 
 Data read on the server and hydrated: a list's first page with `readListing` (handed to
 `useListing(list, { page })`), a use case's answer with `readOnServer` (handed to
 `useServiceReading(useCase, args, { initial })`, typed by `ServerRead<typeof useCase>`), and a
-record with its model with `readRecordOnServer(transport, entity, id)` (handed to
+record with `readRecordOnServer(operations, entity, id, { meta })` (handed to
 `useRecord(entity, id, { initial })`, `useRecordScreen(…, { initial })` or `EntityRecord initial`,
 typed by `RecordRead<T>`) — all from `@sincpro/web-framework/core`, which loads no screen. The
 page arrives with its data in its HTML and the browser asks nothing on mount; a read that fails
@@ -298,6 +301,8 @@ global, so a server rendering several languages at once needs a provider first (
 
 ## Upgrading from 1.x
 
+(Upgrading to web-framework 3 — the screens over operations, client-framework 3 — is below.)
+
 What an application sees of web-framework 2 is one move: the transport, the entity and what an
 entity's routes carry are @sincpro/client-framework's, imported from there and never re-exported
 here — `entity`, `Entity`, `Transport`, `restTransport`, `pathFor`, `startingValuesOf`,
@@ -305,6 +310,24 @@ here — `entity`, `Entity`, `Transport`, `restTransport`, `pathFor`, `startingV
 it; criteria 2, web-ui 2.1 and composer 1.6 come with it. forge's console (31 files) went from
 84 type errors to none with that alone — no behaviour written differently, its tests and build
 green (2026-11-06).
+
+## Upgrading to the screens over operations (client-framework 3)
+
+The screens read and write through the contract's operations; no screen, and no application,
+names a route any more:
+
+- **The provider**: `FrameworkProvider operations={restOperations(transport)}` (and `SincproApp
+operations`), instead of `transport`. `transport` stays only where a file goes (`uploadTo`).
+- **The models**: the contract's (`metas={metasOf(contract, "<context>")}`, or
+  `ModelDefinitions`). No answer carries a model, and no screen reads one at runtime.
+- **The entities**: regenerate (`sincpro-client generate`): each `entity()` is an index over the
+  client's operations. A hand entity of routes (`list`, `save`, `commands: { … "POST …" }`) is
+  gone; a backend with no contract publishes one, or declares its operations.
+- **Commands**: by their contract name (`useCommand(issues, "send")`, `issues.operations.commands`),
+  the record's key where the operation names it. `useRouteCommand` → `useOperationCommand`.
+- **The cache**: `cachedOperations(operations)` instead of `cachedTransport` (SincproApp mounts it).
+- **A reading of your own** follows writes by entity: `useWrites(entity)`, `touches(change,
+entity)` — a `Change` names its operation, entities and keys, never a route.
 
 ## Moving a hand-written screen to what is generated
 

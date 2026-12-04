@@ -3,10 +3,11 @@ import {
   type Draft,
   type Entity,
   logger,
+  type OperationTransport,
   outcomeOf,
+  readRecord,
   type ResourceRef,
-  screensTransport,
-  type Transport,
+  screensOperations,
 } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
@@ -106,21 +107,22 @@ export type RecordRead<T> = {
 
 /**
  * One record and its model, read on the server that renders the page — the same question
- * `useRecord` asks in the browser, through the same transport the `FrameworkProvider` is given —,
+ * `useRecord` asks in the browser, through the same operations the `FrameworkProvider` is given —,
  * so its screen arrives FILLED in the HTML, not as a skeleton, and the browser does not ask
  * again on mount.
  *
  *     // a route's loader or a Server Component — plain logic, no screen loaded
- *     const invoice = await readRecordOnServer(transport, invoices, params.id);
+ *     const invoice = await readRecordOnServer(operations, invoices, params.id, { meta });
  *     return <InvoicePage id={params.id} initial={invoice} />;
  *
  *     // the page, rendered there and hydrated in the browser
  *     const invoice = useRecord(invoices, id, { initial });
  *
- * `opened` is what the screen opens: a record's id, `""` for a new one — only its model is read,
- * as `useRecord` reads it (the list, one row) — or the reference the screen receives.
+ * `opened` is what the screen opens: a record's id, `""` for a new one — nothing is read: it
+ * starts from its model's definition (`meta`, the contract's) — or the reference the screen
+ * receives.
  *
- * Context: it asks through the screens' use case (`screensTransport`), as `useRecord` and
+ * Context: it asks through the screens' use case (`screensOperations`), as `useRecord` and
  * `readListing` do — traced like the browser's reads, with the process's context — and answers
  * plain JSON (`RecordRead`): a Client Component is handed data, never instances. A read that
  * fails never refuses the page, as `readOnServer`: it answers `undefined` and one WARN line on
@@ -133,36 +135,26 @@ export type RecordRead<T> = {
  * script import it from `@sincpro/web-framework/core` without loading any screen.
  */
 export async function readRecordOnServer<T extends AnyRecord>(
-  transport: Transport,
+  transport: OperationTransport,
   entity: Entity<T>,
   opened: string | ResourceRef,
-  options: { what?: string; signal?: AbortSignal } = {},
+  options: { what?: string; signal?: AbortSignal; meta?: Meta | null } = {},
 ): Promise<RecordRead<T> | undefined> {
   const id = typeof opened === "string" ? opened : (opened.id ?? "");
-  const screens = screensTransport(transport);
+  const meta = options.meta ?? null;
+  // Nothing to read but the model: the screen starts a new record from its definition.
+  if (id === "") return plain<T>({ entity: entity.key, id, record: null, meta, draft: null });
   try {
-    if (id === "") {
-      // Nothing to read but the model: asked of the list with no rows, as `useRecord` asks it.
-      const page = await screens.list<T>(
-        entity.list,
-        { pagination: { limit: 1 } },
-        options.signal,
-      );
-      return plain<T>({
-        entity: entity.key,
-        id,
-        record: null,
-        meta: page.meta ?? null,
-        draft: null,
-      });
-    }
-    const answer = await screens.one<T>(entity.one(id), options.signal);
+    const answer = await readRecord<T>(screensOperations(transport), entity, id, {
+      meta,
+      ...(options.signal === undefined ? {} : { signal: options.signal }),
+    });
     return plain({
       entity: entity.key,
       id,
       record: answer.record,
-      meta: answer.meta ?? null,
-      draft: answer.draft ?? null,
+      meta: answer.meta,
+      draft: answer.draft,
     });
   } catch (error) {
     if (options.signal?.aborted !== true) notRead(options.what ?? entity.key, error);

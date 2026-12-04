@@ -1,5 +1,7 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+
+import { restEntity } from "./entidad";
 
 /**
  * A professional register — 2 329 people, 800 surnames, nine departments: the set that showed
@@ -114,5 +116,5 @@ export const COLEGIADOS: AnyRecord[] = Array.from({ length: 2_329 }, (_, i) => (
   departamento: DEPARTAMENTOS[i % DEPARTAMENTOS.length],
 }));
 
-export const colegiados = entity("registro:colegiado", { list: "/colegiados" });
+export const colegiados = restEntity("registro:colegiado", { list: "/colegiados" });
 export const PADRON = { "/colegiados": { meta: colegiadoMeta, rows: COLEGIADOS } };

@@ -1,5 +1,7 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+
+import { restEntity } from "./entidad";
 
 /**
  * Two hundred thousand ledger movements — the set the scale stories run on. Generated once per
@@ -39,5 +41,5 @@ export const MOVIMIENTOS: AnyRecord[] = Array.from({ length: 200_000 }, (_, i) =
   posted_on: `2026-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}`,
 }));
 
-export const movimientos = entity("contabilidad:movimiento", { list: "/movimientos" });
+export const movimientos = restEntity("contabilidad:movimiento", { list: "/movimientos" });
 export const TABLAS = { "/movimientos": { meta: movimientoMeta, rows: MOVIMIENTOS } };

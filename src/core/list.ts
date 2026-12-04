@@ -1,9 +1,9 @@
 import {
   type Entity,
-  listRoute,
+  type OperationTransport,
+  readPage,
   type ResourceRef,
-  screensTransport,
-  type Transport,
+  screensOperations,
 } from "@sincpro/client-framework";
 import {
   type AnyRecord,
@@ -11,6 +11,7 @@ import {
   type Expression,
   type Grain,
   merge,
+  type Meta,
   type Page,
   type Sort,
 } from "@sincpro/criteria";
@@ -153,7 +154,8 @@ export function scopeOf<T extends AnyRecord>(list: ListDefinition<T>): Criteria<
 
 /** What a listing's first page depends on, besides the entity or the named list. */
 export type ListingQuestion<T> = {
-  /** The route's own parameters: `{ tenant_id: "acme" }` → `/projects?tenant_id=acme`. */
+  /** What its search takes beside the criteria — the record it lives under:
+   *  `{ tenant_id: "acme" }`. */
   params?: Readonly<Record<string, string>>;
   /** What the listing always asks — a scope. Search, filter and order AND it. */
   criteria?: Criteria<T>;
@@ -162,11 +164,11 @@ export type ListingQuestion<T> = {
 };
 
 /**
- * The route and the criteria of a listing's first page: the named list's scope, a screen's cut
- * and the caller's criteria ANDed, the page size set.
+ * The entity, the input and the criteria of a listing's first page: the named list's scope, a
+ * screen's cut and the caller's criteria ANDed, the page size set.
  *
  *     listingAsk(porCobrar, { pageSize: 25 })
- *       → { route: "/facturas", criteria: { selection: state = posted, pagination: { limit: 25 } } }
+ *       → { entity: facturas, input: {}, criteria: { selection: state = posted, pagination: { limit: 25 } } }
  *
  * Context: `useListing` asks it on mount and `readListing` asks it on a server, so a page read
  * there is the very page the screen would have asked for, and hydrating it reads nothing twice.
@@ -175,7 +177,7 @@ export function listingAsk<T extends AnyRecord>(
   given: Entity<T> | ListDefinition<T>,
   own: ListingQuestion<T> = {},
   cut?: Expression<T>,
-): { route: string; criteria: Criteria<T> } {
+): { entity: Entity<T>; input: Readonly<Record<string, string>>; criteria: Criteria<T> } {
   const definition = isList(given) ? given : undefined;
   const entity = definition?.entity ?? (given as Entity<T>);
   const parts: Criteria<T>[] = [
@@ -187,18 +189,20 @@ export function listingAsk<T extends AnyRecord>(
     parts.length === 0 ? undefined : parts.reduce((all, one) => merge<T>(all, one));
   const size = own.pageSize ?? asked?.pagination?.limit ?? 50;
   return {
-    route: listRoute(entity.list, own.params),
+    entity,
+    input: own.params ?? {},
     criteria: { ...asked, pagination: { ...asked?.pagination, limit: size } },
   };
 }
 
 /**
  * A listing's first page, read outside React — on the server that renders the screen, in a
- * route's loader —, through the same transport the `FrameworkProvider` is given. Handed to
+ * route's loader —, through the same operations the `FrameworkProvider` is given, with its
+ * model's definition when the caller has it (`metasOf(contract)[entity.key]`). Handed to
  * `useListing(list, { ...own, page })`, the screen starts from it and asks nothing on mount.
  *
  *     // the loader, on the server
- *     const page = await readListing(transport, misPagos, { criteria: delColegiado });
+ *     const page = await readListing(operations, misPagos, { criteria: delColegiado });
  *     // the screen, rendered there and hydrated in the browser
  *     const listing = useListing(misPagos, { criteria: delColegiado, page });
  *
@@ -206,13 +210,17 @@ export function listingAsk<T extends AnyRecord>(
  * under one is asked with it by the screen, as a SPA does.
  */
 export function readListing<T extends AnyRecord>(
-  transport: Transport,
+  transport: OperationTransport,
   given: Entity<T> | ListDefinition<T>,
   own: ListingQuestion<T> = {},
-  signal?: AbortSignal,
+  options: { signal?: AbortSignal; meta?: Meta | null } = {},
 ): Promise<Page<T>> {
-  const { route, criteria } = listingAsk(given, own);
-  return screensTransport(transport).list<T>(route, criteria, signal);
+  const { entity, input, criteria } = listingAsk(given, own);
+  return readPage<T>(screensOperations(transport), entity, criteria, {
+    input,
+    meta: options.meta ?? null,
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
+  });
 }
 
 /**
@@ -222,7 +230,7 @@ export function readListing<T extends AnyRecord>(
  *     listView(trashOf(banners))            // «Papelera» in the workspace and ⌘K
  *
  * Context: every other reading leaves an archived record out; the backend's trash is a `Search`
- * that names `archived_at` — the list route itself, under `archived_at` not null. So this is the
+ * that names `archived_at` — the entity's own search, under `archived_at` not null. So this is the
  * entity's own list under that cut, never a route of its own, and the server still decides what
  * comes back.
  */

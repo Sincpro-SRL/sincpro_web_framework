@@ -5,9 +5,13 @@ import { areGroups, NotGrouped } from "@sincpro/web-framework/core/groups";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { measuresOf, sumsOf } from "@sincpro/web-framework/core/measure";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+import {
+  type Listing,
+  listingKeyOf,
+  readerOf,
+} from "@sincpro/web-framework/react/useListing";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 /**
  * A list's set crossed by two fields — state by month, customer by payment — counted and added
@@ -47,7 +51,7 @@ export function usePivot<T extends AnyRecord>(
   listing: Listing<T>,
   axes: PivotAxes | null,
 ): PivotReading<T> {
-  const { transport, context } = useFramework();
+  const { operations, context } = useFramework();
   const [state, setState] = useState<Omit<PivotReading<T>, "measures">>({
     status: "idle",
     crossed: [],
@@ -64,7 +68,14 @@ export function usePivot<T extends AnyRecord>(
   const shape = axes === null ? "" : JSON.stringify([axes.rows, axes.columns]);
   const waiting = axes !== null && axes.measures === undefined && listing.meta === null;
   // Written by anyone — a save, a use case, a panel beside: the crossing is counted again.
-  const writes = useWrites(listing.route);
+  const writes = useWrites(listing.entity);
+  const entityKey = listing.entity.key;
+  const read = useMemo(
+    () => readerOf(operations, listing),
+    // What it reads is its entity and input (`listingKeyOf`) under its definition.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [operations, listingKeyOf(listing), listing.meta],
+  );
 
   useEffect(() => {
     if (shape === "") {
@@ -88,8 +99,8 @@ export function usePivot<T extends AnyRecord>(
         pagination: { limit: 1 },
       }) as never;
     Promise.all([
-      transport.list<Bucket<T>>(listing.route, grouped([rows, columns]), aborter.signal),
-      transport.list<Bucket<T>>(listing.route, grouped([columns]), aborter.signal),
+      read<Bucket<T>>(grouped([rows, columns]), aborter.signal),
+      read<Bucket<T>>(grouped([columns]), aborter.signal),
     ]).then(
       ([crossed, byColumn]) => {
         if (aborter.signal.aborted) return;
@@ -99,7 +110,7 @@ export function usePivot<T extends AnyRecord>(
             status: "failed",
             crossed: [],
             columns: [],
-            error: new NotGrouped(listing.route),
+            error: new NotGrouped(entityKey),
           });
         else
           setState({
@@ -115,7 +126,7 @@ export function usePivot<T extends AnyRecord>(
       },
     );
     return () => aborter.abort();
-  }, [transport, listing.route, question, shape, measured, waiting, context, writes]);
+  }, [read, entityKey, question, shape, measured, waiting, context, writes]);
 
   return { ...state, measures };
 }

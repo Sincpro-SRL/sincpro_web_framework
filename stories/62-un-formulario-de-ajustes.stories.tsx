@@ -1,10 +1,11 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field, restOperations } from "@sincpro/client-framework";
 import { entityView, RecordField, SincproApp, useRecord } from "@sincpro/web-framework";
 import { FormSection, FormStyleProvider, Record } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 import { cuotaMeta, cuotas, PAGO, pagoMeta, pagos, servidorPagos } from "./support/pagos";
 
@@ -48,7 +49,10 @@ const accountMeta = defineMeta({
   },
 });
 
-const accounts = entity("mail:account", { list: "/accounts", save: "PUT /accounts/{id}" });
+const accounts = restEntity("mail:account", {
+  list: "/accounts",
+  edit: "PUT /accounts/{id}",
+});
 
 const ACCOUNTS = [{ id: "a1", kind: "user", user: "info", name: "", locale: null }];
 
@@ -103,16 +107,18 @@ export const CadaCampoDiceQuePide: Story = {
 
 function Pagos() {
   const transport = useMemo(servidorPagos, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(pagos, { transport, name: "Pagos", meta: pagoMeta }),
-      entityView(cuotas, { transport, name: "Cuotas", meta: cuotaMeta }),
+      entityView(pagos, { operations, name: "Pagos", meta: pagoMeta }),
+      entityView(cuotas, { operations, name: "Cuotas", meta: cuotaMeta }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <FormStyleProvider value="settings">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         start={pagos.ref(PAGO)}

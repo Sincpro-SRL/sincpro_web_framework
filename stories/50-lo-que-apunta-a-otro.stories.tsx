@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   entityView,
@@ -120,23 +120,25 @@ function App({
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
       // The invoices' own list is the framework's: it reads under the cut the reference carries.
-      entityView(facturas, { transport, name: "Facturas", record: factura }),
+      entityView(facturas, { operations, name: "Facturas", record: factura }),
       cliente === "propio"
-        ? entityView(clientes, { transport, name: "Clientes", record: Cliente })
+        ? entityView(clientes, { operations, name: "Clientes", record: Cliente })
         : entityView(clientes, {
-            transport,
+            operations,
             name: "Clientes",
             title: (one) => `${String(one["name"])} · ${String(one["city"])}`,
           }),
     ],
-    [transport, factura, cliente],
+    [operations, factura, cliente],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         start={start === "factura" ? facturas.ref(GLOBEX_INVOICE) : clientes.ref(GLOBEX)}

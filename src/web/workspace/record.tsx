@@ -100,12 +100,12 @@ export function useRecordScreen<T extends AnyRecord>(
   const summarize = useSummaryOf(entity);
   const copy = frameworkCopy().record;
   // Opened from a list: where it stands in it, and its neighbours (`Trail`).
-  const { trails, transport } = useFramework();
+  const { trails, operations } = useFramework();
   const trailKey = resource.params?.[TRAIL_PARAM];
   const trail = trailKey === undefined ? undefined : trails.get(trailKey);
   const go = (step: 1 | -1) => () => {
     if (trail === undefined || trailKey === undefined) return;
-    void stepIn(transport, trail, reading.id, step).then((moved) => {
+    void stepIn(operations, trail, reading.id, step).then((moved) => {
       if (moved === null) return;
       trails.set(trailKey, moved.trail);
       const ref = entity.ref(moved.id);

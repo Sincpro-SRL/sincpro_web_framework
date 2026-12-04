@@ -1,4 +1,4 @@
-import type { CommandBodies } from "@sincpro/client-framework";
+import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
@@ -23,8 +23,11 @@ export type { NamedFilter };
  * What a screen says to an `EntityList`: values, never regions — a region is a part
  * (`EntityList.Bar`, `EntityList.Table`…).
  */
-export type EntityListProps<T extends AnyRecord, C extends CommandBodies = CommandBodies> = {
-  listing: Listing<T, C>;
+export type EntityListProps<
+  T extends AnyRecord,
+  O extends EntityOperations = EntityOperations,
+> = {
+  listing: Listing<T, O>;
   /**
    * The workspace this list is a view of. With it, a row opens its record as a page, the
    * identity column is the composer's `RecordLink` (peek, side panel, window on hover) and the
@@ -145,7 +148,7 @@ export type EntityListProps<T extends AnyRecord, C extends CommandBodies = Comma
    * The entity's Commands offered on each row («Confirmar»), sent with their idempotency key;
    * the list is read again when one is done (`useRowCommands`).
    */
-  commands?: readonly RowCommand<T, C>[];
+  commands?: readonly RowCommand<T, O>[];
   /** Any other action of a row — or the commands built by hand with `useRowCommands`. */
   rowActions?: (row: T) => readonly RowAction[];
   /**

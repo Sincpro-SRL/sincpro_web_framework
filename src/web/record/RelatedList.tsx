@@ -3,7 +3,7 @@
 import { type Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldStateOf } from "@sincpro/web-framework/core/edit";
+import { canCreate, fieldStateOf } from "@sincpro/web-framework/core/edit";
 import { defaultFields, STAMPS } from "@sincpro/web-framework/core/present";
 import { backReference, isKeyValue } from "@sincpro/web-framework/core/relation";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
@@ -97,7 +97,7 @@ export function RelatedList<P extends AnyRecord, T extends AnyRecord>({
   const here = pointing?.value;
   const adding =
     create === undefined ||
-    entity.create === undefined ||
+    !canCreate(entity, listing.meta) ||
     !back ||
     record.isNew ||
     !isKeyValue(here) ||

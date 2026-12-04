@@ -1,13 +1,8 @@
-import {
-  defineMeta,
-  entity,
-  field,
-  type MemoryTable,
-  type Method,
-} from "@sincpro/client-framework";
+import { defineMeta, field, type MemoryTable, type Method } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 
 import { type Producto, productoMeta, productos } from "./contactos";
+import { restEntity } from "./entidad";
 
 /**
  * An order whose lines name a PRODUCT — a many2one inside a line, the way an ERP line is: the
@@ -61,9 +56,9 @@ export const pedidoMeta = defineMeta({
   },
 });
 
-export const pedidos = entity<Pedido>("ventas:pedido", {
+export const pedidos = restEntity<Pedido>("ventas:pedido", {
   list: "/pedidos",
-  save: "PUT /pedidos/{id}",
+  edit: "PUT /pedidos/{id}",
 });
 
 export { productos };
@@ -110,8 +105,9 @@ export function servidorPedidos() {
   };
   function handle(method: Method, route: string, body: unknown): unknown {
     if (method !== "PUT" || route !== `/pedidos/${PEDIDO}`) return undefined;
-    const sent = body as { lines?: LineaPedido[] };
-    const lines = sent.lines ?? pedido.lines.items;
+    // sincpro_framework's `Edit`: the values the form changed, over the version it read.
+    const sent = body as { values?: { lines?: LineaPedido[] } };
+    const lines = sent.values?.lines ?? pedido.lines.items;
     const items = lines.map((line) => ({ ...line, id: line.id ?? `PL-${++minted}` }));
     pedido.lines = { items, count: { value: items.length, exact: true }, cursor: null };
     pedido.version += 1;

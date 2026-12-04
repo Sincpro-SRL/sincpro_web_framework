@@ -1,4 +1,4 @@
-import { type Transport } from "@sincpro/client-framework";
+import { type Entity, type OperationTransport, readPage } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { resumingFrom } from "@sincpro/criteria";
 
@@ -13,7 +13,10 @@ import { resumingFrom } from "@sincpro/criteria";
  * cheap as the first. Over a list of millions the arrows never stop at the page.
  */
 export type Trail = {
-  route: string;
+  /** The entity listed, searched through its `search`. */
+  entity: Entity;
+  /** What its search takes beside the criteria: the record a list lives under. */
+  input: Readonly<Record<string, unknown>>;
   /** The list's question, without a page: what the neighbouring pages are asked with. */
   question: Criteria;
   /** The field the ids are read from. */
@@ -58,7 +61,7 @@ export function placeOf(trail: Trail, id: string): { index: number; total: numbe
 }
 
 async function page(
-  transport: Transport,
+  transport: OperationTransport,
   trail: Trail,
   cursor: string | null,
 ): Promise<{ ids: string[]; after: string | null }> {
@@ -66,7 +69,12 @@ async function page(
     ...trail.question,
     pagination: { ...trail.question.pagination, limit: trail.size },
   };
-  const answer = await transport.list<AnyRecord>(trail.route, resumingFrom(sized, cursor));
+  const answer = await readPage<AnyRecord>(
+    transport,
+    trail.entity,
+    resumingFrom(sized, cursor),
+    { input: trail.input },
+  );
   return {
     ids: answer.rows.map((row) => String(row[trail.key] ?? "")),
     after: answer.cursor,
@@ -78,7 +86,7 @@ async function page(
  * when it lies on the neighbouring one. `null` at either end of the set.
  */
 export async function stepIn(
-  transport: Transport,
+  transport: OperationTransport,
   trail: Trail,
   id: string,
   step: 1 | -1,

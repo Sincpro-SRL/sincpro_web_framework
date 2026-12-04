@@ -1,4 +1,6 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
+
+import { restEntity } from "./entidad";
 
 /**
  * Three entities that say different amounts about themselves, to see one summary drawn over
@@ -58,7 +60,7 @@ export const contactoMeta = defineMeta({
 });
 
 /** People and companies: a round face, the photo or the initials. */
-export const contactos = entity<Contacto>("crm:contacto", {
+export const contactos = restEntity<Contacto>("crm:contacto", {
   list: "/contactos",
   summary: { person: true },
 });
@@ -121,7 +123,7 @@ export const productoMeta = defineMeta({
 });
 
 /** Its picture, state and description go by names of its own: declared once, here. */
-export const productos = entity<Producto>("inventario:producto", {
+export const productos = restEntity<Producto>("inventario:producto", {
   list: "/productos",
   // What a relation of another model calls it («Producto»): a line's product resolves to it
   // before its own model was ever read.
@@ -152,7 +154,7 @@ export const notaMeta = defineMeta({
   },
 });
 
-export const notas = entity<Nota>("crm:nota", { list: "/notas" });
+export const notas = restEntity<Nota>("crm:nota", { list: "/notas" });
 
 export const NOTAS: Nota[] = [{ id: "N-001", name: "Llamar el martes" }];
 
@@ -173,7 +175,7 @@ export const personaMeta = defineMeta({
 });
 
 /** People: followers, salespeople, approvers. Chosen by their face. */
-export const personas = entity<Persona>("crm:persona", {
+export const personas = restEntity<Persona>("crm:persona", {
   list: "/personas",
   summary: { person: true },
 });

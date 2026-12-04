@@ -1,24 +1,25 @@
 import assert from "node:assert/strict";
 
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, readPage, restOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { placeOf, stepIn, type Trail } from "@sincpro/web-framework";
 import { test } from "vitest";
 
 import { movimientos, TABLAS } from "../stories/support/movimientos";
 
-const transport = memoryTransport(TABLAS);
+const transport = restOperations(memoryTransport(TABLAS));
 const question: Criteria = { order: [{ field: "id" }] };
 const SIZE = 5;
 
 /** The trail a list leaves when a row of its first page is opened. */
 async function firstPage(): Promise<Trail> {
-  const page = await transport.list<AnyRecord>(movimientos.list, {
+  const page = await readPage<AnyRecord>(transport, movimientos, {
     ...question,
     pagination: { limit: SIZE },
   });
   return {
-    route: movimientos.list,
+    entity: movimientos,
+    input: {},
     question,
     key: "id",
     ids: page.rows.map((row) => String(row["id"])),

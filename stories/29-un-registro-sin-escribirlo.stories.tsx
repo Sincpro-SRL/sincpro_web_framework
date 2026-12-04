@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { entityView, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -13,7 +13,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una aplicación que **declara sus entidades y nada más**: `entityView(facturas, { transport, name })`, sin lista ni registro escritos. Lo que se dibuja sale de la metadata y es útil desde el primer día:\n\n- **la lista** — `EntityList`: barra de búsqueda literal, páginas, «Nuevo»;\n- **el registro** — `EntityRecord`: arriba su nombre, su tipo y su estado (el resumen); los campos en el orden del modelo, un many2one como selector de su entidad, la contabilidad y la autoría al pie (`Record.Audit`), cada one2many en su pestaña (las líneas que trajo, o la lista de otra entidad que el servidor busca y pagina), «Guardar / Descartar», el conflicto, el borrador recuperado y la historia si la entidad la declara;\n- **dónde abre** — un relacionado en un modal; desde el modal, al costado.\n\nNada de esto es una jaula: `fields`, `pages` y `actions` eligen y suman, y cualquier pantalla puede dejar `EntityRecord` y quedarse con `useRecord` + `RecordField`.",
+          "Una aplicación que **declara sus entidades y nada más**: `entityView(facturas, { operations, name })`, sin lista ni registro escritos. Lo que se dibuja sale de la metadata y es útil desde el primer día:\n\n- **la lista** — `EntityList`: barra de búsqueda literal, páginas, «Nuevo»;\n- **el registro** — `EntityRecord`: arriba su nombre, su tipo y su estado (el resumen); los campos en el orden del modelo, un many2one como selector de su entidad, la contabilidad y la autoría al pie (`Record.Audit`), cada one2many en su pestaña (las líneas que trajo, o la lista de otra entidad que el servidor busca y pagina), «Guardar / Descartar», el conflicto, el borrador recuperado y la historia si la entidad la declara;\n- **dónde abre** — un relacionado en un modal; desde el modal, al costado.\n\nNada de esto es una jaula: `fields`, `pages` y `actions` eligen y suman, y cualquier pantalla puede dejar `EntityRecord` y quedarse con `useRecord` + `RecordField`.",
       },
     },
   },
@@ -26,16 +26,18 @@ function App() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(facturas, { transport, name: "Facturas" }),
-      entityView(clientes, { transport, name: "Clientes" }),
+      entityView(facturas, { operations, name: "Facturas" }),
+      entityView(clientes, { operations, name: "Clientes" }),
     ],
-    [transport],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         entities={[facturas, clientes]}

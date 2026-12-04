@@ -1,6 +1,6 @@
 "use client";
 
-import { type CommandBodies, PICK_PARAM } from "@sincpro/client-framework";
+import { type EntityOperations, PICK_PARAM } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
@@ -33,7 +33,7 @@ export function purposeOf(api: WorkspaceApi | undefined): {
  * without knowing this list. Its actions — answering whoever asked for several, else the
  * screen's — go to the dock as data, or into the bar when drawn by hand.
  */
-export function useListChoosing<T extends AnyRecord, C extends CommandBodies>({
+export function useListChoosing<T extends AnyRecord, O extends EntityOperations>({
   listing,
   api,
   idOf,
@@ -42,7 +42,7 @@ export function useListChoosing<T extends AnyRecord, C extends CommandBodies>({
   selectionActions,
   choosingMany,
 }: {
-  listing: Listing<T, C>;
+  listing: Listing<T, O>;
   api: WorkspaceApi | undefined;
   idOf: (row: T) => string;
   held: ListSelection<T> | undefined;

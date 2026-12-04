@@ -1,9 +1,10 @@
-import { entity, memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { entityView, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { servidorVentas } from "./support/servidor";
 import { type Cliente, clienteMeta } from "./support/ventas";
 
@@ -22,7 +23,7 @@ export default meta;
 type Story = StoryObj;
 
 /** The customers, with sincpro_framework's generic `Delete`. */
-const clientes = entity<Cliente>("ventas:cliente", {
+const clientes = restEntity<Cliente>("ventas:cliente", {
   list: "/clientes",
   delete: "DELETE /clientes/{id}",
 });
@@ -32,13 +33,15 @@ function App() {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
-    () => [entityView(clientes, { transport, name: "Clientes", meta: clienteMeta })],
-    [transport],
+    () => [entityView(clientes, { operations, name: "Clientes", meta: clienteMeta })],
+    [operations],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
       <SincproApp
+        operations={operations}
         transport={transport}
         views={views}
         start={clientes.ref()}

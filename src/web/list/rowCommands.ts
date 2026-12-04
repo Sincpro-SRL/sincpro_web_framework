@@ -1,7 +1,9 @@
 "use client";
 
-import { bodyFor, type CommandBodies, pathFor, retryKeys } from "@sincpro/client-framework";
+import { type EntityOperations, retryKeys, targeted } from "@sincpro/client-framework";
 import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
+import type { BodyOf, CommandName } from "@sincpro/web-framework/core/command";
+import { withTargetsOf } from "@sincpro/web-framework/core/edit";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { RowAction } from "@sincpro/web-ui";
@@ -27,8 +29,8 @@ import { useCallback, useState } from "react";
  *     ]);
  *     <EntityList listing={listing} rowActions={commands.rowActions} />
  */
-export type RowCommand<T, C extends CommandBodies = CommandBodies> = {
-  [N in keyof C & string]: {
+export type RowCommand<T, O extends EntityOperations = EntityOperations> = {
+  [N in CommandName<O>]: {
     /** A Command the entity declares (`entity({ commands })`); a typed entity, only its own. */
     command: N;
     label: string;
@@ -36,13 +38,13 @@ export type RowCommand<T, C extends CommandBodies = CommandBodies> = {
     tone?: RowAction["tone"];
     /** Offered only on rows that hold it — a hint, not protection: the server decides. */
     when?: Expression<T>;
-    /** What the Command is sent with — checked against a typed entity's `C[command]`. Without
-     *  it, an empty body: the route (or the Command's `target`) names the row. */
-    body?: (row: T) => C[N];
+    /** What the Command is sent with — checked against its operation's input. Without it, an
+     *  empty body: the row's key goes where the operation names it. */
+    body?: (row: T) => BodyOf<O, N>;
   };
-}[keyof C & string];
+}[CommandName<O>];
 
-/** The row action of the trash (`trashOf`): the entity's `restore` route, run from the row. */
+/** The row action of the trash (`trashOf`): the entity's `restore`, run from the row. */
 export const RESTORE = "restore";
 
 export type RowCommands<T> = {
@@ -52,11 +54,11 @@ export type RowCommands<T> = {
   dismiss: () => void;
 };
 
-export function useRowCommands<T extends AnyRecord, C extends CommandBodies = CommandBodies>(
-  listing: Listing<T, C>,
-  commands: readonly RowCommand<T, C>[],
-): RowCommands<T> {
-  const { transport } = useFramework();
+export function useRowCommands<
+  T extends AnyRecord,
+  O extends EntityOperations = EntityOperations,
+>(listing: Listing<T, O>, commands: readonly RowCommand<T, O>[]): RowCommands<T> {
+  const { operations } = useFramework();
   const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<unknown>(null);
   // One key per row and Command, kept while it goes unanswered: retrying is the same gesture.
@@ -66,32 +68,28 @@ export function useRowCommands<T extends AnyRecord, C extends CommandBodies = Co
 
   const run = useCallback(
     async (one: RowCommand<T>, row: T) => {
-      // «Restore» on a row of the trash runs the entity's own `restore` route (`trashOf`), unless
-      // the entity declares a Command of that name.
-      const route =
-        entity.commands[one.command] ??
-        (one.command === RESTORE ? entity.restore : undefined);
-      if (route === undefined)
+      // «Restore» on a row of the trash runs the entity's own `restore` (`trashOf`), unless the
+      // entity declares a Command of that name.
+      const operation =
+        entity.operations.commands?.[one.command] ??
+        (one.command === RESTORE ? entity.operations.restore : undefined);
+      if (operation === undefined)
         throw new Error(`${entity.key} declares no command "${one.command}"`);
       const id = String(row[key]);
       const gesture = `${one.command}\u0000${id}`;
       const retry = keys.get(gesture) ?? retryKeys();
       keys.set(gesture, retry);
-      // A Command whose body names its record (`target`) gets the row's id there.
-      const body = bodyFor(route, id, one.body?.(row) ?? {});
+      // The row's id where the operation names its record; what else it names (`tenant_id`)
+      // is the row's, unless the body says it.
+      const body = withTargetsOf(
+        operation,
+        row,
+        targeted(entity, operation, id, one.body?.(row) ?? {}),
+      );
       setRunning((now) => new Set(now).add(gesture));
       setError(null);
       try {
-        // A key of the route beyond `{id}` (`{tenant_id}`) is the row's, unless the body says it.
-        await transport.send(
-          route.method,
-          pathFor(route, id, { ...row, ...body }),
-          body,
-          undefined,
-          {
-            idempotencyKey: retry.keyFor(body),
-          },
-        );
+        await operations.call(operation, body, { idempotencyKey: retry.keyFor(body) });
         retry.settle(null);
         listing.reload();
       } catch (failure) {
@@ -105,7 +103,7 @@ export function useRowCommands<T extends AnyRecord, C extends CommandBodies = Co
         });
       }
     },
-    [transport, entity, key, keys, listing],
+    [operations, entity, key, keys, listing],
   );
 
   const rowActions = (row: T): readonly RowAction[] =>

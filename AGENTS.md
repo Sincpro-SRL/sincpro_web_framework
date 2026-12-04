@@ -26,7 +26,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 ## The premise — keep it
 
 - **Defaults, never cages.** Each piece works at three levels: declarative (`EntityList`),
-  hooks (`useListing`), loose pieces (criteria, the transport, web-ui). A screen must be able to
+  hooks (`useListing`), loose pieces (criteria, the client's operations, web-ui). A screen must be able to
   drop any level and keep the one below. Never make a hook depend on a component, or a
   component the only way to reach some state.
 - **The backend keeps the rules.** Read what it publishes — `Meta`, form hints, `Preview`,
@@ -102,9 +102,12 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   350 ms after the page went quiet and let three failing plays pass — that is why it is gone.)
 - **Typed criteria refuse unknown fields at compile time**, which is right for code and wrong
   for a reading that came from a URL or a saved filter: those are read untyped.
-- **The model definition is never asked of a read.** sincpro_framework publishes it once, in
-  the discovery document `restTransport` reads (`document`, `/openapi.json`); an answer carries
-  only `model_version`, and another version reads the document again (`ETag`, `304`).
+- **The model definition is the contract's, never a read's.** An answer carries only
+  `model_version`; the screens know a model from `metasOf(contract)` (`FrameworkProvider metas`,
+  `ModelDefinitions`). No reading asks the server for one — a page read to learn a model learned
+  nothing. ⌘K reads it from the workspace's store (`SincproApp` mounts `WorkspaceModels`); an app
+  that mounts the composer itself gives each `entityView` its `meta`. A story's models are its
+  tables' (`metasOfTables`, `stories/support/entidad.ts`), as an app's are its contract's.
 - **`EntityList`'s `cells` is memoised by identity** — its functions may close over state.
   Memoise it in the screen, or the table redraws every cell on every render.
 - **web-ui's search bar is a `combobox` «Buscar» and its suggestions are `option`s** (1.4). The
@@ -257,11 +260,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   never in a browser). A server piece never imports React or the root entry: `readOnServer` is
   `core/`'s, the server's telemetry `./telemetry/server` — the root loads only through a bundler.
 - **What a screen reads and writes is a use case of `screens`, and a change of context reads
-  again — never starts over.** `FrameworkProvider` reads and writes through `screensTransport`
-  (each request traced, with the context, reported when it failed); the transport stays the same
-  one. When the process's context changes, a reading re-reads its own question
+  again — never starts over.** `FrameworkProvider` reads and writes through `screensOperations`
+  (each call traced, with the context, reported when it failed); the operations stay the same
+  ones. When the process's context changes, a reading re-reads its own question
   (`useFramework().context` in its effect, `reading.reload()` for a list) and a record being
-  edited keeps what was typed. Giving the screens a new transport instead started every reading
+  edited keeps what was typed. Giving the screens new operations instead started every reading
   over: a list lost its filter and page, a record its edits. In a play with a `memoryTracer`,
   the `screens/…` spans are there too — filter by name, never take `spans[0]` blindly.
 - **A play waits up to 5 s** (`configure({ asyncUtilTimeout })` in `.storybook/preview.ts`).
@@ -303,13 +306,15 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   opened with `newRef(values)` («Agregar» on a one2many) starts with those values only that way.
 - **`useHistory`, not `useActivity`**: web-ui already exports `useActivity` (the panel's open
   state). Do not shadow a name of the stack.
-- **A route's keys other than `{id}` come from the BODY** (`pathFor(route, id, body)`):
-  sincpro_framework reads a path parameter as a field of the DTO. Never a second argument for
-  them, never a hand-built path through `transport.send`.
-- **A typed entity's Commands are checked only when no type argument is written.**
-  `entity<T, C>` types each Command's body (`CommandBodies`); `useCommand(issues, "send")` infers
-  `C` and the name. `useCommand<Issue, Answer>(…)` falls back to the loose default (TypeScript
-  never infers part of a list), so a screen that wants the check writes no type argument.
+- **No screen names a route.** A screen calls an entity's operation (`entity.operations.edit`,
+  `commands.send`); the record's key goes in the field its operation's `targets` name
+  (`targeted`, `callFor`), and what else the operation needs comes from the record on screen
+  (`withTargetsOf`). Where it travels — a path, a query, JSON-RPC params — is the wire adapter's
+  (`restOperations`), never a hand-built path.
+- **A generated entity's Commands are checked only when no type argument is written.** Its
+  operations carry their input and answer (`Operation<I, O>`); `useCommand(issues, "send")` infers
+  the operations and the name. `useCommand<Issue, Answer>(…)` falls back to the loose default
+  (TypeScript never infers part of a list), so a screen that wants the check writes none.
 - **`useService` is an action; a reading through a use case is `useServiceReading`.** An action
   never runs on mount and follows nothing; a reading is keyed by its arguments (as JSON), reads
   again on another context or a followed write, and never shows another argument's answer. Do
@@ -331,12 +336,12 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   reads a `DELETE` from its URL and refuses a field in its body. `memoryTransport` hands them to
   `handle` as the body, so a fake answers a `Delete` from `body` — and returns `null` for «done»:
   `undefined` reads as a failure in `ActionButton` / `useService`.
-- **A transport here forwards a call's own headers** (`CallOptions`): `cachedTransport` hands
-  them down and keeps answers by the question alone — the headers are a use case's trace.
-- **A Command's record goes where its body names it** (`target`, `bodyFor`): `run(id, body)`
-  writes the id in that field and `pathFor` takes it from there, whether the path carries it
-  (`/issues/{issue_id}/messages`) or not (`POST /issues` with `project_id`). A generated entity
-  types the body without that field, so the screen never writes the key twice.
+- **The cache forwards a call's own options** (`OperationOptions`): `cachedOperations` hands
+  them down and keeps answers by the question alone — operation and input —; the headers are a
+  use case's trace.
+- **A Command's record goes where its operation names it** (`targets`, `targeted`):
+  `run(id, body)` writes the id in that field, whether the wire puts it in a path
+  (`/issues/{issue_id}/messages`) or a body (`project_id`).
 - **In a record every field comes but a related one** (the generator's `optional`): a
   model's contract lists as required only what has no default — in forge, nothing —, while the
   server writes the whole record. A relation comes only when the read expands it.
@@ -345,16 +350,19 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   the lines editor did (`{ [key]: id, [relation]: chosen }`) and the record went INTO the key.
   Its name is asked once by key (`useNameOf`) — in a table too: a column that holds a key reads
   its record's name (`columns.tsx`), the page's keys in one request per entity.
-- **A list under a record fills its path keys from `params`** (`listRoute`): a key it lacks is
-  refused before anything is sent, and a new record of such an entity needs its definition
-  preloaded (`metasOf`) — there is no list to ask without the key.
-- **`Transport.read` is optional**: call it through `readRoute`, which says by name when a
-  transport has none. `cachedTransport` never keeps a read — it is the context's own.
-- **`presented` keeps an entity's typed Commands and answers** (`Presented<T, C, A>`). A helper
-  that takes an entity and returns `Entity<T>` silently turns a generated entity loose.
-- **A record of an entity with no `edit`/`save` is read only, whole** (`Editing.writable`): a
-  story that types into a record must declare a write route on its entity, even if it never
-  saves. «Agregar» on a relation follows the relation's hint, never the parent's writability.
+- **A list under a record takes the record's key beside its criteria** (a listing's `params`,
+  `readPage(…, { input })`): its search names another model in its `targets`, so it is never
+  searched alone — no name book, no ⌘K, no chooser of several without the key.
+- **The cache keeps only what a write can make old**: a Query of an entity. A Query of none
+  (`/me`, the context's own) and an answer of bytes (an export) pass through.
+- **`presented` keeps an entity's typed operations** (`Presented<T, O>`). A helper that takes an
+  entity and returns `Entity<T>` silently turns a generated entity loose.
+- **A record of an entity with no `edit` is read only, whole** (`Editing.writable`): a story that
+  types into a record must declare an `edit` on its entity, even if it never saves. Every save,
+  draft, discard goes through that one operation as sincpro_framework's `Edit`
+  (`{ id, values, changed, version, origin_version, action }`): a story's fake server reads
+  `values`, never a flat body. «Agregar» on a relation follows the relation's hint, never the
+  parent's writability.
 - **web-ui's `totals` goes on `List.Table`**, as `rowActions` does: on the root `List` it is
   dropped in silence and no foot is drawn.
 - **A grouped `Search` answers `groups` beside its records, on the same route**
@@ -381,9 +389,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   takes a field's file (#364). The framework sends the bytes (`sendFile` → `uploadTo`) and says a
   refusal by its `reason`; asking for the upload id, and what the field holds after, are the
   application's. Without `uploads` a file field is read only.
-- **A transport here forwards EVERY method of client-framework's `Transport`**: `cachedTransport`
-  rebuilt it with `list`, `one`, `read`, `send` and silently dropped `upload` and `download` —
-  behind `SincproApp` no file could be sent. A method client-framework adds is forwarded here too.
+- **A file goes through the provider's `transport`, never the operations** (`FrameworkProvider
+transport`, `uploadTo`): the operations — and their cache — carry no bytes. Without `transport`
+  (or `uploads`) a file field is read only. The old route cache rebuilt the transport and dropped
+  `upload` — behind `SincproApp` no file could be sent; keep the two apart.
 - **`widget: "html"` is read as sincpro_framework's own name** (`Widget.HTML`, #371, not shipped
   yet), never as an application's registered widget: until the backend names it, an application
   writes it with `presentation(widgets=…)`, or the screen asks with `as={richTextControl}`.

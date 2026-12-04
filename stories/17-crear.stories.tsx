@@ -1,4 +1,4 @@
-import { entity, isEntityId, restTransport } from "@sincpro/client-framework";
+import { isEntityId, restOperations, restTransport } from "@sincpro/client-framework";
 import {
   dirtyOf,
   EntityPicker,
@@ -14,9 +14,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
+import { metasOfTables } from "./support/entidad";
 import { type Call, restServer } from "./support/rest";
 import { servidorVentas } from "./support/servidor";
 import { type Cliente, clientes, type Factura, facturas } from "./support/ventas";
+import { VENTAS } from "./support/ventas";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(VENTAS);
 
 const meta: Meta = {
   title: "Casos de uso/17 · Crear un registro",
@@ -59,8 +65,14 @@ function Escena({
     return restTransport({ base: server.base, fetch: fetcher });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once per story
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider
+      metas={MODELOS}
+      operations={operations}
+      transport={transport}
+      locale="es"
+    >
       <div className="min-h-dvh bg-ground p-6">
         <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
           {children(calls)}
@@ -229,7 +241,7 @@ export const ReintentarNoDuplica: Story = {
 
 /** The customers served by sincpro_framework's `Edit`: one route, by action — and a new one is
  *  created under the id the CLIENT mints. */
-const clientesPorEdit = entity<Cliente>("ventas:cliente", {
+const clientesPorEdit = restEntity<Cliente>("ventas:cliente", {
   list: "/clientes",
   edit: "PUT /clientes/{id}/edit",
 });

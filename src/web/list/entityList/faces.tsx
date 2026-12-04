@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommandBodies } from "@sincpro/client-framework";
+import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
 import { textOf } from "@sincpro/web-framework/core/present";
@@ -28,7 +28,7 @@ import { type ReactNode, useMemo } from "react";
  * same columns — never a second list of fields. The pivot asks the server only while it is the
  * face on screen.
  */
-export function useListFaces<T extends AnyRecord, C extends CommandBodies>({
+export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   listing,
   api,
   idOf,
@@ -44,12 +44,12 @@ export function useListFaces<T extends AnyRecord, C extends CommandBodies>({
   views,
   pivot: pivotAsked,
 }: {
-  listing: Listing<T, C>;
+  listing: Listing<T, O>;
   api: WorkspaceApi | undefined;
   idOf: (row: T) => string;
   columns: readonly string[] | undefined;
-  cells: EntityListProps<T, C>["cells"];
-  yesNo: EntityListProps<T, C>["yesNo"];
+  cells: EntityListProps<T, O>["cells"];
+  yesNo: EntityListProps<T, O>["yesNo"];
   choosing: boolean;
   refOf: (row: T) => ResourceRef;
   elsewhere: readonly string[];
@@ -57,7 +57,7 @@ export function useListFaces<T extends AnyRecord, C extends CommandBodies>({
   openInOf: (row: T) => ReactNode;
   present: string;
   views: readonly string[];
-  pivot: EntityListProps<T, C>["pivot"];
+  pivot: EntityListProps<T, O>["pivot"];
 }) {
   const { meta, locale } = listing;
   const { dateStyle } = useFramework();

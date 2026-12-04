@@ -1,11 +1,7 @@
-import {
-  defineMeta,
-  entity,
-  field,
-  type MemoryTable,
-  type Method,
-} from "@sincpro/client-framework";
+import { defineMeta, field, type MemoryTable, type Method } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+
+import { restEntity } from "./entidad";
 
 /**
  * A history put in its order by hand: each milestone's `orden` is its position, marked with the
@@ -35,7 +31,7 @@ export const hitoMeta = defineMeta({
   defaultOrder: "orden,anio",
 });
 
-export const hitos = entity<Hito>("historia:hito", {
+export const hitos = restEntity<Hito>("historia:hito", {
   list: "/hitos",
   edit: "PUT /hitos/{id}/edit",
 });

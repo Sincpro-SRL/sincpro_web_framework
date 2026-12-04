@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 
 import {
   defineMeta,
-  entity,
   field,
   memoryTransport,
-  pathFor,
+  readRecord,
+  restOperations,
   restTransport,
-  writeRoute,
+  targeted,
 } from "@sincpro/client-framework";
 import { labelOf, type Meta } from "@sincpro/criteria";
 import {
@@ -28,6 +28,7 @@ import {
 } from "@sincpro/web-framework";
 import { test } from "vitest";
 
+import { restEntity } from "../stories/support/entidad";
 import { eventoMeta, servidorVentas } from "../stories/support/servidor";
 import { facturaMeta, FACTURAS, facturas } from "../stories/support/ventas";
 
@@ -164,15 +165,6 @@ test("a line is looked for under its identity first, then under its position", (
   assert.deepEqual(linePlacesOf("lines", { qty: 1 }, 2, "id"), ["lines/2"]);
 });
 
-test("a write route says how it is sent, and fills the key", () => {
-  assert.deepEqual(writeRoute("POST /facturas/{id}/confirm"), {
-    method: "POST",
-    path: "/facturas/{id}/confirm",
-  });
-  assert.equal(pathFor(facturas.commands["anular"]!, "F 1"), "/facturas/F%201/cancel");
-  assert.throws(() => entity("a:b", { list: "/b", save: "/b/{id}" }), /METHOD \/path/);
-});
-
 test("a history reads the event's own label and says the rest with the events' words", () => {
   const [entry] = historyOf(
     [
@@ -305,24 +297,28 @@ test("a fact without a label reads as a change, never as its id", () => {
 
 test("a Command runs dry first, then for real; a stale save is a 409", async () => {
   const servidor = servidorVentas();
-  const transport = memoryTransport(servidor.tables, { handle: servidor.handle });
-  const cancel = facturas.commands["anular"]!;
-  const rehearsal = await transport.send<{ text: string }>(
-    cancel.method,
-    pathFor(cancel, "F-2026-0002"),
-    {
-      dry_run: true,
-    },
+  const operations = restOperations(
+    memoryTransport(servidor.tables, { handle: servidor.handle }),
+  );
+  const cancel = facturas.operations.commands.anular!;
+  const rehearsal = await operations.call<{ text: string }>(
+    cancel,
+    targeted(facturas, cancel, "F-2026-0002", { dry_run: true }),
   );
   assert.match(rehearsal.text, /queda anulada/);
-  const one = await transport.one<{ state: string; version: number }>(
-    facturas.one("F-2026-0002"),
+  const one = await readRecord<{ state: string; version: number }>(
+    operations,
+    facturas,
+    "F-2026-0002",
   );
   assert.notEqual(one.record.state, "cancelled");
 
-  const save = facturas.save!;
+  const edit = facturas.operations.edit!;
   await assert.rejects(
-    transport.send(save.method, pathFor(save, "F-2026-0002"), { notes: "x", version: -1 }),
+    operations.call(
+      edit,
+      targeted(facturas, edit, "F-2026-0002", { notes: "x", version: -1 }),
+    ),
     (error: { status?: number; problem?: { kind?: string } }) =>
       error.status === 409 && error.problem?.kind === "conflict",
   );
@@ -411,10 +407,13 @@ test("what a change moves is computed here when every reach has a formula", () =
 test("a new record can be stored by create, or by Edit under the key the client mints", () => {
   const byId = { identity: "id" } as Meta;
   const byNumber = { identity: "number" } as Meta;
-  assert.equal(canCreate({ create: "POST /x" }, byNumber), true);
+  const create = restEntity("x:x", { list: "/x", create: "POST /x" });
+  const edit = restEntity("x:y", { list: "/y", edit: "PUT /y/{id}/edit" });
+  const neither = restEntity("x:z", { list: "/z" });
+  assert.equal(canCreate(create, byNumber), true);
   // `Edit` names a record by `id`: a model keyed by `id` creates through it…
-  assert.equal(canCreate({ edit: "PUT /x/{id}/edit" }, byId), true);
+  assert.equal(canCreate(edit, byId), true);
   // …one keyed by another field (the server's to give) does not.
-  assert.equal(canCreate({ edit: "PUT /x/{id}/edit" }, byNumber), false);
-  assert.equal(canCreate({}, byId), false);
+  assert.equal(canCreate(edit, byNumber), false);
+  assert.equal(canCreate(neither, byId), false);
 });

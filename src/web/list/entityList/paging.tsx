@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommandBodies } from "@sincpro/client-framework";
+import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { viewOf } from "@sincpro/web-framework/core/present";
@@ -21,7 +21,7 @@ import type { ReactNode } from "react";
  * this page's; inside a record or a panel a page's sum reads as THE total, so an embedded list
  * adds up only when every row is in hand.
  */
-export function useListPaging<T extends AnyRecord, C extends CommandBodies>({
+export function useListPaging<T extends AnyRecord, O extends EntityOperations>({
   listing,
   groups,
   grouped,
@@ -30,7 +30,7 @@ export function useListPaging<T extends AnyRecord, C extends CommandBodies>({
   embedded,
   present,
 }: {
-  listing: Listing<T, C>;
+  listing: Listing<T, O>;
   groups: Groups<T>;
   grouped: boolean;
   records: number;

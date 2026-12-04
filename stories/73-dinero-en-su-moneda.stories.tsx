@@ -1,4 +1,4 @@
-import { defineMeta, entity, field } from "@sincpro/client-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
 import {
   ChoiceTag,
   presented,
@@ -9,6 +9,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -59,7 +60,7 @@ type Cobro = {
 };
 
 const cobros = presented(
-  entity<Cobro>("cobranza:cobro", { list: "/cobros", save: "PUT /cobros/{id}" }),
+  restEntity<Cobro>("cobranza:cobro", { list: "/cobros", edit: "PUT /cobros/{id}" }),
   { tones: { estado: { PENDIENTE: "warn", VENCIDO: "bad", PAGADO: "good" } } },
 );
 

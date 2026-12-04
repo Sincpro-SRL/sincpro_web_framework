@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { Composer, useWorkspace } from "@sincpro/web-composer";
 import { createRegistry } from "@sincpro/web-composer/domain";
 import { entityView, FrameworkProvider, webUiSkin } from "@sincpro/web-framework";
@@ -7,6 +7,10 @@ import { useEffect, useMemo } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { cuentas, inscripciones, servidorColegio } from "./support/colegio";
+import { metasOfTables } from "./support/entidad";
+
+/** What the contract gives the screens (`metasOf`): here, the tables' own models. */
+const MODELOS = metasOfTables(servidorColegio().tables);
 
 const meta: Meta = {
   title: "Casos de uso/60 · Cada hallado dice qué es",
@@ -14,7 +18,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'En ⌘K, tres «María Fernanda Apaza Quispe» — la colegiada, su inscripción, su cuenta — sólo se distinguían por el ícono. Ahora cada hallado dice **qué es** (`noun`, del composer): el nombre del modelo que publica el servidor («Inscripción»), o el que la vista declara (`entityView(…, { noun: "Cuenta del personal" })`). Al lado va lo que lo distingue: el `option` de la entidad, o la descripción o el tipo de su resumen («Excel para contadores») — **nunca su clave**, que a una persona no le dice nada.',
+          'En ⌘K, tres «María Fernanda Apaza Quispe» — la colegiada, su inscripción, su cuenta — sólo se distinguían por el ícono. Ahora cada hallado dice **qué es** (`noun`, del composer): el nombre del modelo que publica el contrato («Inscripción»), o el que la vista declara (`entityView(…, { noun: "Cuenta del personal" })`). Al lado va lo que lo distingue: el `option` de la entidad, o la descripción o el tipo de su resumen («Excel para contadores») — **nunca su clave**, que a una persona no le dice nada.',
       },
     },
   },
@@ -27,20 +31,35 @@ function Espacio() {
     const servidor = servidorColegio();
     return memoryTransport(servidor.tables, { latency: 40 });
   }, []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
   const registry = useMemo(
     () =>
       createRegistry([
-        entityView(inscripciones, { transport, name: "Inscripciones" }),
-        entityView(cuentas, { transport, name: "Cuentas", noun: "Cuenta del personal" }),
+        entityView(inscripciones, {
+          operations,
+          name: "Inscripciones",
+          meta: MODELOS[inscripciones.key]!,
+        }),
+        entityView(cuentas, {
+          operations,
+          name: "Cuentas",
+          noun: "Cuenta del personal",
+          meta: MODELOS[cuentas.key]!,
+        }),
       ]),
-    [transport],
+    [operations],
   );
   const workspace = useWorkspace();
   useEffect(() => {
     workspace.start(cuentas.ref());
   }, [workspace]);
   return (
-    <FrameworkProvider transport={transport} locale="es">
+    <FrameworkProvider
+      metas={MODELOS}
+      operations={operations}
+      transport={transport}
+      locale="es"
+    >
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
         <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
       </div>
