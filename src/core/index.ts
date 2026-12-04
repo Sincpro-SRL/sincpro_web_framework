@@ -45,6 +45,12 @@ export {
 } from "@sincpro/web-framework/core/edit";
 export { explain } from "@sincpro/web-framework/core/explain";
 export {
+  csvOf,
+  decimalOf,
+  type ExportColumn,
+  exportColumnsOf,
+} from "@sincpro/web-framework/core/export";
+export {
   FILE_WIDGETS,
   holdsFile,
   type Published,

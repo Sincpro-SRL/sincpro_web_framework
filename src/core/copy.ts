@@ -25,6 +25,8 @@ export type FrameworkCopy = {
     empty: string;
     emptyFiltered: string;
     search: string;
+    /** The list's records, filtered and ordered as on screen, as a spreadsheet. */
+    export: string;
     /** The search bar, which also takes `#` to pick a field. */
     searchBar: string;
     /** The title of the criteria builder's window. */
@@ -206,6 +208,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     empty: "Nothing here yet.",
     emptyFiltered: "Nothing matches.",
     search: "Search",
+    export: "Export",
     searchBar: "Search, or # to pick a field…",
     builder: "Criteria builder",
     capped: (shown) => `Showing the first ${shown}. Narrow the search to see the rest.`,
@@ -322,6 +325,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     empty: "Todavía no hay nada.",
     emptyFiltered: "Nada coincide.",
     search: "Buscar",
+    export: "Exportar",
     searchBar: "Buscar, o # para elegir el campo…",
     builder: "Constructor de criteria",
     capped: (shown) =>

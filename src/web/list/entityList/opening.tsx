@@ -10,6 +10,7 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { useListExport } from "@sincpro/web-framework/web/list/export";
 import { OpenInMenu, openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 import type { DockAction, OpenTarget } from "@sincpro/web-ui";
 import { Plus } from "lucide-react";
@@ -131,6 +132,8 @@ export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view
   // style (`List.Dock`). Actions drawn by hand stay in the bar, with «Nuevo» beside them.
   const started = actionsOf(actions);
+  // «Exportar», tucked: the list's question as a spreadsheet, when the entity declares its export.
+  const exporting = useListExport(listing, !embedded && !choosing);
   const startDock: readonly DockAction[] =
     started.drawn !== null
       ? []
@@ -147,6 +150,7 @@ export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
                 },
               ]),
           ...started.dock,
+          ...(exporting === null ? [] : [exporting]),
         ];
 
   const openingIn =

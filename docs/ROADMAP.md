@@ -2530,6 +2530,15 @@ and `RecordScreen.Fields hint controls` (a section's words; a field drawn the sc
 with pictures, a year — with its control and the record). Story 85 (each of the five fails it
 alone).
 
+«Exportar» (2026-12-04, #32): the list's question on screen — filter and order, every page — as a
+spreadsheet. The server exports JSON Lines (`exportRoute` + `downloadRoute`, client-framework; no
+page of the list is fetched for it), and `core/export` writes the CSV a person opens: the model's
+words as headers, the region's separator and decimal («;» and «1150,5» in `es-BO»), a BOM for the
+accents. Offered, tucked among the list's actions, when the entity declares `export`. Decided
+over Parquet for this: whoever asks «export it for the accountant» opens a spreadsheet. Left:
+reading the export as it streams (it is read whole today) and the list's visible columns instead
+of the model's. Story 87, `tests/export.test.ts`.
+
 «Nuevo» for an entity that creates through `Edit` (2026-12-04): the list offered «Nuevo» only for
 `create`, while the record it opens creates through `Edit` under the key the client mints — quipu
 wrote its own «Nuevo» for every list. One rule now, `canCreate(entity, meta)`, for the list and the
