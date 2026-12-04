@@ -123,6 +123,10 @@ export type FrameworkCopy = {
     /** More were chosen than a Command runs on at once. */
     tooMany: (size: number | null, limit: number) => string;
   };
+  board: {
+    /** The name of a board's period row: what every tile reads over. */
+    period: string;
+  };
   failure: {
     /** The server could not be reached at all — nothing it said is known. */
     unreachable: string;
@@ -274,6 +278,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     tooMany: (size, limit) =>
       `${size === null ? "More than " + limit : size} records are chosen; at most ${limit} at once. Narrow the search.`,
   },
+  board: { period: "Period" },
   failure: {
     unreachable: "The server could not be reached",
     unexpected: "The server answered something else",
@@ -394,6 +399,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     tooMany: (size, limit) =>
       `${size === null ? "Son más de " + limit : "Son " + size} registros elegidos; a la vez, como mucho ${limit}. Acotá la búsqueda.`,
   },
+  board: { period: "Período" },
   failure: {
     unreachable: "No se pudo hablar con el servidor",
     unexpected: "El servidor contestó otra cosa",
