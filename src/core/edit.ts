@@ -266,6 +266,23 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
 }
 
 /**
+ * Whether a new record of `entity` can be stored: by its `create`, or by sincpro_framework's
+ * `Edit` under a key the client mints (`newEntityId`) — `Edit` names a record by `id`, so only a
+ * model keyed by `id`; one keyed by another field (an invoice's number, the server's to give) is
+ * created through `create` alone.
+ *
+ * Context: a list offered «Nuevo» only for `create`, while the record screen it opened could
+ * create through `Edit`: an application that speaks `Edit` wrote its own «Nuevo» (quipu).
+ */
+export function canCreate(
+  entity: { create?: unknown; edit?: unknown },
+  meta: Meta | null | undefined,
+): boolean {
+  if (entity.create !== undefined) return true;
+  return entity.edit !== undefined && (meta?.get_id || meta?.identity || "id") === "id";
+}
+
+/**
  * What an edit of a STORED record sends (sincpro_framework's `Edit`): the fields the person
  * changed, and inside them nothing the model marks `readonly` — a line keeps only its identity,
  * the way the form names the line it edits.

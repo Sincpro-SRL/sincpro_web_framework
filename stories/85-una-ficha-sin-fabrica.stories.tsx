@@ -1,4 +1,4 @@
-import { memoryTransport } from "@sincpro/client-framework";
+import { entity, memoryTransport } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import {
   type DockedAction,
@@ -226,5 +226,59 @@ export const UnaListaConSusPalabras: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: /Nueva factura/ })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /^Nuevo$/ })).toBeNull();
+  },
+};
+
+/** Customers served by sincpro_framework's `Edit` alone: no `create` route — a new one is created
+ *  under the id the client mints. */
+const clientesPorEdit = entity("ventas:cliente", {
+  list: "/clientes",
+  edit: "PUT /clientes/{id}/edit",
+});
+
+function ListaDeClientes(props: ViewProps) {
+  return (
+    <EntityList
+      listing={useListing(clientesPorEdit)}
+      api={props.api}
+      create="Nuevo cliente"
+    />
+  );
+}
+
+function AppClientes() {
+  const transport = useMemo(() => {
+    const servidor = servidorVentas();
+    return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
+  }, []);
+  const views = useMemo(
+    () => [
+      entityView(clientesPorEdit, {
+        transport,
+        name: "Clientes",
+        list: (props) => <ListaDeClientes {...props} />,
+      }),
+    ],
+    [transport],
+  );
+  return (
+    <div className="flex h-dvh min-h-0 flex-col bg-ground">
+      <SincproApp
+        transport={transport}
+        views={views}
+        entities={[clientesPorEdit]}
+        start={clientesPorEdit.ref()}
+        metas={{ [clientesPorEdit.key]: clienteMeta }}
+      />
+    </div>
+  );
+}
+
+export const UnaListaQueCreaPorEdit: Story = {
+  render: () => <AppClientes />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // No `create` route: the list offers «new» all the same — its record creates through `Edit`.
+    await expect(await canvas.findByRole("button", { name: /Nuevo cliente/ })).toBeVisible();
   },
 };

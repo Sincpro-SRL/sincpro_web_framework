@@ -2530,6 +2530,11 @@ and `RecordScreen.Fields hint controls` (a section's words; a field drawn the sc
 with pictures, a year — with its control and the record). Story 85 (each of the five fails it
 alone).
 
+«Nuevo» for an entity that creates through `Edit` (2026-12-04): the list offered «Nuevo» only for
+`create`, while the record it opens creates through `Edit` under the key the client mints — quipu
+wrote its own «Nuevo» for every list. One rule now, `canCreate(entity, meta)`, for the list and the
+record (`useRecord`). Story 85, `tests/edit.test.ts`.
+
 A list's «new» in the business's words (2026-12-04): `EntityList create="Nueva noticia"` — quipu
 turned «Nuevo» off and wrote the same action by hand to say it its way (`listaSimple`), and with
 `useScreenColumns` a block lays itself out as the screen's form without asking the composer

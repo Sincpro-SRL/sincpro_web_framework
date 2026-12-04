@@ -9,9 +9,10 @@ import {
   restTransport,
   writeRoute,
 } from "@sincpro/client-framework";
-import { labelOf } from "@sincpro/criteria";
+import { labelOf, type Meta } from "@sincpro/criteria";
 import {
   adviceAt,
+  canCreate,
   changesOf,
   computedLocally,
   errorAt,
@@ -405,4 +406,15 @@ test("what a change moves is computed here when every reach has a formula", () =
   );
   assert.equal(computedLocally(sale, {}, "note"), undefined, "subtotal has no formula");
   assert.equal(computedLocally(sale, {}, "id"), undefined, "it reaches nothing");
+});
+
+test("a new record can be stored by create, or by Edit under the key the client mints", () => {
+  const byId = { identity: "id" } as Meta;
+  const byNumber = { identity: "number" } as Meta;
+  assert.equal(canCreate({ create: "POST /x" }, byNumber), true);
+  // `Edit` names a record by `id`: a model keyed by `id` creates through it…
+  assert.equal(canCreate({ edit: "PUT /x/{id}/edit" }, byId), true);
+  // …one keyed by another field (the server's to give) does not.
+  assert.equal(canCreate({ edit: "PUT /x/{id}/edit" }, byNumber), false);
+  assert.equal(canCreate({}, byId), false);
 });

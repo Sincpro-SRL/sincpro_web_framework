@@ -4,6 +4,7 @@ import { type CommandBodies, TRAIL_PARAM } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { canCreate } from "@sincpro/web-framework/core/edit";
 import { trailKeyOf } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -124,7 +125,7 @@ export function useListOpening<T extends AnyRecord, C extends CommandBodies>({
     api !== undefined &&
     !choosing &&
     !embedded &&
-    listing.entity.create !== undefined
+    canCreate(listing.entity, listing.meta)
       ? () => api.open(listing.entity.newRef())
       : undefined;
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view

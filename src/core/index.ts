@@ -24,6 +24,7 @@ export {
 export {
   type Advice,
   adviceAt,
+  canCreate,
   changesOf,
   computedLocally,
   creationOf,
