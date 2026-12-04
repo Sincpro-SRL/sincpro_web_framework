@@ -160,6 +160,10 @@ export const UnaNuevaConSuNombre: Story = {
   render: () => <AppNueva />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect((await canvas.findAllByText("Nueva factura")).length).toBeGreaterThan(0);
+    // Its heading and its tab — the crumb — say the screen's word, never «Factura · nuevo».
+    await waitFor(() =>
+      expect(canvas.getAllByText("Nueva factura").length).toBeGreaterThan(1),
+    );
+    await expect(canvas.queryByText(/· nuevo/)).toBeNull();
   },
 };
