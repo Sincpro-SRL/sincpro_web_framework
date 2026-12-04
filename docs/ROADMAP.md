@@ -91,6 +91,15 @@ engine, in memory). Hand-written model: `defineMeta` + `field.*`.
   a list tile, and the period in a window's `params` (`period`/`onPeriodChange` are there for
   it). A board's figure of a SUM (not a count) waits for an aggregate without groups in
   criteria: today it is a crossing with one row.
+- **Wizards**: ~~a flow over one entity, by hand over `StepFlow`~~ — `Wizard` is ONE record
+  (`useRecord`: its draft, preview and refusals) filled in steps; `Wizard.Step fields` is a mark
+  resolved into web-ui's `StepFlow.Step` slot, blocked by the model's missing fields and the
+  server's errors, the last step naming what finishing does; a refusal takes the flow back to the
+  step that holds the field (story 91). Found on the way: a refused field kept its message after
+  it was corrected — every record screen showed it until the next save, and a wizard stayed
+  blocked. `useRecord` now drops the refusal's word on a field once it is written again. Open: a
+  step that is a choice (no field: «individual or company»), and the step in a window's `params`
+  (`step`/`onStepChange` are there for it).
 - ~~**web-ui `Record`** without `Record.Actions` remounted its sheet when `dirty` appeared~~ —
   solved in web-ui (`RecordHeader`: `dirty` no longer decides the sheet). Checked by taking
   `Record.Actions` out of `12 · Un formulario…`: typing «Llamar antes» does not lose focus. The

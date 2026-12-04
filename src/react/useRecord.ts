@@ -223,6 +223,8 @@ export function useRecord<T extends AnyRecord>(
   const [advice, setAdvice] = useState<Advice[]>([]);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
+  // The fields written since the last refusal: what the server said of them no longer holds.
+  const [rewritten, setRewritten] = useState<ReadonlySet<string>>(() => new Set());
   const [conflict, setConflict] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(served?.draft ?? null);
   const pause = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -439,7 +441,10 @@ export function useRecord<T extends AnyRecord>(
   const refused = (error: unknown) => {
     if (error instanceof TransportError && error.problem?.kind === "conflict")
       setConflict(true);
-    else setFailure(error);
+    else {
+      setFailure(error);
+      setRewritten(new Set());
+    }
   };
 
   // sincpro_framework's `Edit`: what the form writes; the fields changed; the draft version read
@@ -469,6 +474,8 @@ export function useRecord<T extends AnyRecord>(
       const next = { ...typedNow.current, [name]: value };
       typedNow.current = next;
       setTyped(next);
+      if (failure !== null && !rewritten.has(name))
+        setRewritten((before) => new Set(before).add(name));
       ask(next, name);
     },
     writable,
@@ -488,7 +495,16 @@ export function useRecord<T extends AnyRecord>(
       );
       return writable ? said : { ...said, readonly: true, required: false };
     },
-    errors: failure instanceof TransportError ? errorsByField(failure.problem?.errors) : {},
+    // A refusal's word on a field holds until the field is written again: corrected, it is
+    // the next save's to judge — a flow would otherwise stay blocked by what no longer holds.
+    errors:
+      failure instanceof TransportError
+        ? Object.fromEntries(
+            Object.entries(errorsByField(failure.problem?.errors)).filter(
+              ([at]) => !rewritten.has(at.split("/")[0] ?? at),
+            ),
+          )
+        : {},
     advice,
     missing: missingOf(state.meta, values, fromServer),
     saving,
