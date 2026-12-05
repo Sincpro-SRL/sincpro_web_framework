@@ -129,8 +129,9 @@ with one answer.
    context's entity stays that context's, published in its `react.ts`, however many contexts draw
    it (the payment step two contexts embed is `pagos`'s).
 3. It is generic over `Entity<T>` and names no context's fields → `common/components/<subject>/`.
-4. Nothing of the business is in it → **web-ui** (until it is there, `common/components/<subject>/`,
-   and an issue in web-ui).
+4. Nothing of the business is in it: a primitive any application would use → **web-ui** (until
+   it is there, `common/components/atoms/` and an issue in web-ui); one of this application's
+   own — its brand's blocks, its card, its title — → `common/components/atoms/`.
 
 **What it is** decides its folder: a context's `components/` is **atomic design**, the level
 first.
@@ -138,9 +139,10 @@ first.
 ```
 <context>/components/
   entidades.tsx     the context's entities, presented
-  molecules/        draws from its props and ports; may run a small read or action of its context
-  organisms/        a section: reads and acts through the bus directly (`useServiceQuery`,
-                    `useServiceCommand`), `useListing`, a root — and composes
+  atoms/            no context, only props — the app's own primitives on top of web-ui's
+  molecules/        one piece coupled to its context — its domain, its Commands, the bus
+                    (`useServiceQuery`, `useServiceCommand`) —, even when it executes something
+  organisms/        orchestrates molecules of one context — a section, a card made of pieces
   templates/        a root and layout: owns what its parts share, gives it by context (Context API,
                     `<root>.context.tsx` beside it), renders `children` into its regions; the list
                     definitions and composition helpers it reads
@@ -153,8 +155,11 @@ first.
 `infrastructure/`. **A component may use the bus directly**: a one-off read or action stays in the
 component that does it — a hook only when it repeats, so a screen reads top to bottom.
 
-The atoms are web-ui's: an `atoms/` folder only for what web-ui lacks yet, with an issue there.
-No level in the file name — the folder says it.
+An atom of the application (a brand block, a card, a title) lives in `atoms/`, on top of
+web-ui's. `sincpro-client check` reads the level by what a piece imports: an atom imports no
+context's domain, services or adapters, no hook and no higher level; a molecule imports no
+molecule and no organism — one that composes is an organism. No level in the file name — the folder
+says it.
 
 **How big it is** decides what is inside a level. A small or simple context keeps its pieces loose
 in each level. Past **15 files**, inside each level the pieces group by aggregate or subdomain —

@@ -1,4 +1,4 @@
-import { TransportError } from "@sincpro/client-framework";
+import { failureOf, TransportError } from "@sincpro/client-framework";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { NotGrouped } from "@sincpro/web-framework/core/groups";
 
@@ -23,6 +23,11 @@ import { NotGrouped } from "@sincpro/web-framework/core/groups";
  * `unauthenticated` has a fixed next step too: the server's default guidance for it is English,
  * and appended it mixed two languages in one sentence. Its heading does not assume an expired
  * session — on a sign-in form a 401 answers the credentials just typed.
+ *
+ * Whether to offer «retry» is client-framework's `failureOf`, the same reading a queue and the
+ * reporter make: a 404 without a Problem is not retried, a 502 is; an error of another wire or an
+ * adapter's own (a circuit open: `unavailable`, and its wait) is headed by the kind it declares
+ * instead of «could not reach the server».
  */
 export function explain(error: unknown): {
   heading: string;
@@ -30,22 +35,44 @@ export function explain(error: unknown): {
   retryable: boolean;
 } {
   const copy = frameworkCopy().failure;
-  if (error instanceof TransportError && error.problem !== null) {
-    const { kind, title, detail, guidance, retryable } = error.problem;
-    return {
-      heading: copy.kind[kind] ?? title ?? copy.status(error.status ?? 0),
-      sentence: [detail, copy.next[kind] ?? guidance].filter(Boolean).join(" "),
-      retryable,
-    };
-  }
   // It answered, and not what was asked: retrying asks the same thing again.
   if (error instanceof NotGrouped)
     return { heading: copy.unexpected, sentence: error.message, retryable: false };
+  // Whatever the wire: a Problem, a status, or a kind the error declares (a circuit open, a
+  // JSON-RPC or gRPC error, an adapter's own) — client-framework's one reading of a failure.
+  const failure = failureOf(error);
+  if (error instanceof TransportError && error.problem !== null) {
+    const { kind, title, detail, guidance } = error.problem;
+    return {
+      heading: copy.kind[kind] ?? title ?? copy.status(error.status ?? 0),
+      sentence: [detail, copy.next[kind] ?? guidance].filter(Boolean).join(" "),
+      retryable: failure.retryable,
+    };
+  }
   if (error instanceof TransportError && error.status !== null)
-    return { heading: copy.status(error.status), sentence: error.message, retryable: true };
+    return {
+      heading: copy.status(error.status),
+      sentence: error.message,
+      retryable: failure.retryable,
+    };
+  if (declaresKind(error))
+    return {
+      heading: copy.kind[failure.kind],
+      sentence: copy.next[failure.kind] ?? (error instanceof Error ? error.message : ""),
+      retryable: failure.retryable,
+    };
   return {
     heading: copy.unreachable,
     sentence: error instanceof Error ? error.message : String(error),
     retryable: true,
   };
+}
+
+/** An error that says its own kind (`failureKind`, on it or on its class), as client-framework's
+ *  errors do (`CircuitOpen`, `JsonRpcError`). */
+function declaresKind(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const own = (error as { failureKind?: unknown }).failureKind;
+  const ofClass = (error.constructor as { failureKind?: unknown } | undefined)?.failureKind;
+  return typeof own === "string" || typeof ofClass === "string";
 }
