@@ -1,10 +1,12 @@
 "use client";
 
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { textOf } from "@sincpro/web-framework/core/present";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { useListing } from "@sincpro/web-framework/react/useListing";
+import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
 import {
@@ -12,14 +14,40 @@ import {
   type EntityListState,
   useEntityList,
 } from "@sincpro/web-framework/web/list/useEntityList";
-import { kindsIn, type NoProps, part, resolveParts } from "@sincpro/web-framework/web/parts";
-import { Button, Callout, List, SearchField } from "@sincpro/web-ui";
-import { createContext, type ReactNode, useContext } from "react";
+import {
+  kindsIn,
+  type NoProps,
+  part,
+  partsIn,
+  resolveParts,
+  topOf,
+} from "@sincpro/web-framework/web/parts";
+import { useActionScope } from "@sincpro/web-framework/web/record/action";
+import {
+  Button,
+  Callout,
+  List,
+  type ListSet,
+  Metric as MetricFigure,
+  Metrics as MetricsRow,
+  type RowAction,
+  SearchField,
+  type Tone,
+} from "@sincpro/web-ui";
+import type { LucideIcon } from "lucide-react";
+import {
+  type ComponentType,
+  createContext,
+  Fragment,
+  type ReactNode,
+  useContext,
+} from "react";
 
 export type {
   EntityEmpty,
   EntityFace,
   EntityListProps,
+  EntityListSet,
   NamedFilter,
   View,
 } from "@sincpro/web-framework/web/list/useEntityList";
@@ -54,6 +82,12 @@ export type {
  */
 
 const ListContext = createContext<EntityListState | null>(null);
+
+/** The kind of the parts a tree CONTRIBUTES: written alone, they add to the default tree. */
+const CONTRIBUTION = "contribution";
+
+/** No row offers anything. */
+const NO_ACTIONS = (): readonly RowAction[] => [];
 
 /**
  * The listing on the list around it, for a block the application writes inside an
@@ -137,8 +171,14 @@ const Search = listPart<NoProps>("Search", (_props, { bar, listing, meta }) => {
 });
 
 /** What the list starts — «Nuevo» and the screen's — floating in the dock as data, or in the
- *  bar when drawn by hand; and what is done to the chosen rows. */
-const Actions = listPart<NoProps>("Actions", (_props, { bar }) => [
+ *  bar when drawn by hand; and what is done to the chosen rows. The `<Action>`s written inside
+ *  it start from the bar too, with nothing as their subject:
+ *
+ *      <EntityList.Actions>
+ *        <Action id="importar" label="Importar…" icon={Upload}><Importar /></Action>
+ *      </EntityList.Actions>
+ */
+const Actions = listPart<{ children?: ReactNode }>("Actions", (_props, { bar }) => [
   bar.drawn === null ? null : (
     <List.Actions key="actions">
       {bar.drawn}
@@ -289,7 +329,9 @@ const Faces = listPart<NoProps>("Faces", (_props, { face }) =>
       icon={one.icon}
       {...(one.wide === undefined ? {} : { wide: one.wide })}
     >
-      {one.render as (set: unknown) => ReactNode}
+      {(set: ListSet<AnyRecord>) =>
+        one.render({ ...set, actionsOf: face.rowActions ?? NO_ACTIONS } as never)
+      }
     </List.Present>
   )),
 );
@@ -307,6 +349,134 @@ const Notices = listPart<NoProps>("Notices", (_props, { notices }) => [
     </Callout>
   ),
 ]);
+
+/* ----------------------------------------------------------------------------------------- *
+ *  What the tree contributes: added to the default, never in place of it
+ * ----------------------------------------------------------------------------------------- */
+
+/**
+ * What each row offers, written as `<Action>`s — their subject is the row:
+ *
+ *     <EntityList.RowActions>
+ *       <Action id="confirmar" label="Confirmar" icon={Check} command="confirmar"
+ *         when={{ field: "state", operator: "=", value: "draft" }} />
+ *       <AccionRecibo />
+ *     </EntityList.RowActions>
+ *
+ * In the table's row actions (two in sight, the rest in «⋯»), and in `actionsOf` for a face of
+ * the screen's. Busy and refused per row.
+ */
+const RowActions = listPart<{ children?: ReactNode }>("RowActions", () => null, CONTRIBUTION);
+
+/** What is done to the chosen rows, written as `<Action>`s — their subject is the selection
+ *  (`ListSelection`: the keys, or every row the search matches). Writing one makes the rows
+ *  choosable. */
+const SelectionActions = listPart<{ children?: ReactNode }>(
+  "SelectionActions",
+  () => null,
+  CONTRIBUTION,
+);
+
+/**
+ * The list's figures, under the bar and over the rows: `EntityList.Metric`s — or any component of
+ * the application's, reading the list with `useScreenListing`.
+ *
+ *     <EntityList.Metrics>
+ *       <EntityList.Metric label="Pendientes" icon={Hourglass} tone="info"
+ *         where={{ field: "estado", operator: "=", value: "EN_REVISION" }} />
+ *     </EntityList.Metrics>
+ */
+const Metrics = listPart<{ children?: ReactNode }>(
+  "Metrics",
+  ({ children }) => (
+    <List.Metrics>
+      <MetricsRow>{children}</MetricsRow>
+    </List.Metrics>
+  ),
+  CONTRIBUTION,
+);
+
+/**
+ * A cell of a column drawn by a COMPONENT — over the model's text, and over `cells` —, handed its
+ * row. A component written once at module level: no memo, and hooks inside it.
+ *
+ *     function CeldaPersona({ row }: { row: Colegiado }) { … }
+ *     <EntityList.Column name="nombre_completo" cell={CeldaPersona} />
+ */
+const ColumnPart = listPart<{ name: string; cell: ComponentType<{ row: never }> }>(
+  "Column",
+  () => null,
+  CONTRIBUTION,
+);
+const Column = ColumnPart as unknown as (<T>(props: {
+  name: string;
+  cell: ComponentType<{ row: T }>;
+}) => null) & { displayName: string };
+
+/** What a figure says beside its count. */
+export type ListMetricProps<T extends AnyRecord = AnyRecord> = {
+  label: string;
+  /** What it counts inside the list's search: a criteria expression. Without it, the whole set
+   *  as searched. */
+  where?: Expression<T> | undefined;
+  icon?: LucideIcon | undefined;
+  tone?: Tone | undefined;
+  /** A second reading under the label, already written. */
+  detail?: string | undefined;
+  /** Pressing it narrows the list to what it counts (`listing.pin`), and again lets go.
+   *  With a `where`, it does by default. */
+  narrows?: boolean | undefined;
+};
+
+/**
+ * One figure of the list, counted by the SERVER over the list's search — «Pendientes 3» —, and
+ * pressed, the list narrowed to it. Written in `EntityList.Metrics`.
+ *
+ * Context: the screens drew their figures OUTSIDE the list, each read apart (`por estado`), so a
+ * search changed the rows and never the figures, and pressing one did nothing. Here the figure
+ * counts the list's own question (`searched`: scope, search, filter — not another figure's pin)
+ * AND its `where`, follows every search and every write, and pins its `where` under the search
+ * when pressed: the list says what the figure said. Never a page folded here.
+ */
+function Metric<T extends AnyRecord = AnyRecord>({
+  label,
+  where,
+  icon,
+  tone,
+  detail,
+  narrows = where !== undefined,
+}: ListMetricProps<T>) {
+  const state = useContext(ListContext);
+  if (state === null) throw new Error("EntityList.Metric is written inside an EntityList.");
+  const listing = state.listing as unknown as Listing<T>;
+  const { order: _order, pagination: _page, ...asked } = listing.searched ?? listing.question;
+  const counted: Criteria<T> =
+    where === undefined ? asked : merge<T>(asked, { selection: where });
+  const reading = useListing(listing.entity, {
+    pageSize: 1,
+    criteria: counted,
+    params: listing.input,
+  });
+  const pinned = listing.pinned;
+  const active =
+    where !== undefined &&
+    pinned !== undefined &&
+    JSON.stringify(pinned) === JSON.stringify(where);
+  const pin = listing.pin;
+  return (
+    <MetricFigure
+      label={label}
+      loading={reading.status === "loading" && reading.count === null}
+      {...(reading.count === null ? {} : { value: reading.count.value })}
+      {...(icon === undefined ? {} : { icon })}
+      {...(tone === undefined ? {} : { tone })}
+      {...(detail === undefined ? {} : { detail })}
+      {...(narrows && where !== undefined && pin !== undefined
+        ? { onClick: () => pin(active ? undefined : where), active }
+        : {})}
+    />
+  );
+}
 
 /** The built-in faces in the order the switcher offers them. */
 const FACES = [
@@ -329,14 +499,79 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
   },
 ) {
   const { children, ...asked } = props;
-  const written = children === undefined ? undefined : kindsIn(children);
+  const { listing } = asked;
+  const identity = listing.meta?.identity ?? "id";
+  // What the tree contributes — actions, figures, cells — is collected before it is resolved.
+  // Written alone it ADDS to the default tree: an `EntityList.RowActions` does not take the bar.
+  const top = children === undefined ? [] : topOf(children);
+  const contributing =
+    top.length > 0 &&
+    top.every(
+      (one) =>
+        (one.type as { kind?: string }).kind === CONTRIBUTION ||
+        (one.type === Actions &&
+          (one.props as { children?: ReactNode }).children !== undefined),
+    );
+  const rowScope = useActionScope<T>({
+    name: "EntityList.RowActions",
+    keyOf: (row) => String(row[identity]),
+    subjects: listing.rows,
+    meta: listing.meta,
+    entity: listing.entity,
+    record: true,
+    afterRun: listing.reload,
+  });
+  const selectionScope = useActionScope<ListSelection<T>>({
+    name: "EntityList.SelectionActions",
+    keyOf: () => "chosen",
+    subjects: [],
+    meta: listing.meta,
+    entity: listing.entity,
+    record: false,
+    afterRun: listing.reload,
+  });
+  const screenScope = useActionScope<undefined>({
+    name: "EntityList.Actions",
+    keyOf: () => "screen",
+    subjects: [undefined],
+    meta: listing.meta,
+    entity: listing.entity,
+    record: false,
+  });
+  // Each scope's actions as written, kept apart by where they were written.
+  const contributed = (part: typeof RowActions): ReactNode => {
+    const found = children === undefined ? [] : partsIn(children, part);
+    return found.length === 0
+      ? null
+      : found.map((one, i) => <Fragment key={i}>{one.children}</Fragment>);
+  };
+  const columns = children === undefined ? [] : partsIn(children, ColumnPart);
+  const written =
+    children === undefined || contributing
+      ? undefined
+      : kindsIn(children).filter((kind) => kind !== CONTRIBUTION);
   const state = useEntityList(
     asked,
     written === undefined || written.length === 0 ? undefined : written,
+    {
+      rows: rowScope,
+      selection: selectionScope,
+      screen: { any: screenScope.any, offered: () => screenScope.offered(undefined) },
+      ...(columns.length === 0
+        ? {}
+        : {
+            cells: Object.fromEntries(
+              columns.map(({ name, cell: Cell }) => [
+                name,
+                (row: T) => <Cell row={row as never} />,
+              ]),
+            ),
+          }),
+    },
   ) as unknown as EntityListState;
   // A rows face is always there, asked for or not: web-ui draws a NARROW list — a window, a side
   // panel, a phone — as rows whatever was asked, and a list with no rows face draws nothing there.
-  const tree = children ?? (
+  const fallback = (
     <>
       <Bar />
       {FACES.flatMap(([view, Face]) =>
@@ -346,7 +581,24 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
       <Notices />
     </>
   );
-  const rows = written === undefined || written.includes("rows") ? null : <Rows key="rows" />;
+  const tree =
+    children === undefined ? (
+      fallback
+    ) : contributing ? (
+      <>
+        {fallback}
+        {top.filter((one) => one.type === Metrics)}
+      </>
+    ) : (
+      children
+    );
+  const rows =
+    children === undefined ||
+    contributing ||
+    written === undefined ||
+    written.includes("rows") ? null : (
+      <Rows key="rows" />
+    );
   return (
     <ListContext.Provider value={state}>
       <List<AnyRecord> {...state.root}>
@@ -358,6 +610,14 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
           state,
         )}
       </List>
+      {/* What the tree wrote as actions — drawn by the list with its own, from here. */}
+      {screenScope.host(contributed(Actions as unknown as typeof RowActions))}
+      {rowScope.host(contributed(RowActions))}
+      {selectionScope.host(contributed(SelectionActions))}
+      {screenScope.window}
+      {rowScope.window}
+      {selectionScope.window}
+      {state.bar.dialogs}
     </ListContext.Provider>
   );
 }
@@ -366,6 +626,11 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
  * A list by parts: the framework's default, or any part of it replaced. See the top of this file.
  */
 export const EntityList = Object.assign(EntityListRoot, {
+  RowActions,
+  SelectionActions,
+  Metrics,
+  Metric,
+  Column,
   Bar,
   Crumbs,
   Identity,

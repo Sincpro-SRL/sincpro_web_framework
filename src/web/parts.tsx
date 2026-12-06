@@ -121,3 +121,36 @@ export function resolveParts<S>(children: ReactNode, state: S): ReactNode[] {
 export function written(nodes: readonly ReactNode[]): ReactNode[] {
   return nodes.filter((node) => node !== null && node !== undefined && node !== false);
 }
+
+/**
+ * Every element of one part written in a tree — at its top, under a fragment, inside another
+ * part or a web-ui slot —, in the order written. How a root collects what its tree CONTRIBUTES
+ * (the actions written in `EntityList.RowActions`, a column's cell) before it resolves the tree.
+ */
+export function partsIn<P>(children: ReactNode, target: Part<P, never>): P[] {
+  const found: P[] = [];
+  Children.toArray(children).forEach((child) => {
+    if (!isValidElement(child)) return;
+    const props = child.props as { children?: ReactNode };
+    if (child.type === target) {
+      found.push(child.props as P);
+      return;
+    }
+    const inner = props.children;
+    if (inner !== undefined && typeof inner !== "function")
+      found.push(...partsIn(inner, target));
+  });
+  return found;
+}
+
+/** The elements at the top of a tree, fragments opened. */
+export function topOf(children: ReactNode): ReactElement[] {
+  const top: ReactElement[] = [];
+  Children.toArray(children).forEach((child) => {
+    if (!isValidElement(child)) return;
+    if (child.type === Fragment)
+      top.push(...topOf((child.props as { children?: ReactNode }).children));
+    else top.push(child);
+  });
+  return top;
+}

@@ -116,6 +116,20 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
    * narrowing — a request whose answer nobody drew.
    */
   hold: (on: boolean) => void;
+  /**
+   * A cut pinned under the search — a list's figure pressed («Pendientes»), a quick filter —:
+   * ANDed with whatever the search bar puts, which never replaces it, and dropped with
+   * `pin(undefined)`. The bar keeps its own chips; a pin is the screen's, not the bar's.
+   *
+   * Context: a figure that narrows used to call `filter`, and the bar's next chip wrote over it
+   * — the list no longer said what the figure said. Optional, so a listing a screen builds by
+   * hand (a story's, a test's) still type-checks.
+   */
+  pinned?: Expression<T> | undefined;
+  pin?: (cut: Expression<T> | undefined) => void;
+  /** The question on screen without the pin: what a figure counts, so pressing one does not
+   *  change what the others say. */
+  searched?: Criteria<T>;
 };
 
 /**
@@ -154,6 +168,8 @@ type Narrowing<T> = {
   order: readonly Sort[];
   /** Rows per page asked from the range; `undefined` is the listing's own. */
   size?: number;
+  /** A cut pinned under the search (`pin`). */
+  pinned?: Expression<T> | undefined;
 };
 
 export function useListing<
@@ -234,6 +250,7 @@ export function useListing<
     if (found !== undefined) criteria = merge<T>(criteria, { selection: found });
     if (next.selection !== undefined)
       criteria = merge<T>(criteria, { selection: next.selection });
+    if (next.pinned !== undefined) criteria = merge<T>(criteria, { selection: next.pinned });
     if (next.order.length > 0) criteria = merge<T>(criteria, { order: [...next.order] });
     if (next.size !== undefined)
       criteria = { ...criteria, pagination: { ...criteria.pagination, limit: next.size } };
@@ -306,6 +323,9 @@ export function useListing<
     ...(definition === undefined ? {} : { definition }),
     input,
     question: narrowed(narrowing),
+    searched: narrowed({ ...narrowing, pinned: undefined }),
+    pinned: narrowing.pinned,
+    pin: (cut) => narrow({ pinned: cut }, false),
     rows: reading.rows,
     meta,
     count: reading.count,

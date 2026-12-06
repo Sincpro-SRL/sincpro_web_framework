@@ -11,9 +11,17 @@ import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { useCounts } from "@sincpro/web-framework/react/useCounts";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
-import { type NoProps, part, resolveParts, written } from "@sincpro/web-framework/web/parts";
+import {
+  type NoProps,
+  part,
+  partsIn,
+  resolveParts,
+  topOf,
+  written,
+} from "@sincpro/web-framework/web/parts";
+import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
-import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
+import { type DockedAction, isDocked } from "@sincpro/web-framework/web/record/dock";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
 import {
   LifecycleButtons,
@@ -156,9 +164,21 @@ const Pager = screenPart<NoProps>("Pager", (_props, { screen }) =>
   screen.pager === undefined ? null : <Record.Pager {...screen.pager} />,
 );
 
-/** The screen's actions and the record's lifecycle — floating in the dock, or in the rail when
- *  the screen draws them by hand. The application's word on the record's moment goes with them. */
-const Actions = screenPart<{ visible?: number | undefined; children?: never }>(
+/**
+ * The screen's actions and the record's lifecycle — floating in the dock, or in the rail when
+ * the screen draws them by hand. The application's word on the record's moment goes with them.
+ *
+ * The `<Action>`s written inside it act on the record — offered once it is stored —, beside the
+ * `actions` prop's and before the lifecycle's. Written alone in the screen, it keeps the
+ * default screen:
+ *
+ *     <RecordScreen entity={colegiados} {...props}>
+ *       <RecordScreen.Actions>
+ *         <AccionesDeSituacion />
+ *       </RecordScreen.Actions>
+ *     </RecordScreen>
+ */
+const Actions = screenPart<{ visible?: number | undefined; children?: ReactNode }>(
   "Actions",
   ({ visible }, state) => {
     const { docked, drawn, screen } = state;
@@ -486,6 +506,27 @@ function RecordScreenRoot<T extends AnyRecord>({
   const lifecycle = useRecordLifecycleActions(reading, (done) =>
     done === "restore" ? reading.reload() : api.close(),
   );
+  // The `<Action>`s written in `RecordScreen.Actions`: on the record, once it is stored.
+  const stored =
+    reading.status === "ready" && !reading.isNew ? (reading.record as T) : undefined;
+  const recordScope = useActionScope<T>({
+    name: "RecordScreen.Actions",
+    keyOf: () => "record",
+    subjects: stored === undefined ? [] : [stored],
+    meta: reading.status === "ready" ? reading.meta : null,
+    entity,
+    record: true,
+    afterRun: reading.reload,
+  });
+  const top = children === undefined ? [] : topOf(children);
+  const contributing =
+    top.length > 0 &&
+    top.every(
+      (one) =>
+        one.type === Actions &&
+        (one.props as { children?: ReactNode }).children !== undefined,
+    );
+  const writtenActions = children === undefined ? [] : partsIn(children, Actions);
 
   if (reading.status === "loading")
     return <Skeleton rows={6} label={frameworkCopy().record.loading} />;
@@ -507,6 +548,8 @@ function RecordScreenRoot<T extends AnyRecord>({
       ? asked.map((one) => (isDocked(one) ? one.action : one))
       : (asked as ScreenActions),
   );
+  const offeredHere =
+    stored === undefined ? [] : recordScope.offered(stored).map(dockActionOf);
   const state: RecordScreenState = {
     screen: screen as unknown as Screen,
     reading: reading as unknown as ReadyRecord<AnyRecord>,
@@ -525,7 +568,11 @@ function RecordScreenRoot<T extends AnyRecord>({
     columns: phone || (api.surface !== "page" && api.surface !== "modal") ? 1 : 2,
     phone,
     settings,
-    docked: own.drawn === null ? [...own.dock, ...lifecycle.actions] : [],
+    docked:
+      own.drawn === null
+        ? [...own.dock, ...offeredHere, ...lifecycle.actions]
+        : // Drawn by hand, the rail holds the screen's node: the written `<Action>`s still float.
+          offeredHere,
     drawn:
       own.drawn === null ? null : (
         <>
@@ -546,13 +593,15 @@ function RecordScreenRoot<T extends AnyRecord>({
       };
     }),
   };
-  const tree = children ?? (
+  const fallback = (
     <>
       <Rail />
       <Paper />
       <Activity />
     </>
   );
+  // Written alone, `RecordScreen.Actions` with actions in it ADDS them to the default screen.
+  const tree = children === undefined || contributing ? fallback : children;
 
   return (
     <RecordScreenContext.Provider value={state}>
@@ -562,6 +611,12 @@ function RecordScreenRoot<T extends AnyRecord>({
       {docked.map((one) => (
         <Fragment key={one.action.id}>{one.dialog}</Fragment>
       ))}
+      {recordScope.host(
+        writtenActions.length === 0
+          ? null
+          : writtenActions.map((one, i) => <Fragment key={i}>{one.children}</Fragment>),
+      )}
+      {recordScope.window}
     </RecordScreenContext.Provider>
   );
 }
@@ -600,11 +655,6 @@ export function EntityRecord<T extends AnyRecord>(
   props: Omit<RecordScreenProps<T>, "children" | "history">,
 ) {
   return <RecordScreen {...props} />;
-}
-
-/** An action that brings its own dialog, told from one that is only data. */
-function isDocked(one: unknown): one is DockedAction {
-  return typeof one === "object" && one !== null && "action" in one && "dialog" in one;
 }
 
 /**

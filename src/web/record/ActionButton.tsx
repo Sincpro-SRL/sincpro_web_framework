@@ -21,7 +21,7 @@ export type ActionDialog = {
  * The words of an action's window. A button that opens one says so with «…» — «Agregar a un
  * tenant…» —; the window is already open, so its title says it once, without them.
  */
-function wordsOf(
+export function wordsOf(
   label: string,
   dialog: ActionDialog | undefined,
 ): { title: string; subtitle?: string } {
@@ -48,8 +48,9 @@ export type ButtonAction<R> = {
   reset: () => void;
 };
 
-/** The fields of an action that asks, its refusal over them and what its dry run said. */
-function AskDialog<R>({
+/** The fields of an action that asks, its refusal over them and what its dry run said. Internal:
+ *  `useActionGesture` and the action scopes (`action.tsx`) draw it. */
+export function AskDialog<R>({
   action,
   form,
   words,
@@ -230,7 +231,6 @@ export function useActionGesture<R>(
     onDone,
   }: { label: string; ask?: AskForm; dialog?: ActionDialog; onDone?: (answer: R) => void },
 ): ActionGesture {
-  const copy = frameworkCopy().command;
   const [open, setOpen] = useState(false);
   const words = wordsOf(label, dialog);
   const close = () => {
@@ -263,36 +263,65 @@ export function useActionGesture<R>(
     start: () => void (destructive ? rehearse() : run()),
     busy: action.busy,
     dialog: open ? (
-      <Dialog
-        open
-        {...words}
+      <ConsequenceDialog
+        action={action}
+        words={words}
+        destructive={destructive}
         onClose={close}
-        footer={
-          destructive && action.error === null ? (
-            <div className="flex justify-end gap-2">
-              <Button size="sm" role="secondary" onClick={close}>
-                {copy.cancel}
-              </Button>
-              <Button
-                size="sm"
-                role="primary"
-                disabled={action.busy || action.rehearsal === null}
-                onClick={() => void run()}
-              >
-                {copy.confirm}
-              </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        {action.error !== null ? (
-          <Refused error={action.error} />
-        ) : action.rehearsal === null ? (
-          <p className="text-meta text-muted">{copy.rehearsing}</p>
-        ) : (
-          <p className="text-ink">{action.rehearsal.text}</p>
-        )}
-      </Dialog>
+        onConfirm={() => void run()}
+      />
     ) : null,
   };
+}
+
+/**
+ * The window of an action that asks nothing: what it would do (it destroys — «Confirmar» does
+ * it), or why it was refused. Internal: `useActionGesture` and the action scopes draw it.
+ */
+export function ConsequenceDialog<R>({
+  action,
+  words,
+  destructive,
+  onClose,
+  onConfirm,
+}: {
+  action: ButtonAction<R>;
+  words: { title: string; subtitle?: string };
+  destructive: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const copy = frameworkCopy().command;
+  return (
+    <Dialog
+      open
+      {...words}
+      onClose={onClose}
+      footer={
+        destructive && action.error === null ? (
+          <div className="flex justify-end gap-2">
+            <Button size="sm" role="secondary" onClick={onClose}>
+              {copy.cancel}
+            </Button>
+            <Button
+              size="sm"
+              role="primary"
+              disabled={action.busy || action.rehearsal === null}
+              onClick={onConfirm}
+            >
+              {copy.confirm}
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
+      {action.error !== null ? (
+        <Refused error={action.error} />
+      ) : action.rehearsal === null ? (
+        <p className="text-meta text-muted">{copy.rehearsing}</p>
+      ) : (
+        <p className="text-ink">{action.rehearsal.text}</p>
+      )}
+    </Dialog>
+  );
 }

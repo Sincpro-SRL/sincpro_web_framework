@@ -5,6 +5,7 @@ import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
+import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import {
   purposeOf,
   useListChoosing,
@@ -21,15 +22,63 @@ import {
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
-import { useEffect, useState } from "react";
+import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export type {
   EntityEmpty,
   EntityFace,
   EntityListProps,
+  EntityListSet,
   NamedFilter,
   View,
 } from "@sincpro/web-framework/web/list/entityList/props";
+
+/**
+ * What the list's tree wrote besides its props — `EntityList.RowActions`, `.SelectionActions`,
+ * `.Actions` with actions in it, `.Column` —, as the root collected it.
+ */
+export type ListContributions<T extends AnyRecord> = {
+  /** What each row offers of the `<Action>`s written in `EntityList.RowActions`. */
+  rows?: { any: boolean; offered: (row: T) => readonly OfferedAction[] } | undefined;
+  /** …in `EntityList.SelectionActions`, on what is chosen. */
+  selection?:
+    | { any: boolean; offered: (chosen: ListSelection<T>) => readonly OfferedAction[] }
+    | undefined;
+  /** …in `EntityList.Actions`: the bar's, with «Nuevo». */
+  screen?: { any: boolean; offered: () => readonly OfferedAction[] } | undefined;
+  /** The cells `EntityList.Column` wrote: over the `cells` prop. */
+  cells?: Readonly<Record<string, (row: T) => ReactNode>> | undefined;
+};
+
+/**
+ * The cells as the table keeps them: one function per field, the same while the fields are, each
+ * calling the screen's latest. So `cells` needs no memo — an inline object closing over state
+ * is read fresh on every draw without rebuilding the table's columns.
+ */
+function useStableCells<T>(
+  cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined,
+): Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined {
+  const now = useRef(cells);
+  now.current = cells;
+  const names =
+    cells === undefined
+      ? ""
+      : Object.keys(cells)
+          .filter((name) => cells[name] !== undefined)
+          .join("\u0000");
+  return useMemo(
+    () =>
+      names === ""
+        ? undefined
+        : Object.fromEntries(
+            names
+              .split("\u0000")
+              .map((name) => [name, (row: T) => now.current?.[name]?.(row) ?? null]),
+          ),
+    [names],
+  );
+}
 
 /** What `useCrumbs` reads when the list is not in a workspace: no trail, and nothing to follow. */
 const NO_TRAIL: readonly never[] = [];
@@ -96,6 +145,8 @@ export function useEntityList<
   }: EntityListProps<T, O>,
   /** The faces the screen's tree writes, when it writes one (`EntityList.Table`…). */
   writtenViews?: readonly string[],
+  /** What the tree wrote besides — actions, columns (`EntityList.tsx` collects them). */
+  contributed: ListContributions<T> = {},
 ) {
   // 1. What the screen asked, over the named list's and the entity's.
   const definition = listing.definition;
@@ -113,6 +164,10 @@ export function useEntityList<
         ? (definition?.key ?? listing.entity.kind)
         : askedRecent;
   const { meta, locale } = listing;
+  const written = contributed.cells;
+  const cellsNow = useStableCells<T>(
+    written === undefined ? cells : cells === undefined ? written : { ...cells, ...written },
+  );
   const identity = meta?.identity ?? "id";
   const idOf = (row: T) => String(row[identity]);
   const [present, setPresent] = useState<string>(views[0] ?? "table");
@@ -137,6 +192,7 @@ export function useEntityList<
     selectable,
     selectionActions,
     choosingMany,
+    contributed: contributed.selection,
   });
 
   // 4. What a row does and where its record opens.
@@ -154,6 +210,7 @@ export function useEntityList<
     onPeek,
     openTargets,
     onOpenIn,
+    contributed: contributed.screen,
   });
   // `useCrumbs`, not `api.crumbs()`: the crumb must follow a name given later (`setTitle`).
   // Without a workspace it reads a trail that never changes — a hook cannot be skipped.
@@ -169,7 +226,7 @@ export function useEntityList<
     api,
     idOf,
     columns,
-    cells,
+    cells: cellsNow,
     yesNo,
     choosing,
     refOf: opening.refOf,
@@ -197,6 +254,7 @@ export function useEntityList<
     idOf,
     commands,
     rowActions: askedRowActions,
+    contributed: contributed.rows,
     grouped: grouping.grouped,
     choosing,
   });
@@ -264,6 +322,8 @@ export function useEntityList<
       setDraft,
       drawn: opening.started.drawn,
       creating: opening.started.creating,
+      /** The windows of the actions given with their own (`DockedAction`). */
+      dialogs: opening.started.dialogs,
       startDock: opening.started.dock,
       chosenDock: chosen.dock,
       paging,

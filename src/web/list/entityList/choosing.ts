@@ -8,6 +8,7 @@ import { choosesMany } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { useEffect, useRef } from "react";
 
 /**
@@ -41,6 +42,7 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   selectable,
   selectionActions,
   choosingMany,
+  contributed,
 }: {
   listing: Listing<T, O>;
   api: WorkspaceApi | undefined;
@@ -50,12 +52,17 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   selectionActions:
     ScreenActions | ((selection: ListSelection<T>) => ScreenActions) | undefined;
   choosingMany: boolean;
+  /** The `<Action>`s written in `EntityList.SelectionActions`. */
+  contributed?:
+    | { any: boolean; offered: (chosen: ListSelection<T>) => readonly OfferedAction[] }
+    | undefined;
 }) {
   const own = useSelection(listing);
   const chosen = held ?? own;
   // Actions for the chosen rows make the rows choosable: given without `selectable` they were
   // silently never shown — no ticks, nothing to act on.
-  const ticking = selectable || choosingMany || selectionActions !== undefined;
+  const ticking =
+    selectable || choosingMany || selectionActions !== undefined || contributed?.any === true;
 
   // The workspace hears what is chosen: the keys, or — «all that match» — the ones on screen.
   const published = (
@@ -87,10 +94,15 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
       ? selectionActions(chosen)
       : selectionActions;
   const forChosen = actionsOf(onChosen);
+  // The ones written as `<Action>`s follow the screen's, while answering a chooser is not asked.
+  const written =
+    choosingMany || contributed === undefined
+      ? []
+      : contributed.offered(chosen).map(dockActionOf);
   return {
     chosen,
     /** What the chosen rows start, floating in the dock. */
-    dock: forChosen.dock,
+    dock: [...forChosen.dock, ...written],
     /** web-ui `List`'s `selection`, when the rows can be ticked. */
     selection: ticking
       ? {
