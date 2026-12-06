@@ -2636,7 +2636,7 @@ From moving customer_cauor's last hand-drawn records and `{ action, dialog }` ho
   entity's model when none is given — without it the record's id was read from `id`.
 - `run` may be a plain function (a navigation, ticking lines).
 
-Found on the way: an EMBEDDED web-ui `Record.Dock` outside the rail is ignored silently (web-ui only
+Found on the way: a web-ui `Record.Dock` written outside the rail is ignored silently (web-ui only
 reads it in the rail) — the framework no longer leaves one there, but web-ui could say so in dev.
 
 ## 2026-12-06 — An action is a component; a list is extended without rewriting it (#126)
