@@ -30,6 +30,7 @@ import {
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { type RecordTag, useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
+import { useViewOf } from "@sincpro/web-framework/web/workspace/view";
 import {
   Button,
   type DockAction,
@@ -447,8 +448,13 @@ const Paper = screenPart<{
  *  The root
  * ----------------------------------------------------------------------------------------- */
 
-export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
+export type RecordScreenProps<T extends AnyRecord> = {
   entity: Entity<T>;
+  /** The record it shows. Without it, the view's it is drawn in (`useView()`): a view's
+   *  screen writes `<RecordScreen entity={…} />`, nothing handed down. */
+  resource?: ViewProps["resource"] | undefined;
+  /** The workspace it opens and closes in. Without it, the view's. */
+  api?: ViewProps["api"] | undefined;
   /** The record and its model already read on the server that renders the screen
    *  (`readRecordOnServer`): drawn filled there, and not asked again in the browser. */
   initial?: RecordRead<T> | undefined;
@@ -490,8 +496,8 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
 };
 
 function RecordScreenRoot<T extends AnyRecord>({
-  api,
-  resource,
+  api: ownApi,
+  resource: ownResource,
   entity,
   initial,
   title,
@@ -506,6 +512,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   history,
   children,
 }: RecordScreenProps<T>) {
+  const { api, resource } = useViewOf("RecordScreen", ownApi, ownResource);
   const screen = useRecordScreen(
     entity,
     { api, resource },
