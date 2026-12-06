@@ -34,14 +34,14 @@ function olvidar() {
 
 function Facturas({ recent }: { recent?: boolean }) {
   const listing = useListing(facturas);
-  return <EntityList listing={listing} {...(recent === undefined ? {} : { recent })} />;
+  return <EntityList listing={listing} recent={recent} />;
 }
 
 function Ventas({ recent }: { recent?: boolean }) {
   const { tables } = useMemo(servidorVentas, []);
   return (
     <Escenario tables={tables} latency={40} entities={[facturas, clientes]}>
-      <Facturas {...(recent === undefined ? {} : { recent })} />
+      <Facturas recent={recent} />
     </Escenario>
   );
 }

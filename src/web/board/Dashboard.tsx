@@ -170,21 +170,19 @@ export function Dashboard({
     <Scope.Provider value={period}>
       <Board
         title={title}
-        {...(description === undefined ? {} : { description })}
-        {...(periods.length < 2 || period === null
-          ? {}
-          : {
-              filters: (
-                <SegmentedControl
-                  aria-label={frameworkCopy().board.period}
-                  size="sm"
-                  value={period.id}
-                  onChange={choose}
-                  options={periods.map((one) => ({ value: one.id, label: one.label }))}
-                />
-              ),
-            })}
-        {...(stats === undefined ? {} : { metrics: <BoardStats>{stats}</BoardStats> })}
+        description={description ?? undefined}
+        filters={
+          periods.length < 2 || period === null ? undefined : (
+            <SegmentedControl
+              aria-label={frameworkCopy().board.period}
+              size="sm"
+              value={period.id}
+              onChange={choose}
+              options={periods.map((one) => ({ value: one.id, label: one.label }))}
+            />
+          )
+        }
+        metrics={stats === undefined ? undefined : <BoardStats>{stats}</BoardStats>}
       >
         {children}
       </Board>
@@ -222,11 +220,11 @@ function Count<T extends AnyRecord>({
     <BoardStat
       label={label}
       state={state}
-      {...(listing.count === null ? {} : { value: listing.count.value })}
-      {...(icon === undefined ? {} : { icon })}
-      {...(hint === undefined ? {} : { hint })}
-      {...(hero === undefined ? {} : { hero })}
-      {...(tone === undefined ? {} : { tone })}
+      value={listing.count?.value}
+      icon={icon}
+      hint={hint ?? undefined}
+      hero={hero}
+      tone={tone}
     />
   );
 }
@@ -291,14 +289,12 @@ function ChartTile<T extends AnyRecord>({
     <BoardTile
       title={title}
       state={state}
-      {...(icon === undefined ? {} : { icon })}
-      {...(hint === undefined ? {} : { hint })}
-      {...(description === undefined ? {} : { description })}
-      {...(span === undefined ? {} : { span })}
+      icon={icon}
+      hint={hint ?? undefined}
+      description={description ?? undefined}
+      span={span}
     >
-      {data === null ? null : (
-        <Chart data={data} label={title} {...(kind === undefined ? {} : { kind })} />
-      )}
+      {data === null ? null : <Chart data={data} label={title} kind={kind} />}
     </BoardTile>
   );
 }

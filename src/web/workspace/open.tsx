@@ -7,6 +7,7 @@ import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 import { relationOf } from "@sincpro/web-framework/web/record/summary";
+import { useViewApi } from "@sincpro/web-framework/web/workspace/view";
 import { type OpenTarget, RelationValue } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
@@ -53,22 +54,24 @@ export function openIn(
  * `value` is what the server sent for the many2one: the record it points at (expanded), or its
  * key alone. Its model is the one this application knows for `entity`, unless given.
  *
- *     <RelatedRecord api={api} entity={clientes} value={factura.record.customer} />
+ *     <RelatedRecord entity={clientes} value={factura.record.customer} />
  */
 export function RelatedRecord<T extends AnyRecord>({
-  api,
+  api: ownApi,
   entity,
   value,
   meta,
   editor,
 }: {
-  api: WorkspaceApi;
+  /** The workspace it opens in. Without it, the view's it is drawn in (`useView()`). */
+  api?: WorkspaceApi | undefined;
   entity: Entity<T>;
   value: AnyRecord | string | null | undefined;
   meta?: Meta | null;
   /** The control that edits the relation — an `EntityPicker` — drawn in a form's edit mode. */
   editor?: ReactNode;
 }) {
+  const api = useViewApi("RelatedRecord", ownApi);
   const summarize = useSummaryOf(entity);
   usePhone(api); // «Abrir en…» follows the mode: on a phone, no side panel and no window
   // A key alone (`payment_id`, an `EntityID`) is read by its name, asked once by key — the key

@@ -132,13 +132,13 @@ export function EntityTags<T extends AnyRecord>({
       value={value}
       onChange={onChange}
       options={options}
-      {...(lookup.searchable ? { onSearch: lookup.search } : {})}
-      {...(opens === undefined ? {} : { onOpen: opens })}
-      {...(openTarget === undefined ? {} : { openTarget })}
-      {...(browseAll === undefined ? {} : { onBrowseAll: browseAll })}
-      {...(placeholder === undefined ? {} : { placeholder })}
-      {...(disabled === undefined ? {} : { disabled })}
-      {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
+      onSearch={lookup.searchable ? lookup.search : undefined}
+      onOpen={opens}
+      openTarget={openTarget}
+      onBrowseAll={browseAll}
+      placeholder={placeholder}
+      disabled={disabled}
+      aria-label={ariaLabel}
     />
   );
 }

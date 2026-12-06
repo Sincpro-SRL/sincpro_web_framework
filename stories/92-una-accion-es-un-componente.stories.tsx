@@ -8,11 +8,12 @@ import {
   type ListSelection,
   RecordScreen,
   SincproApp,
+  useActions,
   useActionSubject,
   useActionWindow,
   useListing,
 } from "@sincpro/web-framework";
-import { Button } from "@sincpro/web-ui";
+import { Button, RowActions } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Check,
@@ -24,7 +25,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
@@ -139,6 +140,58 @@ export const AccionesDeFilaComoComponentes: Story = {
     await expect(
       within(filaDe(canvasElement, number)!).queryByRole("button", { name: "Confirmar" }),
     ).toBeNull();
+  },
+};
+
+/** A list written with rows alone — a narrow panel: the row's actions at each row's end. */
+function FacturasEnFilas() {
+  const listing = useListing(facturas, { pageSize: 20 });
+  return (
+    <EntityList listing={listing} columns={["number", "customer", "state"]}>
+      <EntityList.Bar />
+      <EntityList.Rows />
+      <EntityList.RowActions>
+        <Action<Factura>
+          id="confirmar"
+          label="Confirmar"
+          icon={Check}
+          command="confirmar"
+          when={BORRADOR}
+        />
+      </EntityList.RowActions>
+    </EntityList>
+  );
+}
+
+const enFilas = conServidor();
+
+/** **En filas, las mismas acciones.** Las de la fila son del conjunto, no de la tabla: una lista
+ *  escrita sólo con filas — un panel angosto, el teléfono — las dibuja al final de cada una. */
+export const EnFilasLasMismasAcciones: Story = {
+  render: () => <FacturasEnFilas />,
+  decorators: enFilas.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("1–20");
+    const deFilas = () => [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-slot="row"]'),
+    ];
+    const borrador = await waitFor(() => {
+      const fila = deFilas().find((f) => f.textContent?.includes("Borrador"));
+      expect(fila).toBeDefined();
+      expect(within(fila!).getByRole("button", { name: "Confirmar" })).toBeInTheDocument();
+      return fila!;
+    });
+    const number = numeroDe(borrador);
+    // `when` still reads the row: none on a posted one.
+    const publicada = deFilas().find((f) => f.textContent?.includes("Publicada"))!;
+    await expect(within(publicada).queryByRole("button", { name: "Confirmar" })).toBeNull();
+    // A press runs the Command — it does not open the row — and the list reads again.
+    await userEvent.click(within(borrador).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => {
+      const fila = deFilas().find((f) => f.textContent?.includes(number));
+      expect(fila?.textContent).toContain("Publicada");
+    });
   },
 };
 
@@ -601,5 +654,53 @@ export const AccionesDelRegistro: Story = {
     await waitFor(() =>
       expect(canvas.queryByRole("button", { name: "Confirmar" })).toBeNull(),
     );
+  },
+};
+
+/** A list of the application's own — not an `EntityList` — that offers `<Action>`s. */
+function BorradoresPropios({ children }: { children?: ReactNode }) {
+  const listing = useListing(facturas, { pageSize: 5, criteria: { selection: BORRADOR } });
+  const acciones = useActions<Factura>({
+    name: "BorradoresPropios",
+    children,
+    subjects: listing.rows,
+    keyOf: (f) => f.number,
+    entity: facturas,
+    afterRun: listing.reload,
+  });
+  return (
+    <>
+      <ul aria-label="Borradores">
+        {listing.rows.map((f) => (
+          <li key={f.number} className="flex items-center gap-3">
+            <span>{f.number}</span>
+            <RowActions actions={acciones.rowActionsOf(f)} />
+          </li>
+        ))}
+      </ul>
+      {acciones.drawn}
+    </>
+  );
+}
+
+export const UnaListaPropiaOfreceAcciones: Story = {
+  render: () => (
+    <BorradoresPropios>
+      <Action<Factura> id="confirmar" label="Confirmar" icon={Check} command="confirmar" />
+    </BorradoresPropios>
+  ),
+  decorators: conServidor().decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lista = await canvas.findByRole("list", { name: "Borradores" });
+    const primero = await waitFor(() => {
+      const li = within(lista).getAllByRole("listitem")[0];
+      expect(li).toBeDefined();
+      return li!;
+    });
+    const numero = primero.textContent!.match(/F-2026-\d{4}/)![0];
+    // The entity's Command, run by the framework on the line: the list reads again without it.
+    await userEvent.click(within(primero).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(within(lista).queryByText(numero)).toBeNull());
   },
 };

@@ -74,7 +74,7 @@ function Factura({ api, resource }: ViewProps) {
   return (
     <Record
       identity={{ title: factura.record.number, subtitle: factura.record.customer.name }}
-      {...(dirty === undefined ? {} : { dirty })}
+      dirty={dirty}
     >
       <Record.Rail>
         {crumbs.length === 0 ? null : <Record.Crumbs crumbs={crumbs} />}

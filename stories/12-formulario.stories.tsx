@@ -56,7 +56,7 @@ function Formulario({ factura }: { factura: RecordReading<Factura> }) {
   return (
     <Record
       identity={{ title: factura.record.number, subtitle: factura.record.customer.name }}
-      {...(dirty === undefined ? {} : { dirty })}
+      dirty={dirty}
     >
       {/* The record's own actions. (They used to be required: without them web-ui remounted the
           paper when `dirty` appeared and the field lost its focus — fixed in web-ui.) */}

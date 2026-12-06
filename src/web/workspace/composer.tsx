@@ -170,7 +170,7 @@ function listOf<T extends AnyRecord>(
       <EntityList
         listing={useListing(entity)}
         api={api}
-        {...(of === undefined ? {} : { title: `${name} · ${of}` })}
+        title={of === undefined ? undefined : `${name} · ${of}`}
       />
     );
   };
@@ -182,9 +182,7 @@ function recordOf<T extends AnyRecord>(
   title: ((record: AnyRecord) => string | null) | undefined,
 ): ComponentType<ViewProps> {
   return function DefaultRecord(props: ViewProps) {
-    return (
-      <EntityRecord {...props} entity={entity} {...(title === undefined ? {} : { title })} />
-    );
+    return <EntityRecord {...props} entity={entity} title={title} />;
   };
 }
 

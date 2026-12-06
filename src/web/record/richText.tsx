@@ -54,11 +54,7 @@ export function RichTextControl({ control }: { control: FieldControl }) {
   );
   if (control.readonly)
     return (
-      <RichTextValue
-        value={html}
-        {...(richText.embeds === undefined ? {} : { embeds: richText.embeds })}
-        {...(richText.sanitized === undefined ? {} : { sanitized: richText.sanitized })}
-      />
+      <RichTextValue value={html} embeds={richText.embeds} sanitized={richText.sanitized} />
     );
   return (
     <RichTextInput
@@ -66,11 +62,11 @@ export function RichTextControl({ control }: { control: FieldControl }) {
       onChange={(next) => control.set(next)}
       invalid={control.invalid}
       toolbar={richText.toolbar ?? "full"}
-      {...(richText.embeds === undefined ? {} : { embeds: richText.embeds })}
-      {...(images === undefined ? {} : { images })}
-      {...(control.standalone === true || control.unlabelled === true
-        ? { "aria-label": control.label }
-        : {})}
+      embeds={richText.embeds}
+      images={images}
+      aria-label={
+        control.standalone === true || control.unlabelled === true ? control.label : undefined
+      }
     />
   );
 }
@@ -87,8 +83,8 @@ export function RichTextFact({ value }: { value: unknown }) {
   return (
     <RichTextValue
       value={typeof value === "string" ? value : null}
-      {...(settings.embeds === undefined ? {} : { embeds: settings.embeds })}
-      {...(settings.sanitized === undefined ? {} : { sanitized: settings.sanitized })}
+      embeds={settings.embeds}
+      sanitized={settings.sanitized}
     />
   );
 }

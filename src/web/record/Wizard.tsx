@@ -78,9 +78,9 @@ const Step: Part<WizardStepProps, WizardState> = part(
         key={id}
         id={id}
         title={title}
-        {...(description === undefined ? {} : { description })}
-        {...(blocked === undefined ? {} : { blocked })}
-        {...(nextLabel === undefined ? {} : { nextLabel })}
+        description={description}
+        blocked={blocked}
+        nextLabel={nextLabel}
       >
         {fields.length === 0 ? null : (
           <FormSection>
@@ -186,10 +186,10 @@ export function Wizard<T extends AnyRecord>({
   return (
     <Held.Provider value={reading}>
       <StepFlow
-        {...(current === undefined ? {} : { current })}
+        current={current}
         onCurrentChange={go}
         onFinish={() => void finish()}
-        {...(onCancel === undefined ? {} : { onCancel })}
+        onCancel={onCancel}
         busy={edit.saving}
       >
         {resolveParts<WizardState>(children, { reading, blockedOf })}

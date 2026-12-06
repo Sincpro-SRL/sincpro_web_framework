@@ -5,6 +5,7 @@ import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate } from "@sincpro/web-framework/core/edit";
+import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { trailKeyOf } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -102,7 +103,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   choosingMany: boolean;
   embedded: boolean;
   create: boolean | string;
-  actions: ScreenActions | readonly (DockAction | DockedAction)[] | undefined;
+  actions: ScreenActions | readonly (DockAction | DockedAction | Hole)[] | undefined;
   onOpen: ((row: T) => void) | undefined;
   onPeek: ((row: T) => void) | undefined;
   openTargets: readonly OpenTarget[] | undefined;
@@ -138,10 +139,13 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view
   // style (`List.Dock`). Actions drawn by hand stay in the bar, with «Nuevo» beside them.
   // An action that brings its own window: its action to the dock, its window to the root.
-  const docked = Array.isArray(actions) ? actions.filter(isDocked) : [];
+  const given = Array.isArray(actions)
+    ? filled(actions as readonly (DockAction | DockedAction | Hole)[])
+    : null;
+  const docked = given === null ? [] : given.filter(isDocked);
   const started = actionsOf(
-    Array.isArray(actions)
-      ? actions.map((one) => (isDocked(one) ? one.action : one))
+    given !== null
+      ? given.map((one) => (isDocked(one) ? one.action : one))
       : (actions as ScreenActions),
   );
   const written = contributed === undefined ? [] : contributed.offered().map(dockActionOf);

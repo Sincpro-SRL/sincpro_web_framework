@@ -63,7 +63,7 @@ function Ventas({ limit }: { limit?: number }) {
   const { tables, handle } = useMemo(servidorVentas, []);
   return (
     <Escenario tables={tables} handle={handle} latency={20}>
-      <Facturas {...(limit === undefined ? {} : { limit })} />
+      <Facturas limit={limit} />
     </Escenario>
   );
 }

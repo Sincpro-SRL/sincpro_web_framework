@@ -67,13 +67,18 @@ export function useRecordScreen<T extends AnyRecord>(
   entity: Entity<T>,
   { api, resource }: Pick<ViewProps, "api" | "resource">,
   options: {
-    title?: ((record: T) => string | null) | undefined;
+    /** Its name, the screen's way. `standard` is the framework's (the model's display field), to
+     *  extend rather than replace. */
+    title?: ((record: T, standard: string | undefined) => string | null) | undefined;
     /** The line under its name, the screen's way (an enrollment's course, an order's detail).
-     *  Without it, or when it answers `null`, the record's type when the model has one. */
-    subtitle?: ((record: T) => string | null) | undefined;
+     *  Without it, or when it answers `null`, the record's type when the model has one —
+     *  `standard`, to extend: `(c, type) => [type, `usuario ${c.id}`].join(" · ")`. */
+    subtitle?: ((record: T, standard: string | undefined) => string | null) | undefined;
     /** Its tag, the screen's way («Publicada», good). Without it, or `null`, the record's state
-     *  in the tone the entity declared. */
-    tag?: ((record: T) => RecordTag | null | undefined) | undefined;
+     *  in the tone the entity declared — `standard`. */
+    tag?:
+      | ((record: T, standard: RecordTag | undefined) => RecordTag | null | undefined)
+      | undefined;
     /** How a new one is named in its heading and its tab: «Nueva noticia». Without it, the
      *  model's name and «nuevo». */
     creating?: string | undefined;
@@ -149,9 +154,14 @@ export function useRecordScreen<T extends AnyRecord>(
     one.by == null ? one : { ...one, by: personOf(one.by) },
   );
   const created = stamp(summary?.created);
-  const ownTag = ready && !reading.isNew ? options.tag?.(reading.record) : undefined;
+  const standardTag: RecordTag | undefined =
+    summary?.state == null ? undefined : { label: summary.state, tone };
+  const ownTag =
+    ready && !reading.isNew ? options.tag?.(reading.record, standardTag) : undefined;
   const subtitle =
-    (ready && !reading.isNew ? options.subtitle?.(reading.record) : null) ?? summary?.type;
+    (ready && !reading.isNew
+      ? options.subtitle?.(reading.record, summary?.type ?? undefined)
+      : null) ?? summary?.type;
   const updated = stamp(summary?.updated);
   // Moving away with something typed would lose it: «save / discard» comes first.
   const place =
@@ -172,17 +182,15 @@ export function useRecordScreen<T extends AnyRecord>(
       identity: {
         // A new record is «creating»; an existing one has no name until it is read.
         title:
-          (ready && !reading.isNew ? options.title?.(reading.record) : null) ??
+          (ready && !reading.isNew
+            ? options.title?.(reading.record, summary?.name ?? undefined)
+            : null) ??
           summary?.name ??
           (reading.isNew
             ? (options.creating ?? copy.creating(nameOf(reading.meta, reading.locale) || ""))
             : ""),
-        ...(subtitle == null ? {} : { subtitle }),
-        ...(ownTag != null
-          ? { tag: ownTag }
-          : summary?.state == null
-            ? {}
-            : { tag: { label: summary.state, ...(tone === undefined ? {} : { tone }) } }),
+        subtitle: subtitle ?? undefined,
+        tag: ownTag ?? standardTag,
       },
       ...(dirty === undefined ? {} : { dirty }),
       // The refusal in words; its heading when the server said nothing more (no detail).

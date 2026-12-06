@@ -67,15 +67,13 @@ export function BatchProgress<R>({
       tone={left.length === 0 ? "good" : result.done === 0 ? "bad" : "warn"}
       title={copy.outcome(result.done, result.failed, result.skipped)}
       onDismiss={batch.reset}
-      {...(left.length === 0
-        ? {}
-        : {
-            action: (
-              <Button role="secondary" size="sm" onClick={() => void batch.retry()}>
-                {copy.retry}
-              </Button>
-            ),
-          })}
+      action={
+        left.length === 0 ? undefined : (
+          <Button role="secondary" size="sm" onClick={() => void batch.retry()}>
+            {copy.retry}
+          </Button>
+        )
+      }
     >
       {left.length === 0 ? null : (
         <ul className="flex flex-col gap-1">

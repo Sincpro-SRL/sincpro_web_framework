@@ -26,10 +26,7 @@ function Cita() {
   const dirty = dirtyOf(cita);
   if (cita.status !== "ready") return <Skeleton rows={2} label="Cargando la cita" />;
   return (
-    <Record
-      identity={{ title: cita.record.title }}
-      {...(dirty === undefined ? {} : { dirty })}
-    >
+    <Record identity={{ title: cita.record.title }} dirty={dirty}>
       <Record.Paper>
         <div className="grid max-w-md gap-3 p-4">
           <RecordField record={cita} name="at" />

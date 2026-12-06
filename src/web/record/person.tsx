@@ -44,10 +44,12 @@ export function PersonValue({
     <UserChip
       name={name}
       size="sm"
-      {...(image === null ? {} : { src: image })}
-      {...(opening === null || id === ""
-        ? {}
-        : { onOpen: () => opening.open(target.ref(id), opening.targets[0] ?? "page") })}
+      src={image ?? undefined}
+      onOpen={
+        opening === null || id === ""
+          ? undefined
+          : () => opening.open(target.ref(id), opening.targets[0] ?? "page")
+      }
     />
   );
 }

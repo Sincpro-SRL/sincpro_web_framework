@@ -114,7 +114,7 @@ function Formulario({ factura }: { factura: RecordReading<Factura> }) {
   return (
     <Record
       identity={{ title: factura.record.number, subtitle: factura.record.customer.name }}
-      {...(dirty === undefined ? {} : { dirty })}
+      dirty={dirty}
     >
       <Record.Paper layout="horizontal">
         <div className="grid max-w-3xl grid-cols-2 gap-3 p-4">

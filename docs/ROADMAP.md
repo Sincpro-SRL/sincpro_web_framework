@@ -2621,6 +2621,24 @@ enabled })` replaces `useServiceReading(useCase, args, { initial })`: no functio
   for the industry's words, never ours, where the industry has one. Measured in quipu: see its
   pull request.
 
+## 2026-12-06 — A screen extended, not rewritten (#130)
+
+From moving customer_cauor's last hand-drawn records and `{ action, dialog }` hooks to parts and
+`<Action>` (0 left of each):
+
+- Lists given as data take holes (`core/holes.ts`): `links`, `actions`, `rowActions`,
+  `selectionActions` — `can(X) && { … }`, as children do.
+- `title`, `subtitle`, `tag` receive the framework's own value (`standard`) to extend it.
+- `RecordScreen.Notice when`: a notice decided on the record, as a part (web-ui's `Record.Notice` is
+  a slot). Written alone it adds to the default screen; `RecordScreen.Actions` at the top of a
+  written tree goes where the rail draws actions.
+- `useActions`: the action scope for a piece of the application's own (a list, cards); it takes the
+  entity's model when none is given — without it the record's id was read from `id`.
+- `run` may be a plain function (a navigation, ticking lines).
+
+Found on the way: a web-ui `Record.Dock` written outside the rail is ignored silently (web-ui only
+reads it in the rail) — the framework no longer leaves one there, but web-ui could say so in dev.
+
 ## 2026-12-06 — An action is a component; a list is extended without rewriting it (#126)
 
 - **`<Action>`**, one component for every place an action is offered: `EntityList.RowActions`

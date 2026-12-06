@@ -79,7 +79,7 @@ function Cliente({ api, resource }: ViewProps) {
           <SmartButton
             icon={FileText}
             label="Facturas"
-            {...(cuantas === null ? {} : { count: cuantas.value })}
+            count={cuantas?.value}
             onClick={() => api.open(facturas.listRef(suyas, cliente.record.name))}
           />
         </div>

@@ -101,10 +101,7 @@ function Lineas() {
   const dirty = dirtyOf(factura);
   if (factura.status !== "ready") return <Skeleton rows={4} label="Cargando la factura" />;
   return (
-    <Record
-      identity={{ title: factura.record.number }}
-      {...(dirty === undefined ? {} : { dirty })}
-    >
+    <Record identity={{ title: factura.record.number }} dirty={dirty}>
       <Record.Rail>
         <Record.Actions>
           <Button size="sm" role="ghost" onClick={factura.reload}>

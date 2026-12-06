@@ -4,6 +4,7 @@ import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
+import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useReorder } from "@sincpro/web-framework/web/list/reorder";
 import {
@@ -38,7 +39,7 @@ export function useListRowActions<T extends AnyRecord, O extends EntityOperation
   listing: Listing<T, O>;
   idOf: (row: T) => string;
   commands: readonly RowCommand<T, O>[];
-  rowActions: ((row: T) => readonly RowAction[]) | undefined;
+  rowActions: ((row: T) => readonly (RowAction | Hole)[]) | undefined;
   /** The `<Action>`s written in `EntityList.RowActions`. */
   contributed?: { any: boolean; offered: (row: T) => readonly OfferedAction[] } | undefined;
   grouped: boolean;
@@ -71,7 +72,7 @@ export function useListRowActions<T extends AnyRecord, O extends EntityOperation
         : (row: T) => [
             ...rowCommands.rowActions(row),
             ...(contributed?.offered(row).map((one) => rowActionOf(one, SCOPE)) ?? []),
-            ...(asked?.(row) ?? []),
+            ...filled(asked?.(row) ?? []),
           ],
     reorder,
     /** A Command or a move the server refused, in words. */

@@ -59,10 +59,10 @@ export function FileControl({
       {control.readonly || !upload.available ? null : (
         <DropZone
           onFile={(file) => void take(file)}
-          {...(image ? { accept: "image/*" } : {})}
+          accept={image ? "image/*" : undefined}
           busy={upload.busy}
           progress={Math.round((upload.progress ?? 0) * 100)}
-          {...(upload.name === null ? {} : { fileName: upload.name })}
+          fileName={upload.name ?? undefined}
           error={upload.error}
           onCancel={upload.cancel}
           // Again through `take`: the field takes what the new link answers.
