@@ -128,12 +128,24 @@ with a window, a dry run, a condition, my own hooks?**
   HTML goes as data (`EntityList actions`).
 - **The props still work** (`commands`, `rowActions`, `actions`, `selectionActions`): data for
   what has no state. A face of the screen's gets what each row offers as `set.actionsOf(row)`.
+- **A scope of your own.** A list, cards or a panel the application draws takes `<Action>`s as its
+  children with `useActions({ name, children, subjects, keyOf, entity })`: `rowActionsOf(subject)`
+  and `dockActionsOf(subject)` give web-ui's data, `drawn` holds them and their window — the same
+  runner as the framework's scopes, so «Recibo PDF» is written once for every place.
 
 **Figures and cells.** `EntityList.Metric` counts on the SERVER the list's search AND its `where`,
 and pressed, pins that `where` under the search (`listing.pin`) — the bar's chips untouched. A
 figure of the application's own is any component inside `EntityList.Metrics` reading
 `useScreenListing`. `EntityList.Column name cell={Component}` draws a cell with a component written
 at module level — no memo; `cells` needs none either now.
+
+**A record extended, not rewritten.** `title`, `subtitle` and `tag` receive what the framework would
+say as their second argument, to complete it — `subtitle={(c, rol) => [rol, "usuario " + c.id].join(" · ")}`.
+`<RecordScreen.Notice tone title when={(c: Cuenta) => !c.activo}>` is a notice of the screen's own,
+decided on the record (web-ui's `Record.Notice` is a slot: a component of the application cannot
+decide it). Written alone, notices and `RecordScreen.Actions` with actions in it ADD to the default
+screen; `RecordScreen.Actions` at the top of a tree written by hand goes where the rail draws its
+actions.
 
 ## 2. Three levels, each usable without the one above
 
@@ -320,6 +332,20 @@ The rule: **a context injects, or a root gives its parts what they share.** It i
 One face port, `can(permission)`; each permission's name lives in the domain of the context that
 owns it; a component asks a permission, never a role — and prefers the record's actions the
 backend publishes over `can` and a state put together in the front.
+
+A condition is written where the item is. An `<Action>` takes `when={() => can(X)}` or is
+written under `{can(X) && <Action … />}`; a screen's links and actions given as data take
+**holes**, as React's children do (`core/holes.ts`):
+
+```tsx
+links={(c) => [
+  can(ADMIN) && { icon: KeyRound, label: "Cuenta", onClick: () => api.open(cuentas.ref(c.id)) },
+  can(PAYMENTS) && { icon: Receipt, label: "Pagos", list: pagos, where },
+]}
+```
+
+never `...(can(X) ? [{ … }] : [])`. The same for `actions`, `rowActions` and
+`selectionActions`.
 
 ## 10. Words
 

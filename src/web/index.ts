@@ -69,6 +69,8 @@ export {
 export {
   Action,
   type ActionProps,
+  type OfferedAction,
+  useActions,
   useActionSubject,
   useActionWindow,
 } from "@sincpro/web-framework/web/record/action";

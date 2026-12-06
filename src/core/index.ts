@@ -89,6 +89,7 @@ export {
   historyOf,
   toneOfFact,
 } from "@sincpro/web-framework/core/history";
+export { filled, type Hole } from "@sincpro/web-framework/core/holes";
 export {
   addingOf,
   type AddingRule,

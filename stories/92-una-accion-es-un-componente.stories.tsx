@@ -8,11 +8,12 @@ import {
   type ListSelection,
   RecordScreen,
   SincproApp,
+  useActions,
   useActionSubject,
   useActionWindow,
   useListing,
 } from "@sincpro/web-framework";
-import { Button } from "@sincpro/web-ui";
+import { Button, RowActions } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   Check,
@@ -24,7 +25,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
@@ -601,5 +602,53 @@ export const AccionesDelRegistro: Story = {
     await waitFor(() =>
       expect(canvas.queryByRole("button", { name: "Confirmar" })).toBeNull(),
     );
+  },
+};
+
+/** A list of the application's own — not an `EntityList` — that offers `<Action>`s. */
+function BorradoresPropios({ children }: { children?: ReactNode }) {
+  const listing = useListing(facturas, { pageSize: 5, criteria: { selection: BORRADOR } });
+  const acciones = useActions<Factura>({
+    name: "BorradoresPropios",
+    children,
+    subjects: listing.rows,
+    keyOf: (f) => f.number,
+    entity: facturas,
+    afterRun: listing.reload,
+  });
+  return (
+    <>
+      <ul aria-label="Borradores">
+        {listing.rows.map((f) => (
+          <li key={f.number} className="flex items-center gap-3">
+            <span>{f.number}</span>
+            <RowActions actions={acciones.rowActionsOf(f)} />
+          </li>
+        ))}
+      </ul>
+      {acciones.drawn}
+    </>
+  );
+}
+
+export const UnaListaPropiaOfreceAcciones: Story = {
+  render: () => (
+    <BorradoresPropios>
+      <Action<Factura> id="confirmar" label="Confirmar" icon={Check} command="confirmar" />
+    </BorradoresPropios>
+  ),
+  decorators: conServidor().decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lista = await canvas.findByRole("list", { name: "Borradores" });
+    const primero = await waitFor(() => {
+      const li = within(lista).getAllByRole("listitem")[0];
+      expect(li).toBeDefined();
+      return li!;
+    });
+    const numero = primero.textContent!.match(/F-2026-\d{4}/)![0];
+    // The entity's Command, run by the framework on the line: the list reads again without it.
+    await userEvent.click(within(primero).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(within(lista).queryByText(numero)).toBeNull());
   },
 };

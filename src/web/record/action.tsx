@@ -3,6 +3,7 @@
 import { type Entity, type RetryKeys, retryKeys, targeted } from "@sincpro/client-framework";
 import { type AnyRecord, type Expression, matches, type Meta } from "@sincpro/criteria";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
@@ -99,8 +100,9 @@ export type ActionProps<S = AnyRecord, R = unknown> = {
   when?: ((subject: S) => boolean) | Expression<S & AnyRecord> | undefined;
   /** Offered but not pressable right now. The server still decides. */
   disabled?: boolean | ((subject: S) => boolean) | undefined;
-  /** The use case, on its bounded context — with what was asked, when it asks. */
-  run?: ((subject: S, asked: Asked) => Promise<R>) | undefined;
+  /** The use case, on its bounded context — with what was asked, when it asks —, or what the
+   *  screen does at once (open a page, tick some lines): a plain function is run the same. */
+  run?: ((subject: S, asked: Asked) => Promise<R> | R) | undefined;
   /** The same use case run dry — what it would do —, asked before `run`. */
   rehearse?: ((subject: S, asked: Asked) => Promise<Rehearsal | undefined>) | undefined;
   /** In place of `run`: a Command of the scope's entity, sent on the record with its
@@ -248,7 +250,8 @@ export function Action<S = AnyRecord, R = unknown>(props: ActionProps<S, R>) {
   if (scope === null)
     throw new Error(
       `<Action id="${props.id}"> is written inside an action scope: EntityList.Actions, ` +
-        "EntityList.RowActions, EntityList.SelectionActions or RecordScreen.Actions.",
+        "EntityList.RowActions, EntityList.SelectionActions, RecordScreen.Actions, or a " +
+        "component of the application's that holds `useActions`.",
     );
   const latest = useRef(props as unknown as ActionProps<unknown>);
   latest.current = props as unknown as ActionProps<unknown>;
@@ -620,5 +623,98 @@ export function dockActionOf(one: OfferedAction): DockAction {
     ...(one.hint === undefined ? {} : { hint: one.hint }),
     disabled: one.disabled,
     onSelect: one.start,
+  };
+}
+
+/**
+ * A scope of the application's own for `<Action>`s — a list, cards, a panel it draws itself, not
+ * an `EntityList` nor a `RecordScreen`. Its `<Action>`s are written as its children, wrapped and
+ * under conditions as anywhere; the hook offers them on each subject as web-ui's data, runs them
+ * (busy and refused per subject, a Command's idempotency key, the dry run) and draws their window.
+ *
+ *     function PaymentsInState({ children }: { children?: ReactNode }) {
+ *       const listing = useListing(payments);
+ *       const actions = useActions<Payment>({
+ *         name: "PaymentsInState", children, subjects: listing.rows, keyOf: (p) => p.id,
+ *         afterRun: listing.reload,
+ *       });
+ *       return (
+ *         <>
+ *           {listing.rows.map((p) => <Line key={p.id} payment={p} actions={actions.rowActionsOf(p)} />)}
+ *           {actions.drawn}
+ *         </>
+ *       );
+ *     }
+ *     <PaymentsInState><ReceiptAction /></PaymentsInState>
+ *
+ * Context: the scopes the framework draws (`EntityList.RowActions`, `RecordScreen.Actions`) are
+ * this same root; a piece of the application had to fall back to arrays of `RowAction`s and a hook
+ * per action that returned its window, so the same «Recibo PDF» was written twice.
+ */
+export function useActions<S>({
+  name,
+  children,
+  subjects,
+  keyOf,
+  entity,
+  meta = null,
+  afterRun,
+}: {
+  /** The scope's name, for an error: «PaymentsInState». */
+  name: string;
+  /** Where its `<Action>`s are written. */
+  children: ReactNode;
+  /** The subjects on screen. */
+  subjects: readonly S[];
+  /** What tells one subject from another. */
+  keyOf: (subject: S) => string;
+  /** When the subjects are records of an entity: whose Commands `command` names and whose fields
+   *  `ask` reads. */
+  entity?: Entity | undefined;
+  /** The subjects' model. Without it, the entity's as the framework knows it. */
+  meta?: Meta | null | undefined;
+  /** After an action ran — read the subjects again. */
+  afterRun?: (() => void) | undefined;
+}): {
+  /** Whether any `<Action>` is written in it. */
+  any: boolean;
+  /** Its actions on one subject, as a row's (an icon each). */
+  rowActionsOf: (subject: S) => RowAction[];
+  /** Its actions on one subject, as a dock's. */
+  dockActionsOf: (subject: S) => DockAction[];
+  /** Its actions on one subject, for a look of the application's own. */
+  offered: (subject: S) => readonly OfferedAction[];
+  /** Where its actions are written (hidden) and the window open: drawn once, anywhere. */
+  drawn: ReactNode;
+} {
+  const framework = useFrameworkIfAny();
+  // The entity's model, when none is given: what `when` is read with and the record's id is.
+  const model =
+    meta ??
+    (entity === undefined
+      ? null
+      : framework === null
+        ? (entity.meta ?? null)
+        : (knownModelOf(framework.metas, entity) ?? null));
+  const scope = useActionScope<S>({
+    name,
+    keyOf,
+    subjects,
+    meta: model,
+    entity,
+    record: entity !== undefined,
+    afterRun,
+  });
+  return {
+    any: scope.any,
+    rowActionsOf: (subject) => scope.offered(subject).map((one) => rowActionOf(one, name)),
+    dockActionsOf: (subject) => scope.offered(subject).map(dockActionOf),
+    offered: scope.offered,
+    drawn: (
+      <>
+        {scope.host(children)}
+        {scope.window}
+      </>
+    ),
   };
 }

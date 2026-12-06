@@ -38,23 +38,25 @@ export function useRecordInWorkspace<T extends AnyRecord>(
   api: WorkspaceApi,
   record: RecordReading<T>,
   options: {
-    title?: ((record: T) => string | null) | undefined;
+    /** Its tab's name, the screen's way; `standard` is the model's display field, to extend. */
+    title?: ((record: T, standard: string | undefined) => string | null) | undefined;
     /** How a new one is named in its tab: «Nueva noticia». Without it, «Noticia · nuevo». */
     creating?: string | undefined;
   } = {},
 ): void {
   const display = record.meta?.display || record.meta?.identity || "";
+  const standard =
+    record.status === "ready" && display !== ""
+      ? (textOf(record.meta, display, (record.record as AnyRecord)[display], record.locale) ??
+        undefined)
+      : undefined;
   const named =
     record.status === "ready" && options.title !== undefined
-      ? options.title(record.record)
+      ? options.title(record.record, standard)
       : null;
   const title = record.isNew
     ? (options.creating ?? newTitle(record.meta, record.locale))
-    : named !== null
-      ? named
-      : record.status === "ready" && display !== ""
-        ? textOf(record.meta, display, (record.record as AnyRecord)[display], record.locale)
-        : null;
+    : (named ?? standard ?? null);
   const dirty = record.edit.dirty;
   const opened = api.self.id ?? "";
   const { entity, id } = record;

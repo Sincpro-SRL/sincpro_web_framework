@@ -1,3 +1,4 @@
+import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import type { DockAction } from "@sincpro/web-ui";
 import { isValidElement, type ReactNode } from "react";
 
@@ -9,7 +10,7 @@ import { isValidElement, type ReactNode } from "react";
  *     actions={[{ id: "import", label: "Importar", icon: Upload, onSelect: importar }]}
  *     actions={<ImportarColegiados />}       // its own dialog: drawn by hand, in the bar
  */
-export type ScreenActions = readonly DockAction[] | ReactNode;
+export type ScreenActions = readonly (DockAction | Hole)[] | ReactNode;
 
 /** One action as data: an object with its id and its words, not an element. */
 function isDockAction(one: unknown): one is DockAction {
@@ -32,7 +33,10 @@ export function actionsOf(actions: ScreenActions): {
 } {
   if (actions === undefined || actions === null || actions === false)
     return { dock: [], drawn: null };
-  if (Array.isArray(actions) && actions.every(isDockAction))
-    return { dock: actions, drawn: null };
+  if (Array.isArray(actions)) {
+    // `can(X) && { … }` leaves a hole where it does not hold (`core/holes.ts`).
+    const given = filled(actions as readonly unknown[]);
+    if (given.every(isDockAction)) return { dock: given, drawn: null };
+  }
   return { dock: [], drawn: actions as ReactNode };
 }

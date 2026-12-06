@@ -1,6 +1,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
+import type { Hole } from "@sincpro/web-framework/core/holes";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
@@ -83,7 +84,7 @@ export type EntityListProps<
    * `useServiceAction` or the application's hook) goes here too: the list draws its window, as
    * `RecordScreen` does. Or written as `<Action>`s in `EntityList.Actions`.
    */
-  actions?: ScreenActions | readonly (DockAction | DockedAction)[] | undefined;
+  actions?: ScreenActions | readonly (DockAction | DockedAction | Hole)[] | undefined;
   onOpen?: ((row: T) => void) | undefined;
   onPeek?: ((row: T) => void) | undefined;
   /**
@@ -157,7 +158,7 @@ export type EntityListProps<
    */
   commands?: readonly RowCommand<T, O>[] | undefined;
   /** Any other action of a row — or the commands built by hand with `useRowCommands`. */
-  rowActions?: ((row: T) => readonly RowAction[]) | undefined;
+  rowActions?: ((row: T) => readonly (RowAction | Hole)[]) | undefined;
   /**
    * Ways of looking at the set the SCREEN writes — a gallery, a map, a record with its lines and
    * its buttons — offered beside the built-in ones (web-ui's `List.Present`). Each is handed the

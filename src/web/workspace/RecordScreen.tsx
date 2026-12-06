@@ -6,6 +6,7 @@ import { labelOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { formOf } from "@sincpro/web-framework/core/form";
+import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { useCounts } from "@sincpro/web-framework/react/useCounts";
@@ -39,7 +40,15 @@ import {
   type SmartLink,
   useFormStyle,
 } from "@sincpro/web-ui";
-import { createContext, Fragment, type ReactNode, useContext, useState } from "react";
+import {
+  type ComponentProps,
+  createContext,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+  useState,
+} from "react";
 
 /**
  * A record screen written as a tree of the framework's parts.
@@ -295,6 +304,26 @@ const Notices = screenPart<NoProps>("Notices", (_props, state) =>
   noticesOf(state.reading, state.restoredAway, state.putRestoredAway),
 );
 
+/**
+ * A notice of the screen's own about the record — «Cuenta desactivada» —, written once in the
+ * tree and shown while `when` holds on the record read. web-ui's `Record.Notice` is a slot read
+ * as data, so a component of the application cannot decide it; this part does, with the record.
+ *
+ *     <RecordScreen.Notice tone="warn" title="Cuenta desactivada" when={(c: Cuenta) => !c.activo}>
+ *       No puede ingresar al portal.
+ *     </RecordScreen.Notice>
+ */
+const NoticePart = screenPart<
+  ComponentProps<typeof Record.Notice> & { when?: ((record: never) => boolean) | undefined }
+>("Notice", ({ when, ...notice }, { reading }) =>
+  when === undefined || when(reading.record as never) ? <Record.Notice {...notice} /> : null,
+);
+const Notice = NoticePart as unknown as (<T>(
+  props: ComponentProps<typeof Record.Notice> & {
+    when?: ((record: T) => boolean) | undefined;
+  },
+) => null) & { displayName: string };
+
 /** The server's advice, as notices of the record (`adviceOf`). */
 const Advice = screenPart<NoProps>("Advice", (_props, { reading }) => adviceOf(reading));
 
@@ -424,11 +453,13 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
    *  (`readRecordOnServer`): drawn filled there, and not asked again in the browser. */
   initial?: RecordRead<T> | undefined;
   /** Its name, the screen's way — for a record whose model has no display field. */
-  title?: ((record: T) => string | null) | undefined;
+  title?: ((record: T, standard: string | undefined) => string | null) | undefined;
   /** The line under its name, the screen's way. Without it, the record's type, if any. */
-  subtitle?: ((record: T) => string | null) | undefined;
+  subtitle?: ((record: T, standard: string | undefined) => string | null) | undefined;
   /** Its tag, the screen's way («Publicada»). Without it, its state in the entity's tone. */
-  tag?: ((record: T) => RecordTag | null | undefined) | undefined;
+  tag?:
+    | ((record: T, standard: RecordTag | undefined) => RecordTag | null | undefined)
+    | undefined;
   /** How a new one is named: «Nueva noticia». Without it, the model's name and «nuevo». */
   creating?: string | undefined;
   /** The dock's word on its moment, the screen's way — one that depends on who looks. Without
@@ -437,7 +468,7 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
   /** What hangs off it, opened in the workspace — `RecordScreen.Smart`, in the rail: a list of
    *  related records declared (`RelatedLink`: counted and opened by the screen), or a link of the
    *  screen's own. Not while it is new: nothing hangs off a record that does not exist yet. */
-  links?: ((record: T) => readonly (SmartLink | RelatedLink)[]) | undefined;
+  links?: ((record: T) => readonly (SmartLink | RelatedLink | Hole)[]) | undefined;
   /** The fields `RecordScreen.Fields` shows, in this order. Without it, the model's (`formOf`). */
   fields?: readonly string[] | undefined;
   /** The one2many `RecordScreen.Pages` shows, in this order. Without it, every one the model has. */
@@ -448,7 +479,9 @@ export type RecordScreenProps<T extends AnyRecord> = ViewProps & {
    * `traditional`, one floating pill in `modern`. A node drawn by hand stays in the rail.
    */
   actions?:
-    | ((record: RecordReading<T>) => ScreenActions | readonly (DockAction | DockedAction)[])
+    | ((
+        record: RecordReading<T>,
+      ) => ScreenActions | readonly (DockAction | DockedAction | Hole)[])
     | undefined;
   /** `false`: the screen draws its own history — it is not read. */
   history?: boolean | undefined;
@@ -484,7 +517,9 @@ function RecordScreenRoot<T extends AnyRecord>({
   // The related lists it links to, counted together — before anything returns early: the hook
   // asks nothing while the record is not read.
   const linked =
-    reading.status === "ready" && !reading.isNew ? (links?.(reading.record as T) ?? []) : [];
+    reading.status === "ready" && !reading.isNew
+      ? filled(links?.(reading.record as T) ?? [])
+      : [];
   const related = linked.filter(isRelated);
   const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
   const phone = usePhone(api);
@@ -507,13 +542,12 @@ function RecordScreenRoot<T extends AnyRecord>({
     afterRun: reading.reload,
   });
   const top = children === undefined ? [] : topOf(children);
+  // What adds to the default screen instead of replacing it: actions written in `Actions`, and
+  // the screen's own notices.
+  const adds = (one: ReactElement) =>
+    one.type === Actions && (one.props as { children?: ReactNode }).children !== undefined;
   const contributing =
-    top.length > 0 &&
-    top.every(
-      (one) =>
-        one.type === Actions &&
-        (one.props as { children?: ReactNode }).children !== undefined,
-    );
+    top.length > 0 && top.every((one) => one.type === NoticePart || adds(one));
   const writtenActions = children === undefined ? [] : partsIn(children, Actions);
 
   if (reading.status === "loading")
@@ -530,10 +564,13 @@ function RecordScreenRoot<T extends AnyRecord>({
   // An action may bring its own dialog (`DockedAction`): its action goes to the dock, its dialog
   // is drawn by the screen — the screen calls its hook, never passes it.
   const asked = actions?.(reading) ?? null;
-  const docked = Array.isArray(asked) ? asked.filter(isDocked) : [];
+  const given = Array.isArray(asked)
+    ? filled(asked as readonly (DockAction | DockedAction | Hole)[])
+    : null;
+  const docked = given === null ? [] : given.filter(isDocked);
   const own = actionsOf(
-    Array.isArray(asked)
-      ? asked.map((one) => (isDocked(one) ? one.action : one))
+    given !== null
+      ? given.map((one) => (isDocked(one) ? one.action : one))
       : (asked as ScreenActions),
   );
   const offeredHere =
@@ -588,8 +625,25 @@ function RecordScreenRoot<T extends AnyRecord>({
       <Activity />
     </>
   );
-  // Written alone, `RecordScreen.Actions` with actions in it ADDS them to the default screen.
-  const tree = children === undefined || contributing ? fallback : children;
+  // Written alone, `RecordScreen.Actions` with actions in it and `RecordScreen.Notice`s ADD to
+  // the default screen.
+  const tree =
+    children === undefined ? (
+      fallback
+    ) : contributing ? (
+      <>
+        {top
+          .filter((one) => one.type === NoticePart)
+          .map((one, i) => (
+            <Fragment key={i}>{one}</Fragment>
+          ))}
+        {fallback}
+      </>
+    ) : (
+      // A tree written with `RecordScreen.Actions` and its actions at the top: they go where the
+      // rail draws its actions (`Rail`, or `Actions` inside it) — the tree keeps the rest.
+      top.filter((one) => !adds(one))
+    );
 
   return (
     <RecordScreenContext.Provider value={state}>
@@ -620,6 +674,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Smart,
   Actions,
   Paper,
+  Notice,
   Notices,
   Fields,
   Sections,
