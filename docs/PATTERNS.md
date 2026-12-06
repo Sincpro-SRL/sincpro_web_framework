@@ -58,6 +58,12 @@ gather in the rail's indicator; none goes among the fields.
 | `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
 | `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                            |
 
+**What a tree CONTRIBUTES adds; what it lays out replaces.** `EntityList.RowActions`,
+`.SelectionActions`, `.Metrics`, `.Column` — and `.Actions` / `RecordScreen.Actions` with
+`<Action>`s inside — are contributions: written alone in the root, the default tree stays and
+they are added to it. Writing a region (`Bar`, `Table`, `Rail`, `Paper`) is still writing the
+whole tree. See §1b.
+
 **Not** a component with thirty props. A prop is right for a value (`entity`, `fields`,
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook
 (`useEntityList`, `useRecordScreen`), never mixed with its tree.
@@ -67,10 +73,67 @@ heading, pill and links are props of the root — `title`, `subtitle`, `tag`, `c
 `links`, `actions` —, never a slot the application writes by hand. What hangs off a record is
 declared (`{ icon, label, list, where, title }`): the root counts the links together and opens
 them — a hook per link asked before the record was read. An action that needs a dialog is the
-screen's hook returning `{ action, dialog }`. A block of the application lays itself out with
+screen's `<Action>` with the window as its children (§1b) — the hook returning `{ action, dialog }`
+(`useServiceAction`) still works, and a list draws its dialog too. A block of the application lays itself out with
 `useScreenColumns()`, never by asking the workspace where it opened; who is who comes from the
 application's port (`people`), never renamed in a screen. A list says «new» in the business's
 words (`create="Nueva noticia"`).
+
+## 1b. An action is a component, written where it is offered
+
+**Question: how do I add «Confirmar» to each row, «Importar…» to the bar, «Aprobar» to the record —
+with a window, a dry run, a condition, my own hooks?**
+
+```tsx
+<EntityList listing={pedidos}>
+  <EntityList.Metrics>
+    <EntityList.Metric label="Por pagar" tone="warn" where={{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }} />
+  </EntityList.Metrics>
+  <EntityList.RowActions>
+    <Action id="pagar" label="Pagar…" icon={QrCode} primary
+      when={{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }}>
+      <PagarOrden />                 {/* its window: useActionSubject() is the row */}
+    </Action>
+    <AccionRecibo />                 {/* the application's own, with its hooks */}
+  </EntityList.RowActions>
+</EntityList>
+
+<RecordScreen entity={colegiados} {...props}>
+  <RecordScreen.Actions>
+    {can(ADMINISTRAR) && <AccionesDeSituacion />}
+  </RecordScreen.Actions>
+</RecordScreen>
+```
+
+| Where it is written           | Its subject — what `run`, `when`, `disabled`, `label` receive |
+| ----------------------------- | ------------------------------------------------------------- |
+| `EntityList.RowActions`       | the row                                                       |
+| `EntityList.SelectionActions` | the selection (`ListSelection`: keys, or all that match)      |
+| `EntityList.Actions`          | nothing — the bar                                             |
+| `RecordScreen.Actions`        | the record, once stored                                       |
+
+- **One component, one gesture.** `run` (a use case on its bounded context) or `command` (the
+  scope entity's Command, with its idempotency key); `rehearse` / `destructive` ask the dry run
+  first; `ask` opens its fields first; children are a window of the application's own, which reads
+  `useActionSubject()` and ends with `useActionWindow()`. A refusal opens its window: never silent.
+- **`when` is a function or an expression.** `(pedido) => pedido.recibo !== null`, or a criteria
+  `Expression` read with the model, as the server's hints are. A hint, never protection.
+- **The root runs them**: busy and refused per action AND per subject — a receipt asked on one row
+  does not turn off the others —, one window at a time, the list read again after a row's action.
+- **It is React.** Wrapped in the application's component (with its hooks), written under a
+  condition, drawn in the order written: each `<Action>` leaves a hidden mark and the scope reads
+  them in document order.
+- **What a server page renders.** An `<Action>` registers once mounted: a page rendered on the
+  server draws its scope's actions after hydration. A bar action that must be in the server's
+  HTML goes as data (`EntityList actions`).
+- **The props still work** (`commands`, `rowActions`, `actions`, `selectionActions`): data for
+  what has no state. A face of the screen's gets what each row offers as `set.actionsOf(row)`.
+
+**Figures and cells.** `EntityList.Metric` counts on the SERVER the list's search AND its `where`,
+and pressed, pins that `where` under the search (`listing.pin`) — the bar's chips untouched. A
+figure of the application's own is any component inside `EntityList.Metrics` reading
+`useScreenListing`. `EntityList.Column name cell={Component}` draws a cell with a component written
+at module level — no memo; `cells` needs none either now.
 
 ## 2. Three levels, each usable without the one above
 
@@ -218,7 +281,7 @@ pagos/entrypoints/admin/
 | Case                                                                | Where it lives                                                                                                                                                                                                                                                                            |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A face's ports: session, `can`, `open`, `navigate`, uploads, people | their types and contexts in `common/components/ports/`; the face provides them, components read them                                                                                                                                                                                      |
-| A framework root sharing with its parts                             | already there: `useScreenRecord`, `useScreenListing`, `useBoardPeriod` (a `Dashboard`'s period), `useWizardRecord`                                                                                                                                                                        |
+| A framework root sharing with its parts                             | already there: `useScreenRecord`, `useScreenListing`, `useBoardPeriod` (a `Dashboard`'s period), `useWizardRecord`, and inside an `<Action>`'s window `useActionSubject` / `useActionWindow`                                                                                              |
 | A flow in one file                                                  | its `useState` — no context                                                                                                                                                                                                                                                               |
 | A flow over one entity whose draft survives a reload                | `<Wizard entity resource>`: the record's own draft and preview (`useRecord`, `newEntityId`), each `Wizard.Step` its fields; the step in the window's `params` (`step`/`onStepChange`). A branch that depends on a rule reads a field or a capability the backend publishes                |
 | A flow whose steps are files; a template's parts                    | the root's context (`<root>.context.tsx`), read with its `useX()`                                                                                                                                                                                                                         |

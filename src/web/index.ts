@@ -15,6 +15,8 @@ export {
   type EntityFace,
   EntityList,
   type EntityListProps,
+  type EntityListSet,
+  type ListMetricProps,
   useScreenListing,
   type View,
 } from "@sincpro/web-framework/web/list/EntityList";
@@ -61,8 +63,15 @@ export {
 export { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
 export {
   type EntityListState,
+  type ListContributions,
   useEntityList,
 } from "@sincpro/web-framework/web/list/useEntityList";
+export {
+  Action,
+  type ActionProps,
+  useActionSubject,
+  useActionWindow,
+} from "@sincpro/web-framework/web/record/action";
 export {
   type ActionDialog,
   type Asked,

@@ -93,6 +93,16 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   not found. That is why `factsOf`/`columnsOf` return PROPS, and why a part of `RecordScreen`
   that becomes a slot — and of `EntityList` — is a MARK the root resolves (`web/parts.tsx`), never
   a component that draws it; do not «simplify» either into wrapper components.
+- **An `<Action>` is NOT a part: it registers.** It is a real component — wrapped, with hooks,
+  under a condition — rendered in a hidden host under its scope's context, where it registers its
+  latest props; the root reads them as data in document order (its hidden mark, as Radix orders a
+  collection) and draws them with web-ui. Its functions are read when they run: an inline `run`
+  redraws nothing; a changed label, look or `when`/`disabled` over the subjects on screen does.
+  Registration is a layout effect: nothing registers on a server render. Do not turn it into a
+  part (it would lose wrapping and hooks), nor read it from `children` (same).
+- **A contribution adds, a region replaces.** A root whose top-level children are all
+  contributions (`kind: "contribution"`, or `Actions` with children) draws its default tree with
+  them; a region written means the whole tree is the one written.
 - **A Storybook decorator renders `<Story />`, never `Story()`** — calling it runs the story's
   hooks outside the decorator's provider.
 - **The story IS the test.** `make test` runs every story through vitest in Chrome

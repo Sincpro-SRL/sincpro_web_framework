@@ -50,3 +50,8 @@ export function dockedOf(
     dialog: gesture.dialog,
   };
 }
+
+/** An action that brings its own dialog, told from one that is only data. */
+export function isDocked(one: unknown): one is DockedAction {
+  return typeof one === "object" && one !== null && "action" in one && "dialog" in one;
+}

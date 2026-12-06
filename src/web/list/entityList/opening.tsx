@@ -12,6 +12,8 @@ import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { useListExport } from "@sincpro/web-framework/web/list/export";
 import { OpenInMenu, openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
+import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/record/action";
+import { type DockedAction, isDocked } from "@sincpro/web-framework/web/record/dock";
 import type { DockAction, OpenTarget } from "@sincpro/web-ui";
 import { Plus } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
@@ -90,6 +92,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   onPeek,
   openTargets,
   onOpenIn,
+  contributed,
 }: {
   listing: Listing<T, O>;
   api: WorkspaceApi | undefined;
@@ -99,11 +102,13 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   choosingMany: boolean;
   embedded: boolean;
   create: boolean | string;
-  actions: ScreenActions | undefined;
+  actions: ScreenActions | readonly (DockAction | DockedAction)[] | undefined;
   onOpen: ((row: T) => void) | undefined;
   onPeek: ((row: T) => void) | undefined;
   openTargets: readonly OpenTarget[] | undefined;
   onOpenIn: ((row: T, to: OpenTarget) => void) | undefined;
+  /** The `<Action>`s written in `EntityList.Actions`. */
+  contributed?: { any: boolean; offered: () => readonly OfferedAction[] } | undefined;
 }) {
   const trailKey = useListTrail(listing, api, listing.meta?.identity ?? "id", idOf);
   const refOf = (row: T) => {
@@ -132,7 +137,14 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
       : undefined;
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view
   // style (`List.Dock`). Actions drawn by hand stay in the bar, with «Nuevo» beside them.
-  const started = actionsOf(actions);
+  // An action that brings its own window: its action to the dock, its window to the root.
+  const docked = Array.isArray(actions) ? actions.filter(isDocked) : [];
+  const started = actionsOf(
+    Array.isArray(actions)
+      ? actions.map((one) => (isDocked(one) ? one.action : one))
+      : (actions as ScreenActions),
+  );
+  const written = contributed === undefined ? [] : contributed.offered().map(dockActionOf);
   // «Exportar», tucked: the list's question as a spreadsheet, when the entity declares its export.
   const exporting = useListExport(listing, !embedded && !choosing);
   const startDock: readonly DockAction[] =
@@ -151,6 +163,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
                 },
               ]),
           ...started.dock,
+          ...written,
           ...(exporting === null ? [] : [exporting]),
         ];
 
@@ -188,7 +201,13 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
         <OpenInMenu targets={elsewhere} name={idOf(row)} onOpen={(to) => openIn(row, to)} />
       ),
     /** What the bar starts: drawn by hand, «Nuevo» beside it; as data, in the dock. */
-    started: { drawn: started.drawn, creating, dock: startDock },
+    started: {
+      drawn: started.drawn,
+      creating,
+      // Drawn by hand, the bar holds the screen's node: the written `<Action>`s still float.
+      dock: started.drawn !== null && written.length > 0 ? written : startDock,
+      dialogs: docked.map((one) => one.dialog),
+    },
     /** web-ui `List`'s props for what a row does. */
     ways: {
       ...(opening === undefined ? {} : { onOpen: opening }),

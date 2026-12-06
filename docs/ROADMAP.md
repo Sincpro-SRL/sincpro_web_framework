@@ -2620,3 +2620,33 @@ enabled })` replaces `useServiceReading(useCase, args, { initial })`: no functio
 - Known names on purpose — query, command, cache, prefetch, hydrate, response —: the user asked
   for the industry's words, never ours, where the industry has one. Measured in quipu: see its
   pull request.
+
+## 2026-12-06 — An action is a component; a list is extended without rewriting it (#126)
+
+- **`<Action>`**, one component for every place an action is offered: `EntityList.RowActions`
+  (the row), `EntityList.SelectionActions` (the selection), `EntityList.Actions` (the bar),
+  `RecordScreen.Actions` (the record). `run` / `command`, `rehearse` / `destructive`, `ask`, a
+  window of the application's own as children (`useActionSubject`, `useActionWindow`); `when` a
+  function or an `Expression`; `label` and `disabled` may read the subject. One runner per scope:
+  busy and refused per action and subject, one window. Story `92 · Una acción es un componente`.
+- **Contributions add to the default tree** — the four scopes above, `EntityList.Metrics`,
+  `EntityList.Column` — instead of replacing it.
+- **`EntityList.Metric`**: counted by the server over the list's search (`listing.searched`) and
+  its `where`; pressed, it pins `where` (`listing.pin`, new and optional on `Listing`) under the
+  search, without touching the bar's chips.
+- **`EntityList.Column cell={Component}`**, and `cells` without memo (the table keeps one stable
+  function per field calling the latest).
+- **A face of the screen's gets `set.actionsOf(row)`** (`EntityListSet`).
+- **`EntityList actions` takes a `DockedAction`** and draws its window, as `RecordScreen` did.
+- **`EntityListProps` accept `| undefined`** on every optional prop, as `RecordScreenProps` do: a
+  wrapper forwards its own optional props without `{...(x === undefined ? {} : { x })}`.
+- Design and research: `docs/prd/PRD_05_design.md`, `PRD_05_research.md`.
+
+### Found on the way
+
+- **web-ui's rows face draws no row actions.** `RowActions` is a `<td>`: the narrow list (a phone,
+  a panel) shows «Abrir en…» only, for `commands` as for `<Action>`s. A screen's own face gets them
+  (`actionsOf`); the built-in rows face needs a web-ui piece that is not a cell (web-ui).
+- **A server page renders no `<Action>`**: they register after hydration. React Aria's hidden
+  collection document renders them on the server at the cost of rendering twice and patching
+  `HTMLTemplateElement`; not worth it while the data props cover what a server page must show.
