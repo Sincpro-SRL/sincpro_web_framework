@@ -143,6 +143,58 @@ export const AccionesDeFilaComoComponentes: Story = {
   },
 };
 
+/** A list written with rows alone — a narrow panel: the row's actions at each row's end. */
+function FacturasEnFilas() {
+  const listing = useListing(facturas, { pageSize: 20 });
+  return (
+    <EntityList listing={listing} columns={["number", "customer", "state"]}>
+      <EntityList.Bar />
+      <EntityList.Rows />
+      <EntityList.RowActions>
+        <Action<Factura>
+          id="confirmar"
+          label="Confirmar"
+          icon={Check}
+          command="confirmar"
+          when={BORRADOR}
+        />
+      </EntityList.RowActions>
+    </EntityList>
+  );
+}
+
+const enFilas = conServidor();
+
+/** **En filas, las mismas acciones.** Las de la fila son del conjunto, no de la tabla: una lista
+ *  escrita sólo con filas — un panel angosto, el teléfono — las dibuja al final de cada una. */
+export const EnFilasLasMismasAcciones: Story = {
+  render: () => <FacturasEnFilas />,
+  decorators: enFilas.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("1–20");
+    const deFilas = () => [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-slot="row"]'),
+    ];
+    const borrador = await waitFor(() => {
+      const fila = deFilas().find((f) => f.textContent?.includes("Borrador"));
+      expect(fila).toBeDefined();
+      expect(within(fila!).getByRole("button", { name: "Confirmar" })).toBeInTheDocument();
+      return fila!;
+    });
+    const number = numeroDe(borrador);
+    // `when` still reads the row: none on a posted one.
+    const publicada = deFilas().find((f) => f.textContent?.includes("Publicada"))!;
+    await expect(within(publicada).queryByRole("button", { name: "Confirmar" })).toBeNull();
+    // A press runs the Command — it does not open the row — and the list reads again.
+    await userEvent.click(within(borrador).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => {
+      const fila = deFilas().find((f) => f.textContent?.includes(number));
+      expect(fila?.textContent).toContain("Publicada");
+    });
+  },
+};
+
 /** Someone confirms every draft right after the list was read. */
 let antes: (() => void) | undefined;
 const alguienConfirma = conServidor((servidor) => {

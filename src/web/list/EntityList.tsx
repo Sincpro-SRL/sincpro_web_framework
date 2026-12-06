@@ -225,7 +225,6 @@ const Table = listPart<NoProps>(
   (_props, { face }) => (
     <List.Table<AnyRecord>
       columns={face.columns}
-      // On the table, as its row actions: on the root a spread drops it silently.
       totals={face.totalled ? true : undefined}
       rowActions={face.rowActions}
       onReorder={face.reorder}
@@ -234,10 +233,13 @@ const Table = listPart<NoProps>(
   "table",
 );
 
-/** A name and its facts per row: what a narrow panel wants. */
+/** A name and its facts per row: what a narrow panel wants — and the same row actions as the
+ *  table, at the row's end: a list written with rows alone loses none. */
 const Rows = listPart<NoProps>(
   "Rows",
-  (_props, { face }) => <List.Rows<AnyRecord> row={face.rowOf} />,
+  (_props, { face }) => (
+    <List.Rows<AnyRecord> row={face.rowOf} rowActions={face.rowActions} />
+  ),
   "rows",
 );
 
