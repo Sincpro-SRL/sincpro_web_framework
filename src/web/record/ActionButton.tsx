@@ -131,7 +131,7 @@ export function AskDialog<R>({
               key={field.name}
               label={field.label}
               required={field.required}
-              {...(field.hint === undefined ? {} : { hint: field.hint })}
+              hint={field.hint}
             >
               {field.draw(control)}
             </Field>

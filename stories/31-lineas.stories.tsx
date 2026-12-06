@@ -75,7 +75,7 @@ function Formulario({
   return (
     <Record
       identity={{ title: factura.record.number, subtitle: factura.record.customer.name }}
-      {...(dirty === undefined ? {} : { dirty })}
+      dirty={dirty}
     >
       <Record.Rail>
         <Record.Actions>
@@ -89,7 +89,7 @@ function Formulario({
           <RecordField
             record={factura}
             name="lines"
-            {...(adding === undefined ? {} : { lines: { adding } })}
+            lines={adding === undefined ? undefined : { adding }}
           />
           <RecordField record={factura} name="amount_total" />
         </div>
@@ -105,7 +105,7 @@ function Escena({ numero, adding }: { numero: string; adding?: LineAdding }) {
       <EscenarioRest>
         {({ calls }) => (
           <>
-            <Conectado numero={numero} {...(adding === undefined ? {} : { adding })} />
+            <Conectado numero={numero} adding={adding} />
             <Guardado calls={calls} numero={numero} />
           </>
         )}
@@ -116,7 +116,7 @@ function Escena({ numero, adding }: { numero: string; adding?: LineAdding }) {
 
 function Conectado({ numero, adding }: { numero: string; adding?: LineAdding }) {
   const factura = useRecord(facturas, numero);
-  return <Formulario factura={factura} {...(adding === undefined ? {} : { adding })} />;
+  return <Formulario factura={factura} adding={adding} />;
 }
 
 function Pedido() {
@@ -124,10 +124,7 @@ function Pedido() {
   const dirty = dirtyOf(pedido);
   if (pedido.status !== "ready") return <Skeleton rows={3} label="Cargando el pedido" />;
   return (
-    <Record
-      identity={{ title: pedido.record.number }}
-      {...(dirty === undefined ? {} : { dirty })}
-    >
+    <Record identity={{ title: pedido.record.number }} dirty={dirty}>
       <Record.Rail>
         <Record.Actions>
           <Button size="sm" role="ghost" onClick={pedido.reload}>

@@ -154,7 +154,7 @@ export function controlFor(
       const today = dayOf(new Date().toISOString(), timeZoneNow());
       return (
         <DatePicker
-          {...(today === null ? {} : { today })}
+          today={today ?? undefined}
           value={typeof value === "string" && value !== "" ? value : null}
           onChange={set}
           {...named}
@@ -231,8 +231,8 @@ export function RelationPicker({
       // «Buscar más…» is an option of the picker already: no second button beside it.
       browse={false}
       ownChooser={ownChooser}
-      {...(onClear === undefined ? {} : { onClear })}
-      {...(standalone ? { "aria-label": label } : {})}
+      onClear={onClear}
+      aria-label={standalone ? label : undefined}
     />
   );
 }
@@ -286,7 +286,7 @@ function moneyInput(
     <NumberInput
       value={Number.isNaN(typed) ? "" : typed}
       format={format}
-      {...(code !== undefined && !known ? { unit: code } : {})}
+      unit={code !== undefined && !known ? code : undefined}
       onChange={(next) => {
         if (next === "") return set(null);
         if (held !== null) return set({ amount: String(next), currency: held.currency });

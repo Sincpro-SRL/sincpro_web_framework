@@ -70,7 +70,7 @@ function Factura({ api, resource }: ViewProps) {
         title: factura.isNew ? "Nueva factura" : factura.record.number,
         ...(factura.isNew ? {} : { subtitle: factura.record.customer.name }),
       }}
-      {...(dirty === undefined ? {} : { dirty })}
+      dirty={dirty}
     >
       <Record.Rail>
         {crumbs.length === 0 ? null : <Record.Crumbs crumbs={crumbs} />}

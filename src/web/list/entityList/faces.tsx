@@ -194,8 +194,8 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
                 },
                 own(row),
               )}
-              {...(layout === undefined ? {} : { layout })}
-              {...(ways.press === undefined ? {} : { onOpen: ways.press })}
+              layout={layout}
+              onOpen={ways.press}
             />
           );
         };

@@ -86,12 +86,12 @@ export function Escenario({
       transport={transport}
       locale="es"
       metas={known}
-      {...(entities ? { entities } : {})}
-      {...(timeZone ? { timeZone } : {})}
-      {...(currency ? { currency } : {})}
-      {...(region ? { region } : {})}
-      {...(richText ? { richText } : {})}
-      {...(uploads ? { uploads } : {})}
+      entities={entities}
+      timeZone={timeZone || undefined}
+      currency={currency || undefined}
+      region={region || undefined}
+      richText={richText}
+      uploads={uploads}
     >
       <div className="min-h-dvh bg-ground p-6">
         <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">

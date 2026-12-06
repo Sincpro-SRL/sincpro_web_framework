@@ -216,12 +216,14 @@ export function EntitySearchBar<T extends AnyRecord>({
         onCriteriaChange={changed}
         placeholder={copy.searchBar}
         searchRecords={searchRecords}
-        {...(browseRecords === null ? {} : { browseRecords })}
-        {...(filters.length === 0
-          ? {}
-          : {
-              filters: panelOf(filters, (id) => hasNamed(put, id)),
-              onFilterSelect: (id: string) => {
+        browseRecords={browseRecords ?? undefined}
+        filters={
+          filters.length === 0 ? undefined : panelOf(filters, (id) => hasNamed(put, id))
+        }
+        onFilterSelect={
+          filters.length === 0
+            ? undefined
+            : (id: string) => {
                 const named = filters.find((one) => one.id === id);
                 if (named !== undefined)
                   place(
@@ -236,32 +238,34 @@ export function EntitySearchBar<T extends AnyRecord>({
                       { or: ui.search.or },
                     ),
                   );
-              },
-            })}
-        {...(groups === undefined || groupable.length === 0
-          ? {}
-          : { grouping: <GroupingLevels fields={groupable} control={control} /> })}
+              }
+        }
+        grouping={
+          groups === undefined || groupable.length === 0 ? undefined : (
+            <GroupingLevels fields={groupable} control={control} />
+          )
+        }
         onOpenBuilder={() => setBuilding(true)}
-        {...(recentKey === undefined ? {} : { recentKey })}
-        {...(meta?.search == null
-          ? {}
-          : {
-              literal: (text: string) =>
-                (matching(meta, text).selection as BuiltFilter | undefined) ?? null,
-            })}
+        recentKey={recentKey}
+        literal={
+          meta?.search == null
+            ? undefined
+            : (text: string) =>
+                (matching(meta, text).selection as BuiltFilter | undefined) ?? null
+        }
       />
       {building ? (
         <Dialog open width="lg" title={copy.builder} onClose={() => setBuilding(false)}>
           <CriteriaBuilder
             model={model}
             searchRecords={searchRecords}
-            {...(loadModel === undefined ? {} : { loadModel })}
+            loadModel={loadModel}
             // What is on: the filter AND the order, by as many fields as were asked — the
             // builder writes `order: [...]` and it goes to the server whole.
-            {...(current === undefined && listing.order.length === 0
-              ? {}
-              : {
-                  initial: {
+            initial={
+              current === undefined && listing.order.length === 0
+                ? undefined
+                : {
                     ...(current === undefined ? {} : { selection: current }),
                     ...(listing.order.length === 0
                       ? {}
@@ -271,8 +275,8 @@ export function EntitySearchBar<T extends AnyRecord>({
                             ...(one.descending === true ? { descending: true } : {}),
                           })),
                         }),
-                  },
-                })}
+                  }
+            }
             // The chip reads as the builder says it — a chosen record by its name, never its key.
             onApply={(built, said) => {
               place(

@@ -76,13 +76,13 @@ export function CommandButton<
   const { action, form } = useCommandBehind(props);
   return (
     <ActionButton
-      {...(form === undefined ? {} : { ask: form })}
-      {...(props.dialog === undefined ? {} : { dialog: props.dialog })}
+      ask={form}
+      dialog={props.dialog}
       action={action}
       label={props.label}
       role={role}
       disabled={props.disabled ?? false}
-      {...(props.onDone === undefined ? {} : { onDone: props.onDone })}
+      onDone={props.onDone}
     />
   );
 }

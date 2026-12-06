@@ -66,8 +66,8 @@ export function useListPaging<T extends AnyRecord, O extends EntityOperations>({
         /* The range is touched to choose how many rows fit — in both styles. */
         pageSize={page.size}
         onPageSizeChange={listing.resize}
-        {...(page.hasPrev ? { onPrev: listing.prev } : {})}
-        {...(page.hasNext ? { onNext: listing.next } : {})}
+        onPrev={page.hasPrev ? listing.prev : undefined}
+        onNext={page.hasNext ? listing.next : undefined}
       />
     )
   ) : (

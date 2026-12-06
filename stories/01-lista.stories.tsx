@@ -24,7 +24,7 @@ type Story = StoryObj;
 
 function Facturas({ columns }: { columns?: readonly string[] }) {
   const listing = useListing(facturas, { paging: "more", pageSize: 20 });
-  return <EntityList listing={listing} {...(columns ? { columns } : {})} />;
+  return <EntityList listing={listing} columns={columns} />;
 }
 
 export const NombrandoLosCampos: Story = {

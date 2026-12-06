@@ -158,30 +158,29 @@ export function EntityPicker<T extends AnyRecord>({
           ),
         ),
       ]}
-      {...(value === undefined ? {} : { value })}
-      {...(lookup.chosen === undefined
-        ? {}
-        : {
-            valueLabel:
-              (lookup.chosen.record === undefined || look === undefined
-                ? undefined
-                : look(lookup.chosen.record as T).name) ?? lookup.chosen.label,
-          })}
+      value={value}
+      valueLabel={
+        lookup.chosen === undefined
+          ? undefined
+          : ((lookup.chosen.record === undefined || look === undefined
+              ? undefined
+              : look(lookup.chosen.record as T).name) ?? lookup.chosen.label)
+      }
       onChange={(id) =>
         onChange(id, lookup.options.find((one) => one.id === id)?.record as T | undefined)
       }
       // Typed text is the server's literal search; the options are its answer, drawn whole.
-      {...(lookup.searchable ? { onSearch: lookup.search } : {})}
+      onSearch={lookup.searchable ? lookup.search : undefined}
       // «Loading» only before there is anything: refining keeps the ten on screen.
       loading={lookup.loading && lookup.options.length === 0}
       // No «load more»: ten, and past them the server's search or the chooser.
-      {...(onClear === undefined || disabled === true ? {} : { onClear })}
-      {...(opens === undefined || value === "" ? {} : { onOpen: opens })}
-      {...(targets === undefined ? {} : { openTargets: targets })}
+      onClear={onClear === undefined || disabled === true ? undefined : onClear}
+      onOpen={opens === undefined || value === "" ? undefined : opens}
+      openTargets={targets}
       onBrowseAll={browseAll}
-      {...(placeholder === undefined ? {} : { placeholder })}
-      {...(disabled === undefined ? {} : { disabled })}
-      {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
+      placeholder={placeholder}
+      disabled={disabled}
+      aria-label={ariaLabel}
     />
   );
   return (
@@ -193,7 +192,7 @@ export function EntityPicker<T extends AnyRecord>({
             icon={TextSearch}
             label={frameworkCopy().picker.browse}
             onClick={() => browseAll(lookup.text)}
-            {...(disabled === undefined ? {} : { disabled })}
+            disabled={disabled}
           />
         </span>
       ) : (
@@ -202,8 +201,8 @@ export function EntityPicker<T extends AnyRecord>({
       {choosing ? (
         <Chooser
           entity={entity}
-          {...(columns === undefined ? {} : { columns })}
-          {...(scope === undefined ? {} : { criteria: scope })}
+          columns={columns}
+          criteria={scope}
           onChoose={(id, row) => {
             onChange(id, row);
             setChoosing(false);
@@ -249,7 +248,7 @@ function Chooser<T extends AnyRecord>({
         listing={listing}
         embedded
         // The whole set to choose from is searched with the bar and its builder, like any list.
-        {...(columns === undefined ? {} : { columns })}
+        columns={columns}
         onOpen={(row) => onChoose(String(row[key]), row)}
       />
     </Dialog>

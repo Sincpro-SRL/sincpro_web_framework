@@ -139,12 +139,10 @@ function RelationFact({
   return (
     <RelationValue
       name={held ?? asked ?? key}
-      {...(opening === null
-        ? {}
-        : {
-            onOpenIn: (to: OpenTarget) => opening.open(target.ref(key), to),
-            openTargets: opening.targets,
-          })}
+      onOpenIn={
+        opening === null ? undefined : (to: OpenTarget) => opening.open(target.ref(key), to)
+      }
+      openTargets={opening?.targets}
     />
   );
 }
@@ -272,11 +270,11 @@ export function RecordLines<T extends AnyRecord>({
         keyOf={keyOf}
         present="table"
         empty={{ sentence: copy.list.empty }}
-        {...(onOpen === undefined ? {} : { onOpen })}
-        {...(selectionActions === undefined
-          ? {}
-          : {
-              selection: {
+        onOpen={onOpen}
+        selection={
+          selectionActions === undefined
+            ? undefined
+            : {
                 has: (key: string) => picked.has(key),
                 toggle: (key: string) =>
                   setPicked((now) => {
@@ -287,8 +285,8 @@ export function RecordLines<T extends AnyRecord>({
                   }),
                 count: chosenKeys.length,
                 clear,
-              },
-            })}
+              }
+        }
       >
         {selectionActions === undefined || chosen.length === 0 ? null : (
           <List.Bar>
@@ -303,7 +301,7 @@ export function RecordLines<T extends AnyRecord>({
             ...(cells ? { cells } : {}),
             ...(look.tones === undefined ? {} : { tones: look.tones }),
           })}
-          {...(rowActions === undefined ? {} : { rowActions })}
+          rowActions={rowActions}
         />
       </List>
       {related.partial ? (

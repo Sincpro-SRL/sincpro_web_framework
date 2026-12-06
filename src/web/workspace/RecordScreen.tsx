@@ -186,12 +186,7 @@ const Actions = screenPart<{ visible?: number | undefined; children?: ReactNode 
     return [
       drawn === null ? null : <Record.Actions key="actions">{drawn}</Record.Actions>,
       docked.length === 0 && moment === undefined ? null : (
-        <Record.Dock
-          key="dock"
-          actions={docked}
-          {...(moment === undefined ? {} : { moment })}
-          {...(visible === undefined ? {} : { visible })}
-        />
+        <Record.Dock key="dock" actions={docked} moment={moment} visible={visible} />
       ),
     ];
   },
@@ -356,11 +351,7 @@ function Fields({
   const named =
     title !== undefined && shown.length === 1 && labelOf(meta, shown[0]!, locale) === title;
   return (
-    <FormSection
-      columns={state.columns}
-      {...(title === undefined ? {} : { title })}
-      {...(hint === undefined ? {} : { hint })}
-    >
+    <FormSection columns={state.columns} title={title} hint={hint}>
       {shown.map((name) => {
         const own = controls?.[name];
         return (
@@ -368,8 +359,8 @@ function Fields({
             key={name}
             record={state.reading}
             name={name}
-            {...(named ? { bare: true } : {})}
-            {...(own === undefined ? {} : { as: (control) => own(control, state.reading) })}
+            bare={named ? true : undefined}
+            as={own === undefined ? undefined : (control) => own(control, state.reading)}
           />
         );
       })}
@@ -415,10 +406,7 @@ const Paper = screenPart<{
   layout?: "horizontal" | "stacked";
   width?: "reading" | "full";
 }>("Paper", ({ children, layout, width }, state) => (
-  <Record.Paper
-    layout={layout ?? (state.phone ? "stacked" : "horizontal")}
-    {...(width === undefined ? {} : { width })}
-  >
+  <Record.Paper layout={layout ?? (state.phone ? "stacked" : "horizontal")} width={width}>
     {resolveParts(
       children ?? paperContent(state.settings && state.sections.length > 0),
       state,

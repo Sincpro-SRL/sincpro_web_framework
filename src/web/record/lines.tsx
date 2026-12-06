@@ -215,17 +215,17 @@ function LineValue({
           )
         }
         // A line's key that is not required can be emptied, the record beside it too.
-        {...(definition?.fields[relation.key]?.required === true ||
-        definition?.fields[relation.key]?.required_when !== undefined
-          ? {}
-          : {
-              onClear: () =>
+        onClear={
+          definition?.fields[relation.key]?.required === true ||
+          definition?.fields[relation.key]?.required_when !== undefined
+            ? undefined
+            : () =>
                 write(
                   relation.held
                     ? { [relation.key]: null, [relation.relation]: null }
                     : { [relation.key]: null },
-                ),
-            })}
+                )
+        }
       />
     );
   }
@@ -455,9 +455,11 @@ export function RecordLinesEditor<T extends AnyRecord>({
       }
       newLine={newLine}
       // «Agregar varios…» beside «Agregar una línea», in web-ui's own add row (2.22).
-      {...(addMany === undefined
-        ? {}
-        : { moreAdds: [{ label: frameworkCopy().record.addMany, onAdd: addMany }] })}
+      moreAdds={
+        addMany === undefined
+          ? undefined
+          : [{ label: frameworkCopy().record.addMany, onAdd: addMany }]
+      }
       onAdd={(line) => write((all) => [...all, line])}
       onRemove={(key) => write((all) => all.filter((one) => keyOf(one) !== key))}
       onRestore={(line, index) =>
@@ -521,7 +523,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
                   key={field}
                   label={view.label}
                   required={state.required && !state.readonly}
-                  {...(error === undefined ? {} : { error })}
+                  error={error}
                 >
                   {state.readonly ? (
                     <ReadValue

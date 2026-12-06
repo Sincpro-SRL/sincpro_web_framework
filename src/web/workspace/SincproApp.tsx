@@ -273,7 +273,7 @@ export function SincproApp({
               registry={registry}
               skin={skin}
               onViewError={onViewError}
-              {...(empty === undefined ? {} : { empty })}
+              empty={empty ?? undefined}
             />
           </div>
         </div>
@@ -284,31 +284,26 @@ export function SincproApp({
   // One face of a product: the provider around it is the app's, and this brings only its own.
   if (cached === undefined)
     return (
-      <ModelDefinitions
-        {...(entities === undefined ? {} : { entities })}
-        {...(metas === undefined ? {} : { metas })}
-        {...(events === undefined ? {} : { events })}
-        {...(people === undefined ? {} : { people })}
-      >
+      <ModelDefinitions entities={entities} metas={metas} events={events} people={people}>
         {shell}
       </ModelDefinitions>
     );
   return (
     <FrameworkProvider
       operations={cached}
-      {...(transport === undefined ? {} : { transport })}
+      transport={transport}
       locale={language}
       changes={changes}
-      {...(metas === undefined ? {} : { metas })}
-      {...(entities === undefined ? {} : { entities })}
-      {...(timeZone === undefined ? {} : { timeZone })}
+      metas={metas}
+      entities={entities}
+      timeZone={timeZone}
       dateStyle={dateStyle ?? (phone ? "literal" : "numeric")}
-      {...(currency === undefined ? {} : { currency })}
-      {...(region === undefined ? {} : { region })}
-      {...(richText === undefined ? {} : { richText })}
-      {...(uploads === undefined ? {} : { uploads })}
-      {...(people === undefined ? {} : { people })}
-      {...(events === undefined ? {} : { events })}
+      currency={currency}
+      region={region}
+      richText={richText}
+      uploads={uploads}
+      people={people}
+      events={events}
     >
       {shell}
     </FrameworkProvider>

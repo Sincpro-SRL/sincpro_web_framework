@@ -126,12 +126,7 @@ const Crumbs = listPart<NoProps>("Crumbs", (_props, { bar }) =>
 
 /** Its name and what it is for. Not inside a record: there the field's label says it. */
 const Identity = listPart<NoProps>("Identity", (_props, { bar, embedded }) =>
-  embedded ? null : (
-    <List.Identity
-      title={bar.title}
-      {...(bar.description === undefined ? {} : { description: bar.description })}
-    />
-  ),
+  embedded ? null : <List.Identity title={bar.title} description={bar.description} />,
 );
 
 /** The search: the full bar with the criteria builder, or one box over the search template. */
@@ -143,10 +138,10 @@ const Search = listPart<NoProps>("Search", (_props, { bar, listing, meta }) => {
           listing={listing}
           filters={bar.filters}
           groups={bar.groups}
-          {...(bar.groupable === undefined ? {} : { groupable: bar.groupable })}
-          {...(bar.facets === undefined ? {} : { facets: bar.facets })}
-          {...(bar.asked === "" ? {} : { seed: bar.asked })}
-          {...(bar.recent === undefined ? {} : { recentKey: bar.recent })}
+          groupable={bar.groupable}
+          facets={bar.facets}
+          seed={bar.asked === "" ? undefined : bar.asked}
+          recentKey={bar.recent}
         />
       </List.Search>
     );
@@ -192,8 +187,8 @@ const Actions = listPart<{ children?: ReactNode }>("Actions", (_props, { bar }) 
   bar.startDock.length === 0 && bar.chosenDock.length === 0 ? null : (
     <List.Dock
       key="dock"
-      {...(bar.startDock.length === 0 ? {} : { actions: bar.startDock })}
-      {...(bar.chosenDock.length === 0 ? {} : { selection: bar.chosenDock })}
+      actions={bar.startDock.length === 0 ? undefined : bar.startDock}
+      selection={bar.chosenDock.length === 0 ? undefined : bar.chosenDock}
     />
   ),
 ]);
@@ -231,9 +226,9 @@ const Table = listPart<NoProps>(
     <List.Table<AnyRecord>
       columns={face.columns}
       // On the table, as its row actions: on the root a spread drops it silently.
-      {...(face.totalled ? { totals: true } : {})}
-      {...(face.rowActions === undefined ? {} : { rowActions: face.rowActions })}
-      {...(face.reorder === undefined ? {} : { onReorder: face.reorder })}
+      totals={face.totalled ? true : undefined}
+      rowActions={face.rowActions}
+      onReorder={face.reorder}
     />
   ),
   "table",
@@ -300,22 +295,14 @@ const Pivot = listPart<NoProps>(
 /** Cards: the entity's own (`presented card`), else web-ui's made of the row. */
 const Board = listPart<NoProps>(
   "Board",
-  (_props, { face }) => (
-    <List.Board<AnyRecord>
-      {...(face.cardOfRow === undefined ? {} : { card: face.cardOfRow })}
-    />
-  ),
+  (_props, { face }) => <List.Board<AnyRecord> card={face.cardOfRow} />,
   "board",
 );
 
 /** A grid of pictures — a till's products, a shop's items. */
 const Tiles = listPart<NoProps>(
   "Tiles",
-  (_props, { face }) => (
-    <List.Tiles<AnyRecord>
-      {...(face.tileOfRow === undefined ? {} : { card: face.tileOfRow })}
-    />
-  ),
+  (_props, { face }) => <List.Tiles<AnyRecord> card={face.tileOfRow} />,
   "tiles",
 );
 
@@ -327,7 +314,7 @@ const Faces = listPart<NoProps>("Faces", (_props, { face }) =>
       id={one.id}
       label={one.label}
       icon={one.icon}
-      {...(one.wide === undefined ? {} : { wide: one.wide })}
+      wide={one.wide}
     >
       {(set: ListSet<AnyRecord>) =>
         one.render({ ...set, actionsOf: face.rowActions ?? NO_ACTIONS } as never)
@@ -467,13 +454,16 @@ function Metric<T extends AnyRecord = AnyRecord>({
     <MetricFigure
       label={label}
       loading={reading.status === "loading" && reading.count === null}
-      {...(reading.count === null ? {} : { value: reading.count.value })}
-      {...(icon === undefined ? {} : { icon })}
-      {...(tone === undefined ? {} : { tone })}
-      {...(detail === undefined ? {} : { detail })}
-      {...(narrows && where !== undefined && pin !== undefined
-        ? { onClick: () => pin(active ? undefined : where), active }
-        : {})}
+      value={reading.count?.value}
+      icon={icon}
+      tone={tone}
+      detail={detail}
+      onClick={
+        narrows && where !== undefined && pin !== undefined
+          ? () => pin(active ? undefined : where)
+          : undefined
+      }
+      active={narrows && where !== undefined && pin !== undefined ? active : undefined}
     />
   );
 }

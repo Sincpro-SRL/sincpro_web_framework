@@ -49,7 +49,7 @@ function Escena({ preload }: { preload: boolean }) {
     <Escenario
       tables={VENTAS}
       observe={observe}
-      {...(preload ? { metas: { [facturas.key]: facturaMeta } } : {})}
+      metas={preload ? { [facturas.key]: facturaMeta } : undefined}
     >
       <Pedidos asked={asked} />
       <Lista />

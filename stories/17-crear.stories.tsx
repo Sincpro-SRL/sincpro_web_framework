@@ -108,7 +108,7 @@ function Formulario({ factura }: { factura: RecordReading<Factura> }) {
         title: factura.isNew ? "Nueva factura" : factura.record.number,
         ...(factura.isNew ? {} : { subtitle: factura.record.customer.name }),
       }}
-      {...(dirty === undefined ? {} : { dirty })}
+      dirty={dirty}
     >
       <Record.Rail>
         <Record.Actions>

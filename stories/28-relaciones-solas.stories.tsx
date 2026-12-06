@@ -42,10 +42,7 @@ function Factura({ api, resource }: ViewProps) {
   const dirty = dirtyOf(factura);
   if (factura.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
-    <Record
-      identity={{ title: factura.record.number }}
-      {...(dirty === undefined ? {} : { dirty })}
-    >
+    <Record identity={{ title: factura.record.number }} dirty={dirty}>
       <Record.Rail>
         {crumbs.length === 0 ? null : <Record.Crumbs crumbs={crumbs} />}
         <Record.Actions>

@@ -56,8 +56,8 @@ function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
         subtitle: record.customer.name,
         tag: { label: estado, tone },
       }}
-      {...(dirty === undefined ? {} : { dirty })}
-      {...(edit.failure === null ? {} : { error: String((edit.failure as Error).message) })}
+      dirty={dirty}
+      error={edit.failure === null ? undefined : String((edit.failure as Error).message)}
     >
       <Record.Rail>
         <Record.Actions>

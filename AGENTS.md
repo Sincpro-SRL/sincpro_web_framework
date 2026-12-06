@@ -86,6 +86,13 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - Measure before claiming speed: say the number and how it was taken (see `ROADMAP.md`).
 - Write what you found in `docs/ROADMAP.md` — a gap in criteria, web-ui, composer or the backend
   is as valuable as the code that works around it.
+- **An `undefined` prop is an absent prop.** Write `detail={item.detail}`, never
+  `{...(item.detail === undefined ? {} : { detail: item.detail })}`: no repository here turns
+  on `exactOptionalPropertyTypes`, destructuring defaults apply on `undefined`, and React Aria's
+  `mergeProps` keeps the other value when one is `undefined`. A spread also hides a prop the
+  component does not take — two were found that way (a `title` on React Aria's `Tag`, and a
+  `loadModel` the criteria builder dropped). A conditional spread is right only after a
+  `{...rest}` that can carry the same key, and in a DATA object read with `in`.
 
 ## Known traps
 

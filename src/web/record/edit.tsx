@@ -215,16 +215,11 @@ export function RecordField<T extends Record<string, unknown>>({
           name={name}
           entity={record.entity}
           locale={locale}
-          {...(look?.columns === undefined ? {} : { columns: look.columns })}
-          {...(look?.tones === undefined ? {} : { tones: look.tones })}
+          columns={look?.columns}
+          tones={look?.tones}
         />
       ) : (
-        <RecordLinesEditor
-          record={record}
-          name={name}
-          lines={whole}
-          {...(look === undefined ? {} : { look })}
-        />
+        <RecordLinesEditor record={record} name={name} lines={whole} look={look} />
       );
     return bare ? lines : <FormSection title={view.label}>{lines}</FormSection>;
   }
@@ -240,16 +235,11 @@ export function RecordField<T extends Record<string, unknown>>({
           name={name}
           entity={record.entity}
           locale={locale}
-          {...(look?.columns === undefined ? {} : { columns: look.columns })}
-          {...(look?.tones === undefined ? {} : { tones: look.tones })}
+          columns={look?.columns}
+          tones={look?.tones}
         />
       ) : (
-        <RecordLinesEditor
-          record={record}
-          name={name}
-          lines={whole}
-          {...(look === undefined ? {} : { look })}
-        />
+        <RecordLinesEditor record={record} name={name} lines={whole} look={look} />
       );
     return bare ? lines : <FormSection title={view.label}>{lines}</FormSection>;
   }
@@ -309,11 +299,7 @@ export function RecordField<T extends Record<string, unknown>>({
     const file = attachmentOf(value);
     const editable = !state.readonly && uploads !== undefined && !nested;
     return (
-      <Field
-        label={view.label}
-        {...(view.help === undefined ? {} : { hint: view.help })}
-        {...(error === undefined ? {} : { error })}
-      >
+      <Field label={view.label} hint={view.help} error={error}>
         {editable ? (
           <FileControl
             control={control}
@@ -378,14 +364,14 @@ export function RecordField<T extends Record<string, unknown>>({
         label={view.label}
         // Not required, it can be emptied: the key — and the record held beside it — go null.
         // The relation's own state, and its key's: a screen may name either.
-        {...(state.required || edit.state(relation.key).required
-          ? {}
-          : {
-              onClear: () => {
+        onClear={
+          state.required || edit.state(relation.key).required
+            ? undefined
+            : () => {
                 edit.set(relation.key, null);
                 if (relation.held) edit.set(relation.relation, null);
-              },
-            })}
+              }
+        }
       />
     );
   }
@@ -451,8 +437,8 @@ export function RecordField<T extends Record<string, unknown>>({
       required={state.required && !state.readonly}
       // Said only in web-ui's «settings» form style: a field that may stay empty, and is typed in.
       optional={!state.required && !state.readonly}
-      {...(view.help === undefined ? {} : { hint: view.help })}
-      {...(error === undefined ? {} : { error })}
+      hint={view.help}
+      error={error}
     >
       {input}
     </Field>
