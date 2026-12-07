@@ -1,7 +1,16 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { entityView, ListScreen, SincproApp, useListing } from "@sincpro/web-framework";
+import {
+  Action,
+  entityView,
+  ListScreen,
+  SincproApp,
+  useActionWindow,
+  useListing,
+  useScreenListing,
+} from "@sincpro/web-framework";
+import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { servidorVentas } from "./support/servidor";
@@ -26,7 +35,43 @@ function Facturas() {
   return <ListScreen listing={useListing(facturas)} empty="Todavía no hay facturas." />;
 }
 
-function App() {
+/** The import's own window: it hands the file to the service and ends as done. */
+function Importar() {
+  const ventana = useActionWindow();
+  return (
+    <Button role="primary" size="sm" onClick={() => ventana.done()}>
+      Importar la planilla
+    </Button>
+  );
+}
+
+/** How many times the list asked the server — a block of the application, by the list. */
+function Lecturas() {
+  const { status } = useScreenListing(facturas);
+  const [veces, setVeces] = useState(0);
+  useEffect(() => {
+    if (status === "loading") setVeces((n) => n + 1);
+  }, [status]);
+  return <p data-testid="lecturas">Leída {veces} veces</p>;
+}
+
+/** The list with an action of its own: what its window did, the list reads again by itself. */
+function FacturasConImportar() {
+  return (
+    <ListScreen listing={useListing(facturas)}>
+      <ListScreen.Bar />
+      <ListScreen.Table />
+      <Lecturas />
+      <ListScreen.Actions>
+        <Action id="importar" label="Importar…">
+          <Importar />
+        </Action>
+      </ListScreen.Actions>
+    </ListScreen>
+  );
+}
+
+function App({ conImportar = false }: { conImportar?: boolean }) {
   const transport = useMemo(() => {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
@@ -34,10 +79,14 @@ function App() {
   const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(facturas, { operations, name: "Facturas", list: Facturas }),
+      entityView(facturas, {
+        operations,
+        name: "Facturas",
+        list: conImportar ? FacturasConImportar : Facturas,
+      }),
       entityView(clientes, { operations, name: "Clientes" }),
     ],
-    [operations],
+    [operations, conImportar],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
@@ -67,5 +116,20 @@ export const UnaListaSinProps: Story = {
     await userEvent.click(nombre);
     // The record opens in the workspace, where the list said.
     await expect(await canvas.findByRole("heading", { name: numero })).toBeVisible();
+  },
+};
+
+export const LoQueHizoSuVentanaSeVuelveALeer: Story = {
+  render: () => <App conImportar />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    const lecturas = await canvas.findByTestId("lecturas");
+    await waitFor(() => expect(lecturas).toHaveTextContent("Leída 1 veces"));
+    await userEvent.click(await canvas.findByRole("button", { name: "Importar…" }));
+    await userEvent.click(await page.findByRole("button", { name: "Importar la planilla" }));
+    // Done in its own window: the list asks the server again — what the window changed is read.
+    await waitFor(() => expect(lecturas).toHaveTextContent("Leída 2 veces"));
+    await expect(page.queryByRole("dialog")).toBeNull();
   },
 };

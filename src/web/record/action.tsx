@@ -277,7 +277,7 @@ type ActionWindow = {
   subject: unknown;
   /** Closes it — nothing done. */
   close: () => void;
-  /** Closes it as done: the action's `onDone` hears `answer`. */
+  /** Closes it as done: the scope reads again what it shows, and `onDone` hears `answer`. */
   done: (answer?: unknown) => void;
 };
 
@@ -524,8 +524,10 @@ export function useActionScope<S>({
     const gesture = gestureOf(entry.id, subject);
     const state = states.get(gesture) ?? IDLE;
     const words = wordsOf(labelOn(props, subject), props.dialog);
+    // Done in its own window: what it changed is read again, as after a run.
     const done = (answer: unknown) => {
       close();
+      afterRun?.();
       props.onDone?.(answer, subject);
     };
     const action: ButtonAction<unknown> = {

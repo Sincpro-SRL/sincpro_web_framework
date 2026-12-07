@@ -529,6 +529,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     meta: listing.meta,
     entity: listing.entity,
     record: false,
+    afterRun: listing.reload,
   });
   // Each scope's actions as written, kept apart by where they were written.
   const contributed = (part: typeof RowActions): ReactNode => {
