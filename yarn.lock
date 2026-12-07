@@ -1287,12 +1287,12 @@
   resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.2.0.tgz#202dbe52cdf90ba04e98a8010683ebc2952d359c"
   integrity sha512-EQk6lFrb7O9UZasJGSu2p16WEhpgsk1ba5sPCkLHeH2eMcoyrUtfnN4+Mdfgdjgk+ayrYSJDZvv54Ljiq0H4NA==
 
-"@sincpro/criteria-react@2.7.0":
+"@sincpro/criteria-react@^2.7.0":
   version "2.7.0"
   resolved "https://registry.yarnpkg.com/@sincpro/criteria-react/-/criteria-react-2.7.0.tgz#f384a6e3e42079b7732ad0adbf8a5e54eb75e362"
   integrity sha512-2aQIeeH9v+UsFOxFNkVIRVl2TqyEorJ0iTAFhTajBPRWNDm9d37Uf/L9UTIPRGeEf5mLRLuB8BckI+fhWmhKWw==
 
-"@sincpro/criteria@2.7.0":
+"@sincpro/criteria@^2.7.0":
   version "2.7.0"
   resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.7.0.tgz#ba79edcdb3c65e91059155b3cef00c5387722c6a"
   integrity sha512-MQ57FKrOeKJXzMwIau7Pag70O4DeiFvu3kJTC7Sl26iN5txVFbJgW3AXUKFwgEbkiyUhnN2tbJc9RMm8auu1Ag==
