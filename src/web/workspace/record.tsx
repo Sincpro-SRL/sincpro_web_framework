@@ -16,7 +16,7 @@ import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import { dirtyOf } from "@sincpro/web-framework/web/record/edit";
-import { useViewOf } from "@sincpro/web-framework/web/workspace/view";
+import { placementIn, useViewOf } from "@sincpro/web-framework/web/workspace/view";
 import { useRecordInWorkspace } from "@sincpro/web-framework/web/workspace/workspace";
 import type { DockMoment } from "@sincpro/web-ui";
 
@@ -190,7 +190,7 @@ export function useRecordScreen<T extends AnyRecord>(
       // Where it is mounted decides the paper, not what the rail carries: crumbs, pager and
       // actions come and go while it is on screen, and the paper flipping with them remounted
       // the form under the field being typed in. A modal is already a card.
-      placement: api.surface === "modal" ? ("card" as const) : ("page" as const),
+      placement: placementIn(api),
       identity: {
         // A new record is «creating»; an existing one has no name until it is read.
         title:
