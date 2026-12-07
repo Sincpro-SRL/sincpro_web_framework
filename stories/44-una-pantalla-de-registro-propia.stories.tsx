@@ -1,5 +1,4 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import { entityView, RecordField, SincproApp, useRecordScreen } from "@sincpro/web-framework";
 import { Record } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -24,8 +23,8 @@ export default meta;
 type Story = StoryObj;
 
 /** An invoice screen of the application's own: its own paper, every behaviour of the framework's. */
-function InvoiceScreen(props: ViewProps) {
-  const screen = useRecordScreen(facturas, props);
+function InvoiceScreen() {
+  const screen = useRecordScreen(facturas);
   if (screen.reading.status !== "ready") return <p className="text-meta text-muted">…</p>;
   return (
     <Record {...screen.record}>

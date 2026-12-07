@@ -74,8 +74,8 @@ function App({
 }
 
 /** The whole tree written by hand; the notices are the framework's. */
-function FacturaAMano(props: ViewProps) {
-  const pantalla = useRecordScreen(facturas, props);
+function FacturaAMano() {
+  const pantalla = useRecordScreen(facturas);
   const avisos = useRecordNotices(pantalla.reading);
   if (pantalla.reading.status !== "ready") return null;
   return (

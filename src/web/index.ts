@@ -166,6 +166,7 @@ export {
   targetsFor,
 } from "@sincpro/web-framework/web/workspace/open";
 export {
+  type RecordScreenOptions,
   type RecordTag,
   type Stamp,
   useRecordScreen,

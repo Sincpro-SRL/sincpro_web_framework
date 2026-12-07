@@ -1,5 +1,4 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import {
   BatchProgress,
   entityView,
@@ -65,9 +64,9 @@ function Facturas() {
 }
 
 /** An invoice screen of the application's own: its Commands as the dock's actions. */
-function Factura(props: ViewProps) {
-  const screen = useRecordScreen(facturas, props);
-  const id = props.resource.id ?? "";
+function Factura() {
+  const screen = useRecordScreen(facturas);
+  const { id } = screen.reading;
   const confirmar = useCommandAction({
     entity: facturas,
     command: "confirmar",
