@@ -166,6 +166,7 @@ export {
   targetsFor,
 } from "@sincpro/web-framework/web/workspace/open";
 export {
+  type RecordScreenOptions,
   type RecordTag,
   type Stamp,
   useRecordScreen,
@@ -183,6 +184,7 @@ export {
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
 export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
+export { useOpen } from "@sincpro/web-framework/web/workspace/view";
 export {
   chooserIn,
   useFollowed,

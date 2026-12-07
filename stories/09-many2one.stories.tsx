@@ -318,7 +318,7 @@ function SelectorPropio({ onChoose }: { onChoose: (id: string) => void }) {
         </List.Search>
       </List.Bar>
       <List.Rows<{ id: string; label: string; detail?: string }>
-        row={(one) => ({ name: one.label, ...(one.detail ? { meta: one.detail } : {}) })}
+        row={(one) => ({ name: one.label, meta: one.detail })}
       />
     </List>
   );

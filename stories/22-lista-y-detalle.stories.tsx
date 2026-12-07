@@ -1,9 +1,9 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { Destination, type ResourceRef, type ViewProps } from "@sincpro/web-composer";
 import {
-  EntityList,
   entityView,
   factsOf,
+  ListScreen,
   SincproApp,
   useFollowed,
   useListing,
@@ -36,9 +36,8 @@ const DETALLE: ResourceRef = { domain: "ventas", kind: "detalle" };
 
 function Facturas({ api }: ViewProps) {
   return (
-    <EntityList
+    <ListScreen
       listing={useListing(facturas, { pageSize: 10 })}
-      api={api}
       selectable
       create={false}
       columns={["number", "customer", "state", "amount_total"]}

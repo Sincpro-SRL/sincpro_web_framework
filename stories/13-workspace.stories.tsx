@@ -11,10 +11,10 @@ import {
 import { createRegistry } from "@sincpro/web-composer/domain";
 import {
   dirtyOf,
-  EntityList,
   entityView,
   factsOf,
   FrameworkProvider,
+  ListScreen,
   RecordField,
   Refused,
   useListing,
@@ -51,12 +51,11 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-function Facturas({ api }: ViewProps) {
+function Facturas() {
   const listing = useListing(facturas, { paging: "more", pageSize: 20 });
   return (
-    <EntityList
+    <ListScreen
       listing={listing}
-      api={api}
       selectable
       columns={["number", "customer", "state", "amount_total"]}
     />
@@ -98,8 +97,8 @@ function Factura({ api, resource }: ViewProps) {
   );
 }
 
-function Clientes({ api }: ViewProps) {
-  return <EntityList listing={useListing(clientes)} api={api} />;
+function Clientes() {
+  return <ListScreen listing={useListing(clientes)} />;
 }
 
 function Cliente({ resource }: ViewProps) {

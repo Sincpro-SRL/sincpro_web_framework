@@ -1,5 +1,4 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import { entityView, RecordScreen, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileText, Lock, Users } from "lucide-react";
@@ -26,11 +25,10 @@ type Story = StoryObj;
 /** Who looks: a seller sees the customer, not the accounting. */
 const PUEDE = { ventas: true, contabilidad: false } as const;
 
-function FichaConPermisos(props: ViewProps) {
+function FichaConPermisos() {
   return (
     <RecordScreen<Factura>
       entity={facturas}
-      {...props}
       links={(f) => [
         PUEDE.ventas && { icon: Users, label: `Ficha de ${f.customer.name}` },
         PUEDE.contabilidad && {
@@ -66,7 +64,7 @@ function App() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <FichaConPermisos {...props} />,
+        record: FichaConPermisos,
       }),
     ],
     [operations],

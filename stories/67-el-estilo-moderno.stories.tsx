@@ -1,9 +1,8 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import {
   BatchProgress,
-  EntityList,
   entityView,
+  ListScreen,
   RecordField,
   SincproApp,
   useBatchCommand,
@@ -36,7 +35,7 @@ export default meta;
 type Story = StoryObj;
 
 /** The invoices, with a Command over what is chosen and one action of the screen's own. */
-function Facturas({ api }: ViewProps) {
+function Facturas() {
   const listing = useListing(facturas);
   const elegidas = useSelection(listing);
   const confirmar = useBatchCommand(facturas, "confirmar");
@@ -45,9 +44,8 @@ function Facturas({ api }: ViewProps) {
       <div className="px-5 pt-3 empty:hidden">
         <BatchProgress batch={confirmar} />
       </div>
-      <EntityList
+      <ListScreen
         listing={listing}
-        api={api}
         selectable
         selection={elegidas}
         actions={[{ id: "exportar", label: "Exportar", icon: Download, onSelect: () => {} }]}
@@ -66,9 +64,9 @@ function Facturas({ api }: ViewProps) {
 }
 
 /** An invoice screen of the application's own: its Commands as the dock's actions. */
-function Factura(props: ViewProps) {
-  const screen = useRecordScreen(facturas, props);
-  const id = props.resource.id ?? "";
+function Factura() {
+  const screen = useRecordScreen(facturas);
+  const { id } = screen.reading;
   const confirmar = useCommandAction({
     entity: facturas,
     command: "confirmar",

@@ -3,9 +3,9 @@ import { Destination, useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   chooserIn,
   dirtyOf,
-  EntityList,
   EntityPicker,
   entityView,
+  ListScreen,
   RecordField,
   Refused,
   SincproApp,
@@ -39,9 +39,8 @@ type Story = StoryObj;
 function Facturas({ api }: ViewProps) {
   const listing = useListing(facturas, { pageSize: 20 });
   return (
-    <EntityList
+    <ListScreen
       listing={listing}
-      api={api}
       columns={["number", "customer", "state", "amount_total"]}
       actions={
         <Button
@@ -68,7 +67,7 @@ function Factura({ api, resource }: ViewProps) {
     <Record
       identity={{
         title: factura.isNew ? "Nueva factura" : factura.record.number,
-        ...(factura.isNew ? {} : { subtitle: factura.record.customer.name }),
+        subtitle: factura.isNew ? undefined : factura.record.customer.name,
       }}
       dirty={dirty}
     >
@@ -110,8 +109,8 @@ function Factura({ api, resource }: ViewProps) {
   );
 }
 
-function Clientes({ api }: ViewProps) {
-  return <EntityList listing={useListing(clientes)} api={api} />;
+function Clientes() {
+  return <ListScreen listing={useListing(clientes)} />;
 }
 
 function Cliente({ api, resource }: ViewProps) {

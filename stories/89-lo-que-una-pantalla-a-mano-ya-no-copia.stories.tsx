@@ -74,8 +74,8 @@ function App({
 }
 
 /** The whole tree written by hand; the notices are the framework's. */
-function FacturaAMano(props: ViewProps) {
-  const pantalla = useRecordScreen(facturas, props);
+function FacturaAMano() {
+  const pantalla = useRecordScreen(facturas);
   const avisos = useRecordNotices(pantalla.reading);
   if (pantalla.reading.status !== "ready") return null;
   return (
@@ -105,11 +105,10 @@ export const LosAvisosEnUnaPantallaAMano: Story = {
 
 /** Three actions of its own: one in sight, the rest in «Más». (With nothing typed: unsaved work
  *  shows «Guardar / Descartar» in place of the actions.) */
-function FacturaConUnaALaVista(props: ViewProps) {
+function FacturaConUnaALaVista() {
   return (
     <RecordScreen
       entity={facturas}
-      {...props}
       actions={() => [
         { id: "a", label: "Avisar", onSelect: () => undefined },
         { id: "b", label: "Duplicar", onSelect: () => undefined },

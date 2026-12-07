@@ -1,5 +1,4 @@
 import { restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import { entityView, type People, RecordScreen, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -29,11 +28,10 @@ const personas: People = async (who) =>
     ),
   );
 
-function FichaDePago(props: ViewProps) {
+function FichaDePago() {
   return (
     <RecordScreen
       entity={pagos}
-      {...props}
       moment={() => ({ text: "Comprobante por revisar", tone: "warn" })}
     />
   );
@@ -48,7 +46,7 @@ function App() {
         operations,
         name: "Pagos",
         meta: pagoMeta,
-        record: (props) => <FichaDePago {...props} />,
+        record: FichaDePago,
       }),
       entityView(cuotas, { operations, name: "Cuotas", meta: cuotaMeta }),
     ],

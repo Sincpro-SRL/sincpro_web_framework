@@ -16,6 +16,7 @@ import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import { dirtyOf } from "@sincpro/web-framework/web/record/edit";
+import { useViewOf } from "@sincpro/web-framework/web/workspace/view";
 import { useRecordInWorkspace } from "@sincpro/web-framework/web/workspace/workspace";
 import type { DockMoment } from "@sincpro/web-ui";
 
@@ -34,6 +35,36 @@ export type RecordTag = {
   tone?: "neutral" | "good" | "warn" | "bad" | "info" | "accent";
 };
 
+/** How a screen of its own names, tags and reads its record — `useRecordScreen`'s options. */
+export type RecordScreenOptions<T extends AnyRecord> = {
+  /** Its name, the screen's way. `standard` is the framework's (the model's display field), to
+   *  extend rather than replace. */
+  title?: ((record: T, standard: string | undefined) => string | null) | undefined;
+  /** The line under its name, the screen's way (an enrollment's course, an order's detail).
+   *  Without it, or when it answers `null`, the record's type when the model has one —
+   *  `standard`, to extend: `(c, type) => [type, `usuario ${c.id}`].join(" · ")`. */
+  subtitle?: ((record: T, standard: string | undefined) => string | null) | undefined;
+  /** Its tag, the screen's way («Publicada», good). Without it, or `null`, the record's state
+   *  in the tone the entity declared — `standard`. */
+  tag?:
+    | ((record: T, standard: RecordTag | undefined) => RecordTag | null | undefined)
+    | undefined;
+  /** How a new one is named in its heading and its tab: «Nueva noticia». Without it, the
+   *  model's name and «nuevo». */
+  creating?: string | undefined;
+  /** The dock's word on the record's moment, the screen's way — one that depends on who looks
+   *  («Comprobante por revisar» for whoever reviews it). Without it, the entity's (`presented`). */
+  moment?: ((record: T) => DockMoment | undefined) | undefined;
+  /** `false`: the screen draws its own history — it is not read here. */
+  history?: boolean | undefined;
+  /** The record and its model already read on the server that renders the screen
+   *  (`readRecordOnServer`): it starts from it, filled in the HTML (`useRecord`). */
+  initial?: RecordRead<T> | undefined;
+};
+
+/** The view a record screen is drawn in: given, or read from the view (`useView()`). */
+type ScreenView = Pick<ViewProps, "api" | "resource">;
+
 /**
  * What every record screen in a workspace does before drawing its own — what `EntityRecord`
  * does, as values: read the record for editing, follow the workspace's breadcrumb, tell the
@@ -43,8 +74,8 @@ export type RecordTag = {
  * nothing asks for it. The state's tag and each fact of the history take the colours the entity
  * was presented with (`presented(entity, { tones, facts })`).
  *
- *     function InvoiceScreen(props: ViewProps) {
- *       const screen = useRecordScreen(invoices, props);
+ *     function InvoiceScreen() {
+ *       const screen = useRecordScreen(invoices);   // the view's record — or (invoices, { title })
  *       if (screen.reading.status !== "ready") return <Skeleton rows={6} />;
  *       return (
  *         <Record {...screen.record}>
@@ -65,33 +96,14 @@ export type RecordTag = {
  */
 export function useRecordScreen<T extends AnyRecord>(
   entity: Entity<T>,
-  { api, resource }: Pick<ViewProps, "api" | "resource">,
-  options: {
-    /** Its name, the screen's way. `standard` is the framework's (the model's display field), to
-     *  extend rather than replace. */
-    title?: ((record: T, standard: string | undefined) => string | null) | undefined;
-    /** The line under its name, the screen's way (an enrollment's course, an order's detail).
-     *  Without it, or when it answers `null`, the record's type when the model has one —
-     *  `standard`, to extend: `(c, type) => [type, `usuario ${c.id}`].join(" · ")`. */
-    subtitle?: ((record: T, standard: string | undefined) => string | null) | undefined;
-    /** Its tag, the screen's way («Publicada», good). Without it, or `null`, the record's state
-     *  in the tone the entity declared — `standard`. */
-    tag?:
-      | ((record: T, standard: RecordTag | undefined) => RecordTag | null | undefined)
-      | undefined;
-    /** How a new one is named in its heading and its tab: «Nueva noticia». Without it, the
-     *  model's name and «nuevo». */
-    creating?: string | undefined;
-    /** The dock's word on the record's moment, the screen's way — one that depends on who looks
-     *  («Comprobante por revisar» for whoever reviews it). Without it, the entity's (`presented`). */
-    moment?: ((record: T) => DockMoment | undefined) | undefined;
-    /** `false`: the screen draws its own history — it is not read here. */
-    history?: boolean | undefined;
-    /** The record and its model already read on the server that renders the screen
-     *  (`readRecordOnServer`): it starts from it, filled in the HTML (`useRecord`). */
-    initial?: RecordRead<T> | undefined;
-  } = {},
+  viewOrOptions: Partial<ScreenView> | RecordScreenOptions<T> = {},
+  givenOptions: RecordScreenOptions<T> = {},
 ) {
+  // `(entity, options)` reads the view; `(entity, { api, resource }, options)` is given it.
+  const given = "api" in viewOrOptions || "resource" in viewOrOptions;
+  const view = given ? (viewOrOptions as Partial<ScreenView>) : {};
+  const options = given ? givenOptions : (viewOrOptions as RecordScreenOptions<T>);
+  const { api, resource } = useViewOf("useRecordScreen", view.api, view.resource);
   const reading = useRecord(entity, resource, { initial: options.initial });
   const crumbs = useCrumbs(api);
   useRecordInWorkspace(api, reading, options);

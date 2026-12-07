@@ -1,4 +1,5 @@
-import { useViewOrNull, type ViewProps } from "@sincpro/web-composer";
+import { useViewOrNull, type ViewProps, type WorkspaceApi } from "@sincpro/web-composer";
+import { useCallback } from "react";
 
 /**
  * The view a framework piece is drawn in: the `api` and `resource` it was handed, or else the
@@ -35,4 +36,30 @@ export function useViewApi(
   if (shown === undefined)
     throw new Error(`${piece} is drawn inside a view (it reads useView()), or receives api`);
   return shown;
+}
+
+/**
+ * How a block opens a place of the workspace — a list under a cut, a new record, a record —
+ * without its screen handing it the workspace:
+ *
+ *     function PorAprobar() {
+ *       const open = useOpen();
+ *       return <Metric label="Por aprobar" onClick={() => open(pagos.listRef(EN_REVISION, "En revisión"))} />;
+ *     }
+ *
+ * Context: an application's components import no composer (`sincpro-client check`), so a block
+ * received `api` from every layer above only to open something. The view it is drawn in knows its
+ * workspace, and the framework hands its `open`. Outside a view the block still draws; opening
+ * from it says where it must be.
+ */
+export function useOpen(): WorkspaceApi["open"] {
+  const api = useViewOrNull()?.api;
+  return useCallback(
+    (ref, options) => {
+      if (api === undefined)
+        throw new Error("useOpen opens from inside a view: it reads the view's workspace");
+      api.open(ref, options);
+    },
+    [api],
+  );
 }

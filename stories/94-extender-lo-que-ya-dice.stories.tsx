@@ -1,5 +1,4 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import { Action, entityView, RecordScreen, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo } from "react";
@@ -22,11 +21,10 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-function FichaQueExtiende(props: ViewProps) {
+function FichaQueExtiende() {
   return (
     <RecordScreen<Factura>
       entity={facturas}
-      {...props}
       // The framework's name (its number), and whose it is.
       title={(f, numero) => `${numero} · ${f.customer.name}`}
     >
@@ -49,7 +47,7 @@ function FichaQueExtiende(props: ViewProps) {
   );
 }
 
-function App({ Ficha = FichaQueExtiende }: { Ficha?: (props: ViewProps) => ReactNode }) {
+function App({ Ficha = FichaQueExtiende }: { Ficha?: () => ReactNode }) {
   const transport = useMemo(() => {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
@@ -60,7 +58,7 @@ function App({ Ficha = FichaQueExtiende }: { Ficha?: (props: ViewProps) => React
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <Ficha {...props} />,
+        record: Ficha,
       }),
     ],
     [operations, Ficha],
@@ -102,9 +100,9 @@ export const UnAvisoPropioSinReescribir: Story = {
 };
 
 /** A tree written by hand — its own paper — with its actions written at the top. */
-function FichaConSuPapel(props: ViewProps) {
+function FichaConSuPapel() {
   return (
-    <RecordScreen<Factura> entity={facturas} {...props}>
+    <RecordScreen<Factura> entity={facturas}>
       <RecordScreen.Actions>
         <Action id="avisar" label="Avisar al cliente" run={async () => undefined} />
       </RecordScreen.Actions>
