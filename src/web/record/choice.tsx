@@ -13,21 +13,45 @@ export type ChoiceTagLook = { label: string; tone: Tone };
 
 /**
  * A value of a choice as a tag: its word, the model's (`textOf`), in the tone the entity declared
- * for it (`presented(entity, { tones })`), `neutral` when none was.
+ * for it (`presented(entity, { tones })`), `neutral` when none was. The model is the entity's own
+ * (a generated entity carries it), or the one given:
  *
- *     choiceTagOf(pagos, meta, "estado", "PAGADO", "es")   -> { label: "Pagado", tone: "good" }
+ *     choiceTagOf(pagos, "estado", "PAGADO", "es")         -> { label: "Pagado", tone: "good" }
+ *     choiceTagOf(pagos, meta, "estado", "PAGADO", "es")   — a model of the caller's
  *
  * Context: a member's own page showed a payment's state outside any list. The tone was declared
  * once and the word was the model's, but nothing public drew the pair, so the application wrote
- * `presentationOf(entity).tones` plus `textOf` by hand (#42).
+ * `presentationOf(entity).tones` plus `textOf` by hand (#42). A row of data drawn by the
+ * application took it as `choiceTagOf(pagos, pagos.meta, …)`: the entity named twice (#140).
  */
+export function choiceTagOf<T extends AnyRecord>(
+  entity: Entity<T>,
+  field: keyof T & string,
+  value: unknown,
+  locale?: string,
+): ChoiceTagLook;
 export function choiceTagOf<T extends AnyRecord>(
   entity: Entity<T>,
   meta: Meta | null | undefined,
   field: keyof T & string,
   value: unknown,
   locale?: string,
+): ChoiceTagLook;
+export function choiceTagOf<T extends AnyRecord>(
+  entity: Entity<T>,
+  ...given:
+    | [field: keyof T & string, value: unknown, locale?: string]
+    | [
+        meta: Meta | null | undefined,
+        field: keyof T & string,
+        value: unknown,
+        locale?: string,
+      ]
 ): ChoiceTagLook {
+  const [meta, field, value, locale] =
+    typeof given[0] === "string"
+      ? [entity.meta, ...(given as [keyof T & string, unknown, string?])]
+      : (given as [Meta | null | undefined, keyof T & string, unknown, string?]);
   const tones = presentationOf(entity).tones?.[field];
   return {
     label: textOf(meta, field, value, locale) ?? String(value ?? ""),
