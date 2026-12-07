@@ -13,6 +13,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { colegiados, PADRON } from "./support/colegiados";
 import { servidorVentas } from "./support/servidor";
 import { clienteMeta, clientes, facturaMeta, facturas } from "./support/ventas";
 
@@ -131,5 +132,41 @@ export const LoQueHizoSuVentanaSeVuelveALeer: Story = {
     // Done in its own window: the list asks the server again — what the window changed is read.
     await waitFor(() => expect(lecturas).toHaveTextContent("Leída 2 veces"));
     await expect(page.queryByRole("dialog")).toBeNull();
+  },
+};
+
+/** A register created through a Command of its own name: the screen says it creates. */
+function Padron() {
+  return <ListScreen listing={useListing(colegiados)} create="Registrar colegiado" />;
+}
+
+function AppDelPadron() {
+  const transport = useMemo(() => memoryTransport(PADRON, { latency: 20 }), []);
+  const operations = useMemo(() => restOperations(transport), [transport]);
+  const views = useMemo(
+    () => [entityView(colegiados, { operations, name: "Colegiados", list: Padron })],
+    [operations],
+  );
+  return (
+    <div className="flex h-dvh min-h-0 flex-col bg-ground">
+      <SincproApp
+        operations={operations}
+        transport={transport}
+        views={views}
+        entities={[colegiados]}
+        start={colegiados.ref()}
+      />
+    </div>
+  );
+}
+
+export const CreaQuienLoNombra: Story = {
+  render: () => <AppDelPadron />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The entity declares no `create`: «Registrar colegiado» is there because the screen named it.
+    await expect(
+      await canvas.findByRole("button", { name: "Registrar colegiado" }),
+    ).toBeVisible();
   },
 };

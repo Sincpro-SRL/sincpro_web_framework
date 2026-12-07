@@ -127,13 +127,14 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
           ? (row: T) => api.answer(listing.entity.ref(idOf(row)))
           : openWithTrail);
 
-  // «Nuevo» opens the record's form with no id, where the entity can be created.
+  // «Nuevo» opens the record's form with no id, where the entity can be created — or where the
+  // application said it creates one, naming the button.
   const creating =
     create &&
     api !== undefined &&
     !choosing &&
     !embedded &&
-    canCreate(listing.entity, listing.meta)
+    (typeof create === "string" || canCreate(listing.entity, listing.meta))
       ? () => api.open(listing.entity.newRef())
       : undefined;
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view

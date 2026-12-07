@@ -149,7 +149,8 @@ export type EntityListProps<
    * With `api` and an entity that declares `create`, the bar offers «New», which opens the
    * record's form with no id (`entity.newRef()`). `false` hides it — a list of what only a
    * Command produces, or a caller who may not create. A text is its words, the business's way:
-   * `create="Nueva noticia"`.
+   * `create="Nueva noticia"` — and says the application creates it, even through a Command of
+   * its own name (`registrar`) and a record view of its own for the new one.
    */
   create?: boolean | string | undefined;
   /**
