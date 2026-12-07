@@ -1,11 +1,12 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord, Expression } from "@sincpro/criteria";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
+import type { ChosenGroup } from "@sincpro/web-framework/react/useSelection";
 import {
   keyedLevels,
   keysOfPiles,
@@ -13,6 +14,24 @@ import {
   pilesOf,
 } from "@sincpro/web-framework/web/list/groups";
 import { type DataColumn, pathKey, type Pile } from "@sincpro/web-ui";
+
+/** Where each group and each row in hand sits in the tree — what choosing a group whole asks. */
+function placesOf<T>(
+  piles: readonly Pile<T>[],
+  idOf: (row: T) => string,
+): { groups: Map<string, readonly string[]>; rows: Map<string, readonly string[]> } {
+  const groups = new Map<string, readonly string[]>();
+  const rows = new Map<string, readonly string[]>();
+  const walk = (level: readonly Pile<T>[]) => {
+    for (const pile of level) {
+      groups.set(pathKey(pile.path), pile.path);
+      for (const item of pile.items) rows.set(idOf(item), pile.path);
+      walk(pile.piles);
+    }
+  };
+  walk(piles);
+  return { groups, rows };
+}
 
 /**
  * The set grouped by the server, as web-ui's piles — and what failed to be read.
@@ -30,11 +49,13 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
   sums,
   columns,
   present,
+  idOf,
 }: {
   listing: Listing<T, O>;
   sums: readonly string[] | false | undefined;
   columns: readonly DataColumn<T>[];
   present: string;
+  idOf: (row: T) => string;
 }) {
   const { meta, locale } = listing;
   const groups = useGroups(listing, sums === undefined ? {} : { sums: sums || [] });
@@ -84,9 +105,27 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
       ? explain(listing.error)
       : null;
 
+  const places = placesOf(piles, idOf);
+  /** A group of the tree, as choosing it whole keeps it: its question on the server. A group
+   *  cut by a part of a date («every March») has none of its own, and cannot be chosen. */
+  const chosenGroupOf = (key: string): ChosenGroup | undefined => {
+    const bucket = bucketAt.get(key);
+    const path = places.groups.get(key);
+    if (bucket === undefined || path === undefined || bucket.openable === false)
+      return undefined;
+    return {
+      path,
+      where: bucket.criteria.selection as Expression | undefined,
+      count: bucket.count,
+    };
+  };
+
   return {
     groups,
     grouped,
+    /** Where a row in hand is drawn — the path of its group. */
+    pathOfRow: (id: string) => places.rows.get(id),
+    chosenGroupOf,
     failure: failed,
     /** How many records the SERVER counted — never the sum of the groups in hand. */
     records: groups.records ?? groups.buckets.reduce((sum, bucket) => sum + bucket.count, 0),

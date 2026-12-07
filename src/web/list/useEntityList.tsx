@@ -237,7 +237,34 @@ export function useEntityList<
     views,
     pivot,
   });
-  const grouping = useListGrouping({ listing, sums, columns: face.columns, present });
+  const grouping = useListGrouping({
+    listing,
+    sums,
+    columns: face.columns,
+    present,
+    idOf,
+  });
+  // A grouped list chooses a group whole from its band, and answers for a row by the group it
+  // is drawn in — a row of a group chosen whole is chosen without its key ever being ticked.
+  const selection =
+    chosen.selection === undefined || !grouping.grouped
+      ? chosen.selection
+      : {
+          ...chosen.selection,
+          has: (id: string) => chosen.chosen.isChosen(id, grouping.pathOfRow(id)),
+          toggle: (id: string) => chosen.chosen.toggle(id, grouping.pathOfRow(id)),
+          count: chosen.chosen.size ?? 0,
+          groups: {
+            state: (key: string) => {
+              const group = grouping.chosenGroupOf(key);
+              return group === undefined ? false : chosen.chosen.groupState(group.path);
+            },
+            toggle: (key: string) => {
+              const group = grouping.chosenGroupOf(key);
+              if (group !== undefined) chosen.chosen.toggleGroup(group);
+            },
+          },
+        };
   const { totalled, paging } = useListPaging({
     listing,
     groups: grouping.groups,
@@ -303,7 +330,7 @@ export function useEntityList<
       },
       filtered: listing.selection !== undefined || listing.text !== "",
       empty: emptyOf(empty, frameworkCopy().list),
-      ...(chosen.selection === undefined ? {} : { selection: chosen.selection }),
+      ...(selection === undefined ? {} : { selection }),
       ...opening.ways,
     },
     /** The bar's pieces. */

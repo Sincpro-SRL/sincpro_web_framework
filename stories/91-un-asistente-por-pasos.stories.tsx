@@ -80,12 +80,12 @@ export const CadaPasoPideLoSuyo: Story = {
     const canvas = within(canvasElement);
     // 1. A required field of this step is empty: «Siguiente» is off, and says why.
     const cliente = await canvas.findByRole("textbox", { name: /Cliente \(código\)/ });
-    await waitFor(() => expect(siguiente(canvas)).toBeDisabled());
+    await waitFor(() => expect(siguiente(canvas)).toHaveAttribute("aria-disabled", "true"));
     await canvas.findByText("Falta: Cliente (código).");
 
     // 2. Filled, it moves on; the second step's fields are there, the first's are not.
     await userEvent.type(cliente, CLIENTES[0]!.id);
-    await waitFor(() => expect(siguiente(canvas)).toBeEnabled());
+    await waitFor(() => expect(siguiente(canvas)).not.toHaveAttribute("aria-disabled"));
     await userEvent.click(siguiente(canvas));
     await waitFor(() =>
       expect(canvas.queryByRole("textbox", { name: /Cliente \(código\)/ })).toBeNull(),
@@ -106,7 +106,7 @@ export const LoQueElServidorRechazaVuelveASuPaso: Story = {
       await canvas.findByRole("textbox", { name: /Cliente \(código\)/ }),
       "NO-EXISTE",
     );
-    await waitFor(() => expect(siguiente(canvas)).toBeEnabled());
+    await waitFor(() => expect(siguiente(canvas)).not.toHaveAttribute("aria-disabled"));
     await userEvent.click(siguiente(canvas));
     await userEvent.click(await canvas.findByRole("button", { name: "Registrar factura" }));
 
@@ -115,7 +115,7 @@ export const LoQueElServidorRechazaVuelveASuPaso: Story = {
     await waitFor(() =>
       expect(canvas.getAllByText("Elegí un cliente que exista.").length).toBeGreaterThan(0),
     );
-    await expect(siguiente(canvas)).toBeDisabled();
+    await expect(siguiente(canvas)).toHaveAttribute("aria-disabled", "true");
     await expect(canvas.getByRole("textbox", { name: /Cliente \(código\)/ })).toBeVisible();
     await expect(canvas.queryByText(/Se registró la factura/)).toBeNull();
 
@@ -123,7 +123,7 @@ export const LoQueElServidorRechazaVuelveASuPaso: Story = {
     const cliente = canvas.getByRole("textbox", { name: /Cliente \(código\)/ });
     await userEvent.clear(cliente);
     await userEvent.type(cliente, CLIENTES[1]!.id);
-    await waitFor(() => expect(siguiente(canvas)).toBeEnabled());
+    await waitFor(() => expect(siguiente(canvas)).not.toHaveAttribute("aria-disabled"));
     await userEvent.click(siguiente(canvas));
     await userEvent.click(await canvas.findByRole("button", { name: "Registrar factura" }));
     await canvas.findByText(/Se registró la factura F-2026-\d{4}/);
