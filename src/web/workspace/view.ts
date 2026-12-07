@@ -6,9 +6,9 @@ import { useViewOrNull, type ViewProps } from "@sincpro/web-composer";
  * neither, it says which piece needs them.
  *
  * Context: only the pieces that are the view itself, or that need its workspace to work at all
- * (`RecordScreen`, `RelatedRecord`), fall back. A list does not: `api` on an `EntityList` makes
- * it the view's list — it publishes its selection and answers a pick —, and a list drawn inside
- * a record must not become that silently.
+ * (`RecordScreen`, `ListScreen`, `RelatedRecord`), fall back. `EntityList` does not: `api` on
+ * it makes it the view's list — it publishes its selection and answers a pick —, and a list
+ * drawn inside a record must not become that silently; the view's own list is `ListScreen`.
  */
 export function useViewOf(
   piece: string,
