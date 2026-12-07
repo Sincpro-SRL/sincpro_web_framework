@@ -48,4 +48,27 @@ test("what the model says adds up comes first — the figure, and its function",
     monto: { function: "avg", field: "monto" },
   });
   assert.deepEqual(measuresOf(["monto"]), { monto: { function: "sum", field: "monto" } });
+  // No list of functions means the field did not say: a sum is still asked.
+  const silent = { ...facturaMeta, fields: { ...facturaMeta.fields } };
+  assert.equal(silent.fields["amount_total"]?.aggregates, undefined);
+  assert.deepEqual(measuresOf(["amount_total"], silent), {
+    amount_total: { function: "sum", field: "amount_total" },
+  });
+  // An empty list — a Money — takes no fold. One that names others omits the one asked.
+  const money = { ...facturaMeta, fields: { ...facturaMeta.fields } };
+  money.fields["amount_total"] = { ...facturaMeta.fields["amount_total"]!, aggregates: [] };
+  assert.deepEqual(measuresOf(["amount_total"], money), {});
+  const counted = { ...facturaMeta, fields: { ...facturaMeta.fields } };
+  counted.fields["amount_total"] = {
+    ...facturaMeta.fields["amount_total"]!,
+    aggregates: ["count"],
+  };
+  assert.deepEqual(measuresOf(["amount_total"], counted), {});
+  counted.fields["amount_total"] = {
+    ...counted.fields["amount_total"]!,
+    aggregates: ["sum", "avg"],
+  };
+  assert.deepEqual(measuresOf(["amount_total"], counted), {
+    amount_total: { function: "sum", field: "amount_total" },
+  });
 });

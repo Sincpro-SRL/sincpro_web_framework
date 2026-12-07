@@ -99,3 +99,28 @@ test("a measure reads short under a chart's tick, and says whether it adds up", 
   }).measures;
   assert.equal(average?.additive, false);
 });
+
+test("a relation's groups are named by what the server sent, and a hidden one is not its id", () => {
+  const named = pivotOf({
+    crossed: [{ ...bucket("customer", "c1", 2), display: "Globex Bolivia" }],
+    byColumn: [bucket("state", "paid", 2)],
+    rows: { field: "customer" },
+    columns: { field: "state" },
+    measures: ["amount_total"],
+    meta: facturaMeta,
+    locale: "es",
+  });
+  assert.deepEqual(named.rows.keys, [["Globex Bolivia"]]);
+  const hidden = pivotOf({
+    crossed: [{ ...bucket("customer", "c1", 2), display: null }],
+    byColumn: [bucket("state", "paid", 2)],
+    rows: { field: "customer" },
+    columns: { field: "state" },
+    measures: ["amount_total"],
+    meta: facturaMeta,
+    locale: "es",
+  });
+  assert.deepEqual(hidden.rows.keys, [["Sin acceso"]]);
+  // A month stays the period even if a display came with it.
+  assert.deepEqual(pivot.rows.keys, [["2026-09"], ["2026-11"], [""]]);
+});

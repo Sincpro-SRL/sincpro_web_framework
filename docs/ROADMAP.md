@@ -2668,3 +2668,23 @@ reads it in the rail) — the framework no longer leaves one there, but web-ui c
 - **A server page renders no `<Action>`**: they register after hydration. React Aria's hidden
   collection document renders them on the server at the cost of rendering twice and patching
   `HTMLTemplateElement`; not worth it while the data props cover what a server page must show.
+
+## 2026-12-07 — Group by a related record, and only the folds it allows (#397)
+
+- **`groupableOf`** offers a to-one the model marks `groupable`, then one level of that record's
+  groupable fields (`customer.city`, «Cliente › Ciudad»). A to-many is not offered: the server
+  refuses it by name. A screen's `groupable` list still wins, paths included only when named.
+- **A group's name** is `bucket.display` when the server sent one (already in the caller's
+  language). `display: null` with a real value is «Sin acceso» / "No access" — never the id.
+  An empty value stays «Sin valor». A grain key stays the period (`dateLabel` / the raw period
+  in a pivot), so a chart can still fill the months.
+- **`measuresOf`** asks a fold only when the field publishes no `aggregates`, or that function is
+  in the list. An empty list (a `Money`) asks for none. A saved view that still asks for a
+  refused fold is the server's `InvalidCriteria`, shown by `explain` as it arrives.
+
+### Still elsewhere
+
+- **The hour cut** is `part: "hour"` (a number 0–23), not a grain. web-ui's `GroupGrain` has no
+  hour, and the bar would have to send `part`. Not offered here.
+- **The in-memory store refuses a relation group** (`ProgrammingError`). Storybook does not open
+  one; the database adapter is what answers a path. Ordering of groups stays the server's.

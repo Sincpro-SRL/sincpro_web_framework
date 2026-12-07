@@ -46,24 +46,37 @@ export function sumsOf(meta: Meta | null | undefined): string[] {
     .map(([name]) => name);
 }
 
+/** The fold a group may ask for this field: the model's `total`, a sum when it names none.
+ *  None when the field publishes `aggregates` and that function is not among them — a `Money`
+ *  publishes none, and summing it would add two currencies. A field that publishes no list did
+ *  not say: the server checks it, and a refusal is its message. */
+function foldOf(meta: Meta | null | undefined, field: string): Measure | undefined {
+  const asked = totalOf(meta, field) ?? "sum";
+  const allowed = meta == null ? undefined : fieldMetaOf(meta, field)?.aggregates;
+  if (allowed !== undefined && !allowed.includes(asked)) return undefined;
+  switch (asked) {
+    case "avg":
+      return measure.avg(field);
+    case "min":
+      return measure.min(field);
+    case "max":
+      return measure.max(field);
+    default:
+      return measure.sum(field);
+  }
+}
+
 /** The grouping's measures for these fields, each under its own name — by the function the
- *  model adds it up with (`total`), a sum when it names none. */
+ *  model adds it up with (`total`), a sum when it names none, and nothing the field's
+ *  `aggregates` do not take. */
 export function measuresOf(
   fields: readonly string[],
   meta?: Meta | null,
 ): Record<string, Measure> {
   return Object.fromEntries(
-    fields.map((field) => {
-      switch (totalOf(meta, field)) {
-        case "avg":
-          return [field, measure.avg(field)];
-        case "min":
-          return [field, measure.min(field)];
-        case "max":
-          return [field, measure.max(field)];
-        default:
-          return [field, measure.sum(field)];
-      }
+    fields.flatMap((field) => {
+      const fold = foldOf(meta, field);
+      return fold === undefined ? [] : [[field, fold] as const];
     }),
   );
 }

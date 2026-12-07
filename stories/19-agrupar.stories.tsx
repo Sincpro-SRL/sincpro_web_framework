@@ -21,7 +21,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "«Agrupar por», en el mismo panel que los filtros, ofrece los campos que la meta marca `groupable` — una fecha, con sus cortes (año, trimestre, mes, semana, día). Los grupos los **cuenta el servidor** sobre todo el conjunto, no sobre la página: «Pagada · 22» es el total real aunque la página tenga veinte filas. Un grupo empieza cerrado y **sus filas se piden al abrirlo**, con el criteria que el propio grupo trae. Lo que se busca o filtra acota los grupos igual que acota la lista.\n\nAgrupada, la lista se ve en filas: la tabla de web-ui agrupa las filas que tiene en la mano — la página — y eso no es un conteo (`docs/ROADMAP.md`).",
+          "«Agrupar por», en el mismo panel que los filtros, ofrece los campos que la meta marca `groupable`: un escalar, un registro relacionado (un cliente) y un nivel de los suyos («Cliente › Ciudad») — una fecha, con sus cortes (año, trimestre, mes, semana, día). Una lista de líneas no se ofrece. Los grupos los **cuenta el servidor** sobre todo el conjunto, no sobre la página: «Pagada · 22» es el total real aunque la página tenga veinte filas. Un grupo empieza cerrado y **sus filas se piden al abrirlo**, con el criteria que el propio grupo trae. Lo que se busca o filtra acota los grupos igual que acota la lista.\n\nAgrupada, la lista se ve en filas: la tabla de web-ui agrupa las filas que tiene en la mano — la página — y eso no es un conteo (`docs/ROADMAP.md`).",
       },
     },
   },
@@ -247,6 +247,25 @@ function FacturasPorPagoYEstado() {
   );
 }
 
+/** A to-one and one step into it are offered; a to-many is not. The group itself is not opened
+ *  here: the in-memory store refuses a relation, and the database is what answers it. */
+export const PorClienteYPorSuCiudad: Story = {
+  render: () => <Facturas />,
+  decorators: escenario,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await canvas.findByText("1–20");
+    await userEvent.click(canvas.getByRole("button", { name: /agrupar/i }));
+    const named = (label: string) => (accessible: string) => accessible === label;
+    await waitFor(() =>
+      expect(page.getByRole("button", { name: named("Cliente") })).toBeVisible(),
+    );
+    await expect(page.getByRole("button", { name: named("Cliente › Ciudad") })).toBeVisible();
+    await expect(page.queryByRole("button", { name: named("Líneas") })).toBeNull();
+  },
+};
+
 export const SoloLosCamposQueLaPantallaNombra: Story = {
   render: () => <FacturasPorPagoYEstado />,
   decorators: escenario,
@@ -358,8 +377,9 @@ export const ElConstructorAbreConLoAgrupado: Story = {
     const dialog = within(
       await page.findByRole("dialog", { name: "Constructor de criteria" }),
     );
+    // The dialog animates in: the × is in the document before it is shown.
     const quitar = await dialog.findByLabelText("quitar el nivel Estado");
-    await expect(quitar).toBeVisible();
+    await waitFor(() => expect(quitar).toBeVisible());
     await userEvent.click(quitar);
     await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
     await waitFor(() =>

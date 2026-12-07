@@ -5,6 +5,7 @@ import type { AnyRecord, Bucket, Criteria } from "@sincpro/criteria";
 import {
   areGroups,
   explain,
+  groupableOf,
   installFrameworkCopy,
   isGroupedAnswer,
   levelQuestion,
@@ -13,11 +14,13 @@ import {
   pilesOf,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework";
+import { installCopy, SPANISH_COPY } from "@sincpro/web-ui";
 import { test } from "vitest";
 
 import { facturaMeta } from "../stories/support/ventas";
 
 installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
+installCopy(SPANISH_COPY);
 
 /**
  * What sincpro_framework 3.37.1 answers to a Search whose criteria groups (#268): on the SAME
@@ -121,6 +124,48 @@ test("«group by» over REST reads the groups the backend answers beside the rec
   );
   assert.equal(shownUnder.piles[0]?.detail, undefined);
   assert.deepEqual(shownUnder.piles[0]?.totals, { amount_total: 1204933 });
+});
+
+test("a to-one splits a set, and one level of its record does; a to-many does not", () => {
+  const offered = groupableOf(facturaMeta, "es");
+  const byField = Object.fromEntries(offered.map((one) => [one.field, one.label]));
+  assert.equal(byField["customer"], "Cliente");
+  assert.equal(byField["customer.city"], "Cliente › Ciudad");
+  assert.equal(byField["lines"], undefined);
+  assert.equal(byField["customer.id"], undefined);
+  assert.equal(byField["version"], undefined);
+  // The relation, then its paths, in the model's order.
+  const customerAt = offered.findIndex((one) => one.field === "customer");
+  assert.equal(offered[customerAt + 1]?.field, "customer.name");
+  // The screen's own list still wins, a path only when it names it.
+  assert.deepEqual(
+    groupableOf(facturaMeta, "es", ["customer.city", "lines", "state"]).map(
+      (one) => one.field,
+    ),
+    ["customer.city", "state"],
+  );
+});
+
+test("a group's name is the one the server sent, and a hidden record is not its id", () => {
+  const pile = (value: unknown, display: string | null | undefined, grain?: "month") =>
+    pilesOf(
+      [{ field: "customer", value, count: 4, display, groups: [] } as never],
+      [
+        {
+          field: grain === undefined ? "customer" : "invoice_date",
+          ...(grain ? { grain } : {}),
+        },
+      ],
+      facturaMeta,
+      "es",
+      () => [],
+    ).piles[0]?.label;
+  assert.equal(pile("c1", "Globex Bolivia"), "Globex Bolivia");
+  assert.equal(pile("c1", null), "Sin acceso");
+  assert.equal(pile(null, "Globex Bolivia"), "Sin valor");
+  assert.equal(pile("", "Globex Bolivia"), "Sin valor");
+  // A period stays the period: a display never replaces the grain key.
+  assert.equal(pile("2026-11", "no", "month"), "Noviembre de 2026");
 });
 
 test("records answered to a grouped question are not groups, and say so", () => {

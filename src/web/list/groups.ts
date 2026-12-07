@@ -1,4 +1,10 @@
-import { type AnyRecord, type Bucket, labelOf, type Meta } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Bucket,
+  type FieldMeta,
+  labelOf,
+  type Meta,
+} from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { detailOf } from "@sincpro/web-framework/core/measure";
@@ -25,17 +31,62 @@ import {
 /** The cuts a date offers, coarse to fine — web-ui orders the levels by them. */
 const DATE_GRAINS: readonly GroupGrain[] = ["year", "quarter", "month", "week", "day"];
 
+/** A field the server will split a set by: a scalar it marked, or a to-one (a to-many is
+ *  refused by name). The identity splits into groups of one; the version means nothing. */
+function splits(field: FieldMeta, name: string, identity: string): boolean {
+  if (field.groupable !== true || name === identity || name === "version") return false;
+  if (field.kind === "scalar") return true;
+  return field.kind === "relation" && field.type === "many2one" && field.many !== true;
+}
+
+function grainsOf(field: FieldMeta): Pick<GroupableField, "grains"> | undefined {
+  return field.type === "date" || field.type === "datetime"
+    ? { grains: DATE_GRAINS }
+    : undefined;
+}
+
+/** One field, or one step into a to-one (`customer.country`). Deeper paths are not offered:
+ *  the server walks one, and a second step is another question. */
+function offered(
+  meta: Meta,
+  name: string,
+  locale: string | undefined,
+): GroupableField | undefined {
+  const dot = name.indexOf(".");
+  if (dot < 0) {
+    const field = meta.fields[name];
+    if (field === undefined || !splits(field, name, meta.identity)) return undefined;
+    const grains = grainsOf(field);
+    return grains === undefined
+      ? { field: name, label: labelOf(meta, name, locale) }
+      : { field: name, label: labelOf(meta, name, locale), ...grains };
+  }
+  const head = name.slice(0, dot);
+  const child = name.slice(dot + 1);
+  if (child.includes(".")) return undefined;
+  const relation = meta.fields[head];
+  const definition = relation?.definition;
+  if (relation === undefined || definition == null || !splits(relation, head, meta.identity))
+    return undefined;
+  const nested = definition.fields[child];
+  if (nested === undefined || !splits(nested, child, definition.identity)) return undefined;
+  const grains = grainsOf(nested);
+  const label = `${labelOf(meta, head, locale)} › ${labelOf(definition, child, locale)}`;
+  return grains === undefined ? { field: name, label } : { field: name, label, ...grains };
+}
+
 /**
- * The fields the model says may split a set (`groupable`), in its words. The identity splits
- * into groups of one, and the version means nothing to a person: neither is offered. With
- * `only`, the screen's own choice among them, in its order — a name the model does not let
- * split the set is still not offered.
+ * The fields the model says may split a set (`groupable`), in its words: its own scalars, a
+ * to-one, and one level of that record's groupable fields (`customer.country`, «Cliente ›
+ * País»). The identity splits into groups of one, and the version means nothing to a person:
+ * neither is offered. With `only`, the screen's own choice among them, in its order — a name
+ * the model does not let split the set is still not offered.
  *
  * Context: sincpro_framework marks a field groupable by its TYPE, so a context's log offered
  * «group by» `correlation_id` and `causation_id`. Which of them mean something to a person is
  * the model's to say (ROADMAP); until it does, and wherever a screen knows better, the screen
  * names them (`EntityList groupable`, `defineList({ groupable })`). Never a list of technical
- * names kept here.
+ * names kept here. A to-many is never offered: the server refuses it by name.
  */
 export function groupableOf(
   meta: Meta | null,
@@ -43,22 +94,45 @@ export function groupableOf(
   only?: readonly string[],
 ): GroupableField[] {
   if (meta === null) return [];
-  const names = only ?? Object.keys(meta.fields);
-  return names
-    .map((name) => [name, meta.fields[name]] as const)
-    .filter(
-      (entry): entry is readonly [string, NonNullable<(typeof entry)[1]>] =>
-        entry[1] !== undefined &&
-        entry[1].groupable === true &&
-        entry[1].kind === "scalar" &&
-        entry[0] !== meta.identity &&
-        entry[0] !== "version",
+  if (only !== undefined) {
+    return only.flatMap((name) => {
+      const one = offered(meta, name, locale);
+      return one === undefined ? [] : [one];
+    });
+  }
+  const out: GroupableField[] = [];
+  for (const name of Object.keys(meta.fields)) {
+    const one = offered(meta, name, locale);
+    if (one === undefined) continue;
+    out.push(one);
+    const relation = meta.fields[name];
+    const definition = relation?.definition;
+    if (
+      relation === undefined ||
+      definition == null ||
+      !splits(relation, name, meta.identity)
     )
-    .map(([name, field]) => ({
-      field: name,
-      label: labelOf(meta, name, locale),
-      ...(field.type === "date" || field.type === "datetime" ? { grains: DATE_GRAINS } : {}),
-    }));
+      continue;
+    for (const child of Object.keys(definition.fields)) {
+      const path = offered(meta, `${name}.${child}`, locale);
+      if (path !== undefined) out.push(path);
+    }
+  }
+  return out;
+}
+
+/** What a group is called when it is not a period. A name the server sent (`display`) is
+ *  already the caller's language. A group counted without permission to read the record
+ *  (`display: null`) says so — never the raw id. */
+export function groupNameOf(
+  bucket: { value: unknown; field: string; display?: string | null },
+  meta: Meta | null | undefined,
+  locale: string | undefined,
+  fallback: string,
+): string {
+  if (typeof bucket.display === "string" && bucket.display !== "") return bucket.display;
+  if (bucket.display === null) return frameworkCopy().list.noAccess;
+  return textOf(meta, bucket.field, bucket.value, locale) || fallback;
 }
 
 /** A summed figure as a number — the wire may carry an exact decimal as text («1204.50»). */
@@ -114,7 +188,7 @@ export function pilesOf<T extends AnyRecord>(
         .flatMap((one) => (one.field === level.field && one.grain ? [one.grain] : []));
       return dateLabel(key, level.grain, within);
     }
-    return textOf(meta, bucket.field, bucket.value, locale) || key;
+    return groupNameOf(bucket, meta, locale, key);
   };
 
   const summed = (bucket: Bucket<T>) => {
