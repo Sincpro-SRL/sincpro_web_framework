@@ -278,9 +278,9 @@ not there, a part written empty is the framework's, and a block of yours reads t
 `useScreenRecord` (the list: `EntityList.*` and `useScreenListing`; see `docs/PATTERNS.md`):
 
 ```tsx
-function InvoiceView(props: ViewProps) {
+function InvoiceView() {
   return (
-    <RecordScreen entity={invoices} {...props}>
+    <RecordScreen entity={invoices}>
       <RecordScreen.Rail />
       <RecordScreen.Paper>
         <RecordScreen.Notices />
@@ -329,15 +329,15 @@ An application with its own shell mounts the same pieces itself: `FrameworkProvi
 `Composer` with `webUiSkin`, and the three copy tables.
 
 **6. The screens.** A list is the entity and the names of its fields — the server searches,
-filters, orders, groups and pages; a row opens the record's page:
+filters, orders, groups and pages; a row opens the record's page. `ListScreen` is the list that
+IS the view: it reads its workspace from the view, as `RecordScreen` does (a list INSIDE
+something — a record's lines — is `EntityList`):
 
 ```tsx
-function InvoiceList({ api }: ViewProps) {
-  const listing = useListing(invoices);
+function InvoiceList() {
   return (
-    <EntityList
-      listing={listing}
-      api={api}
+    <ListScreen
+      listing={useListing(invoices)}
       columns={["number", "customer", "state", "amount_total"]}
     />
   );
@@ -369,7 +369,7 @@ function InvoiceView({ api, resource }: ViewProps) {
       </Record.Rail>
       <Record.Paper>
         <Field label="Customer">
-          <RelatedRecord api={api} entity={customers} value={invoice.record.customer} />
+          <RelatedRecord entity={customers} value={invoice.record.customer} />
         </Field>
         <RecordField
           record={invoice}

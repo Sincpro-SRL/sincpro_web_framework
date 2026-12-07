@@ -155,6 +155,10 @@ export {
   type ListViewOptions,
 } from "@sincpro/web-framework/web/workspace/composer";
 export {
+  ListScreen,
+  type ListScreenProps,
+} from "@sincpro/web-framework/web/workspace/ListScreen";
+export {
   openIn,
   openOptions,
   RECORD_SIZE,

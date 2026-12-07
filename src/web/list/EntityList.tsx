@@ -549,16 +549,15 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
       rows: rowScope,
       selection: selectionScope,
       screen: { any: screenScope.any, offered: () => screenScope.offered(undefined) },
-      ...(columns.length === 0
-        ? {}
-        : {
-            cells: Object.fromEntries(
+      cells:
+        columns.length === 0
+          ? undefined
+          : Object.fromEntries(
               columns.map(({ name, cell: Cell }) => [
                 name,
                 (row: T) => <Cell row={row as never} />,
               ]),
             ),
-          }),
     },
   ) as unknown as EntityListState;
   // A rows face is always there, asked for or not: web-ui draws a NARROW list — a window, a side
