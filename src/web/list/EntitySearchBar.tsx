@@ -260,13 +260,25 @@ export function EntitySearchBar<T extends AnyRecord>({
             model={model}
             searchRecords={searchRecords}
             loadModel={loadModel}
-            // What is on: the filter AND the order, by as many fields as were asked — the
-            // builder writes `order: [...]` and it goes to the server whole.
+            // What is on: the filter, the order — by as many fields as were asked, the builder
+            // writes `order: [...]` and it goes to the server whole — AND how the set is
+            // grouped. It opened blank of its grouping: grouped by «Situación», the builder
+            // said «Sin agrupar», and applying it ungrouped the list.
             initial={
-              current === undefined && listing.order.length === 0
+              current === undefined && listing.order.length === 0 && levels.length === 0
                 ? undefined
                 : {
                     ...(current === undefined ? {} : { selection: current }),
+                    ...(levels.length === 0
+                      ? {}
+                      : {
+                          grouping: {
+                            group_by: levels.map((level) => ({
+                              field: level.field,
+                              ...(level.grain == null ? {} : { grain: level.grain }),
+                            })),
+                          },
+                        }),
                     ...(listing.order.length === 0
                       ? {}
                       : {
@@ -295,6 +307,14 @@ export function EntitySearchBar<T extends AnyRecord>({
                   ...(one.descending === true ? { descending: true } : {}),
                 })) as never,
               );
+              // The levels the builder ends with ARE the list's grouping — none ungroups it.
+              if (groups !== undefined) {
+                const asked: GroupLevel[] = (built?.grouping?.group_by ?? []).map((one) => ({
+                  field: one.field,
+                  ...(one.grain == null ? {} : { grain: one.grain as GroupLevel["grain"] }),
+                }));
+                if (!sameLevels(asked, levels)) groups.group(asked);
+              }
               setBuilding(false);
             }}
             onCancel={() => setBuilding(false)}

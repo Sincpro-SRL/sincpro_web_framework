@@ -159,18 +159,28 @@ export const PorVariosCampos: Story = {
     await userEvent.click(dialog.getByRole("button", { name: /^Campo/ }));
     await userEvent.click(await page.findByRole("option", { name: /^Estado/ }));
     // web-ui 2.7: an enum's value is chosen by its WORD, the model's own («Pagada»); `paid`
-    // is what travels.
-    await userEvent.selectOptions(dialog.getByRole("combobox", { name: "Valor" }), "Pagada");
-    // «ordenar por…» opens the fields that may order, named like it: pick one there.
-    const ordenarPor = async (field: string) => {
+    // is what travels. web-ui 2.25: found by typing — the word or the value.
+    await userEvent.type(dialog.getByRole("combobox", { name: "Valor" }), "paid");
+    await userEvent.click(await page.findByRole("option", { name: /Pagada/ }));
+    // «ordenar por…» opens the fields that may order, searched and named as the model says
+    // them (web-ui 2.25): type, and pick it by its word.
+    const ordenarPor = async (label: string) => {
       await userEvent.click(dialog.getByRole("button", { name: "ordenar por…" }));
-      const offered = (await dialog.findAllByLabelText("ordenar por…")).find(
-        (one) => one.tagName !== "BUTTON",
-      )!;
-      await userEvent.click(within(offered).getAllByText(field)[0]!);
+      await waitFor(() =>
+        expect(page.getByRole("searchbox", { name: "Buscar un campo" })).toHaveFocus(),
+      );
+      await userEvent.keyboard(label.slice(0, 3));
+      await userEvent.click(await page.findByRole("option", { name: label }));
+      // Chosen, the list closes — and the focus goes back to «ordenar por…» before the next.
+      await waitFor(() =>
+        expect(page.queryByRole("searchbox", { name: "Buscar un campo" })).toBeNull(),
+      );
+      // React Aria gives the focus back once the closed list is gone — a frame later. A person
+      // never presses the next «ordenar por…» inside that frame; the test waits it out.
+      await new Promise((settle) => setTimeout(settle, 100));
     };
-    await ordenarPor("state");
-    await ordenarPor("amount_total");
+    await ordenarPor("Estado");
+    await ordenarPor("Total");
     await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
     // Both travel to the server, in that order — and the first row is the first of all 64.
     await waitFor(() =>
@@ -187,7 +197,8 @@ export const PorVariosCampos: Story = {
     );
     await userEvent.keyboard("{Escape}");
     dialog = await builder();
-    await expect(dialog.getByLabelText("quitar el orden por state")).toBeVisible();
-    await expect(dialog.getByLabelText("quitar el orden por amount_total")).toBeVisible();
+    // The chips read the model's words, not the fields' names.
+    await expect(dialog.getByLabelText("quitar el orden por Estado")).toBeVisible();
+    await expect(dialog.getByLabelText("quitar el orden por Total")).toBeVisible();
   },
 };

@@ -342,3 +342,29 @@ export const LosFiltrosDeUnGrupoSeSuman: Story = {
     });
   },
 };
+
+/** Grouped from the bar, the builder opens WITH the grouping — not blank of it — and the levels
+ *  it is applied with are the list's: taken out there, the list is no longer grouped. */
+export const ElConstructorAbreConLoAgrupado: Story = {
+  render: () => <Facturas />,
+  decorators: escenario,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await agruparPor(canvasElement, "Estado");
+    await canvas.findByRole("button", { name: /Pagada.*22/ });
+    await userEvent.click(await canvas.findByRole("button", { name: /Filtrar/ }));
+    await userEvent.click(await page.findByRole("button", { name: /Búsqueda avanzada/ }));
+    const dialog = within(
+      await page.findByRole("dialog", { name: "Constructor de criteria" }),
+    );
+    const quitar = await dialog.findByLabelText("quitar el nivel Estado");
+    await expect(quitar).toBeVisible();
+    await userEvent.click(quitar);
+    await userEvent.click(dialog.getByRole("button", { name: "Aplicar" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("button", { name: /Pagada.*22/ })).toBeNull(),
+    );
+    await expect(await canvas.findByText("1–20")).toBeVisible();
+  },
+};

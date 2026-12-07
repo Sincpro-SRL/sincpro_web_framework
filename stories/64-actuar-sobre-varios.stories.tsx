@@ -126,3 +126,43 @@ export const MasDeLosQueSePuede: Story = {
     await expect(canvas.queryByText(/hechos?/)).toBeNull();
   },
 };
+
+/** The same screen, grouped by state from its bar: the check on a group's band chooses that
+ *  group WHOLE — its question on the server, not the rows in hand (a closed group holds none). A
+ *  row let go inside it is the group's exception; the Command runs over what is left. */
+export const UnGrupoEntero: Story = {
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await canvas.findByText("F-2026-0064");
+    await userEvent.click(canvas.getByRole("button", { name: /agrupar/i }));
+    await userEvent.click(
+      await page.findByRole("button", { name: "Estado", pressed: false }),
+    );
+    await userEvent.keyboard("{Escape}");
+    // Borrador holds 11, all of them closed: none of their rows is in hand.
+    const borrador = await canvas.findByRole("checkbox", {
+      name: "Elegir el grupo «Borrador»",
+    });
+    await userEvent.click(borrador);
+    await expect(borrador).toBeChecked();
+    await expect(await canvas.findByRole("button", { name: "Confirmar (11)" })).toBeVisible();
+    // Opened, its rows read as chosen; one let go is the group's exception — half checked.
+    await userEvent.click(canvas.getByRole("button", { name: /Borrador.*11/ }));
+    const filas = await waitFor(() => {
+      const marcadas = canvas.getAllByRole("checkbox", {
+        name: "Elegir la fila",
+        checked: true,
+      });
+      expect(marcadas.length).toBeGreaterThan(0);
+      return marcadas;
+    });
+    await userEvent.click(filas[0]!);
+    await expect(await canvas.findByRole("button", { name: "Confirmar (10)" })).toBeVisible();
+    await expect(borrador).toHaveProperty("indeterminate", true);
+    // The Command runs once per record of the group but the one let go: the ten drafts.
+    await userEvent.click(canvas.getByRole("button", { name: "Confirmar (10)" }));
+    await expect(await canvas.findByText("10 hechos")).toBeVisible();
+  },
+};
