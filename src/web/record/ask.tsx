@@ -178,3 +178,75 @@ export function unansweredOf(
     .filter((one) => one.required && isEmptyValue(values[one.name]))
     .map((one) => one.label);
 }
+
+/** The name an asked field answers under. */
+type NameOf<F> = F extends string
+  ? F
+  : F extends { name: infer N extends string }
+    ? N
+    : never;
+
+/** The values a field's `choices` offer. */
+type ChoiceOf<F> = F extends { choices: readonly { value: infer V }[] } ? V : never;
+
+/**
+ * What one asked field answers with: a choice, its values; a `text[]`, a list (of its choices'
+ * values when it has them); a `number`, a `boolean`; a field of the entity named by itself, its
+ * type on the subject. What the field cannot say — the application's own control (`as`), a type
+ * written as a plain `string` — answers `unknown`.
+ */
+type AnswerOf<F, S> = F extends string
+  ? F extends keyof S
+    ? S[F]
+    : unknown
+  : F extends { as: unknown }
+    ? unknown
+    : F extends { type: infer T extends string }
+      ? string extends T
+        ? unknown
+        : T extends `${string}[]`
+          ? [ChoiceOf<F>] extends [never]
+            ? string[]
+            : ChoiceOf<F>[]
+          : T extends "number"
+            ? number
+            : T extends "boolean"
+              ? boolean
+              : [ChoiceOf<F>] extends [never]
+                ? string
+                : ChoiceOf<F>
+      : [ChoiceOf<F>] extends [never]
+        ? string
+        : ChoiceOf<F>;
+
+/**
+ * What an action's `run` receives, read from what it asks: each field under its name, typed as
+ * the field says — and possibly missing unless it is `required`, which keeps «Confirmar» off
+ * until it is given.
+ *
+ *     ask={[{ name: "situacion", label: "Situación", choices: BAJAS, required: true },
+ *           { name: "motivo", label: "Motivo", widget: "textarea" }]}
+ *     run={(colegiado, { situacion, motivo }) => cambiar(colegiado, situacion, motivo ?? "")}
+ *                       ↑ "SUSPENDIDO" | "RETIRADO" | "FALLECIDO"   ↑ string | undefined
+ *
+ * Context: the answers reached `run` as a record of `unknown`, and every application wrapped
+ * them in `String(…)` or cast them back to the type its own `choices` already said. A list of
+ * fields that is not written out (`readonly AskField[]`) still answers `Asked`, as before.
+ */
+export type AnswersOf<F extends readonly AskField[], S = AnyRecord> =
+  string extends NameOf<F[number]>
+    ? Readonly<Record<string, unknown>>
+    : {
+        readonly [Field in F[number] as NameOf<Field>]: Field extends { required: true }
+          ? AnswerOf<Field, S>
+          : AnswerOf<Field, S> | undefined;
+      };
+
+/** What a form of `ask` filled, read as what `ask` says it answers — the one place it is. */
+export function answersOf<F extends readonly AskField[], S = AnyRecord>(
+  asked: Readonly<Record<string, unknown>>,
+): AnswersOf<F, S> {
+  // The form draws exactly the fields `ask` names, with their controls and choices, and a
+  // required one is given before it runs: what it filled IS what `ask` answers.
+  return asked as AnswersOf<F, S>;
+}

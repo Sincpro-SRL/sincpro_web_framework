@@ -15,6 +15,8 @@ import {
   useActionGesture,
 } from "@sincpro/web-framework/web/record/ActionButton";
 import {
+  type AnswersOf,
+  answersOf,
   type AskField,
   type AskForm,
   askFormOf,
@@ -53,20 +55,22 @@ const NOTHING_ASKED: Asked = {};
  * A use case that needs input names the fields it asks for (`ask`), read as `entity`'s fields of
  * the same name and filled from `record`; `run` and `rehearse` receive what was filled.
  *
- *     <ServiceButton label="Delegar áreas" entity={cuentas} record={cuenta} ask={["areas"]}
- *       run={(asked) => cuentaBoundedContext.execute(new CommandDelegarAreas(cuenta.id, asked.areas))} />
+ *     <ServiceButton label="Rechazar…" ask={[{ name: "motivo", label: "Motivo", required: true }]}
+ *       run={({ motivo }) => pagos.execute(new CommandRechazarPago(pago.id, motivo))} />
+ *
+ * What `run` receives is typed by `ask` (`AnswersOf`): `motivo` above is a `string`, given.
  */
 /** What a use case's button and dock action are given. */
-export type ServiceActionProps<R> = {
+export type ServiceActionProps<R, F extends readonly AskField[] = readonly AskField[]> = {
   label: string;
   /** The use case, executed on its bounded context — with what was asked, when it asks. */
-  run: (asked: Asked) => Promise<R>;
+  run: (asked: AnswersOf<F>) => Promise<R>;
   /** The same use case run dry — what it would do, nothing touched —, asked before `run`. */
-  rehearse?: (asked: Asked) => Promise<Rehearsal>;
+  rehearse?: (asked: AnswersOf<F>) => Promise<Rehearsal>;
   /** Not offered right now. The use case still decides. */
   disabled?: boolean;
-  /** The fields it asks for before it runs: `["areas"]`. */
-  ask?: readonly AskField[];
+  /** The fields it asks for before it runs: `["areas"]`. They type what `run` receives. */
+  ask?: F;
   /** Whose fields `ask` names: their labels, choices and controls. */
   entity?: Entity;
   /** The record it acts on: what the asked fields start with. */
@@ -76,10 +80,10 @@ export type ServiceActionProps<R> = {
   onDone?: (answer: R) => void;
 };
 
-export function ServiceButton<R>({
+export function ServiceButton<R, const F extends readonly AskField[] = readonly AskField[]>({
   role = "secondary",
   ...props
-}: ServiceActionProps<R> & { role?: "primary" | "secondary" | "ghost" }) {
+}: ServiceActionProps<R, F> & { role?: "primary" | "secondary" | "ghost" }) {
   const { action, form } = useServiceBehind(props);
   return (
     <ActionButton
@@ -107,7 +111,10 @@ export function ServiceButton<R>({
  *     <Record.Dock actions={[aprobar.action]} />
  *     {aprobar.dialog}
  */
-export function useServiceAction<R>({
+export function useServiceAction<
+  R,
+  const F extends readonly AskField[] = readonly AskField[],
+>({
   icon,
   primary,
   danger,
@@ -116,7 +123,7 @@ export function useServiceAction<R>({
   hint,
   id,
   ...props
-}: ServiceActionProps<R> & ActionLook): DockedAction {
+}: ServiceActionProps<R, F> & ActionLook): DockedAction {
   const { action, form } = useServiceBehind(props);
   const gesture = useActionGesture(action, {
     label: props.label,
@@ -129,13 +136,21 @@ export function useServiceAction<R>({
 }
 
 /** What runs behind a use case's button or dock action: the run, its dry run, what it asks. */
-function useServiceBehind<R>({ run, rehearse, ask, entity, record }: ServiceActionProps<R>): {
+function useServiceBehind<R, F extends readonly AskField[]>({
+  run,
+  rehearse,
+  ask,
+  entity,
+  record,
+}: ServiceActionProps<R, F>): {
   action: ButtonAction<R>;
   form: AskForm | undefined;
 } {
-  const running = useRunning((asked?: Asked) => run(asked ?? NOTHING_ASKED));
+  const running = useRunning((asked?: Asked) => run(answersOf<F>(asked ?? NOTHING_ASKED)));
   const rehearsing = useRunning((asked?: Asked) =>
-    (rehearse ?? NO_REHEARSAL)(asked ?? NOTHING_ASKED),
+    rehearse === undefined
+      ? NO_REHEARSAL(NOTHING_ASKED)
+      : rehearse(answersOf<F>(asked ?? NOTHING_ASKED)),
   );
   // Outside a provider it still runs: the asked fields are then drawn by what `ask` says.
   const framework = useFrameworkIfAny();

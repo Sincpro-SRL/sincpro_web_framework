@@ -15,7 +15,11 @@ import {
   ConsequenceDialog,
   wordsOf,
 } from "@sincpro/web-framework/web/record/ActionButton";
-import { type AskField, askFormOf } from "@sincpro/web-framework/web/record/ask";
+import {
+  type AnswersOf,
+  type AskField,
+  askFormOf,
+} from "@sincpro/web-framework/web/record/ask";
 import { Dialog, type DockAction, type RowAction } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -75,7 +79,11 @@ import {
  * scope's actions after hydration. A bar action a server page must render goes as data
  * (`EntityList actions`); a row's appear on the pointer or the focus anyway.
  */
-export type ActionProps<S = AnyRecord, R = unknown> = {
+export type ActionProps<
+  S = AnyRecord,
+  R = unknown,
+  F extends readonly AskField[] = readonly AskField[],
+> = {
   /** Unique in its scope — two with the same id is an error, never a silent overwrite. */
   id: string;
   /** Its words — or words of the subject: «Confirmar (3)» over the selection. */
@@ -102,9 +110,10 @@ export type ActionProps<S = AnyRecord, R = unknown> = {
   disabled?: boolean | ((subject: S) => boolean) | undefined;
   /** The use case, on its bounded context — with what was asked, when it asks —, or what the
    *  screen does at once (open a page, tick some lines): a plain function is run the same. */
-  run?: ((subject: S, asked: Asked) => Promise<R> | R) | undefined;
+  run?: ((subject: S, asked: AnswersOf<F, S>) => Promise<R> | R) | undefined;
   /** The same use case run dry — what it would do —, asked before `run`. */
-  rehearse?: ((subject: S, asked: Asked) => Promise<Rehearsal | undefined>) | undefined;
+  rehearse?:
+    ((subject: S, asked: AnswersOf<F, S>) => Promise<Rehearsal | undefined>) | undefined;
   /** In place of `run`: a Command of the scope's entity, sent on the record with its
    *  idempotency key (row and record scopes). */
   command?: string | undefined;
@@ -112,8 +121,9 @@ export type ActionProps<S = AnyRecord, R = unknown> = {
   body?: ((subject: S) => AnyRecord) | undefined;
   /** The Command destroys: its dry run is asked first and shown. */
   destructive?: boolean | undefined;
-  /** The fields it asks for before it runs, read as the scope's entity's fields of that name. */
-  ask?: readonly AskField[] | undefined;
+  /** The fields it asks for before it runs, read as the scope's entity's fields of that name.
+   *  What `run` receives is typed by them (`AnswersOf`). */
+  ask?: F | undefined;
   /** What its window says over the default (the label without «…»). */
   dialog?: ActionDialog | undefined;
   /** What only this screen does next — a download, a toast. What it changed, every reading
@@ -245,7 +255,11 @@ function sameAs(one: readonly unknown[], other: readonly unknown[]): boolean {
  * An action offered where it is written — see `ActionProps`. It draws nothing of its own: its
  * scope's root draws it with the rest, as web-ui lays them out.
  */
-export function Action<S = AnyRecord, R = unknown>(props: ActionProps<S, R>) {
+export function Action<
+  S = AnyRecord,
+  R = unknown,
+  const F extends readonly AskField[] = readonly AskField[],
+>(props: ActionProps<S, R, F>) {
   const scope = useContext(ScopeContext);
   if (scope === null)
     throw new Error(

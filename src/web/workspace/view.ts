@@ -63,3 +63,47 @@ export function useOpen(): WorkspaceApi["open"] {
     [api],
   );
 }
+
+/**
+ * How a block puts another place where its view is — the record a form just registered, in place
+ * of the form —, as `useOpen()` opens one beside it:
+ *
+ *     function Registrado({ id }: { id: string }) {
+ *       const replace = useReplace();
+ *       return <Button onClick={() => replace(colegiados.ref(id))}>Ver el colegiado</Button>;
+ *     }
+ *
+ * Outside a view the block still draws; replacing from it says where it must be.
+ */
+export function useReplace(): WorkspaceApi["replace"] {
+  const api = useViewOrNull()?.api;
+  return useCallback(
+    (ref) => {
+      if (api === undefined)
+        throw new Error(
+          "useReplace replaces from inside a view: it reads the view's workspace",
+        );
+      api.replace(ref);
+    },
+    [api],
+  );
+}
+
+/**
+ * Where a record drawn by hand sits in the view it is drawn in: a modal is already a card, and
+ * anywhere else the record lies on its paper — the rule `useRecordScreen` follows for its own.
+ *
+ *     <Record placement={useRecordPlacement()} identity={{ title: "Colegiado registrado" }}>
+ *
+ * Context: a screen that is not a stored record (what a form registered, a summary) still mounts
+ * web-ui's `Record`, and every application wrote `api.surface === "modal" ? "card" : "page"`
+ * — receiving `api` only for that. Outside a view it is a page.
+ */
+export function useRecordPlacement(): "page" | "card" {
+  return placementIn(useViewOrNull()?.api);
+}
+
+/** A record's place in a workspace: a card in a modal, a page anywhere else. */
+export function placementIn(api: ViewProps["api"] | undefined): "page" | "card" {
+  return api?.surface === "modal" ? "card" : "page";
+}
