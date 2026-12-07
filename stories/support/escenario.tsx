@@ -66,15 +66,7 @@ export function Escenario({
   children: ReactNode;
 }) {
   const transport = useMemo(
-    () =>
-      memoryTransport(tables, {
-        latency,
-        ...(refuse ? { refuse } : {}),
-        ...(handle ? { handle } : {}),
-        ...(draft ? { draft } : {}),
-        ...(observe ? { observe } : {}),
-        ...(upload ? { upload } : {}),
-      }),
+    () => memoryTransport(tables, { latency, refuse, handle, draft, observe, upload }),
     [tables, latency, refuse, handle, draft, observe, upload],
   );
   const operations = useMemo(() => restOperations(transport), [transport]);

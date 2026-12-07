@@ -1,10 +1,9 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import {
-  EntityList,
   EntityPicker,
   EntityTags,
   entityView,
+  ListScreen,
   SincproApp,
   useListing,
 } from "@sincpro/web-framework";
@@ -59,8 +58,8 @@ function Asignar() {
   );
 }
 
-function Clientes({ api }: ViewProps) {
-  return <EntityList listing={useListing(clientes)} api={api} />;
+function Clientes() {
+  return <ListScreen listing={useListing(clientes)} />;
 }
 
 function App() {

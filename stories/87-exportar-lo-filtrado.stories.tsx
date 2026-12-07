@@ -1,6 +1,5 @@
 import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
-import { EntityList, entityView, SincproApp, useListing } from "@sincpro/web-framework";
+import { entityView, ListScreen, SincproApp, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -33,8 +32,8 @@ const facturas = restEntity<Factura>("ventas:factura", {
 const pedido: string[] = [];
 const guardado: Blob[] = [];
 
-function ListaDeFacturas(props: ViewProps) {
-  return <EntityList listing={useListing(facturas)} api={props.api} />;
+function ListaDeFacturas() {
+  return <ListScreen listing={useListing(facturas)} />;
 }
 
 function App() {
@@ -62,7 +61,7 @@ function App() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        list: (props) => <ListaDeFacturas {...props} />,
+        list: ListaDeFacturas,
       }),
     ],
     [operations],

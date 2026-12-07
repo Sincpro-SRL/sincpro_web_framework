@@ -105,11 +105,10 @@ export const LosAvisosEnUnaPantallaAMano: Story = {
 
 /** Three actions of its own: one in sight, the rest in «Más». (With nothing typed: unsaved work
  *  shows «Guardar / Descartar» in place of the actions.) */
-function FacturaConUnaALaVista(props: ViewProps) {
+function FacturaConUnaALaVista() {
   return (
     <RecordScreen
       entity={facturas}
-      {...props}
       actions={() => [
         { id: "a", label: "Avisar", onSelect: () => undefined },
         { id: "b", label: "Duplicar", onSelect: () => undefined },

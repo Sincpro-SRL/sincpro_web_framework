@@ -1,9 +1,8 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import {
   type DockedAction,
-  EntityList,
   entityView,
+  ListScreen,
   RecordScreen,
   SincproApp,
   useListing,
@@ -48,12 +47,11 @@ function useAvisarAlCliente(): DockedAction {
   };
 }
 
-function FichaDeFactura(props: ViewProps) {
+function FichaDeFactura() {
   const avisar = useAvisarAlCliente();
   return (
     <RecordScreen<Factura>
       entity={facturas}
-      {...props}
       tag={(f) => (f.state === "draft" ? { label: "Por emitir", tone: "warn" } : null)}
       links={(f) => [
         { icon: Users, label: `Cliente ${f.customer.name}` },
@@ -97,7 +95,7 @@ function App({ start }: { start: ReturnType<typeof facturas.ref> }) {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <FichaDeFactura {...props} />,
+        record: FichaDeFactura,
       }),
     ],
     [operations],
@@ -146,8 +144,8 @@ export const LoQueLaFabricaPedia: Story = {
   },
 };
 
-function FichaNueva(props: ViewProps) {
-  return <RecordScreen<Factura> entity={facturas} {...props} creating="Nueva factura" />;
+function FichaNueva() {
+  return <RecordScreen<Factura> entity={facturas} creating="Nueva factura" />;
 }
 
 function AppNueva() {
@@ -161,7 +159,7 @@ function AppNueva() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <FichaNueva {...props} />,
+        record: FichaNueva,
       }),
     ],
     [operations],
@@ -193,8 +191,8 @@ export const UnaNuevaConSuNombre: Story = {
 };
 
 /** The list says «new» in the business's words, with no action written by hand. */
-function ListaDeFacturas(props: ViewProps) {
-  return <EntityList listing={useListing(facturas)} api={props.api} create="Nueva factura" />;
+function ListaDeFacturas() {
+  return <ListScreen listing={useListing(facturas)} create="Nueva factura" />;
 }
 
 function AppLista() {
@@ -208,7 +206,7 @@ function AppLista() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        list: (props) => <ListaDeFacturas {...props} />,
+        list: ListaDeFacturas,
       }),
     ],
     [operations],
@@ -243,14 +241,8 @@ const clientesPorEdit = restEntity("ventas:cliente", {
   edit: "PUT /clientes/{id}/edit",
 });
 
-function ListaDeClientes(props: ViewProps) {
-  return (
-    <EntityList
-      listing={useListing(clientesPorEdit)}
-      api={props.api}
-      create="Nuevo cliente"
-    />
-  );
+function ListaDeClientes() {
+  return <ListScreen listing={useListing(clientesPorEdit)} create="Nuevo cliente" />;
 }
 
 function AppClientes() {
@@ -264,7 +256,7 @@ function AppClientes() {
       entityView(clientesPorEdit, {
         operations,
         name: "Clientes",
-        list: (props) => <ListaDeClientes {...props} />,
+        list: ListaDeClientes,
       }),
     ],
     [operations],

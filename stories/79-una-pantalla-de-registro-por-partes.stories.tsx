@@ -1,5 +1,4 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import {
   entityView,
   RecordScreen,
@@ -41,11 +40,10 @@ function Encabezado() {
 }
 
 /** An invoice screen by parts: the framework's rail, its own block, two chosen fields. */
-function FacturaPorPartes(props: ViewProps) {
+function FacturaPorPartes() {
   return (
     <RecordScreen
       entity={facturas}
-      {...props}
       subtitle={(factura) => `Factura de ${factura.customer.name}`}
     >
       <RecordScreen.Rail />
@@ -70,7 +68,7 @@ function App() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <FacturaPorPartes {...props} />,
+        record: FacturaPorPartes,
       }),
       entityView(clientes, { operations, name: "Clientes" }),
     ],
@@ -116,9 +114,9 @@ export const LaPantallaSeEscribePorPartes: Story = {
 };
 
 /** A rail of the screen's choosing: only the pager, no crumbs. */
-function FacturaSoloPaginador(props: ViewProps) {
+function FacturaSoloPaginador() {
   return (
-    <RecordScreen entity={facturas} {...props}>
+    <RecordScreen entity={facturas}>
       <RecordScreen.Rail>
         <RecordScreen.Pager />
       </RecordScreen.Rail>
@@ -138,7 +136,7 @@ function AppSoloPaginador() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <FacturaSoloPaginador {...props} />,
+        record: FacturaSoloPaginador,
       }),
     ],
     [operations],

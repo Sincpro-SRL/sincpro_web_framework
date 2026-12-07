@@ -31,11 +31,7 @@ type Story = StoryObj;
 function Facturas({ limit }: { limit?: number }) {
   const listing = useListing(facturas);
   const elegidas = useSelection(listing);
-  const confirmar = useBatchCommand(
-    facturas,
-    "confirmar",
-    limit === undefined ? {} : { limit },
-  );
+  const confirmar = useBatchCommand(facturas, "confirmar", { limit });
   return (
     <div className="flex flex-col gap-3">
       <div className="px-5 pt-3">

@@ -44,7 +44,7 @@ function Factura({ api, resource }: ViewProps) {
       <Record.Paper layout="stacked">
         <div className="grid max-w-xl gap-3 p-4">
           <Field label="Cliente">
-            <RelatedRecord api={api} entity={clientes} value={factura.record.customer} />
+            <RelatedRecord entity={clientes} value={factura.record.customer} />
           </Field>
         </div>
       </Record.Paper>

@@ -53,7 +53,7 @@ function App() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <InvoiceScreen {...props} />,
+        record: InvoiceScreen,
       }),
       entityView(clientes, { operations, name: "Clientes" }),
     ],

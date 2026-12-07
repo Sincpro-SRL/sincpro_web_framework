@@ -2,8 +2,8 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   dirtyOf,
-  EntityList,
   entityView,
+  ListScreen,
   RecordField,
   SincproApp,
   useListing,
@@ -78,8 +78,8 @@ function Cliente({ api, resource }: ViewProps) {
 
 const Nada = () => null;
 
-function Clientes({ api }: ViewProps) {
-  return <EntityList listing={useListing(clientes)} api={api} />;
+function Clientes() {
+  return <ListScreen listing={useListing(clientes)} />;
 }
 
 function App({

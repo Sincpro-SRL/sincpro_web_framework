@@ -1,5 +1,4 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
 import {
   Action,
   type DockedAction,
@@ -592,9 +591,9 @@ export const AccionesDeLaBarra: Story = {
 };
 
 /** The record's actions: on the record, beside the default screen. */
-function FacturaConAcciones(props: ViewProps) {
+function FacturaConAcciones() {
   return (
-    <RecordScreen entity={facturas} {...props}>
+    <RecordScreen entity={facturas}>
       <RecordScreen.Actions>
         <Action<Factura>
           id="confirmar"
@@ -620,7 +619,7 @@ function App() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: (props) => <FacturaConAcciones {...props} />,
+        record: FacturaConAcciones,
       }),
       entityView(clientes, { operations, name: "Clientes" }),
     ],

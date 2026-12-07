@@ -2,9 +2,9 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import { useCrumbs, useWorkspace } from "@sincpro/web-composer";
 import {
-  EntityList,
   entityView,
   factsOf,
+  ListScreen,
   Refused,
   SincproApp,
   useListing,
@@ -41,12 +41,11 @@ const transport = memoryTransport(servidor.tables, {
 });
 const operations = restOperations(transport);
 
-function Facturas({ api }: ViewProps) {
+function Facturas() {
   const listing = useListing(facturas, { paging: "more", pageSize: 20 });
   return (
-    <EntityList
+    <ListScreen
       listing={listing}
-      api={api}
       selectable
       columns={["number", "customer", "state", "amount_total"]}
     />
@@ -83,9 +82,9 @@ function Factura({ api, resource }: ViewProps) {
   );
 }
 
-function Clientes({ api }: ViewProps) {
+function Clientes() {
   const listing = useListing(clientes);
-  return <EntityList listing={listing} api={api} />;
+  return <ListScreen listing={listing} />;
 }
 
 function Cliente({ api, resource }: ViewProps) {
