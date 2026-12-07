@@ -3,6 +3,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { totalOf } from "@sincpro/web-framework/core/measure";
 import { shortTextOf, textOf } from "@sincpro/web-framework/core/present";
+import { groupNameOf } from "@sincpro/web-framework/web/list/groups";
 import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
 
 /**
@@ -47,7 +48,7 @@ export function pivotOf<T extends AnyRecord>({
           ? none
           : ""
         : level.grain === undefined
-          ? (textOf(meta, bucket.field, bucket.value, locale) ?? String(bucket.value))
+          ? groupNameOf(bucket, meta, locale, String(bucket.value))
           : String(bucket.value);
   const rowKeyOf = keyFor(rows);
   const columnKeyOf = keyFor(columns);

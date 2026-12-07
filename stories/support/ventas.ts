@@ -145,6 +145,10 @@ export const facturaMeta = defineMeta({
   },
 });
 
+// A to-one the server marks groupable (sincpro_framework 3.45). Client 3.2's `many2one` drops
+// the option, so the fixture writes it on the field the panel reads.
+facturaMeta.fields.customer!.groupable = true;
+
 export const clientes = restEntity<Cliente>("ventas:cliente", { list: "/clientes" });
 export const facturas = restEntity<Factura>("ventas:factura", {
   list: "/facturas",

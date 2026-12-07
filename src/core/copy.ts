@@ -39,6 +39,8 @@ export type FrameworkCopy = {
     reorderElsewhere: string;
     /** The group of the records that hold no value in the field grouped by. */
     noValue: string;
+    /** A group whose record the caller may not read: it is counted, and it has no name. */
+    noAccess: string;
     /** More groups than shown: narrow the set instead of scrolling them.
      *  @deprecated The groups are paged («Ver N grupos más», web-ui's); nothing says this now. */
     groupsCapped: (shown: number) => string;
@@ -220,6 +222,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
     reorderElsewhere: "A row only moves among the rows of its own group.",
     noValue: "No value",
+    noAccess: "No access",
     groupsCapped: (shown) => `The first ${shown} groups. Narrow the search to see the rest.`,
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "group" : "groups"} · ${records} ${records === 1 ? "record" : "records"}`,
@@ -339,6 +342,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
       `El servidor ignoró una condición sobre ${fields.join(", ")}: la lista muestra más de lo pedido.`,
     reorderElsewhere: "Una fila solo se mueve entre las de su mismo grupo.",
     noValue: "Sin valor",
+    noAccess: "Sin acceso",
     groupsCapped: (shown) =>
       `Los primeros ${shown} grupos. Acotá la búsqueda para ver el resto.`,
     groups: (groups, records) =>
