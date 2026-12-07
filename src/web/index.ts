@@ -183,6 +183,7 @@ export {
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
 export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
+export { useOpen } from "@sincpro/web-framework/web/workspace/view";
 export {
   chooserIn,
   useFollowed,
