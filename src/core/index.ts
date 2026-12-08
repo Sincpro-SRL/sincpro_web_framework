@@ -21,6 +21,19 @@ export {
   type InputOf,
 } from "@sincpro/web-framework/core/command";
 export {
+  type ConversationFile,
+  type ConversationMessage,
+  type ConversationPage,
+  type ConversationPost,
+  type ConversationReaction,
+  type ConversationSource,
+  pendingOf,
+  reacted,
+  refreshed,
+  withOlder,
+  withoutEchoes,
+} from "@sincpro/web-framework/core/conversation";
+export {
   ENGLISH_FRAMEWORK_COPY,
   type FrameworkCopy,
   frameworkCopy,

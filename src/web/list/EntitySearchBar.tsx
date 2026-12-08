@@ -102,6 +102,7 @@ function panelOf<T>(
       id: one.id,
       label: one.label,
       checked: isSet(one.id),
+      quick: one.quick,
     })),
   }));
 }

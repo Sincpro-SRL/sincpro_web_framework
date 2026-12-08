@@ -28,6 +28,10 @@ export {
   useOperationCommand,
 } from "@sincpro/web-framework/react/useCommand";
 export { useContextValues } from "@sincpro/web-framework/react/useContextValues";
+export {
+  type Conversation,
+  useConversation,
+} from "@sincpro/web-framework/react/useConversation";
 export { useCount } from "@sincpro/web-framework/react/useCount";
 export { type CountAsked, useCounts } from "@sincpro/web-framework/react/useCounts";
 export { type Groups, useGroups } from "@sincpro/web-framework/react/useGroups";

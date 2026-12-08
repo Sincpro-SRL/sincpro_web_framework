@@ -4,6 +4,7 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
 import { labelOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
+import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { formOf } from "@sincpro/web-framework/core/form";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
@@ -22,6 +23,11 @@ import {
 } from "@sincpro/web-framework/web/parts";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
+import {
+  type ConversationActivity,
+  type ConversationSetup,
+  useConversationActivity,
+} from "@sincpro/web-framework/web/record/conversation";
 import { type DockedAction, isDocked } from "@sincpro/web-framework/web/record/dock";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
 import {
@@ -117,7 +123,18 @@ type RecordScreenState = {
   /** The restored draft's notice was put away: the draft stays, its notice is read. */
   restoredAway: boolean;
   putRestoredAway: () => void;
+  /** Its conversation, when the screen declares one (`conversation`). */
+  talk: ConversationActivity | undefined;
 };
+
+/** The conversation as the activity's props — its state stays out of them. */
+function activityOf(
+  talk: ReturnType<typeof useConversationActivity>,
+): ConversationActivity | undefined {
+  if (talk === undefined) return undefined;
+  const { conversation: _state, ...props } = talk;
+  return props;
+}
 
 const RecordScreenContext = createContext<RecordScreenState | null>(null);
 
@@ -229,9 +246,12 @@ const Audit = screenPart<NoProps>("Audit", (_props, { screen }) =>
   screen.audit === undefined ? null : <Record.Audit {...screen.audit} />,
 );
 
-/** The record's history beside the paper, unless the screen read none. */
-const Activity = screenPart<NoProps>("Activity", (_props, { screen }) =>
-  screen.history === undefined ? null : <Record.Activity events={screen.history} />,
+/** The record's history beside the paper, and its conversation when the screen declares one —
+ *  one column, by time. A fact that IS a message is drawn once, as the message. */
+const Activity = screenPart<NoProps>("Activity", (_props, { screen, talk }) =>
+  screen.history === undefined && talk === undefined ? null : (
+    <Record.Activity {...talk} events={withoutEchoes(screen.history, talk?.messages)} />
+  ),
 );
 
 /** The one2many as pages of a notebook — `names` chooses and orders them. Not on a new record:
@@ -491,6 +511,12 @@ export type RecordScreenProps<T extends AnyRecord> = {
     | undefined;
   /** `false`: the screen draws its own history — it is not read. */
   history?: boolean | undefined;
+  /**
+   * Its conversation: where its messages are read and written (`ConversationSetup`), drawn in
+   * the activity beside its history — the messages, the box, editing, files. Not on a new
+   * record: nobody writes about a record that does not exist yet.
+   */
+  conversation?: ConversationSetup | undefined;
   /** The screen's tree. Without it, the default screen. */
   children?: ReactNode;
 };
@@ -510,6 +536,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   pages,
   actions,
   history,
+  conversation,
   children,
 }: RecordScreenProps<T>) {
   const { api, resource } = useViewOf("RecordScreen", ownApi, ownResource);
@@ -519,6 +546,7 @@ function RecordScreenRoot<T extends AnyRecord>({
     { title, subtitle, tag, creating, moment, initial, history },
   );
   const { reading } = screen;
+  const talk = useConversationActivity(conversation, reading.isNew ? "" : reading.id);
   const [page, setPage] = useState<string | undefined>(undefined);
   const [restoredAway, setRestoredAway] = useState(false);
   // The related lists it links to, counted together — before anything returns early: the hook
@@ -614,6 +642,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       ),
     restoredAway,
     putRestoredAway: () => setRestoredAway(true),
+    talk: activityOf(talk),
     links: linked.map((one) => {
       if (!isRelated(one)) return one;
       const count = counts[related.indexOf(one)];
