@@ -190,6 +190,7 @@ function Portal() {
         id="F-2026-0007"
         author="Vos"
         label="Conversación de tu factura"
+        message={{ label: "Mensaje al colegio", hint: "Lo lee el colegio." }}
       />
     </div>
   );
@@ -221,7 +222,8 @@ function AppPortal() {
 
 /**
  * **Sola, en un portal.** Donde no se muestra el historial — el portal de un cliente —, la
- * conversación sola: `EntityConversation` con la misma fuente.
+ * conversación sola: `EntityConversation` con la misma fuente, y el mensaje en las palabras de
+ * la aplicación (`message`): a quién llega y quién lo lee.
  */
 export const SolaEnUnPortal: Story = {
   render: () => <AppPortal />,
@@ -237,6 +239,9 @@ export const SolaEnUnPortal: Story = {
     await expect(
       await canvas.findByText("El cliente pide la factura con el NIT nuevo."),
     ).toBeVisible();
+    /* The message in the application's words, with who reads it. */
+    await expect(canvas.getByRole("textbox", { name: "Mensaje al colegio" })).toBeVisible();
+    await expect(canvas.getByText("Lo lee el colegio.")).toBeVisible();
   },
 };
 

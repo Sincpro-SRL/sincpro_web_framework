@@ -39,8 +39,12 @@ export type ConversationSetup = {
   voice?: boolean | undefined;
   /** Bold, lists and links: the text is sent as HTML (`ConversationPost.format`). */
   rich?: boolean | undefined;
-  /** The ways of writing, the application's (WhatsApp, a mail). Without it, «Enviar mensaje»,
-   *  and «Registrar una nota» when the source says the reader may (`ConversationPage.notes`). */
+  /** The message that reaches the other side, in the application's words — «Mensaje al
+   *  colegiado», its placeholder, the hint of who reads it. «Enviar mensaje» by default; the
+   *  note («Registrar una nota») is added when the source says the reader may log one. */
+  message?: Partial<Omit<MessageKind, "id" | "internal">> | undefined;
+  /** Every way of writing, the application's (WhatsApp, a mail) — replaces the message and the
+   *  note. */
   kinds?: readonly MessageKind[] | undefined;
 };
 
@@ -82,7 +86,7 @@ export function useConversationActivity(
   if (setup === undefined) return undefined;
   const words = frameworkCopy().conversation;
   const kinds: readonly MessageKind[] = setup.kinds ?? [
-    { id: "message", label: words.send, channel: "message" },
+    { id: "message", label: words.send, channel: "message", ...setup.message },
     ...(conversation.notes ? [writeANote(ui)] : []),
   ];
   const { post } = conversation;
