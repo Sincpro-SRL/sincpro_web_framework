@@ -1,0 +1,44 @@
+"use client";
+
+import type { ConversationSource } from "@sincpro/web-framework/core/conversation";
+import {
+  type DiscussedEntity,
+  discussionSource,
+} from "@sincpro/web-framework/core/discussion";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import { useMemo } from "react";
+
+/**
+ * The conversation of `entity`'s records, read off the discussion its contract publishes — the
+ * source `useConversation` and `useConversationActivity` take. `undefined` for an entity
+ * without one.
+ *
+ *     const source = useDiscussion(orders, { viewer: me.id, notes: me.staff });
+ *     const activity = useConversationActivity(source && { source, author: me.name }, order.id);
+ *
+ * Context: see `core/discussion.ts`. The operations, the uploads and REST's transport are the
+ * provider's (`FrameworkProvider`); the viewer and whether they write notes are the
+ * application's, because who reads is its session's, never the framework's.
+ */
+export function useDiscussion(
+  entity: DiscussedEntity,
+  options: { viewer?: string | undefined; notes?: boolean | undefined; size?: number } = {},
+): ConversationSource | undefined {
+  const { operations, transport, uploads } = useFramework();
+  const { viewer, notes, size } = options;
+  /* One source per viewer: a new one every render would read the conversation again each time. */
+  return useMemo(
+    () =>
+      discussionSource(operations, entity, {
+        viewer,
+        notes,
+        size,
+        files:
+          transport === undefined || uploads === undefined
+            ? undefined
+            : { transport, uploads },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- an entity is declared once: by its operations
+    [operations, transport, uploads, entity.model, entity.operations, viewer, notes, size],
+  );
+}

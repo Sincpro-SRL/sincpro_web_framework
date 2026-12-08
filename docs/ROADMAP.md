@@ -2717,3 +2717,21 @@ Next, in the backend: a `messages` role in sincpro_framework's contract (read by
 files, edit, delete, pin, react, `parent_id` for threads), generated like `events` — it becomes a
 `ConversationSource` with no screen changing. Then threads in a composer panel, planned
 activities («Lo próximo») and templates by channel.
+
+## 2026-12-08 — The backend's discussion, and interactions from a screen
+
+sincpro_framework 3.47 holds a record's conversation (`EntityDiscussion`, #405) and processes
+several calls build (`Interaction`, #407). The client generates both (client-framework #98: the
+`timeline`, `post_comment` and `amend_comment` roles on the entity; #402: an interaction's group).
+
+- **`discussionSource(operations, entity, options)`** (`core/discussion`) and
+  **`useDiscussion(entity, { viewer, notes })`**: the `ConversationSource` read off the entity —
+  the timeline with `facts: false` (sincpro_framework#415: the comments alone, paged by the
+  server), the files sent to the provider's `uploads` first, each change one `amend_comment`.
+  An application no longer writes a source for it; cauor's `useFuenteDeConversacion` goes.
+- **`interactionSession(operations, group, changed)`** (`core/interaction`) and
+  **`useInteraction(group, { id, client, says, every })`**: the id `start` answered, the version
+  each write sends, a 409 read again before it is said, and a heartbeat that answers who else is
+  here — and the state as it is now, until the server pushes changes (sincpro_framework#408).
+- Story 100 runs the discussion on an in-memory backend; `tests/discussion.test.ts` holds what
+  travels for both.

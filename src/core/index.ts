@@ -42,6 +42,14 @@ export {
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
 export {
+  type DiscussedEntity,
+  type DiscussionComment,
+  type DiscussionOptions,
+  type DiscussionRoles,
+  discussionSource,
+  messageOf,
+} from "@sincpro/web-framework/core/discussion";
+export {
   type Advice,
   adviceAt,
   canCreate,
@@ -103,6 +111,17 @@ export {
   toneOfFact,
 } from "@sincpro/web-framework/core/history";
 export { filled, type Hole } from "@sincpro/web-framework/core/holes";
+export {
+  type ClientPresent,
+  type InteractionAnswer,
+  type InteractionGroup,
+  type InteractionSession,
+  interactionSession,
+  type InteractionSnapshot,
+  type MemberAnswer,
+  type MemberInput,
+  type OpenInteraction,
+} from "@sincpro/web-framework/core/interaction";
 export {
   addingOf,
   type AddingRule,

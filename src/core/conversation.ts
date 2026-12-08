@@ -3,18 +3,17 @@ import type { Entity } from "@sincpro/client-framework";
 /**
  * A RECORD'S CONVERSATION — what people write about it, beside what happened to it.
  *
- * Context: sincpro_framework publishes a record's history (`DomainEvents`) but no conversation
- * yet, so the framework does not invent its contract (AGENTS.md: «never invent a contract the
- * server does not have»). An application that has one — cauor writes its messages as domain
- * events behind `POST /<x>/{id}/mensajes` and `GET /<x>/{id}/conversacion` — hands its own
- * operations as a `ConversationSource`, the way it hands `uploads`. The framework keeps the
- * rest, which every application was writing by hand: the reading and its older pages, the
- * message drawn before the server answers, «No se envió · Reintentar», editing, deleting with
- * undo, pins and reactions, and reading again when the record is written.
+ * Context: a backend gives its conversation as a `ConversationSource` — how a record's messages
+ * are read and written —, the way it hands `uploads`. sincpro_framework's discussion
+ * (`EntityDiscussion`) is read off the entity by `discussionSource` / `useDiscussion`; an
+ * application with routes of its own (cauor's `/<x>/{id}/conversacion`) writes its source. The
+ * framework keeps the rest, which every application was writing by hand: the reading and its
+ * older pages, the message drawn before the server answers, «No se envió · Reintentar»,
+ * editing, deleting with undo, pins and reactions, and reading again when the record is
+ * written.
  *
  * The shape of a message is web-ui's (`Message`), written here without importing it: `core/`
- * names no UI. When sincpro_framework publishes a conversation role, the generated operations
- * become one more `ConversationSource` — the screens do not change.
+ * names no UI.
  */
 
 /** A file a message carries: web-ui's `AttachmentFile`. */
