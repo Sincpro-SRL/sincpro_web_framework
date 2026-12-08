@@ -115,6 +115,12 @@ export type NamedFilter<T> = {
    *     { id: "running", label: "Trabajando", group: "status", selection: … }
    */
   group?: string;
+  /**
+   * A cut people reach for every day: besides the panel, the bar draws it as a pill under
+   * itself, on or off in one press (web-ui's `MenuOption.quick`). The panel's filters are found
+   * by those who open it, and most never do — mark the two or three a screen lives on.
+   */
+  quick?: boolean;
 };
 
 /** One level of a grouping: by which field, and by which cut of time when it is a date. */

@@ -97,6 +97,13 @@ export {
   useCommandAction,
 } from "@sincpro/web-framework/web/record/CommandButton";
 export { RelationPicker } from "@sincpro/web-framework/web/record/control";
+export {
+  type ConversationActivity,
+  type ConversationSetup,
+  EntityConversation,
+  type EntityConversationProps,
+  useConversationActivity,
+} from "@sincpro/web-framework/web/record/conversation";
 export { type ActionLook, type DockedAction } from "@sincpro/web-framework/web/record/dock";
 export {
   dirtyOf,

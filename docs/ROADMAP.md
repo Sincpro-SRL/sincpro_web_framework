@@ -2688,3 +2688,32 @@ reads it in the rail) — the framework no longer leaves one there, but web-ui c
   hour, and the bar would have to send `part`. Not offered here.
 - **The in-memory store refuses a relation group** (`ProgrammingError`). Storybook does not open
   one; the database adapter is what answers a path. Ordering of groups stays the server's.
+
+## 2026-12-08 — A record's conversation, and filters one press away (web-ui 2.26)
+
+web-ui 2.26 (#119) draws a chat and a chatter as a composable API: `MessageView` in parts,
+editing, delete with undo, retry, pins, reactions, threads, blocks, WhatsApp-style templates,
+files and voice in the composer, a virtualized thread. The framework had no conversation at all:
+cauor wrote its own (`conversacion.tsx`, three copies around it, three services), with the kinds,
+the attachment chips, the five-file cap, the send and its failure by hand.
+
+- **`ConversationSource`** (`core/conversation`): the application's read (a page, oldest first,
+  an `older` cursor, whether the reader may log `notes`) and, when it has them, `post`, `edit`,
+  `remove` / `restore`, `pin`, `react`, and the entity it `follows`. Not a contract invented
+  here: sincpro_framework has no conversation role yet (`PURPOSE.md`), so the application hands
+  its own routes, as it hands `uploads`.
+- **`useConversation`**: the message is drawn before the server answers (`pending`); a refusal
+  leaves it `failed` with its words and `retry`; edit, pin and react are drawn first and read
+  again if refused; reading again keeps the older pages loaded (`refreshed`); writes of the
+  followed entity and another context read it again.
+- **`RecordScreen conversation={{ source, author, attach, voice }}`**: the messages and the box in
+  the record's activity, beside its history. A fact that IS a message is drawn once
+  (`withoutEchoes`) — cauor filtered that by hand. **`EntityConversation`** draws it alone.
+- **`NamedFilter.quick`** → web-ui's `MenuOption.quick`: a pill under the bar. The panel's filters
+  are found by those who open it; story 06 · FiltrosRapidos.
+- Story 99 runs it on an in-memory source, failure and retry included.
+
+Next, in the backend: a `messages` role in sincpro_framework's contract (read by cursor, post with
+files, edit, delete, pin, react, `parent_id` for threads), generated like `events` — it becomes a
+`ConversationSource` with no screen changing. Then threads in a composer panel, planned
+activities («Lo próximo») and templates by channel.

@@ -111,6 +111,10 @@ export type FrameworkCopy = {
     /** Sends what an action asked for (`ask`). */
     send: string;
   };
+  conversation: {
+    /** The way of writing that reaches the other side, beside «Registrar una nota». */
+    send: string;
+  };
   batch: {
     /** The bar of a Command running once per record: its accessible name. */
     running: string;
@@ -267,6 +271,9 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     rehearsing: "Checking what it would do…",
     send: "Confirm",
   },
+  conversation: {
+    send: "Send a message",
+  },
   batch: {
     running: "Running on each record",
     progress: (settled, total) => `${settled} of ${total}`,
@@ -388,6 +395,9 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     cancel: "Cancelar",
     rehearsing: "Revisando qué haría…",
     send: "Confirmar",
+  },
+  conversation: {
+    send: "Enviar mensaje",
   },
   batch: {
     running: "Ejecutando en cada registro",

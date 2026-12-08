@@ -120,6 +120,50 @@ export const UnaPreguntaEnElConstructor: Story = {
   },
 };
 
+/* The same cuts, two of them marked `quick`: the ones the screen lives on. */
+const FILTROS_RAPIDOS: NamedFilter<Factura>[] = FILTROS.map((one) =>
+  one.id === "pagadas" || one.id === "abiertas" ? { ...one, quick: true } : one,
+);
+
+function FacturasConRapidos() {
+  const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+  return (
+    <EntityList
+      listing={listing}
+      filters={FILTROS_RAPIDOS}
+      columns={["number", "customer", "state", "invoice_date", "amount_total"]}
+    />
+  );
+}
+
+/**
+ * **Filtros rápidos.** Un filtro marcado `quick` se dibuja además como píldora bajo la barra:
+ * se pone y se saca con un toque, sin abrir el panel — los del panel los encuentra quien lo
+ * abre, y la mayoría nunca lo abre. La ficha aparece en la barra igual que desde el panel.
+ */
+export const FiltrosRapidos: Story = {
+  render: () => (
+    <Escenario tables={VENTAS}>
+      <FacturasConRapidos />
+    </Escenario>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("20 de 64");
+    const rapidos = await canvas.findByRole("group", { name: "Filtros rápidos" });
+    await expect(
+      within(rapidos).queryByRole("button", { name: "Más de Bs. 5.000" }),
+    ).toBeNull();
+    const pagadas = within(rapidos).getByRole("button", { name: "Sólo pagadas" });
+    await userEvent.click(pagadas);
+    await waitFor(() => expect(pagadas).toHaveAttribute("aria-pressed", "true"));
+    const shown = Math.min(20, PAGADAS.length);
+    await expect(await canvas.findByText(`${shown} de ${PAGADAS.length}`)).toBeVisible();
+    await userEvent.click(pagadas);
+    await expect(await canvas.findByText("20 de 64")).toBeVisible();
+  },
+};
+
 const CLIENTES_FILTROS: NamedFilter<Cliente>[] = [
   {
     id: "activos",
