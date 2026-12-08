@@ -34,8 +34,13 @@ export {
 } from "@sincpro/web-framework/react/useConversation";
 export { useCount } from "@sincpro/web-framework/react/useCount";
 export { type CountAsked, useCounts } from "@sincpro/web-framework/react/useCounts";
+export { useDiscussion } from "@sincpro/web-framework/react/useDiscussion";
 export { type Groups, useGroups } from "@sincpro/web-framework/react/useGroups";
 export { useHistory } from "@sincpro/web-framework/react/useHistory";
+export {
+  type Interaction,
+  useInteraction,
+} from "@sincpro/web-framework/react/useInteraction";
 export {
   type Listing,
   type ListingOptions,

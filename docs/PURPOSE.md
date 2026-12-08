@@ -141,10 +141,10 @@ entity + JSX, it meets its purpose. What does not disappear is what is missing.
 
 ## Open questions
 
-- **Comments**: sincpro_framework still has no conversation role on a record (Odoo's
-  «chatter»). Until it does, an application that has one hands its own read and post as a
-  `ConversationSource` (as it hands `uploads`), and the framework draws and keeps it
-  (`RecordScreen conversation`, `useConversation`). A generated role will be one more source.
+- **Comments**: sincpro_framework's discussion (`EntityDiscussion`) publishes `timeline`,
+  `post_comment` and `amend_comment` on the entity; `useDiscussion(entity, { viewer, notes })`
+  is its `ConversationSource`. An application with routes of its own still hands its own source,
+  and the framework draws and keeps either (`RecordScreen conversation`, `useConversation`).
 - **An entity's actions**: the meta does not say which commands an entity has. Until it publishes
   them, they are declared in `entity()`.
 - **Permissions and groups** (decided 2026-10-31): business logic, outside this package.
