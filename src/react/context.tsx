@@ -6,6 +6,7 @@ import {
   installTimeZone,
   type MetaStore,
   metaStore,
+  type NoticeHub,
   type OperationTransport,
   processChanges,
   processContext,
@@ -96,6 +97,9 @@ type FrameworkContextValue = {
   uploads: Uploads | undefined;
   /** Who is who — the application's (`FrameworkProvider people`). */
   people: People | undefined;
+  /** What changed on the server, every topic of the screens on one line (`FrameworkProvider
+   *  notices`); none: a reading is read again only after this process's writes. */
+  notices: NoticeHub | undefined;
 };
 
 /** Who is who: usernames → the names a person reads, for every username asked at once. */
@@ -118,6 +122,7 @@ export function FrameworkProvider({
   uploads,
   people,
   changes = processChanges,
+  notices,
   children,
 }: {
   /** The operations every screen reads and writes through — `restOperations(…)`,
@@ -168,6 +173,14 @@ export function FrameworkProvider({
   people?: People;
   /** Where writes are announced — the process's (`processChanges`) unless a test gives another. */
   changes?: ChangeFeed;
+  /**
+   * What changed on the server — another person, another device, a webhook: a record's
+   * conversation, an interaction, the bell — on one line (`noticeHub(serverSentNotices({ url:
+   * "/api/changes", EventSource }))`, @sincpro/client-framework). Each reading whose answer names
+   * its topic reads again when it moved. Without it, they read again only after this process's
+   * writes.
+   */
+  notices?: NoticeHub;
   children: ReactNode;
 }) {
   // Installed before the children draw, and again when it changes (another company): the
@@ -246,6 +259,7 @@ export function FrameworkProvider({
       richText,
       uploads,
       people,
+      notices,
     }),
     [
       screens,
@@ -264,6 +278,7 @@ export function FrameworkProvider({
       richText,
       uploads,
       people,
+      notices,
     ],
   );
   return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;

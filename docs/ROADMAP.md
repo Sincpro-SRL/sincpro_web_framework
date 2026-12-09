@@ -2735,3 +2735,26 @@ several calls build (`Interaction`, #407). The client generates both (client-fra
   here — and the state as it is now, until the server pushes changes (sincpro_framework#408).
 - Story 100 runs the discussion on an in-memory backend; `tests/discussion.test.ts` holds what
   travels for both.
+
+## 2026-12-09 — The backend's conversation, and screens that hear what changed
+
+sincpro_framework 3.48–3.49 replaced the record's discussion with a conversation of its own
+messages (`EntityConversation`, #417, #419) and tells what changed as a `ChangeNotice` on
+`GET /changes` (#421). The client brings the roles and `noticeHub` (client-framework #100).
+
+- **`entityConversationSource(operations, entity, options)`** (`core/entity-conversation`) and
+  **`useEntityConversation(entity, { viewer, notes })`** replace `discussionSource` and
+  `useDiscussion`: the timeline with `include_events: false` (its `entries` of messages, `cursor`
+  for older pages), `post_message`, `edit_message` (the files it keeps, by key), `change_message`
+  (`delete`, `restore`, `pin`, `unpin`) and `react_to_message` (`remove` for the viewer's own).
+  A redacted message is drawn deleted.
+- **`ConversationPage.live`**: the topic the page names and where it stood; with the provider's
+  **`notices`** (`FrameworkProvider notices={noticeHub(serverSentNotices(…))}`), `useConversation`
+  reads the newest page again when anyone writes it.
+- **`useInteraction`** reads again when the envelope's `topic` moves — another device's write is
+  seen at once, not at the next beat; the snapshot carries `topic`.
+- Fix: the heartbeat sent `says`, a field the backend does not have — what a client was doing was
+  always lost. It is **`activity`** now (`useInteraction(group, { client, activity })`,
+  `ClientPresent.activity`), as the backend names it.
+- Story 100 runs the conversation on an in-memory backend; `tests/entity-conversation.test.ts`
+  holds what travels for both.

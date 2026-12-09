@@ -42,14 +42,6 @@ export {
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
 export {
-  type DiscussedEntity,
-  type DiscussionComment,
-  type DiscussionOptions,
-  type DiscussionRoles,
-  discussionSource,
-  messageOf,
-} from "@sincpro/web-framework/core/discussion";
-export {
   type Advice,
   adviceAt,
   canCreate,
@@ -71,6 +63,14 @@ export {
   pathOf,
   type ServerFieldState,
 } from "@sincpro/web-framework/core/edit";
+export {
+  type ConversationRoles,
+  type ConversedEntity,
+  type EntityConversationOptions,
+  entityConversationSource,
+  type EntityMessage,
+  messageOf,
+} from "@sincpro/web-framework/core/entity-conversation";
 export { explain } from "@sincpro/web-framework/core/explain";
 export {
   csvOf,

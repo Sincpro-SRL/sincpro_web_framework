@@ -4,13 +4,14 @@ import type { Entity } from "@sincpro/client-framework";
  * A RECORD'S CONVERSATION — what people write about it, beside what happened to it.
  *
  * Context: a backend gives its conversation as a `ConversationSource` — how a record's messages
- * are read and written —, the way it hands `uploads`. sincpro_framework's discussion
- * (`EntityDiscussion`) is read off the entity by `discussionSource` / `useDiscussion`; an
- * application with routes of its own (cauor's `/<x>/{id}/conversacion`) writes its source. The
+ * are read and written —, the way it hands `uploads`. sincpro_framework's conversation
+ * (`EntityConversation`) is read off the entity by `entityConversationSource` /
+ * `useEntityConversation`; an application with routes of its own writes its source. The
  * framework keeps the rest, which every application was writing by hand: the reading and its
  * older pages, the message drawn before the server answers, «No se envió · Reintentar»,
  * editing, deleting with undo, pins and reactions, and reading again when the record is
- * written.
+ * written — or, with the provider's `notices`, when anyone writes the conversation: the page
+ * says the topic its changes are told on (`live`).
  *
  * The shape of a message is web-ui's (`Message`), written here without importing it: `core/`
  * names no UI.
@@ -67,6 +68,10 @@ export type ConversationPage = {
   older?: string | undefined;
   /** The reader may log internal notes (the staff). Absent: only messages. */
   notes?: boolean | undefined;
+  /** The topic the conversation's changes are told on, and where it stood when this page was
+   *  read (sincpro_framework's `ChangeNotice`): another position, and the newest page is read
+   *  again. Absent: it is read again only after a write of its entity. */
+  live?: { topic: string; position: string } | undefined;
 };
 
 /** What a person sends: the composer's draft, as the application's command takes it. */

@@ -95,12 +95,13 @@ export const LaListaSeReleeEnLaEmpresaNueva: Story = {
     configureProcess();
     processContext.set({ company_id: 1 });
     await expect(await canvas.findByText(FACTURAS[0]!.number)).toBeVisible();
-    await waitFor(() => expect(server.said.at(-1)).toBe('{"company_id":1}'));
+    const company = () => JSON.parse(server.said.at(-1) ?? "{}").company_id as unknown;
+    await waitFor(() => expect(company()).toBe(1));
     // Another company: the list reads again, in it — nothing on the screen asked for it.
     await userEvent.click(canvas.getByRole("button", { name: "Pasar a la empresa 2" }));
     await expect(await canvas.findByText(FACTURAS[10]!.number)).toBeVisible();
     await waitFor(() => expect(canvas.queryByText(FACTURAS[0]!.number)).toBeNull());
-    await expect(server.said.at(-1)).toBe('{"company_id":2}');
+    await expect(company()).toBe(2);
   },
 };
 

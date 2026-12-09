@@ -35,8 +35,9 @@ export type Interaction<
 
 /**
  * One interaction of a generated client, from a screen: started or joined, called member by
- * member — its id and version sent by themselves —, and, with `client`, beating so the others
- * see who is here and this screen sees what they wrote.
+ * member — its id and version sent by themselves —, read again when another client writes it
+ * (the provider's `notices`), and, with `client`, beating so the others see who is here and what
+ * each is doing.
  *
  *     const purchase = useInteraction(client.buyTicketInteraction, { client: deviceId });
  *     <Button onPress={() => purchase.start({ id: "fila-3" })}>Abrir</Button>
@@ -54,16 +55,17 @@ export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
     id?: string | undefined;
     /** This client, for the others' presence; none: it does not beat. */
     client?: string | undefined;
-    /** What it is doing, in a short token («asientos»). */
-    says?: string | undefined;
+    /** What it is doing, in a short token («asientos»): the interaction's `activities`. */
+    activity?: string | undefined;
     /** How often it beats, in milliseconds — under the interaction's `presence_ttl`. */
     every?: number | undefined;
   } = {},
 ): Interaction<G, S> {
-  const { operations } = useFramework();
+  const { operations, notices } = useFramework();
   const [snapshot, setSnapshot] = useState<InteractionSnapshot<S>>({
     id: undefined,
     version: undefined,
+    topic: undefined,
     state: undefined,
     present: [],
   });
@@ -93,21 +95,28 @@ export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
     [run, session],
   );
 
-  const { id, client, says, every = 5000 } = options;
+  const { id, client, activity, every = 5000 } = options;
   useEffect(() => {
     if (id !== undefined && id !== "") void join(id);
   }, [id, join]);
 
   const inPlay = snapshot.id;
+  /* Another client wrote it: read again. The version held is the one the last answer said. */
+  const { topic, version } = snapshot;
+  useEffect(() => {
+    if (notices === undefined || topic === undefined || inPlay === undefined) return;
+    return notices.watch(topic, String(version ?? ""), () => void join(inPlay));
+  }, [notices, topic, version, inPlay, join]);
+
   useEffect(() => {
     if (client === undefined || inPlay === undefined || group["heartbeat"] === undefined)
       return;
     /* A beat that fails — the interaction released, the network down — waits for the next one. */
-    const beat = () => void session.beat(client, says).catch(() => undefined);
+    const beat = () => void session.beat(client, activity).catch(() => undefined);
     beat();
     const timer = setInterval(beat, every);
     return () => clearInterval(timer);
-  }, [session, group, client, says, every, inPlay]);
+  }, [session, group, client, activity, every, inPlay]);
 
   return { ...snapshot, busy: running.busy, error: running.error, start, join, call, list };
 }
