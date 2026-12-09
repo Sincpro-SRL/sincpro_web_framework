@@ -49,14 +49,19 @@ export type Conversation = {
  * replaces it; a refusal leaves it on screen as `failed` with its words, and `retry` sends the
  * same post again — nothing a person wrote is lost to a dropped connection. Editing, pinning
  * and reacting draw the change first and read again if the server refuses it. It reads again
- * when anyone writes the entity the source `follows`, and on another context, like the history.
+ * when anyone writes the entity the source `follows`, and on another context, like the history
+ * — and, when the page names its topic (`live`) and the provider has `notices`, when anyone,
+ * anywhere, writes the conversation.
  */
 export function useConversation(
   source: ConversationSource | undefined,
   id: string,
   options: { author?: string | undefined } = {},
 ): Conversation {
-  const { context } = useFramework();
+  const { context, notices } = useFramework();
+  const [live, setLive] = useState<{ topic: string; position: string } | undefined>(
+    undefined,
+  );
   const [shown, setShown] = useState<ConversationMessage[] | undefined>(undefined);
   const [older, setOlder] = useState<string | undefined>(undefined);
   const [notes, setNotes] = useState(false);
@@ -83,6 +88,7 @@ export function useConversation(
         );
         setOlder((current) => current ?? page.older);
         setNotes(page.notes === true);
+        setLive(page.live);
         /* What was sent is in the server's page now: its local copy goes. */
         setSending((list) => list.filter((one) => !one.done));
       },
@@ -96,7 +102,17 @@ export function useConversation(
     setShown(undefined);
     setOlder(undefined);
     setSending([]);
+    setLive(undefined);
   }, [id]);
+
+  /* Someone wrote it — another person, another device: the newest page is read again, over
+     what is shown. The position is the one this page was read at. */
+  const topic = live?.topic;
+  const position = live?.position;
+  useEffect(() => {
+    if (notices === undefined || topic === undefined || position === undefined) return;
+    return notices.watch(topic, position, () => setAsked((n) => n + 1));
+  }, [notices, topic, position]);
 
   const reload = useCallback(() => setAsked((n) => n + 1), []);
 

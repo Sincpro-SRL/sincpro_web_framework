@@ -2,26 +2,25 @@
 
 import type { ConversationSource } from "@sincpro/web-framework/core/conversation";
 import {
-  type DiscussedEntity,
-  discussionSource,
-} from "@sincpro/web-framework/core/discussion";
+  type ConversedEntity,
+  entityConversationSource,
+} from "@sincpro/web-framework/core/entity-conversation";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useMemo } from "react";
 
 /**
- * The conversation of `entity`'s records, read off the discussion its contract publishes — the
- * source `useConversation` and `useConversationActivity` take. `undefined` for an entity
- * without one.
+ * The conversation of `entity`'s records, read off the roles its contract publishes — the source
+ * `useConversation` and `useConversationActivity` take. `undefined` for an entity without one.
  *
- *     const source = useDiscussion(orders, { viewer: me.id, notes: me.staff });
+ *     const source = useEntityConversation(orders, { viewer: me.id, notes: me.staff });
  *     const activity = useConversationActivity(source && { source, author: me.name }, order.id);
  *
- * Context: see `core/discussion.ts`. The operations, the uploads and REST's transport are the
- * provider's (`FrameworkProvider`); the viewer and whether they write notes are the
+ * Context: see `core/entity-conversation.ts`. The operations, the uploads and REST's transport
+ * are the provider's (`FrameworkProvider`); the viewer and whether they write notes are the
  * application's, because who reads is its session's, never the framework's.
  */
-export function useDiscussion(
-  entity: DiscussedEntity,
+export function useEntityConversation(
+  entity: ConversedEntity,
   options: { viewer?: string | undefined; notes?: boolean | undefined; size?: number } = {},
 ): ConversationSource | undefined {
   const { operations, transport, uploads } = useFramework();
@@ -29,7 +28,7 @@ export function useDiscussion(
   /* One source per viewer: a new one every render would read the conversation again each time. */
   return useMemo(
     () =>
-      discussionSource(operations, entity, {
+      entityConversationSource(operations, entity, {
         viewer,
         notes,
         size,

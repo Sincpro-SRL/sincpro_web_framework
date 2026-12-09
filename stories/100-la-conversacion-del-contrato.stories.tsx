@@ -5,11 +5,11 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import {
-  type DiscussionComment,
+  type EntityMessage,
   entityView,
   RecordScreen,
   SincproApp,
-  useDiscussion,
+  useEntityConversation,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -19,12 +19,12 @@ import { servidorVentas } from "./support/servidor";
 import { clienteMeta, clientes, type Factura, facturaMeta, facturas } from "./support/ventas";
 
 const meta: Meta = {
-  title: "Casos de uso/100 · La discusión que publica el backend",
+  title: "Casos de uso/100 · La conversación que publica el backend",
   parameters: {
     docs: {
       description: {
         component:
-          "Cuando el backend guarda la conversación de un registro (sincpro_framework `EntityDiscussion`), su entidad generada trae `timeline`, `post_comment` y `amend_comment`, y la conversación sale de ahí: **`useDiscussion(entidad, { viewer, notes })`**. La aplicación no escribe ninguna fuente: solo dice quién lee y si escribe notas. Se lee sin los hechos del historial, por páginas, y cada cambio — editar, borrar, fijar, reaccionar — es una enmienda del comentario.",
+          "Cuando el backend guarda la conversación de un registro (sincpro_framework `EntityConversation`), su entidad generada trae `timeline`, `post_message`, `edit_message`, `change_message` y `react_to_message`, y la conversación sale de ahí: **`useEntityConversation(entidad, { viewer, notes })`**. La aplicación no escribe ninguna fuente: solo dice quién lee y si escribe notas. Se lee sin los hechos del historial, por páginas; editar es `edit_message`, borrar y fijar `change_message`, reaccionar `react_to_message`. Con `notices` en el proveedor, se vuelve a leer cuando otro escribe.",
       },
     },
   },
@@ -39,44 +39,48 @@ const of = (identity: string, role: string, query = false) =>
     query,
     entities: ["Factura"],
     targets: { Factura: "id" },
-    rest: { method: query ? "GET" : "POST", path: `/discussion/${identity}` },
+    rest: { method: query ? "GET" : "POST", path: `/conversation/${identity}` },
   });
 
-/** The invoices, with the discussion a generated entity carries. */
-const facturasDiscutidas = {
+/** The invoices, with the conversation a generated entity carries. */
+const facturasConversadas = {
   ...facturas,
   operations: {
     ...facturas.operations,
     timeline: of("ventas.QueryFacturaTimeline", "timeline", true),
-    post_comment: of("ventas.CommandComentarFactura", "post_comment"),
-    amend_comment: of("ventas.CommandEnmendarComentario", "amend_comment"),
+    post_message: of("ventas.CommandPublicarMensajeFactura", "post_message"),
+    edit_message: of("ventas.CommandEditarMensajeFactura", "edit_message"),
+    change_message: of("ventas.CommandCambiarMensajeFactura", "change_message"),
+    react_to_message: of("ventas.CommandReaccionarMensajeFactura", "react_to_message"),
   },
 };
 
-const DISCUSION = new Set([
+const CONVERSACION = new Set([
   "ventas.QueryFacturaTimeline",
-  "ventas.CommandComentarFactura",
-  "ventas.CommandEnmendarComentario",
+  "ventas.CommandPublicarMensajeFactura",
+  "ventas.CommandEditarMensajeFactura",
+  "ventas.CommandCambiarMensajeFactura",
+  "ventas.CommandReaccionarMensajeFactura",
 ]);
 
 /**
- * The backend's discussion, in memory: the three operations answered as sincpro_framework
- * answers them — the comments newest first, each as its amendments left it.
+ * The backend's conversation, in memory: its operations answered as sincpro_framework answers
+ * them — the messages newest first, each as its changes left it.
  */
-function discusionEnMemoria(base: OperationTransport): OperationTransport {
-  const comentarios: DiscussionComment[] = [
+function conversacionEnMemoria(base: OperationTransport): OperationTransport {
+  const mensajes: EntityMessage[] = [
     {
-      id: "c-1",
-      actor: "ana",
-      author_name: "Ana Ruiz",
+      id: "m-1",
+      author: "ana",
+      author_display: "Ana Ruiz",
       created_at: "2026-12-05T14:10:00Z",
       body: "El cliente pide la factura con el NIT nuevo.",
       reactions: [],
     },
     {
-      id: "c-2",
-      actor: "josefa",
-      author_name: "Josefa Muñoz",
+      id: "m-2",
+      author: "josefa",
+      author_display: "Josefa Muñoz",
       created_at: "2026-12-05T14:30:00Z",
       body: "Lo corrijo antes de emitirla.",
       internal: true,
@@ -86,47 +90,41 @@ function discusionEnMemoria(base: OperationTransport): OperationTransport {
   let siguiente = 2;
   const answer = (input: Record<string, unknown>, identity: string): unknown => {
     if (identity === "ventas.QueryFacturaTimeline")
-      return { events: [...comentarios].reverse().map((one) => ({ ...one })), cursor: null };
-    if (identity === "ventas.CommandComentarFactura") {
+      return {
+        entries: [...mensajes].reverse().map((one) => ({ id: one.id, message: { ...one } })),
+        cursor: null,
+      };
+    if (identity === "ventas.CommandPublicarMensajeFactura") {
       siguiente += 1;
-      const nuevo: DiscussionComment = {
-        id: `c-${String(siguiente)}`,
-        actor: "yo",
-        author_name: "Vos",
+      const nuevo: EntityMessage = {
+        id: `m-${String(siguiente)}`,
+        author: "yo",
+        author_display: "Vos",
         created_at: new Date().toISOString(),
         body: String(input["body"] ?? ""),
         internal: input["internal"] === true,
         reactions: [],
       };
-      comentarios.push(nuevo);
-      return { comment: nuevo };
+      mensajes.push(nuevo);
+      return { message: nuevo };
     }
-    const uno = comentarios.find((each) => each.id === input["comment_id"]);
+    const uno = mensajes.find((each) => each.id === input["message_id"]);
     if (uno === undefined) return null;
-    const emoji = String(input["emoji"] ?? "");
-    const otras = (uno.reactions ?? []).filter((each) => each.emoji !== emoji);
-    switch (input["amendment"]) {
-      case "edited":
-        Object.assign(uno, { body: input["body"], edited_at: new Date().toISOString() });
-        break;
-      case "deleted":
-        uno.deleted_at = new Date().toISOString();
-        break;
-      case "restored":
-        uno.deleted_at = null;
-        break;
-      case "pinned":
-      case "unpinned":
-        uno.pinned = input["amendment"] === "pinned";
-        break;
-      case "reacted":
-        uno.reactions = [...otras, { emoji, count: 1, by: ["yo"] }];
-        break;
-      case "unreacted":
-        uno.reactions = otras;
-        break;
+    if (identity === "ventas.CommandEditarMensajeFactura")
+      Object.assign(uno, { body: input["body"], edited_at: new Date().toISOString() });
+    if (identity === "ventas.CommandReaccionarMensajeFactura") {
+      const emoji = String(input["emoji"] ?? "");
+      const otras = (uno.reactions ?? []).filter((each) => each.emoji !== emoji);
+      uno.reactions =
+        input["remove"] === true ? otras : [...otras, { emoji, count: 1, by: ["yo"] }];
     }
-    return { comment: uno };
+    if (identity === "ventas.CommandCambiarMensajeFactura") {
+      const action = input["action"];
+      if (action === "delete") uno.deleted_at = new Date().toISOString();
+      if (action === "restore") uno.deleted_at = null;
+      if (action === "pin" || action === "unpin") uno.pinned = action === "pin";
+    }
+    return { message: uno };
   };
   return {
     ...base,
@@ -135,7 +133,7 @@ function discusionEnMemoria(base: OperationTransport): OperationTransport {
       input: Record<string, unknown>,
       options?: unknown,
     ) => {
-      if (DISCUSION.has(op.identity)) {
+      if (CONVERSACION.has(op.identity)) {
         await new Promise((resolve) => setTimeout(resolve, 40));
         return answer(input, op.identity);
       }
@@ -145,7 +143,7 @@ function discusionEnMemoria(base: OperationTransport): OperationTransport {
 }
 
 function Ficha() {
-  const source = useDiscussion(facturasDiscutidas, { viewer: "yo", notes: true });
+  const source = useEntityConversation(facturasConversadas, { viewer: "yo", notes: true });
   return (
     <RecordScreen<Factura>
       entity={facturas}
@@ -160,7 +158,7 @@ function App() {
     return memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle });
   }, []);
   const operations = useMemo(
-    () => discusionEnMemoria(restOperations(transport)),
+    () => conversacionEnMemoria(restOperations(transport)),
     [transport],
   );
   const views = useMemo(
@@ -183,7 +181,7 @@ function App() {
 
 /**
  * **Desde el contrato.** La conversación de la factura sale de su entidad: los comentarios del
- * backend, la nota interna, y lo que se escribe llega como `post_comment`.
+ * backend, la nota interna, y lo que se escribe llega como `post_message`.
  */
 export const DesdeElContrato: Story = {
   render: () => <App />,

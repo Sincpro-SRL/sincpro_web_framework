@@ -141,10 +141,14 @@ entity + JSX, it meets its purpose. What does not disappear is what is missing.
 
 ## Open questions
 
-- **Comments**: sincpro_framework's discussion (`EntityDiscussion`) publishes `timeline`,
-  `post_comment` and `amend_comment` on the entity; `useDiscussion(entity, { viewer, notes })`
-  is its `ConversationSource`. An application with routes of its own still hands its own source,
-  and the framework draws and keeps either (`RecordScreen conversation`, `useConversation`).
+- **Conversations**: sincpro_framework's conversation (`EntityConversation`) publishes
+  `timeline`, `post_message`, `edit_message`, `change_message` and `react_to_message` on the
+  entity; `useEntityConversation(entity, { viewer, notes })` is its `ConversationSource`. An
+  application with routes of its own still hands its own source, and the framework draws and
+  keeps either (`RecordScreen conversation`, `useConversation`).
+- **What changed on the server**: the provider's `notices` (`noticeHub` over `GET /changes`,
+  @sincpro/client-framework) — a conversation whose page names its topic, and an interaction,
+  read again when anyone writes them; the application never polls.
 - **An entity's actions**: the meta does not say which commands an entity has. Until it publishes
   them, they are declared in `entity()`.
 - **Permissions and groups** (decided 2026-10-31): business logic, outside this package.

@@ -11,18 +11,20 @@ import type { AnyRecord } from "@sincpro/criteria";
  * Context: sincpro_framework's `Interaction` is one class whose state lives in the context store:
  * its methods are its operations, and a generated client groups them under the class
  * (`client.buyTicketInteraction.pick_seats`, @sincpro/client-framework ≥ 3.7). Every one answers
- * the same envelope — `{ id, version, state, result }` —, a write takes the version the client
- * read, and two clients writing on one version: the second is refused (409). What every screen
- * had to carry by hand is kept here: the id `start` answered, the version each write sends, the
- * state after each answer, a conflict read again, and the heartbeat that says who else is here.
+ * the same envelope — `{ id, version, topic, state, result }` —, a write takes the version the
+ * client read, and two clients writing on one version: the second is refused (409). What every
+ * screen had to carry by hand is kept here: the id `start` answered, the version each write
+ * sends, the state after each answer, a conflict read again, and the heartbeat that says who
+ * else is here.
  *
  *     const session = interactionSession(operations, client.buyTicketInteraction, show);
  *     await session.start({ id: "fila-3" })           opens it, or joins it when it is open
  *     await session.call("pick_seats", { seats: 2 })  the id and the version go with it
- *     await session.beat("phone-1", "seats")          who is here, and the state as it is now
+ *     await session.beat("phone-1", "seats")          who is here, and what each one is doing
  *
- * The heartbeat answers the state too: until the server pushes changes (sincpro_framework#408),
- * beating is how a screen sees what another client wrote.
+ * What another client wrote is told on the envelope's `topic` (sincpro_framework ≥ 3.49, a
+ * `ChangeNotice` per version): a screen with notices reads again when the version it holds is
+ * not the one told (`useInteraction`).
  */
 
 /** A generated interaction: its operations by member, as the client names them. */
@@ -32,12 +34,14 @@ export type InteractionGroup = Readonly<Record<string, Operation>>;
 export type InteractionAnswer<S = AnyRecord, R = unknown> = {
   id: string;
   version: number;
+  /** What its changes are told on (sincpro_framework ≥ 3.49). */
+  topic?: string;
   state: S;
   result?: R | null;
 };
 
 /** One client still beating (`ClientPresent`). */
-export type ClientPresent = { client_id: string; user: string; says: string; at: string };
+export type ClientPresent = { client_id: string; user: string; activity: string; at: string };
 
 /** One open interaction of the owner, to join it (`OpenInteraction`). */
 export type OpenInteraction<S = AnyRecord> = {
@@ -51,6 +55,8 @@ export type OpenInteraction<S = AnyRecord> = {
 export type InteractionSnapshot<S = AnyRecord> = {
   id: string | undefined;
   version: number | undefined;
+  /** What its changes are told on — none from a server before 3.49. */
+  topic: string | undefined;
   state: S | undefined;
   present: readonly ClientPresent[];
 };
@@ -77,9 +83,9 @@ export type InteractionSession<G extends InteractionGroup, S = AnyRecord> = {
   ) => Promise<MemberAnswer<G[M]>>;
   /** The owner's open ones, the most recently written first (`list`). */
   list: () => Promise<readonly OpenInteraction<S>[]>;
-  /** Says this client is here and what it does (`heartbeat`), then reads who else is
-   *  (`presence`) — the state as the heartbeat found it, adopted. */
-  beat: (client: string, says?: string) => Promise<readonly ClientPresent[]>;
+  /** Says this client is here and what it is doing (`heartbeat`, `activity`), then reads who
+   *  else is (`presence`) — the state as the heartbeat found it, adopted. */
+  beat: (client: string, activity?: string) => Promise<readonly ClientPresent[]>;
 };
 
 function isAnswer<S>(answer: unknown): answer is InteractionAnswer<S> {
@@ -109,12 +115,19 @@ export function interactionSession<G extends InteractionGroup, S = AnyRecord>(
   let now: InteractionSnapshot<S> = {
     id: undefined,
     version: undefined,
+    topic: undefined,
     state: undefined,
     present: [],
   };
   const adopt = (answer: unknown) => {
     if (!isAnswer<S>(answer)) return;
-    now = { ...now, id: answer.id, version: answer.version, state: answer.state };
+    now = {
+      ...now,
+      id: answer.id,
+      version: answer.version,
+      topic: answer.topic,
+      state: answer.state,
+    };
     changed(now);
   };
   const operationOf = (member: string): Operation => {
@@ -162,9 +175,9 @@ export function interactionSession<G extends InteractionGroup, S = AnyRecord>(
       );
       return answer.items ?? [];
     },
-    beat: async (client, says = "") => {
+    beat: async (client, activity = "") => {
       const id = running();
-      await answered("heartbeat", { id, client_id: client, says });
+      await answered("heartbeat", { id, client_id: client, activity });
       const presence = await operations.call<InteractionAnswer<S, ClientPresent[]>>(
         operationOf("presence"),
         { id },
