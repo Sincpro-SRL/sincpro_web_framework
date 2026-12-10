@@ -2758,3 +2758,16 @@ messages (`EntityConversation`, #417, #419) and tells what changed as a `ChangeN
   `ClientPresent.activity`), as the backend names it.
 - Story 100 runs the conversation on an in-memory backend; `tests/entity-conversation.test.ts`
   holds what travels for both.
+
+## 2026-12-10 — Interaction members, «no answer» in words, live screens explained
+
+- **`useInteraction` members as gestures:** `asistente.responder({ respuestas })`, typed member
+  by member, over client-framework's `interactionSession` (#102), the same session a phone
+  drives. `call(member)` and `join(id)` go; `read({ id })` joins. A member named like the
+  snapshot (`state`, `busy`, …) is refused. `core/interaction` leaves this package.
+- **No answer, in words:** a request that got no answer (`TransportError` with no status,
+  `unknown_outcome`) is explained in the copy's words — «No se pudo hablar con el servidor»,
+  «No se sabe si se hizo. Volvé a leerlo antes de repetirlo» —, never the transport's message.
+  Story 17 asserts it.
+- **[LIVE.md](LIVE.md):** what is live, where each topic comes from, and the trace of a message
+  and of an interaction from one screen to another.

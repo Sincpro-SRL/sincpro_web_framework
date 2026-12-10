@@ -148,7 +148,7 @@ entity + JSX, it meets its purpose. What does not disappear is what is missing.
   keeps either (`RecordScreen conversation`, `useConversation`).
 - **What changed on the server**: the provider's `notices` (`noticeHub` over `GET /changes`,
   @sincpro/client-framework) — a conversation whose page names its topic, and an interaction,
-  read again when anyone writes them; the application never polls.
+  read again when anyone writes them; the application never polls ([LIVE.md](LIVE.md)).
 - **An entity's actions**: the meta does not say which commands an entity has. Until it publishes
   them, they are declared in `entity()`.
 - **Permissions and groups** (decided 2026-10-31): business logic, outside this package.

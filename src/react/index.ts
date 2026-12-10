@@ -39,6 +39,7 @@ export { type Groups, useGroups } from "@sincpro/web-framework/react/useGroups";
 export { useHistory } from "@sincpro/web-framework/react/useHistory";
 export {
   type Interaction,
+  type InteractionGestures,
   useInteraction,
 } from "@sincpro/web-framework/react/useInteraction";
 export {

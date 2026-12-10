@@ -225,7 +225,9 @@ export const ReintentarNoDuplica: Story = {
     await elegirGlobex(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Guardar" }));
     // The server created it, but the answer never arrived: nobody knows, so it says so.
-    await expect(await canvas.findByText(/got no answer/)).toBeVisible();
+    await expect(
+      await canvas.findByText(/No se sabe si se hizo|not known whether it was done/i),
+    ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
     // The retry carried the SAME key: the server answered the invoice it already made. With a
     // new key this would be F-2026-0066 — a second invoice for one click.

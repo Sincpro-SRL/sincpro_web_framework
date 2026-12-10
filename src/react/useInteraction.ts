@@ -1,20 +1,27 @@
 "use client";
 
-import type { AnyRecord } from "@sincpro/criteria";
 import {
-  type InteractionAnswer,
   type InteractionGroup,
+  type InteractionMembers,
   interactionSession,
   type InteractionSnapshot,
   type MemberAnswer,
-  type MemberInput,
-  type OpenInteraction,
-} from "@sincpro/web-framework/core/interaction";
+} from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useRunning } from "@sincpro/web-framework/react/useRunning";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-/** What a screen keeps of an interaction: the snapshot, and its gestures. */
+/** Each member of `G` as a gesture: what it takes, and its answer — `undefined` when it failed,
+ *  the failure in `error`. */
+export type InteractionGestures<G extends InteractionGroup> = {
+  readonly [M in keyof G & string]: (
+    input?: Parameters<InteractionMembers<G>[M]>[0],
+  ) => Promise<MemberAnswer<G[M]> | undefined>;
+};
+
+/** What a screen keeps of an interaction: the snapshot, whether a gesture is on its way, why
+ *  the last one failed, and each member. */
 export type Interaction<
   G extends InteractionGroup,
   S = AnyRecord,
@@ -24,38 +31,46 @@ export type Interaction<
   /** Why the last gesture failed — a 409 means someone else wrote first: the state is already
    *  read again. */
   error: unknown;
-  start: (input?: AnyRecord) => Promise<InteractionAnswer<S> | undefined>;
-  join: (id: string) => Promise<InteractionAnswer<S> | undefined>;
-  call: <M extends keyof G & string>(
-    member: M,
-    input?: MemberInput<G[M]>,
-  ) => Promise<MemberAnswer<G[M]> | undefined>;
-  list: () => Promise<readonly OpenInteraction<S>[] | undefined>;
-};
+} & InteractionGestures<G>;
+
+/** What the snapshot and the gestures' state are called: no member may be named so. */
+const KEPT = new Set([
+  "id",
+  "version",
+  "topic",
+  "state",
+  "allowed",
+  "present",
+  "busy",
+  "error",
+]);
 
 /**
- * One interaction of a generated client, from a screen: started or joined, called member by
- * member — its id and version sent by themselves —, read again when another client writes it
- * (the provider's `notices`), and, with `client`, beating so the others see who is here and what
- * each is doing.
+ * One interaction of a generated client, from a screen: each member a gesture — its id and
+ * version sent by themselves —, read again when another client writes it (the provider's
+ * `notices`), and, with `client`, beating so the others see who is here and what each is doing.
  *
- *     const purchase = useInteraction(client.buyTicketInteraction, { client: deviceId });
- *     <Button onPress={() => purchase.start({ id: "fila-3" })}>Abrir</Button>
- *     <Button onPress={() => purchase.call("pick_seats", { seats: 2 })}>2 asientos</Button>
- *     {purchase.present.map((one) => <Avatar key={one.client_id} name={one.user} />)}
+ *     const asistente = useInteraction(api.asistenteDeCuotasInteraction, {
+ *       client: pestana,
+ *       activity: "cuotas",
+ *     });
+ *     <Button onPress={() => asistente.start({ id: "generar-cuotas" })}>Abrir</Button>
+ *     <Button onPress={() => asistente.responder({ respuestas })}>Siguiente</Button>
+ *     {asistente.present.map((one) => <Avatar key={one.client_id} name={one.user} />)}
  *
- * Context: see `core/interaction.ts`. A gesture never throws at the screen: it answers
- * `undefined` and the failure is in `error`, as `useServiceCommand`. With `id`, it joins that
- * one when it mounts — a link that opens it on another device.
+ * Context: the session is @sincpro/client-framework's (`interactionSession`), the same a phone
+ * drives. A gesture never throws at the screen: it answers `undefined` and the failure is in
+ * `error`, as `useServiceCommand`. With `id`, it reads that one when it mounts — a link that
+ * opens it on another device. A member named like the snapshot (`state`, `busy`, …) is refused.
  */
 export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
   group: G,
   options: {
-    /** Join this one on mount. */
+    /** Read this one on mount. */
     id?: string | undefined;
     /** This client, for the others' presence; none: it does not beat. */
     client?: string | undefined;
-    /** What it is doing, in a short token («asientos»): the interaction's `activities`. */
+    /** What it is doing, in a short token («cuotas»): the interaction's `activities`. */
     activity?: string | undefined;
     /** How often it beats, in milliseconds — under the interaction's `presence_ttl`. */
     every?: number | undefined;
@@ -67,6 +82,7 @@ export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
     version: undefined,
     topic: undefined,
     state: undefined,
+    allowed: [],
     present: [],
   });
   const session = useMemo(
@@ -75,38 +91,43 @@ export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
   );
   const running = useRunning(<T>(gesture: () => Promise<T>) => gesture());
   const { run } = running;
+  const gestures = useMemo(() => {
+    const kept = Object.keys(group).filter((member) => KEPT.has(member));
+    if (kept.length > 0)
+      throw new TypeError(
+        `this interaction has a member named ${kept.join(", ")}: the screen's snapshot keeps it`,
+      );
+    const members = session as unknown as Record<
+      string,
+      (input?: AnyRecord) => Promise<unknown>
+    >;
+    return Object.fromEntries(
+      Object.keys(group).map((member) => [
+        member,
+        (input?: AnyRecord) => run(() => members[member]!(input)),
+      ]),
+    ) as InteractionGestures<G>;
+  }, [group, session, run]);
 
-  const start = useCallback(
-    (input?: AnyRecord) =>
-      run(() => session.start(input)) as Promise<InteractionAnswer<S> | undefined>,
-    [run, session],
-  );
-  const join = useCallback(
-    (id: string) => run(() => session.join(id)) as Promise<InteractionAnswer<S> | undefined>,
-    [run, session],
-  );
-  const call = useCallback(
-    <M extends keyof G & string>(member: M, input?: MemberInput<G[M]>) =>
-      run(() => session.call(member, input)) as Promise<MemberAnswer<G[M]> | undefined>,
-    [run, session],
-  );
-  const list = useCallback(
-    () => run(() => session.list()) as Promise<readonly OpenInteraction<S>[] | undefined>,
-    [run, session],
-  );
-
+  /* What a member of the session is called with, read by name: `read` is a generated member. */
+  const reading = session as unknown as {
+    read?: (input?: AnyRecord) => Promise<unknown>;
+  };
   const { id, client, activity, every = 5000 } = options;
   useEffect(() => {
-    if (id !== undefined && id !== "") void join(id);
-  }, [id, join]);
+    if (id !== undefined && id !== "" && reading.read !== undefined)
+      void run(() => reading.read!({ id }));
+  }, [id, reading, run]);
 
   const inPlay = snapshot.id;
   /* Another client wrote it: read again. The version held is the one the last answer said. */
   const { topic, version } = snapshot;
   useEffect(() => {
-    if (notices === undefined || topic === undefined || inPlay === undefined) return;
-    return notices.watch(topic, String(version ?? ""), () => void join(inPlay));
-  }, [notices, topic, version, inPlay, join]);
+    if (notices === undefined || topic === undefined || reading.read === undefined) return;
+    return notices.watch(topic, String(version ?? ""), () => {
+      void reading.read!().catch(() => undefined);
+    });
+  }, [notices, topic, version, reading]);
 
   useEffect(() => {
     if (client === undefined || inPlay === undefined || group["heartbeat"] === undefined)
@@ -118,5 +139,5 @@ export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
     return () => clearInterval(timer);
   }, [session, group, client, activity, every, inPlay]);
 
-  return { ...snapshot, busy: running.busy, error: running.error, start, join, call, list };
+  return { ...snapshot, busy: running.busy, error: running.error, ...gestures };
 }

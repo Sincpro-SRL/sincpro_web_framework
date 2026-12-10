@@ -112,17 +112,6 @@ export {
 } from "@sincpro/web-framework/core/history";
 export { filled, type Hole } from "@sincpro/web-framework/core/holes";
 export {
-  type ClientPresent,
-  type InteractionAnswer,
-  type InteractionGroup,
-  type InteractionSession,
-  interactionSession,
-  type InteractionSnapshot,
-  type MemberAnswer,
-  type MemberInput,
-  type OpenInteraction,
-} from "@sincpro/web-framework/core/interaction";
-export {
   addingOf,
   type AddingRule,
   addManyOf,

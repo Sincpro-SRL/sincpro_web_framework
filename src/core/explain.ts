@@ -20,6 +20,10 @@ import { NotGrouped } from "@sincpro/web-framework/core/groups";
  * server's words are kept where only it knows them: what happened, and how to fix a refusal of
  * its own. quipu drew its own box because the server's English headed every refusal.
  *
+ * A request that got no answer (client-framework fails it as a `TransportError` with no status:
+ * `unknown_outcome`) is said in the copy's words for its kind — it may have run, so the next step
+ * is to read again before repeating it —, never with the transport's own message.
+ *
  * `unauthenticated` has a fixed next step too: the server's default guidance for it is English,
  * and appended it mixed two languages in one sentence. Its heading does not assume an expired
  * session — on a sign-in form a 401 answers the credentials just typed.
@@ -49,6 +53,14 @@ export function explain(error: unknown): {
       retryable: failure.retryable,
     };
   }
+  // No answer at all — the network down, the server unreachable: it may have run. Said in the
+  // copy's words, never the transport's («/v1/facturas got no answer»).
+  if (error instanceof TransportError && error.status === null)
+    return {
+      heading: copy.unreachable,
+      sentence: [copy.kind[failure.kind], copy.next[failure.kind]].filter(Boolean).join(". "),
+      retryable: failure.retryable,
+    };
   if (error instanceof TransportError && error.status !== null)
     return {
       heading: copy.status(error.status),
