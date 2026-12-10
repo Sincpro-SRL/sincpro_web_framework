@@ -13,6 +13,18 @@ export {
   type CacheOptions,
 } from "@sincpro/web-framework/core/cache";
 export {
+  type ChatDraft,
+  type ChatEntity,
+  type ChatItem,
+  type ChatKind,
+  type ChatLevel,
+  chatOf,
+  type ChatRoles,
+  type ChatsPage,
+  type ChatsSource,
+  chatsSource,
+} from "@sincpro/web-framework/core/chats";
+export {
   type AnswerOf,
   type BodyOf,
   callFor,

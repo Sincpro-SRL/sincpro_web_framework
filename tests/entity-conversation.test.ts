@@ -176,6 +176,7 @@ test("a post names the record, its text, its note and the message it answers; ea
       blocks: [],
       internal: true,
       reply_to: "m1",
+      thread_id: "",
     },
   });
   assert.deepEqual(sent[1], {
