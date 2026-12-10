@@ -1,22 +1,13 @@
 import assert from "node:assert/strict";
 
-import {
-  entity,
-  operation,
-  type OperationTransport,
-  TransportError,
-} from "@sincpro/client-framework";
-import {
-  entityConversationSource,
-  interactionSession,
-  messageOf,
-} from "@sincpro/web-framework";
+import { entity, operation, type OperationTransport } from "@sincpro/client-framework";
+import { entityConversationSource, messageOf } from "@sincpro/web-framework";
 import { test } from "vitest";
 
 /**
  * Context: a record's conversation read off its entity (sincpro_framework's
- * `EntityConversation`) and an interaction driven from a screen — what goes on the wire and what
- * comes back drawn, with no screen. Each call the fake transport receives is kept, to say what
+ * `EntityConversation`) — what goes on the wire and what comes back drawn, with no screen. An
+ * interaction's session is @sincpro/client-framework's, tested there. Each call the fake transport receives is kept, to say what
  * travelled.
  */
 
@@ -230,131 +221,4 @@ test("a message with files and no uploads is refused before anything travels", a
     /no uploads/,
   );
   assert.equal(sent.length, 0);
-});
-
-/* An interaction: a session over a generated group. */
-
-const answer = (version: number, state: Record<string, unknown>, result: unknown = null) => ({
-  id: "fila-3",
-  version,
-  topic: "interaction:sales.BuyTicket:9f2c:fila-3",
-  state,
-  result,
-});
-
-const purchase = {
-  start: operation({
-    identity: "sales.BuyTicketStart",
-    role: "command",
-    query: false,
-    entities: [],
-    targets: {},
-  }),
-  read: operation({
-    identity: "sales.BuyTicketRead",
-    role: "command",
-    query: true,
-    entities: [],
-    targets: {},
-  }),
-  pick_seats: operation({
-    identity: "sales.PickSeats",
-    role: "command",
-    query: false,
-    entities: [],
-    targets: {},
-  }),
-  quote: operation({
-    identity: "sales.Quote",
-    role: "command",
-    query: true,
-    entities: [],
-    targets: {},
-  }),
-  heartbeat: operation({
-    identity: "sales.BuyTicketHeartbeat",
-    role: "command",
-    query: false,
-    entities: [],
-    targets: {},
-  }),
-  presence: operation({
-    identity: "sales.BuyTicketPresence",
-    role: "command",
-    query: true,
-    entities: [],
-    targets: {},
-  }),
-  list: operation({
-    identity: "sales.BuyTicketList",
-    role: "command",
-    query: true,
-    entities: [],
-    targets: {},
-  }),
-};
-
-test("an interaction keeps the id start answered and sends the version each write read", async () => {
-  const { operations, sent } = transport({
-    "sales.BuyTicketStart": answer(1, { seats: 0 }),
-    "sales.PickSeats": answer(2, { seats: 2 }, "ok"),
-    "sales.Quote": answer(2, { seats: 2 }, 120),
-  });
-  const seen: number[] = [];
-  const session = interactionSession(operations, purchase, (now) =>
-    seen.push(now.version ?? 0),
-  );
-
-  await assert.rejects(session.call("pick_seats", { seats: 2 }), /start or join/);
-  await session.start({ id: "fila-3" });
-  const picked = await session.call("pick_seats", { seats: 2 });
-  await session.call("quote");
-
-  assert.deepEqual(sent[0]!.input, { id: "fila-3" });
-  assert.deepEqual(sent[1]!.input, { seats: 2, id: "fila-3", version: 1 });
-  assert.deepEqual(sent[2]!.input, { id: "fila-3" });
-  assert.deepEqual((picked as { result: unknown }).result, "ok");
-  assert.deepEqual(session.snapshot().state, { seats: 2 });
-  assert.equal(session.snapshot().topic, "interaction:sales.BuyTicket:9f2c:fila-3");
-  assert.deepEqual(seen, [1, 2, 2]);
-  await assert.rejects(session.call("refund" as never), /no refund/);
-});
-
-test("a write another client won reads the interaction again, then says so", async () => {
-  const { operations } = transport({
-    "sales.BuyTicketStart": answer(1, { seats: 0 }),
-    "sales.PickSeats": new TransportError("/sales/pick-seats", 409, null),
-    "sales.BuyTicketRead": answer(3, { seats: 5 }),
-  });
-  const session = interactionSession(operations, purchase);
-  await session.start();
-
-  await assert.rejects(session.call("pick_seats", { seats: 2 }), TransportError);
-  assert.equal(session.snapshot().version, 3);
-  assert.deepEqual(session.snapshot().state, { seats: 5 });
-});
-
-test("a beat says this client is here and what it is doing, adopts the state it found, and reads who else is", async () => {
-  const { operations, sent } = transport({
-    "sales.BuyTicketStart": answer(1, { seats: 0 }),
-    "sales.BuyTicketHeartbeat": answer(4, { seats: 3 }),
-    "sales.BuyTicketPresence": answer(4, { seats: 3 }, [
-      { client_id: "pc", user: "ana", activity: "seats", at: "2026-12-08T10:00:00Z" },
-    ]),
-    "sales.BuyTicketList": { items: [{ id: "fila-3", version: 4, state: { seats: 3 } }] },
-  });
-  const session = interactionSession(operations, purchase);
-  await session.start();
-
-  const present = await session.beat("phone", "pay");
-  assert.deepEqual(sent[1]!.input, { id: "fila-3", client_id: "phone", activity: "pay" });
-  assert.deepEqual(
-    present.map((one) => one.client_id),
-    ["pc"],
-  );
-  assert.equal(session.snapshot().version, 4);
-  assert.deepEqual(
-    (await session.list()).map((one) => one.id),
-    ["fila-3"],
-  );
 });

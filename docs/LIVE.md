@@ -1,0 +1,65 @@
+# Live screens: someone else wrote it, and the screen reads it again
+
+A screen shows a snapshot it read over REST: a record's conversation, an interaction's state, a
+list. When someone else changes it — another person, another device, a webhook — sincpro_framework
+tells a **notice**: a topic and where it stands now, never the data. The screen reads again,
+through the same operation, as the same person. This page is what a screen gets, where it comes
+from, and what is not live.
+
+## Turning it on: one prop
+
+```tsx
+import { noticeHub, serverSentNotices } from "@sincpro/client-framework";
+
+const notices = useMemo(
+  () =>
+    typeof EventSource === "undefined" // the server renders no line
+      ? undefined
+      : noticeHub(serverSentNotices({ url: "/api/changes", EventSource })),
+  [],
+);
+
+<FrameworkProvider operations={operations} notices={notices}>
+  …
+</FrameworkProvider>;
+```
+
+One hub per zone: every topic of every screen under it travels on one line (`GET /api/changes`,
+the backend's `changes_path`). The browser sends its cookies with it, so a session kept in a
+cookie streams the same way it calls. A line the server refused — a session that ended — is
+opened again after a few seconds, longer each time. Call `notices.reconnect()` right after
+renewing the session to reopen it at once.
+
+## What is live
+
+| On screen                                                              | Its topic comes from                                | When told                                                | What is read again                                       |
+| ---------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------- |
+| A record's conversation (`useConversation`, `useConversationActivity`) | the timeline's page (`live.topic`, `live.position`) | each message posted, edited, deleted, pinned, reacted to | the newest page, kept over the older pages already shown |
+| An interaction (`useInteraction`)                                      | its envelope (`topic`, `version`)                   | each version stored, by any device or the server         | `read`                                                   |
+
+Nothing else is live. A list, a record or a count reads again after a write this process made
+(the change feed, `useWrites`), when the context changes (another company), or when the screen
+asks for it. It does not read again on someone else's write.
+
+## The trace of a message, from one screen to another
+
+1. A colegiado sends «Ya pagué». The message is drawn at once (`pending`), and `post_message`
+   travels.
+2. The backend saves it and, once committed, tells
+   `conversation:<context>.<Entity>:<id>` with a new position.
+3. The staff's screen has the record open. Its conversation's page named that topic, so the hub
+   is listening to it, and the notice arrives.
+4. The position is not the one the page was read at, so `useConversation` reads the newest page,
+   as the staff. «Ya pagué» appears. A note the colegiado may not read never reaches them: the
+   notice carries no data, and their read leaves the note out.
+
+## The trace of an interaction, two people at once
+
+1. Ana and Luis open the dues assistant. `start({ id: "generar-cuotas" })` opens it for the
+   first and joins it for the second: it is the same id in the same company.
+2. Ana answers: `asistente.responder({ respuestas })`, with the version she read.
+3. The backend stores a new version and tells the topic. Luis's screen holds the older version,
+   so it calls `read` and shows Ana's answer.
+4. If Luis answered on the older version, he gets 409. The hook reads again and his screen shows
+   what won (`error` says it).
+5. The beat goes on only for presence: who is here, and what each one is doing (`activity`).
