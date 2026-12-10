@@ -64,6 +64,11 @@ test("a direct chat is titled by the other person, a group by its name, the last
     "ana",
   );
   const group = chatOf({ chat: { id: "c2", kind: "group", name: "Cobranzas" } }, "ana");
+  const piped = chatOf(
+    { chat: { id: "c3", kind: "direct", direct_key: "a%7Cb|ana" } },
+    "ana",
+  );
+  assert.equal(piped.title, "a|b");
 
   assert.equal(direct.title, "luis");
   assert.deepEqual(direct.last, {

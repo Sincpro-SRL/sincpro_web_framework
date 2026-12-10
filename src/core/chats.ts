@@ -129,8 +129,9 @@ type ChatAnswer = { chat: ChatRecord };
 const PAGE = 50;
 
 /**
- * A chat as a screen draws it: a direct chat titled by the other person, the last thing said
- * by its summary.
+ * A chat as a screen draws it: a direct chat titled by the other person — each person's id is
+ * encoded in its key, so an id that holds `|` reads back whole —, the last thing said by its
+ * summary.
  *
  *     chatOf({ chat: { id: "c1", kind: "direct", direct_key: "ana|luis" }, unread: true }, "ana")
  *         -> { id: "c1", kind: "direct", title: "luis", unread: true, notified: 0, … }
@@ -138,7 +139,10 @@ const PAGE = 50;
 export function chatOf(listed: ListedChat, viewer: string | undefined): ChatItem {
   const { chat, summary } = listed;
   const kind = chat.kind ?? "group";
-  const people = (chat.direct_key ?? "").split("|").filter((one) => one !== "");
+  const people = (chat.direct_key ?? "")
+    .split("|")
+    .filter((one) => one !== "")
+    .map((one) => decodeURIComponent(one));
   const other = people.find((one) => one !== viewer) ?? people[0] ?? "";
   return {
     id: chat.id,
