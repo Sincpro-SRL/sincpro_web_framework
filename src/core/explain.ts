@@ -57,8 +57,8 @@ export function explain(error: unknown): {
   // copy's words, never the transport's («/v1/facturas got no answer»).
   if (error instanceof TransportError && error.status === null)
     return {
-      heading: copy.kind[failure.kind] ?? copy.unreachable,
-      sentence: copy.next[failure.kind] ?? "",
+      heading: copy.unreachable,
+      sentence: [copy.kind[failure.kind], copy.next[failure.kind]].filter(Boolean).join(". "),
       retryable: failure.retryable,
     };
   if (error instanceof TransportError && error.status !== null)

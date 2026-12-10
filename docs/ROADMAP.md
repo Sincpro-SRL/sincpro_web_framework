@@ -2766,7 +2766,8 @@ messages (`EntityConversation`, #417, #419) and tells what changed as a `ChangeN
   drives. `call(member)` and `join(id)` go; `read({ id })` joins. A member named like the
   snapshot (`state`, `busy`, …) is refused. `core/interaction` leaves this package.
 - **No answer, in words:** a request that got no answer (`TransportError` with no status,
-  `unknown_outcome`) is explained with its kind's copy — «No se sabe si se hizo · Volvé a leerlo
-  antes de repetirlo» —, never the transport's message. Story 17 asserts it.
+  `unknown_outcome`) is explained in the copy's words — «No se pudo hablar con el servidor»,
+  «No se sabe si se hizo. Volvé a leerlo antes de repetirlo» —, never the transport's message.
+  Story 17 asserts it.
 - **[LIVE.md](LIVE.md):** what is live, where each topic comes from, and the trace of a message
   and of an interaction from one screen to another.
