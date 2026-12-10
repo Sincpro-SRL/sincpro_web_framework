@@ -21,7 +21,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una entidad con la papelera de sincpro_framework (`ArchivableMixin`, `Archive`, `Restore`: `archive` y `restore` en la entidad, desde client-framework 2.0) tiene **«Mover a la papelera»** en su registro: el registro sale de toda lectura y no se pierde nada. `trashOf(entidad)` es su **«Papelera»** — la propia lista de la entidad bajo `archived_at` no nulo, que es como el servidor la lee — y cada fila ofrece **«Restaurar»**. Las dos cosas se pueden deshacer, así que corren al primer clic; sólo «Eliminar» pregunta antes.",
+          "Una entidad con la papelera de sincpro_framework (`ArchivableMixin`, `Archive`, `Restore`: `archive` y `restore` en la entidad, desde client-framework 2.0) tiene **«Mover a la papelera»** en su registro: el registro sale de toda lectura y no se pierde nada. `trashOf(entidad)` es su **«Papelera»** — la propia lista de la entidad pidiendo `archived: 'only'`, que es como el servidor la lee — y cada fila ofrece **«Restaurar»**. Las dos cosas se pueden deshacer, así que corren al primer clic; sólo «Eliminar» pregunta antes.",
       },
     },
   },
@@ -49,8 +49,8 @@ const clientes = restEntity<Cliente & { archived_at: string | null }>("ventas:cl
 });
 const papelera = trashOf(clientes);
 
-/** Whether a question names `archived_at` — the trash's reading does; every other leaves an
- *  archived record out, as sincpro_framework does. */
+/** Whether a question names `archived_at` — an explicit filter decides when `archived` is
+ *  unset, as sincpro_framework does. */
 const namesArchived = (criteria: Criteria<AnyRecord>) =>
   JSON.stringify(criteria.selection ?? null).includes('"archived_at"');
 
@@ -79,22 +79,24 @@ function servidor(): Transport {
       },
     },
   );
-  // The server's own rule: what is archived is out of a search that does not name it.
-  const live = (criteria: Criteria<AnyRecord>): Criteria<AnyRecord> =>
-    namesArchived(criteria)
-      ? criteria
-      : {
-          ...criteria,
-          selection:
-            criteria.selection === undefined
-              ? { field: "archived_at", operator: "is null", value: true }
-              : {
-                  all: [
-                    criteria.selection,
-                    { field: "archived_at", operator: "is null", value: true },
-                  ],
-                },
-        };
+  // The server's own rule (sincpro_framework 3.52): `archived` says it — `excluded` (the
+  // default), `only` (the trash) or `included`; left unset, a selection that names
+  // `archived_at` decides instead.
+  const archivedIs = (value: boolean): NonNullable<Criteria<AnyRecord>["selection"]> => ({
+    field: "archived_at",
+    operator: "is null",
+    value: !value,
+  });
+  const live = (criteria: Criteria<AnyRecord>): Criteria<AnyRecord> => {
+    const archived = criteria.archived ?? (namesArchived(criteria) ? "included" : "excluded");
+    if (archived === "included") return criteria;
+    const mask = archivedIs(archived === "only");
+    return {
+      ...criteria,
+      selection:
+        criteria.selection === undefined ? mask : { all: [criteria.selection, mask] },
+    };
+  };
   return {
     ...memory,
     read: (route, signal, options) => {

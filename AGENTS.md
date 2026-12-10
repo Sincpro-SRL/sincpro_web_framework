@@ -244,9 +244,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   when it filtered them by `changed`, stories passed while a stored record could not be edited
   against the real backend.
 - **An archived record is out of every reading but the trash** (sincpro_framework 3.37,
-  `ArchivableMixin`): the trash is the entity's own list naming `archived_at` (`trashOf`), never
-  a route of its own. A fake server must leave archived records out of any other reading
-  (story 53's transport), or a story passes while the real list still shows them.
+  `ArchivableMixin`): the trash is the entity's own list asking `archived: "only"` (`trashOf`,
+  sincpro_framework 3.52), never a route of its own; a read by identity finds an archived record.
+  A fake server must apply the same rule — `archived`, else a selection naming `archived_at`
+  (story 53's transport) — or a story passes while the real list still shows them.
 - **web-ui's `Picker` offers «see all…» only while it holds rows it does not draw** — never when
   given `onLoadMore`. `EntityPicker` does not pass it, so the chooser (the server search) is
   always reachable.

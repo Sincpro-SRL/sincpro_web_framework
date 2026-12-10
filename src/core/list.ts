@@ -235,10 +235,11 @@ export function readListing<T extends AnyRecord>(
  *
  *     listView(trashOf(banners))            // «Papelera» in the workspace and ⌘K
  *
- * Context: every other reading leaves an archived record out; the backend's trash is a `Search`
- * that names `archived_at` — the entity's own search, under `archived_at` not null. So this is the
- * entity's own list under that cut, never a route of its own, and the server still decides what
- * comes back.
+ * Context: every other reading leaves an archived record out (a read by identity finds one).
+ * The trash is the entity's own search asking `archived: "only"` (sincpro_framework 3.52,
+ * @sincpro/criteria 2.8) — never a route of its own, and the server still decides what comes
+ * back. A search, a filter or an order the screen adds keeps it: `merge` keeps the scope's
+ * `archived`.
  */
 export function trashOf<T extends AnyRecord>(
   entity: Entity<T>,
@@ -248,9 +249,7 @@ export function trashOf<T extends AnyRecord>(
     ...defineList(entity, {
       id: "trash",
       title: options.title ?? frameworkCopy().list.trash,
-      scope: {
-        selection: { field: "archived_at", operator: "is null", value: false } as never,
-      },
+      scope: { archived: "only" },
     }),
     trash: true,
   };

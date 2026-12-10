@@ -1669,10 +1669,10 @@ a body.
   - **The trash.** `useRecordLifecycle` and `RecordLifecycle` add «Mover a la papelera» on a
     record outside the trash (`entity.archive`) and «Restaurar» on one in it (`entity.restore`,
     `archived_at` set), both on the click — they can be undone; `EntityRecord` closes the surface
-    after an archive. `trashOf(entity)` is the entity's own list under `archived_at` not null —
+    after an archive. `trashOf(entity)` is the entity's own list asking `archived: "only"` —
     the backend's trash is the list route naming it — and each of its rows offers «Restaurar»
     (`RESTORE`, the entity's `restore` route run by `useRowCommands`). Story 53, whose fake leaves
-    an archived record out of every reading that does not name `archived_at`, as the backend does.
+    an archived record out of every reading that does not ask for it (`archived`, else a selection naming `archived_at`), as the backend does.
   - **`entity.listRef(cut, name)`** replaces `scopedRef`; `SCOPE_NAME_PARAM` and `scopeNameOf`
     are client-framework's (one door). **Removed here: `scopedRef`, `SCOPE_NAME_PARAM`,
     `scopeNameOf`.**
