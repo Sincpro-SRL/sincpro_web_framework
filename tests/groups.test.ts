@@ -14,6 +14,7 @@ import {
   pilesOf,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework";
+import { textOf } from "@sincpro/web-framework/core/present";
 import { installCopy, SPANISH_COPY } from "@sincpro/web-ui";
 import { test } from "vitest";
 
@@ -254,4 +255,17 @@ test("a level's groups come in the list's order, and only what orders that level
     levelQuestion({}, { field: "organo" }, { limit: 80 }).grouping?.order,
     undefined,
   );
+});
+
+test("a group of a field of the row's own is named by its words, though the server sends display: null", () => {
+  installCopy(SPANISH_COPY);
+  const label = pilesOf(
+    [{ field: "state", value: "paid", count: 2, display: null, groups: [] } as never],
+    [{ field: "state" }],
+    facturaMeta,
+    "es",
+    () => [],
+  ).piles[0]?.label;
+  assert.notEqual(label, "Sin acceso");
+  assert.equal(label, textOf(facturaMeta, "state", "paid", "es"));
 });
