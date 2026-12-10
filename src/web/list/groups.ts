@@ -121,9 +121,20 @@ export function groupableOf(
   return out;
 }
 
+/** Whether grouping by `path` names a record — a relation, or a step into one
+ *  (`customer.country`) — rather than a value of the row's own. */
+function namesARecord(meta: Meta | null | undefined, path: string): boolean {
+  const [first = "", ...rest] = path.split(".");
+  if (rest.length === 0) return relationFieldOf(meta, first) !== undefined;
+  const definition = meta?.fields[first]?.definition;
+  return definition != null && namesARecord(definition as Meta, rest.join("."));
+}
+
 /** What a group is called when it is not a period. A name the server sent (`display`) is
- *  already the caller's language. A group counted without permission to read the record
- *  (`display: null`) says so — never the raw id. */
+ *  already the caller's language. A group of a record counted without permission to read it
+ *  (`display: null` on a relation) says so — never the raw id. A value of the row's own has no
+ *  record behind it: the server sends `display: null` for it too, and it is named by its
+ *  field's words (`textOf`). */
 export function groupNameOf(
   bucket: { value: unknown; field: string; display?: string | null },
   meta: Meta | null | undefined,
@@ -131,7 +142,8 @@ export function groupNameOf(
   fallback: string,
 ): string {
   if (typeof bucket.display === "string" && bucket.display !== "") return bucket.display;
-  if (bucket.display === null) return frameworkCopy().list.noAccess;
+  if (bucket.display === null && namesARecord(meta, bucket.field))
+    return frameworkCopy().list.noAccess;
   return textOf(meta, bucket.field, bucket.value, locale) || fallback;
 }
 
