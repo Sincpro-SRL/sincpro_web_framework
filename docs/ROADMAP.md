@@ -2771,3 +2771,22 @@ messages (`EntityConversation`, #417, #419) and tells what changed as a `ChangeN
   Story 17 asserts it.
 - **[LIVE.md](LIVE.md):** what is live, where each topic comes from, and the trace of a message
   and of an interaction from one screen to another.
+
+## 2026-12-10 — Threads, and chats with no record
+
+sincpro_framework #440 makes the conversation a messaging core: threads, notification levels and
+badges, messages a channel brought, and chats with no record behind them — a direct message, a
+group, a channel — as an entity with roles of its own (client-framework #104 names them).
+
+- **Threads.** `ConversationMessage` says its thread's `replies`, its `threadId` and the `channel`
+  it came through (absent for the application's own); `ConversationPost.threadId` posts a reply
+  under a message; **`ConversationSource.thread(id, root, page)`** reads one thread, oldest first,
+  with its `root` — `entityConversationSource` implements it over the `timeline` role
+  (`thread_id`).
+- **`chatsSource(operations, chatEntity, { viewer })`** (`core/chats`): the caller's chats over
+  `chat_list` — newest activity first, each a `ChatItem` with its `title` (a direct chat's other
+  person), its last message, `unread`, `notified` (the badge) and `level` —, and each gesture its
+  role: `open` (`open_chat`), `openDirect` (`open_direct_chat`, the one chat with a person),
+  `changeMembers` and `edit`. A chat's messages are `entityConversationSource` over the same
+  entity, threads included.
+- `tests/chats.test.ts` holds what travels.

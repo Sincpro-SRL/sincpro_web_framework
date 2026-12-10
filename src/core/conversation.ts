@@ -59,6 +59,12 @@ export type ConversationMessage = {
   pinned?: boolean | undefined;
   /** What it carries besides words — web-ui's `MessageBlock`s, as the application sends them. */
   blocks?: readonly unknown[] | undefined;
+  /** How many replies its thread has — a message of the main timeline only. */
+  replies?: number | undefined;
+  /** The message it replies under, in a thread. Absent: the main timeline. */
+  threadId?: string | undefined;
+  /** Where it was said, when not in the application: `whatsapp`, `email`… */
+  channel?: string | undefined;
 };
 
 /** One page of a conversation, oldest first. */
@@ -72,6 +78,8 @@ export type ConversationPage = {
    *  read (sincpro_framework's `ChangeNotice`): another position, and the newest page is read
    *  again. Absent: it is read again only after a write of its entity. */
   live?: { topic: string; position: string } | undefined;
+  /** A thread's page: the message it started from. */
+  root?: ConversationMessage | undefined;
 };
 
 /** What a person sends: the composer's draft, as the application's command takes it. */
@@ -84,6 +92,8 @@ export type ConversationPost = {
   internal: boolean;
   /** The message it answers. */
   replyTo?: string | undefined;
+  /** The message it replies under, in a thread. Absent: the main timeline. */
+  threadId?: string | undefined;
   /** What the composer's actions added (a template, a meeting). */
   blocks: readonly unknown[];
 };
@@ -101,6 +111,16 @@ export type ConversationSource = {
     page: { before?: string | undefined },
     options: { signal: AbortSignal },
   ) => Promise<ConversationPage>;
+  /** A page of one thread — the replies under `root`, oldest first, and `root` itself. Absent:
+   *  the conversation has no threads. */
+  thread?:
+    | ((
+        id: string,
+        root: string,
+        page: { before?: string | undefined },
+        options: { signal: AbortSignal },
+      ) => Promise<ConversationPage>)
+    | undefined;
   post?: ((id: string, post: ConversationPost) => Promise<unknown>) | undefined;
   edit?:
     | ((id: string, message: ConversationMessage, body: string) => Promise<unknown>)

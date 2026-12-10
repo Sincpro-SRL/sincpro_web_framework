@@ -9,6 +9,7 @@ import {
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
   ConversationMessage,
+  ConversationPage,
   ConversationSource,
 } from "@sincpro/web-framework/core/conversation";
 import { sendFile, type Uploads } from "@sincpro/web-framework/core/files";
@@ -71,15 +72,21 @@ export type EntityMessage = {
   redacted_at?: string | null;
   pinned?: boolean;
   reactions?: readonly { emoji: string; count: number; by: readonly string[] }[];
+  /** The message it replies under, in a thread (sincpro_framework ≥ 3.51). */
+  thread_id?: string;
+  /** Where it was said: `app`, or the channel it came through. */
+  channel?: string;
 };
 
-/** One entry of a timeline: a message, or one of the record's events. */
-type TimelineEntry = { id: string; message?: EntityMessage | null };
+/** One entry of a timeline: a message — with its thread's replies —, or one of the record's
+ *  events. */
+type TimelineEntry = { id: string; message?: EntityMessage | null; replies?: number };
 
-/** What a timeline answers. */
+/** What a timeline answers — a thread's page with its root. */
 type TimelineAnswer = {
   entries?: readonly TimelineEntry[];
   cursor?: string | null;
+  root?: EntityMessage | null;
   topic?: string;
   position?: string;
 };
@@ -110,6 +117,7 @@ const PAGE = 50;
 export function messageOf(
   message: EntityMessage,
   viewer: string | undefined,
+  replies?: number,
 ): ConversationMessage {
   const author = message.author ?? undefined;
   return {
@@ -144,6 +152,30 @@ export function messageOf(
       count: one.count,
       mine: viewer !== undefined && one.by.includes(viewer),
     })),
+    replies: replies === undefined || replies === 0 ? undefined : replies,
+    threadId: message.thread_id ? message.thread_id : undefined,
+    channel: message.channel && message.channel !== "app" ? message.channel : undefined,
+  };
+}
+
+/** A timeline's answer as a page, oldest first — its messages with their replies, its live
+ *  topic, and a thread's root. */
+function pageOf(
+  answer: TimelineAnswer,
+  options: EntityConversationOptions,
+): ConversationPage {
+  const messages = (answer.entries ?? []).flatMap((entry) =>
+    entry.message == null ? [] : [messageOf(entry.message, options.viewer, entry.replies)],
+  );
+  return {
+    messages: messages.reverse(),
+    older: answer.cursor ?? undefined,
+    notes: options.notes === true,
+    live:
+      answer.topic === undefined || answer.topic === ""
+        ? undefined
+        : { topic: answer.topic, position: answer.position ?? "" },
+    root: answer.root == null ? undefined : messageOf(answer.root, options.viewer),
   };
 }
 
@@ -155,9 +187,10 @@ export function messageOf(
  *
  * 1. `read`: the record's timeline with `include_events: false`, a page of `size`, older pages
  *    by the cursor the last one answered; turned oldest first, as a conversation reads — with
- *    the topic and position it answered (`live`).
+ *    the topic and position it answered (`live`), each message with its thread's `replies`.
+ *    `thread`: the same over one thread (`thread_id`), with its `root`.
  * 2. `post`: each file sent to the application's uploads first (`sendFile`), then the message
- *    naming them — its text, its format, its note, the message it answers, its cards.
+ *    naming them — its text, its format, its note, the message it answers, its thread, its cards.
  * 3. `edit`: the new text, and the files it keeps — every file the message carries, by key.
  * 4. `remove` / `restore` / `pin`: one `change_message` each (`delete`, `restore`, `pin`,
  *    `unpin`); `react`: the viewer's emoji, taken back when it was theirs (`remove`).
@@ -197,18 +230,20 @@ export function entityConversationSource(
         }),
         { signal },
       );
-      const messages = (answer.entries ?? []).flatMap((entry) =>
-        entry.message == null ? [] : [messageOf(entry.message, options.viewer)],
+      return pageOf(answer, options);
+    },
+    async thread(id, root, page, { signal }) {
+      const answer = await operations.call<TimelineAnswer>(
+        timeline,
+        targeted(entity, timeline, id, {
+          include_events: false,
+          thread_id: root,
+          cursor: page.before ?? null,
+          limit: size,
+        }),
+        { signal },
       );
-      return {
-        messages: messages.reverse(),
-        older: answer.cursor ?? undefined,
-        notes: options.notes === true,
-        live:
-          answer.topic === undefined || answer.topic === ""
-            ? undefined
-            : { topic: answer.topic, position: answer.position ?? "" },
-      };
+      return pageOf(answer, options);
     },
     post:
       post === undefined
@@ -242,6 +277,7 @@ export function entityConversationSource(
                 blocks: message.blocks,
                 internal: message.internal,
                 reply_to: message.replyTo ?? "",
+                thread_id: message.threadId ?? "",
               }),
             );
           },
