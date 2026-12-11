@@ -1282,10 +1282,10 @@
     "@sentry/browser-utils" "11.11.0"
     "@sentry/core" "11.11.0"
 
-"@sincpro/client-framework@^3.11.0":
-  version "3.11.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.11.0.tgz#5bab8b39dc1d009e7dd01bc45b7a1cb463546e13"
-  integrity sha512-fMN9rEwUo6NxpXIPKC/o8BOlv8v99EOIPfKAi89/rZ+Xo2r8HmcsDz8wyDC5/RfOm07G9vOJ6sqG8jBFBD0H8Q==
+"@sincpro/client-framework@^3.12.1":
+  version "3.12.1"
+  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.12.1.tgz#241151a21418e431bfee82cb7737061592b546b5"
+  integrity sha512-ttaTyboVZcTRKJMZYnIcF0cSIVMWmhs8ta1mXsTrHMqzBFjvRyCIM1rZUCeM/efDsoze3pEy2WTwG1/cSWW/Fw==
 
 "@sincpro/criteria-react@^2.7.0":
   version "2.7.0"
