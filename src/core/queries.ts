@@ -1,4 +1,5 @@
-import type { BoundedContext, Command } from "@sincpro/client-framework";
+import type { BoundedContext, Change, Command } from "@sincpro/client-framework";
+import { touches } from "@sincpro/web-framework/core/changes";
 
 /** What a screen queries: a bounded context, which executes a Command and returns its Response. */
 export type QueryBoundedContext = Pick<BoundedContext, "name" | "execute">;
@@ -49,6 +50,9 @@ type Entry = {
   /** Moves on `clear()`: a Response fetched before it belongs to another session, dropped. */
   generation: number;
   listeners: Set<() => void>;
+  /** The entities whose writes make its Response old (`follows`) — kept with the Response, so a
+   *  write while no screen shows it still marks it stale. */
+  follows: Set<string>;
 };
 
 const LOADING: QueryState = {
@@ -65,7 +69,9 @@ const LOADING: QueryState = {
  * Context: an invalidated query keeps its Response on screen while it is fetched again — a
  * write, another company, `refetch()` invalidate it and the screens that show it fetch once
  * more —; a failure leaves no Response. A Response nobody shows stays cached, so coming back to
- * a screen draws it at once and fetches it again only when it is stale.
+ * a screen draws it at once and fetches it again only when it is stale. What a query follows is
+ * the cache's, not the screen's: a write to it while no screen shows it (the panel left for the
+ * list where the order was approved) marks it stale all the same (`changed`).
  */
 export class QueryCache {
   private readonly entries = new Map<string, Entry>();
@@ -85,6 +91,7 @@ export class QueryCache {
       invalidated: false,
       generation: 0,
       listeners: new Set(),
+      follows: new Set(),
     });
   }
 
@@ -138,6 +145,23 @@ export class QueryCache {
     if (entry !== undefined) this.invalidateEntry(entry);
   }
 
+  /** `key`'s Response is old whenever a write touches one of `models` — from now on, whether a
+   *  screen shows it or not. */
+  follow(key: string, models: readonly string[]): void {
+    const entry = this.entryOf(key);
+    for (const model of models) entry.follows.add(model);
+  }
+
+  /** A write: every Response that follows what it touched is old, shown or not. */
+  changed(change: Change): void {
+    for (const entry of this.entries.values())
+      for (const model of entry.follows)
+        if (touches(change, { model })) {
+          this.invalidateEntry(entry);
+          break;
+        }
+  }
+
   /** Every Response may be old — another company: each stays on screen until its new one. */
   invalidateAll(): void {
     for (const entry of this.entries.values()) this.invalidateEntry(entry);
@@ -178,6 +202,7 @@ export class QueryCache {
         invalidated: false,
         generation: 0,
         listeners: new Set(),
+        follows: new Set(),
       };
       this.entries.set(key, entry);
     }
