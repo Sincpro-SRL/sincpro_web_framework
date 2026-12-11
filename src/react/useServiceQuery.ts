@@ -1,7 +1,6 @@
 "use client";
 
 import type { Command, Entity } from "@sincpro/client-framework";
-import { touches } from "@sincpro/web-framework/core/changes";
 import {
   type QueryBoundedContext,
   queryKeyOf,
@@ -61,7 +60,7 @@ export function useServiceQuery<C extends Command<unknown>>(
   command: C,
   options: ServiceQueryOptions = {},
 ): ServiceQuery<ResponseOf<C>> {
-  const { queries, changes } = useFramework();
+  const { queries } = useFramework();
   const key = queryKeyOf(boundedContext, command);
   const enabled = options.enabled ?? true;
   // The query as the latest render wrote it.
@@ -89,15 +88,12 @@ export function useServiceQuery<C extends Command<unknown>>(
     queries.fetch(key, () => latest.current.boundedContext.execute(latest.current.command));
   }, [queries, key, enabled, state]);
 
-  // A write anyone sends — a save, another use case, a panel beside — to what it follows.
+  // A write anyone sends — a save, another use case, a panel beside — to what it follows: the
+  // cache keeps it with the Response, so a write while this screen is gone still marks it stale.
   const followed = (options.follows ?? []).map((one) => one.model).join("\n");
   useEffect(() => {
-    if (followed === "") return;
-    const models = followed.split("\n");
-    return changes.follow((change) => {
-      if (models.some((model) => touches(change, { model }))) queries.invalidate(key);
-    });
-  }, [queries, changes, followed, key]);
+    if (followed !== "") queries.follow(key, followed.split("\n"));
+  }, [queries, followed, key]);
 
   const refetch = useCallback(() => queries.invalidate(key), [queries, key]);
   if (state === undefined || state.status === "loading")

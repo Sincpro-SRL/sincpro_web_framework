@@ -139,6 +139,28 @@ test("an invalidated query keeps its Response on screen until the new one lands"
   assert.deepEqual(seen, ["response 1", "response 2"]);
 });
 
+test("a write to what a query follows marks it stale even while no screen shows it", async () => {
+  const cache = new QueryCache();
+  let n = 0;
+  const run = () => Promise.resolve(`pending ${++n}`);
+  // The panel read it and left — the list where the order is approved is on screen now.
+  cache.fetch("panel", run);
+  cache.follow("panel", ["Order"]);
+  await new Promise((done) => setTimeout(done, 0));
+  assert.equal(cache.getState("panel")?.stale, false);
+
+  cache.changed({ operation: "shop.ApproveOrder", entities: ["Payment"], keys: {} });
+  assert.equal(cache.getState("panel")?.stale, false);
+  cache.changed({ operation: "shop.ApproveOrder", entities: ["Order"], keys: {} });
+  assert.equal(cache.getState("panel")?.stale, true);
+
+  // Back on the panel: the old Response is drawn at once, and fetched again because it is stale.
+  cache.fetch("panel", run);
+  await new Promise((done) => setTimeout(done, 0));
+  assert.equal(cache.getState("panel")?.response, "pending 2");
+  assert.equal(cache.getState("panel")?.stale, false);
+});
+
 test("invalidated while it was fetched, a query is fetched again: it may predate the write", async () => {
   const cache = new QueryCache();
   let n = 0;
