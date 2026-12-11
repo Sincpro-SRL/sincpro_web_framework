@@ -1,0 +1,200 @@
+# Commands and use cases: acting from a screen
+
+A screen acts in two ways. **An entity's Command** — post an invoice, reject a receipt — is drawn
+with `CommandButton` or offered on each row (`commands`, `useRowCommands`), run with `useCommand`,
+and on many chosen records with `useBatchCommand`. **An application's use case** — a `Feature` or
+`ApplicationService` of `@sincpro/client-framework` — is run with `useServiceCommand` and drawn
+with `ServiceButton`. Both share one gesture: off while it runs, a refusal where it happened, a
+dry run before what destroys, and one idempotency key per gesture so a retry runs once.
+
+## The problem: a double charge and a refusal nobody reads
+
+A cashier presses «Charge» and the network drops the answer. They press again and the customer is
+charged twice. Another presses «Cancel order» on the wrong row and nothing asked first. A refusal
+(«the period is closed») appears as a generic toast in the corner while the button that caused it
+looks like it worked. A batch of 300 payments stops at the first failure and nobody knows which
+ones ran.
+
+## The engineering concept
+
+- **Command pattern** ([GoF](https://refactoring.guru/design-patterns/command)): an action is a
+  value — its name and its input — sent to whoever runs it.
+- **Idempotency keys** ([IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)):
+  the client names each attempt, and the server answers a repeated key with the first answer.
+- **Dry run**: the same use case run without effects shows what it would do, before the person
+  confirms.
+
+## How the industry solves it, and the alternatives
+
+| Approach                                  | How                                                            | Trade-off                                                             |
+| ----------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `onClick={() => fetch(...)}`              | A request per button                                           | Direct; double submits, lost refusals, no dry run                     |
+| Mutation hooks (TanStack `useMutation`)   | Status, error and retries around a promise                     | Solid state; idempotency and confirmation are the app's               |
+| Confirmation dialogs written per action   | A modal before each destructive call                           | Explicit; says «are you sure?», not what will happen                  |
+| Sincpro `CommandButton` / `ServiceButton` | The gesture, the key, the dry run and the refusal in one piece | One behaviour for every action; the use case stays in the application |
+
+## How Sincpro does it, and why
+
+- **The action is the backend's or the application's.** `CommandButton` runs a Command the entity
+  declares in the contract; a name it does not declare, or a field its operation does not take,
+  does not compile. `ServiceButton` runs whatever the application's use case does.
+- **One key per gesture.** `callFor` sends the record's id where the operation names it and the
+  gesture's idempotency key; `retryKeys` keeps the key while the answer is unknown, so a retry
+  after a lost answer runs once.
+- **Ask what it would do.** An action that destroys runs dry first (`rehearse`, or the
+  Command's own dry run) and shows the answer before «Confirm».
+- **Ask what it needs.** `ask={[…]}` lists the answers an action takes; «Confirm» stays off until
+  they are given. How long or what shape an answer must be is the use case's to refuse.
+- **A refusal is shown where it happened**; an unexpected failure is reported once.
+
+```mermaid
+sequenceDiagram
+  actor person as Person
+  participant button as CommandButton
+  participant server as sincpro_framework
+  person->>button: presses «Cancel order»
+  button->>server: the Command, dry run
+  server-->>button: what it would do
+  button->>person: shows it; «Confirm» once the answers are given
+  person->>button: Confirm
+  button->>server: the Command · Idempotency-Key k-1
+  server--xbutton: (the answer is lost)
+  button->>server: retried · Idempotency-Key k-1
+  server-->>button: the first answer — run once
+```
+
+## Executable example
+
+A Command for one record: `callFor` names the record where its operation says, beside what the
+person gave, with the gesture's key:
+
+```tsx runnable
+import assert from "node:assert/strict";
+
+import { entity, operation, type OperationTransport } from "@sincpro/client-framework";
+import { callFor } from "@sincpro/web-framework/core";
+
+const issues = entity("support:issue", {
+  model: "Issue",
+  search: operation({
+    identity: "support.list_issues",
+    role: "search",
+    query: true,
+    entities: ["Issue"],
+    targets: {},
+  }),
+  commands: {
+    close: operation({
+      identity: "support.close_issue",
+      role: "command",
+      query: false,
+      entities: ["Issue"],
+      targets: { Issue: "issue_id" },
+    }),
+  },
+});
+
+const sent: unknown[][] = [];
+const operations: OperationTransport = {
+  call: async (...args: unknown[]) => {
+    sent.push(args);
+    return { closed: true } as never;
+  },
+};
+
+const close = issues.operations.commands.close;
+const answer = await callFor(
+  operations,
+  issues,
+  close,
+  "I-7",
+  { reason: "duplicate" },
+  {
+    idempotencyKey: "k-1",
+  },
+);
+
+assert.deepEqual(answer, { closed: true });
+assert.deepEqual(sent, [
+  [close, { reason: "duplicate", issue_id: "I-7" }, { idempotencyKey: "k-1" }],
+]);
+```
+
+## Reference
+
+### One trace from the click to the database
+
+What happens when a screen runs one of the application's use cases — one trace from the click to
+the database:
+
+```mermaid
+sequenceDiagram
+  actor person as Person
+  participant screen as Screen<br/>(useServiceCommand)
+  participant service as CloseAndNotify<br/>(ApplicationService)
+  participant feature as Issues<br/>(Feature)
+  participant client as Generated client<br/>(bound transport)
+  participant server as sincpro_framework
+
+  person->>screen: presses «Close»
+  screen->>service: run(input) — busy
+  service->>service: interceptor opens project/CloseAndNotify
+  service->>feature: this.feature.Issues.close(…)
+  feature->>feature: child span project/Issues.close
+  feature->>client: this.client.closeIssue(…)
+  client->>server: POST … traceparent, sincpro-context
+  server-->>client: answer (the server's span is a child of the client's)
+  client-->>screen: answer — or a failure: refused (shown) / unexpected (reported once)
+```
+
+### Running a use case: `useServiceCommand` and `ServiceButton`
+
+```tsx
+function CloseButton({ issueId }: { issueId: string }) {
+  const close = useServiceCommand(projectBoundedContext, CommandCloseIssue); // execute · busy · response · error
+  return (
+    <>
+      <Button
+        disabled={close.busy}
+        onClick={() => close.execute(new CommandCloseIssue(issueId))}
+      >
+        Close
+      </Button>
+      {close.error ? <Refused error={close.error} /> : null}
+    </>
+  );
+}
+```
+
+Or the button that draws it — `CommandButton`'s gesture for a use case: off while it runs, a
+refusal where it happened, and an action that destroys asks first what it would do (the use case
+run dry) and shows it:
+
+```tsx
+<ServiceButton
+  label="Cancel"
+  run={() => projectBoundedContext.execute(new CommandCancelIssue(issue.id))}
+  rehearse={() => projectBoundedContext.execute(new CommandCancelIssue(issue.id, true))}
+/>
+```
+
+### An action that asks first
+
+An action that asks before it runs says which answers it needs — «Confirmar» stays off, and the
+dialog says what is missing, until they are given; how long or what shape an answer must be is
+the use case's to refuse:
+
+```tsx
+<CommandButton
+  entity={receipts}
+  command="reject"
+  id={receipt.id}
+  label="Reject…"
+  ask={[{ name: "reason", label: "Reason", widget: "textarea", required: true }]}
+/>
+```
+
+## What it does not do
+
+- It holds no business rule: what an action may do, and when, is the server's or the use case's.
+- It does not invent confirmations: an action that destroys shows its own dry run's answer.

@@ -1,0 +1,264 @@
+# Records: one record, read, edited and saved
+
+`useRecord(entity, id)` holds one record: its read, what was typed, the form hints evaluated
+live, the server's preview, the draft kept on the server, the save with its version, and the
+refusal field by field. `EntityRecord` draws any entity's record screen from its model — or
+`RecordScreen` with its parts (`Rail`, `Paper`, `Fields`, `Pages`, `Notices`, `Audit`) when the
+screen is yours. `RecordField` draws one field by what the model says it is; `RecordLines` and
+`LineItems` edit a one2many in place; `RecordLifecycle` deletes, archives and restores.
+
+## The problem: a form that loses work and overwrites others
+
+An invoice is opened by two people. One changes the due date and saves; the other, who opened it
+earlier, saves the customer and silently puts the old due date back. A third closes the tab with
+half the lines typed and loses them. A required field is enforced in the form but the server
+requires another; a computed total is recomputed differently on screen than on the server.
+
+## The engineering concept
+
+- **Optimistic concurrency control** ([Fowler, Optimistic Offline Lock](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html)):
+  a save carries the version it read; the server refuses a stale one with `409 Conflict`
+  ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-409-conflict)).
+- **Server-side drafts**: unsaved work is kept per user on the server, so it survives a closed tab
+  and another device.
+- **Form hints as metadata**: `required`, `readonly` and `*_when` conditions are published with the
+  model and evaluated on screen; the rule itself stays on the server.
+
+## How the industry solves it, and the alternatives
+
+| Approach                                 | How                                                                             | Trade-off                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Form libraries (React Hook Form, Formik) | Client state and client validation                                              | Excellent UX; the rules are written twice, drafts are local |
+| Last write wins                          | `PUT` the whole record                                                          | Simple; silently overwrites concurrent work                 |
+| Server-rendered forms (Odoo views)       | The server owns layout, onchange and save                                       | One source of truth; layout leaves the client               |
+| Sincpro `useRecord` + `RecordField`      | Hints from the model, preview from the server, save with version, server drafts | Rules stay on the server; the screen stays the client's     |
+
+## How Sincpro does it, and why
+
+- **The rule is the server's.** Hints are evaluated live to guide; a computed field the model
+  publishes as a formula is computed on screen, and anything it cannot answer asks the server's
+  `Preview`. The save is judged by the server, and its refusal lands on the field it names.
+- **Nothing is lost.** With `Edit` and drafts, what was typed is kept on the server per user and
+  restored when the record opens again; «Save / Discard» show while something is unsaved.
+- **Nothing is overwritten.** The save carries the version it read; a `409` shows the conflict.
+- **A record screen without writing it.** `EntityRecord` and `formOf(meta)` lay out the fields in
+  the model's order — a many2one as a picker of its entity, each one2many in a tab, an embedded
+  value object as a section. `RecordScreen` parts keep only what you name.
+- **Read on the server first.** `readRecordOnServer` reads it where the page renders, and
+  `useRecord(…, { initial })` starts `ready` from it (see [server rendering](server-rendering.md)).
+
+```mermaid
+sequenceDiagram
+  actor person as Person
+  participant record as useRecord
+  participant server as sincpro_framework
+  record->>server: get(id) — with the caller's draft
+  server-->>record: record · version · draft
+  person->>record: types the due date
+  record->>record: hints evaluated live; a formula computed here
+  record->>server: preview (only what it cannot answer)
+  person->>record: Save
+  record->>server: edit(SAVE, version)
+  alt stale version
+    server-->>record: 409 — the conflict is shown
+  else refused
+    server-->>record: problem — each error on its field
+  else saved
+    server-->>record: the record, its new version
+  end
+```
+
+## Executable example
+
+A record read where the page renders, laid out from its model, and drawn by `useRecord` with
+nothing asked on mount:
+
+```tsx runnable
+import assert from "node:assert/strict";
+
+import {
+  defineMeta,
+  entity,
+  field,
+  memoryTransport,
+  operation,
+  restOperations,
+} from "@sincpro/client-framework";
+import { FrameworkProvider, useRecord } from "@sincpro/web-framework";
+import { formOf, readRecordOnServer } from "@sincpro/web-framework/core";
+import { renderToString } from "react-dom/server";
+
+const invoiceMeta = defineMeta({
+  aggregate: "Invoice",
+  identity: "number",
+  display: "number",
+  fields: {
+    number: field.text({ label: "Number", readonly: true }),
+    customer: field.text({ label: "Customer" }),
+    due: field.date({ label: "Due" }),
+  },
+});
+const route = (path: string) => ({ method: "GET", path });
+const invoices = entity("sales:invoice", {
+  model: "Invoice",
+  search: operation({
+    identity: "sales.list_invoices",
+    role: "search",
+    query: true,
+    entities: ["Invoice"],
+    targets: {},
+    rest: route("/invoices"),
+  }),
+  get: operation({
+    identity: "sales.get_invoice",
+    role: "get",
+    query: true,
+    entities: ["Invoice"],
+    targets: { Invoice: "id" },
+    rest: route("/invoices/{id}"),
+  }),
+});
+
+const operations = restOperations(
+  memoryTransport({
+    "/invoices": {
+      meta: invoiceMeta,
+      rows: [{ number: "F-7", customer: "Globex", due: "2026-03-12" }],
+    },
+  }),
+);
+
+assert.deepEqual(formOf(invoiceMeta).fields, ["customer", "due"], "the number is its name");
+
+const initial = await readRecordOnServer(operations, invoices, "F-7", { meta: invoiceMeta });
+assert.equal(initial?.record?.customer, "Globex");
+
+function InvoicePage() {
+  const invoice = useRecord(invoices, "F-7", { initial });
+  return (
+    <h1>{invoice.status === "ready" ? String(invoice.record.customer) : invoice.status}</h1>
+  );
+}
+
+const html = renderToString(
+  <FrameworkProvider operations={operations} locale="en" timeZone="America/La_Paz">
+    <InvoicePage />
+  </FrameworkProvider>,
+);
+assert.equal(html, "<h1>Globex</h1>", "ready from the server's read: no skeleton");
+```
+
+## Reference
+
+### A record screen of your own: the parts
+
+They are defaults, not cages: give your own screens, or keep `EntityRecord` and choose what it
+shows. A screen of your own is written with the framework's **parts** — what is not written is
+not there, a part written empty is the framework's, and a block of yours reads the record with
+`useScreenRecord` (the list: `EntityList.*` and `useScreenListing`; see [PATTERNS.md](PATTERNS.md)):
+
+```tsx
+function InvoiceView() {
+  return (
+    <RecordScreen entity={invoices}>
+      <RecordScreen.Rail />
+      <RecordScreen.Paper>
+        <RecordScreen.Notices />
+        <InvoiceTotals /> {/* useScreenRecord(invoices) */}
+        <RecordScreen.Fields names={["customer_id", "due_date"]} />
+        <RecordScreen.Audit />
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+```
+
+### A record written with web-ui's `Record`
+
+A record keeps writing web-ui's `Record` tree. Its fields come from the model; a related record
+is read with its summary and opened where it belongs; a many2one is chosen with a literal search
+on the server, and «Buscar más…» opens the customers' own list to choose from:
+
+```tsx
+function InvoiceView({ api, resource }: ViewProps) {
+  const invoice = useRecord(invoices, resource.id ?? "");
+  const crumbs = useCrumbs(api);
+  useRecordInWorkspace(api, invoice); // its real name in the crumb, «unsaved» asks first
+  const dirty = dirtyOf(invoice); // «Save / Discard» while something was typed
+  if (invoice.status !== "ready") return <Skeleton rows={4} label="Loading" />;
+  return (
+    <Record
+      identity={{ title: invoice.record.number }}
+      {...(dirty === undefined ? {} : { dirty })}
+    >
+      <Record.Rail>
+        <Record.Crumbs crumbs={crumbs} />
+        {/* Always there on an edited record: without them web-ui remounts the paper on «dirty». */}
+        <Record.Actions>
+          <CommandButton entity={invoices} id={invoice.id} command="post" label="Post" />
+        </Record.Actions>
+      </Record.Rail>
+      <Record.Paper>
+        <Field label="Customer">
+          <RelatedRecord entity={customers} value={invoice.record.customer} />
+        </Field>
+        <RecordField
+          record={invoice}
+          name="customer_id"
+          // Inside a workspace the picker opens the chosen and «see all…» there by itself.
+          as={({ value, set }) => (
+            <EntityPicker entity={customers} value={String(value ?? "")} onChange={set} />
+          )}
+        />
+        <RecordField record={invoice} name="notes" />
+      </Record.Paper>
+    </Record>
+  );
+}
+```
+
+### A field drawn by what the model says
+
+A field is drawn by what the model says it is, with no `as`: money (`widget: "money"`) is typed
+in its currency — «Bs 1.150,50» —; formatted text (`widget: "html"`, sincpro_framework#371) is
+web-ui's editor written and its cleaned HTML read; a relation to a person (`summary.person`) is
+their face and name; a file or a picture is given right there, its bytes sent where the
+application says. What is the application's is said once, on the provider:
+
+```tsx
+<SincproApp
+  // …
+  currency="BOB"
+  region="es-BO" // numbers and money as the business writes them; words stay in `language`
+  richText={{ toolbar: "full", embeds: ["youtube"], sanitized: true }} // the backend cleans it
+  uploads={{
+    // sincpro_framework takes no file inside a Command (#364): the application's Command asks
+    // for an upload id for this record's field; the framework sends the bytes there, with
+    // progress, and the field holds `value` — what the save's Command names.
+    publish: async (file, { entity, id, field }, signal) => {
+      const { upload_id } = await mediaBoundedContext.execute(
+        new CommandStartUpload({ entity, id, field, name: file.name }),
+        { signal },
+      );
+      return {
+        link: `/files/uploads/${upload_id}`,
+        value: upload_id,
+        src: `/media/${upload_id}`,
+      };
+    },
+  }}
+/>
+```
+
+A refusal is said by its reason in the copy's words (`FILE_TOO_LARGE` and its limit,
+`FILE_TYPE_NOT_ALLOWED` and what it takes); `src` is where a picture inside a rich text is seen.
+Without `uploads` a file field is only read. A field the model does not mark as formatted text
+asks for it by reference — `<RecordField record={notice} name="body" as={richTextControl} />` —,
+a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
+value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a use case answered.
+
+## What it does not do
+
+- It does not enforce business rules: hints guide, the server decides.
+- It does not keep drafts in the browser: drafts are the server's (`Edit`), so an entity without
+  `edit` is drawn read only.
