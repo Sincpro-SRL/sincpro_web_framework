@@ -99,16 +99,12 @@ test("a list opened under a cut carries the cut and its name", () => {
   assert.equal(scopeNameOf(facturas.listRef(cut)), undefined);
 });
 
-test("an entity's trash is its own list under archived_at not null, offering restore", () => {
+test("an entity's trash is its own list asking the archived records only, offering restore", () => {
   const trash = trashOf(facturas);
   assert.equal(trash.trash, true);
   assert.equal(trash.entity, facturas);
   assert.equal(trash.key, "ventas:factura-trash");
-  assert.deepEqual(trash.scope?.selection, {
-    field: "archived_at",
-    operator: "is null",
-    value: false,
-  });
+  assert.deepEqual(trash.scope, { archived: "only" });
   assert.equal(trashOf(facturas, { title: "Anuladas" }).title, "Anuladas");
 });
 

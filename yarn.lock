@@ -1292,10 +1292,10 @@
   resolved "https://registry.yarnpkg.com/@sincpro/criteria-react/-/criteria-react-2.7.0.tgz#f384a6e3e42079b7732ad0adbf8a5e54eb75e362"
   integrity sha512-2aQIeeH9v+UsFOxFNkVIRVl2TqyEorJ0iTAFhTajBPRWNDm9d37Uf/L9UTIPRGeEf5mLRLuB8BckI+fhWmhKWw==
 
-"@sincpro/criteria@^2.7.0":
-  version "2.7.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.7.0.tgz#ba79edcdb3c65e91059155b3cef00c5387722c6a"
-  integrity sha512-MQ57FKrOeKJXzMwIau7Pag70O4DeiFvu3kJTC7Sl26iN5txVFbJgW3AXUKFwgEbkiyUhnN2tbJc9RMm8auu1Ag==
+"@sincpro/criteria@^2.8.0":
+  version "2.8.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.8.0.tgz#b2ce32667f3d274ba2ea8719b25ce71d1fb67908"
+  integrity sha512-8JM9Y/A2TB4t2w9bpL3YJEjq8uek7Urfzw425xmUMNdz4xjl2Cd+0l++flGWx0MIu9ckQ2/zplnedR20fgnxlQ==
 
 "@sincpro/web-composer@^1.10.0":
   version "1.10.0"
