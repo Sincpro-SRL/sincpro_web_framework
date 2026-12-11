@@ -137,7 +137,10 @@ export function EntityPicker<T extends AnyRecord>({
     onBrowseAll ??
     (choose === undefined
       ? () => setChoosing(true)
-      : (query) => choose(base, (id) => onChange(id), query, chooserScopeOf(entity, scope)));
+      : (query) => {
+          const offered = chooserScopeOf(entity, scope);
+          choose(base, (id) => onChange(id), query, offered.selection, offered.archived);
+        });
   const picker = (
     <Picker
       items={[

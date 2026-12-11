@@ -97,10 +97,16 @@ export function EntityTags<T extends AnyRecord>({
   const browseAll =
     onBrowseAll ??
     (chooseMany !== undefined
-      ? (query: string) => chooseMany(base, addChosen, query, scope())
+      ? (query: string) => {
+          const offered = scope();
+          chooseMany(base, addChosen, query, offered.selection, offered.archived);
+        }
       : choose === undefined
         ? undefined
-        : (query: string) => choose(base, (id) => add([id]), query, scope()));
+        : (query: string) => {
+            const offered = scope();
+            choose(base, (id) => add([id]), query, offered.selection, offered.archived);
+          });
   const lookup = useLookup(entity, {
     ...(criteria === undefined ? {} : { criteria }),
     values: value,

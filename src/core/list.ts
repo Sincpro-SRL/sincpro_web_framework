@@ -182,13 +182,13 @@ export type ListingQuestion<T> = {
 export function listingAsk<T extends AnyRecord>(
   given: Entity<T> | ListDefinition<T>,
   own: ListingQuestion<T> = {},
-  cut?: Expression<T>,
+  cut?: Criteria<T>,
 ): { entity: Entity<T>; input: Readonly<Record<string, string>>; criteria: Criteria<T> } {
   const definition = isList(given) ? given : undefined;
   const entity = definition?.entity ?? (given as Entity<T>);
   const parts: Criteria<T>[] = [
     ...(definition === undefined ? [] : [scopeOf(definition)]),
-    ...(cut === undefined ? [] : [{ selection: cut } as Criteria<T>]),
+    ...(cut === undefined ? [] : [cut]),
     ...(own.criteria === undefined ? [] : [own.criteria]),
   ];
   const asked =

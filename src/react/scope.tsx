@@ -1,6 +1,6 @@
 "use client";
 
-import type { Expression } from "@sincpro/criteria";
+import type { AnyRecord, Archived, Criteria, Expression } from "@sincpro/criteria";
 import { createContext, type ReactNode, useContext } from "react";
 
 /**
@@ -14,7 +14,7 @@ import { createContext, type ReactNode, useContext } from "react";
  * that entity only — a list of another entity inside the same view is not touched. Like any
  * scope it narrows what is offered; the server still decides what may be stored.
  */
-export type ListScope = { key: string; selection: Expression };
+export type ListScope = { key: string; selection?: Expression; archived?: Archived };
 
 const Scope = createContext<ListScope | null>(null);
 
@@ -28,8 +28,17 @@ export function ListScopeProvider({
   return <Scope.Provider value={value}>{children}</Scope.Provider>;
 }
 
-/** The cut the screen gave for the lists of `key`, or none. */
-export function useListScope(key: string): Expression | undefined {
+/**
+ * The cut the screen gave for the lists of `key` as the criteria it ANDs — its `selection`, and
+ * its `archived` when a chooser over a trash or an «every record» list asked for it —, or none.
+ */
+export function useListScope<T extends AnyRecord = AnyRecord>(
+  key: string,
+): Criteria<T> | undefined {
   const scope = useContext(Scope);
-  return scope !== null && scope.key === key ? scope.selection : undefined;
+  if (scope === null || scope.key !== key) return undefined;
+  return {
+    ...(scope.selection === undefined ? {} : { selection: scope.selection as Expression<T> }),
+    ...(scope.archived === undefined ? {} : { archived: scope.archived }),
+  };
 }
