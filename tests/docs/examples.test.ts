@@ -25,15 +25,21 @@ const RUNNABLE = [
 ];
 
 describe("documentation examples", () => {
-  it.each(RUNNABLE)("%s runs", async (page) => {
-    const text = readFileSync(join(root, page), "utf8");
-    const blocks = [...text.matchAll(/```tsx? runnable\n([\s\S]*?)```/g)].map(
-      (match) => match[1],
-    );
-    if (blocks.length === 0) throw new Error(`${page} has no runnable block`);
-    mkdirSync(out, { recursive: true });
-    const module = join(out, page.replace(/[/.]/g, "_") + ".tsx");
-    writeFileSync(module, blocks.join("\n"));
-    await import(/* @vite-ignore */ pathToFileURL(module).href);
-  });
+  it.each(RUNNABLE)(
+    "%s runs",
+    async (page) => {
+      const text = readFileSync(join(root, page), "utf8");
+      const blocks = [...text.matchAll(/```tsx? runnable\n([\s\S]*?)```/g)].map(
+        (match) => match[1],
+      );
+      if (blocks.length === 0) throw new Error(`${page} has no runnable block`);
+      mkdirSync(out, { recursive: true });
+      const module = join(out, page.replace(/[/.]/g, "_") + ".tsx");
+      writeFileSync(module, blocks.join("\n"));
+      await import(/* @vite-ignore */ pathToFileURL(module).href);
+      // An example imports the screens' whole stack (React, web-ui, composer) transformed cold:
+      // beside the stories in Chrome that alone takes seconds, so each page has its own limit.
+    },
+    30_000,
+  );
 });
