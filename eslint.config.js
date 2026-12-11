@@ -14,6 +14,7 @@ export default tseslint.config(
       "**/node_modules/**",
       "**/storybook-static/**",
       "stories/support/forge-contract/**",
+      "tests/docs/.examples/**",
     ],
   },
   js.configs.recommended,

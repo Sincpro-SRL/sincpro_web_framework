@@ -150,3 +150,6 @@ vite.config.ts.timestamp-*
 
 # Storybook static build (make storybook)
 storybook-static/
+
+# Documentation examples, written by tests/docs/examples.test.ts on every run
+tests/docs/.examples/

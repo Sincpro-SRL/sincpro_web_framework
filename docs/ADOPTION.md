@@ -297,41 +297,10 @@ request-error hook (the visitor's `digest`, the route, the trace) and `serverRep
 use cases the server runs. In the browser, `reportUncaught()` adds what nobody caught (a click
 handler, a promise nobody waited for); and stacks are readable — on the server with Node's own
 source maps (`serverSourceMaps`, `--enable-source-maps`), in the browser with debug IDs uploaded to
-GlitchTip by `glitchtip-cli` (README, «Readable stacks»).
+GlitchTip by `glitchtip-cli` ([telemetry and errors](telemetry-and-errors.md#what-fails-on-the-server-and-readable-stacks)).
 
 What is still not there: the framework's words per request — `installFrameworkCopy` is a process
 global, so a server rendering several languages at once needs a provider first (ROADMAP).
-
-## Upgrading from 1.x
-
-(Upgrading to web-framework 3 — the screens over operations, client-framework 3 — is below.)
-
-What an application sees of web-framework 2 is one move: the transport, the entity and what an
-entity's routes carry are @sincpro/client-framework's, imported from there and never re-exported
-here — `entity`, `Entity`, `Transport`, `restTransport`, `pathFor`, `startingValuesOf`,
-`NEW_PARAM`, `TRAIL_PARAM`. Add `@sincpro/client-framework` and move those names to an import of
-it; criteria 2, web-ui 2.1 and composer 1.6 come with it. forge's console (31 files) went from
-84 type errors to none with that alone — no behaviour written differently, its tests and build
-green (2026-11-06).
-
-## Upgrading to the screens over operations (client-framework 3)
-
-The screens read and write through the contract's operations; no screen, and no application,
-names a route any more:
-
-- **The provider**: `FrameworkProvider operations={restOperations(transport)}` (and `SincproApp
-operations`), instead of `transport`. `transport` stays only where a file goes (`uploadTo`).
-- **The models**: the contract's, carried by each generated entity (`meta`) — delete any
-  `metasOf` wiring; `metas` only replaces one (or
-  `ModelDefinitions`). No answer carries a model, and no screen reads one at runtime.
-- **The entities**: regenerate (`sincpro-client generate`): each `entity()` is an index over the
-  client's operations. A hand entity of routes (`list`, `save`, `commands: { … "POST …" }`) is
-  gone; a backend with no contract publishes one, or declares its operations.
-- **Commands**: by their contract name (`useCommand(issues, "send")`, `issues.operations.commands`),
-  the record's key where the operation names it. `useRouteCommand` → `useOperationCommand`.
-- **The cache**: `cachedOperations(operations)` instead of `cachedTransport` (SincproApp mounts it).
-- **A reading of your own** follows writes by entity: `useWrites(entity)`, `touches(change,
-entity)` — a `Change` names its operation, entities and keys, never a route.
 
 ## Moving a hand-written screen to what is generated
 

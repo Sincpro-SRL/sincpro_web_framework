@@ -1,0 +1,122 @@
+# Documentation
+
+One page per component. Each page starts from the problem it solves, names the engineering
+concept and how the industry solves it, says how this package does it and why, and ends with a
+runnable example, the reference, and what it does not do.
+
+## Where to start
+
+| If you are…                                        | Start here                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| Setting up an application                          | [Getting started](getting-started.md)                          |
+| Showing N records: search, filter, group, page     | [Lists](lists.md)                                              |
+| Showing and editing one record                     | [Records](records.md)                                          |
+| Writing how a value or a record reads              | [Values and records](values-and-records.md)                    |
+| Acting: a Command or a use case                    | [Commands](commands.md)                                        |
+| Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md) |
+| Opening a related record, mounting the application | [The workspace](workspace.md)                                  |
+| Rendering pages on a server                        | [Server rendering](server-rendering.md)                        |
+| Tracing and reporting errors                       | [Telemetry and errors](telemetry-and-errors.md)                |
+| Adopting the generated client                      | [ADOPTION](ADOPTION.md)                                        |
+
+## Every page
+
+| Page                                              | The question it answers                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [Getting started](getting-started.md)             | What does an application write to get both screens of every entity?              |
+| [Values and records](values-and-records.md)       | How does a value or a record read the same in a cell, a card and a link?         |
+| [Lists](lists.md)                                 | How are N records searched, grouped and paged without freezing?                  |
+| [Records](records.md)                             | How is one record edited without losing or overwriting work?                     |
+| [Commands](commands.md)                           | How does a screen act once, after showing what it would do?                      |
+| [Queries and changes](queries-and-changes.md)     | How does every screen read again when anyone writes?                             |
+| [Server rendering](server-rendering.md)           | How does a page arrive with its data, and hydrate without asking again?          |
+| [The workspace](workspace.md)                     | Where does a related record open, and who owns each kind of state?               |
+| [Telemetry and errors](telemetry-and-errors.md)   | How is one trace kept from the click to the database, and a fault reported once? |
+| [LIVE](LIVE.md)                                   | What reads again when someone else writes, and how is it turned on?              |
+| [ADOPTION](ADOPTION.md)                           | How does an application adopt what is generated from the contract?               |
+| [ARCHITECTURE](ARCHITECTURE.md)                   | How is any Sincpro web application laid out?                                     |
+| [PATTERNS](PATTERNS.md)                           | How is a piece of this framework written?                                        |
+| [PURPOSE](PURPOSE.md)                             | What is this package for, and how do we know it meets it?                        |
+| [Maintaining the documentation](documentation.md) | How is a page written and its examples checked?                                  |
+
+<a id="every-abstraction"></a>
+
+## Every abstraction
+
+Each answers one question, and each comes in the three levels — use the component, drop to the
+hook and draw your own, or go straight to the loose piece.
+
+| Question                              | Declarative                                                                 | Hook                                  | Loose piece                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
+| Where is the data?                    | `entity()` (client-framework)                                               | —                                     | `restTransport`, `memoryTransport`                           |
+| The application's logic               | its `Feature`s and `ApplicationService`s (client-framework)                 | `useServiceCommand`                   | `boundedContext.execute(new CommandX(…))`                    |
+| Read through a use case               | its `Feature`s (client-framework)                                           | `useServiceQuery`                     | `QueryCache`, `queryKeyOf`                                   |
+| Read it on the server first           | the same query, before the page is drawn: `<HydrationBoundary state>`       | `useServiceQuery`                     | `prefetchQueries`, `DehydratedState`                         |
+| A record read on the server           | `EntityRecord initial`                                                      | `useRecord(…, { initial })`           | `readRecordOnServer`, `RecordRead`                           |
+| What every use case runs with         | `processContext`, `project.context` (client-framework)                      | `useContextValues`                    | `ContextStore`                                               |
+| What happened, what broke             | `./telemetry`, `./errors` (optional)                                        | —                                     | `configureProcess({ tracer, reporter })`                     |
+| What happened, on the server          | `configureServerProcess` (`./telemetry/server`, optional)                   | —                                     | `registerServerTracing`, `serverTracer`                      |
+| What broke, on the server             | `reportRequestError` (`./errors/server`, optional)                          | —                                     | `registerServerErrors`, `serverReporter`                     |
+| A page that broke                     | `RouteError`, in the route's error boundary                                 | —                                     | `reportError` (client-framework)                             |
+| What is each field?                   | `Meta` from the server, or `defineMeta`                                     | —                                     | `textOf`, `viewOf`, `metaFromSchema`                         |
+| A value outside a model               | —                                                                           | `useTextOf`                           | `moneyTextOf`, `dayTextOf`, `instantTextOf`, `numberTextOf`  |
+| A file or a photo it holds            | `EntityList`, `RecordField`: by its widget, as a `FileValue`                | —                                     | `attachmentOf`, `storedFileOf`, `renditionUrl`               |
+| A file given in the record            | `RecordField` with `uploads`: `FileControl` (`DropZone`)                    | `useUpload`                           | `sendFile`, `uploadRefusalOf`                                |
+| Formatted text                        | `RecordField` (`widget: "html"`), `factsOf`: `RichTextControl`              | —                                     | `richTextPlainOf`, `holdsRichText`                           |
+| A person, read                        | `RecordField`, `factsOf`: `PersonValue` (`UserChip`)                        | `useSummaryOf`                        | `isPersonEntity`                                             |
+| A choice's tag outside a list         | `ChoiceTag`                                                                 | —                                     | `choiceTagOf`                                                |
+| What is a record, at any size?        | `cardOf`, `relationOf`                                                      | `useSummaryOf`                        | `summaryOf`                                                  |
+| How does a record look?               | `presented(entity, { option, row, card, tile })`                            | —                                     | `presentationOf`                                             |
+| N records: search, filter, page       | `EntityList`, `EntitySearchBar`                                             | `useListing`, `useGroups`             | `readPage(operations, entity, criteria)`                     |
+| A named slice (to collect, …)         | `defineList` + `listView`                                                   | `useListing(list)`                    | `scopeOf`                                                    |
+| A record's whole screen               | `EntityRecord`, `entityView` without `record`                               | `useRecordScreen`                     | `formOf`                                                     |
+| One region of a record screen         | `RecordScreen.*` (`Rail`, `Paper`, `Fields`, `Pages`, `Audit`…)             | `useScreenRecord`                     | web-ui's `Record.*`                                          |
+| One region of a list                  | `EntityList.*` (`Bar`, `Search`, `Table`, `Board`, `Pager`…)                | `useScreenListing`, `useEntityList`   | web-ui's `List.*`                                            |
+| The models a face brings              | `ModelDefinitions entities metas events`; `SincproApp` without `operations` | —                                     | `metasOf`, `eventMetasOf` (client-framework)                 |
+| What a record screen says of it       | `RecordScreen title subtitle tag creating moment actions`                   | `useRecordScreen` (same options)      | web-ui's `Record identity`, `Record.Dock moment`             |
+| What hangs off a record, counted      | `RecordScreen links` (`RelatedLink`: entity, `where`, title)                | `useCounts`                           | `listRef`                                                    |
+| The notices, on a hand-written screen | —                                                                           | `useRecordNotices`                    | web-ui's `Record.Notice`                                     |
+| A block laid out as the form          | —                                                                           | `useScreenColumns`                    | —                                                            |
+| Who is who in a history               | `SincproApp people`, `FrameworkProvider people`, `ModelDefinitions people`  | `usePeopleOf`                         | the application's use case                                   |
+| «New» in the business's words         | `EntityList create="Nueva noticia"`                                         | —                                     | `canCreate` (`create` or `Edit`)                             |
+| The list as a spreadsheet             | `EntityList` «Exportar» (the entity's `export`)                             | —                                     | `csvOf`, `exportColumnsOf`; `exportRoute` (client-framework) |
+| Spanish in tú                         | `SincproApp voice="tú"`                                                     | —                                     | `SPANISH_FRAMEWORK_COPY_TU`, web-ui's `SPANISH_COPY_TU`      |
+| Previous / next from a record         | `EntityRecord` (from a list)                                                | —                                     | `placeOf`, `stepIn` (`Trail`)                                |
+| How much each group adds up           | `EntityList sums`                                                           | `useGroups` (`sums`)                  | `sumsOf`, `detailOf`                                         |
+| One record: read, edit, save          | `RecordField`, `factsOf`, `RecordLines`                                     | `useRecord`                           | `readRecord`, `operations.call(entity.operations.edit, …)`   |
+| Its lines: add, edit, remove          | `RecordField name="lines"` (`LineItems`)                                    | `useRecord` (`edit.cell`, `errorAt`)  | `lineKey`, `editableLines`, `pathOf`                         |
+| Its relations, inside it              | `RelatedList`                                                               | `useRelated`                          | `relatedOf`                                                  |
+| What other records hold of it         | web-ui's `SmartButton` opening `entity.listRef(cut, name)`                  | `useCount`                            | `entity.listRef` (client-framework)                          |
+| Choose one (literal search)           | `EntityPicker`, `chooserIn`                                                 | `useLookup`                           | `lookupOf` + criteria's `matching`                           |
+| Choose several (many2many)            | `EntityTags`                                                                | `useLookup` (`values`)                | `lookupOf`                                                   |
+| A relation, from the model alone      | `RecordField name="customer_id"`                                            | `useEntityFor`                        | `relationFieldOf`, `entityFor`                               |
+| Open it where it belongs              | `RelatedRecord`, `entityView`, `EntityList openTargets`                     | —                                     | `openIn`, `targetsFor`, `OpenInMenu`                         |
+| Look at the set several ways          | `EntityList views` (table, rows, board, sheet, tiles)                       | —                                     | web-ui's `List.*`                                            |
+| Cross it by two fields                | `EntityList pivot`                                                          | `usePivot`                            | `pivotOf`                                                    |
+| Order by several fields               | the bar's criteria builder                                                  | `listing.orderBy([...])`              | criteria's `order`                                           |
+| Act on it (with a dry run)            | `ServiceButton` (a use case), `CommandButton`, row commands                 | `useServiceCommand`, `useCommand`     | `callFor`, `operations.call`                                 |
+| What is chosen in a list              | `EntityList selectable selection`                                           | `useSelection`                        | `Selection`, `chosen`, `allMatching` (client-framework)      |
+| Act on each chosen one                | `BatchProgress`, `selectionActions={(chosen) => …}`                         | `useBatchCommand`                     | `runBatch`, `keysOf` (client-framework), `sendRoute`         |
+| A list's actions, by the style        | `EntityList actions`, `selectionActions` (`DockAction`s)                    | —                                     | web-ui's `List.Dock`, `ViewStyleProvider`                    |
+| A record's actions, by the style      | `EntityRecord actions`, web-ui's `Record.Dock`                              | `useRecordLifecycleActions`           | `DockedAction`, `ActionLook`                                 |
+| A use case or a Command, there        | `ServiceButton`, `CommandButton` (as buttons)                               | `useServiceAction`/`useCommandAction` | —                                                            |
+| Delete it                             | `EntityRecord` (`RecordLifecycle`)                                          | `useRecordLifecycle`                  | `entity.operations.delete`, `useOperationCommand`            |
+| Its trash                             | `EntityRecord` (`RecordLifecycle`), `listView(trashOf(entity))`             | `useRecordLifecycle`                  | `entity.operations.archive`, `.restore`, `trashOf`           |
+| Read again when it was written        | every reading of this package, by itself                                    | `useWrites`                           | `processChanges` (client-framework)                          |
+| What happened to it                   | `Record.Activity` fed by `useHistory`                                       | `useHistory`                          | `historyOf`                                                  |
+| The application context               | `SincproApp`                                                                | `useRecordInWorkspace`, `useFollowed` | `FrameworkProvider`, `webUiSkin`                             |
+
+The rules behind them, in short:
+
+- **A reference names any record** (`domain:kind/id`, `entity.ref(id)`). Two contexts talk by
+  reference, never by import; whatever must survive a reload travels in it.
+- **A related record opens in a modal** the size of a record, and «Abrir en…» offers preview,
+  side and page. **From inside a modal**, beside or as a preview — never a modal over a modal.
+  `openIn` decides it from what composer says about the view, so no screen writes it.
+- **What a record does not have is not drawn**: no picture, no image; no state, no tag.
+- **Every word on screen** is the model's (`labelOf`, `choiceLabelOf`) or the framework's copy
+  table (`frameworkCopy()`), never a string in a component.
+
+What it does **not** do: mobile screens (`@sincpro/mobile` draws them; what it shares with the
+web is @sincpro/client-framework), sessions and login (the application's), routing (composer's),
+string-named widget registries, technical logs on a record's screen, business rules.
