@@ -9,7 +9,13 @@ import {
   type Selection,
   SelectionTooLarge,
 } from "@sincpro/client-framework";
-import { type AnyRecord, type Expression, matching, type Meta } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Archived,
+  type Expression,
+  matching,
+  type Meta,
+} from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
@@ -195,6 +201,7 @@ export type Chooser<A> = (
   answer: (value: A) => void,
   query: string,
   scope?: Expression,
+  archived?: Archived,
 ) => void;
 
 /**

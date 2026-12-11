@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  archivedOfRef,
   type Entity,
   isEntityId,
   type MetaStore,
@@ -125,14 +126,14 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
       open: (ref, to) => openIn(api, ref, to),
       targets,
       narrow: api.surface !== "page",
-      choose: (entity, answer, query, scope) =>
+      choose: (entity, answer, query, scope, archived) =>
         api.pick(
-          entity.chooserRef(query, scope),
+          entity.chooserRef(query, scope, archived),
           (ref) => ref.id === undefined || answer(ref.id),
           answering,
         ),
-      chooseMany: (entity, answer, query, scope) =>
-        api.pick<Selection>(entity.chooserRef(query, scope), answer, {
+      chooseMany: (entity, answer, query, scope, archived) =>
+        api.pick<Selection>(entity.chooserRef(query, scope, archived), answer, {
           ...answering,
           question: CHOOSE_MANY,
         }),
@@ -245,11 +246,18 @@ export function entityView<T extends AnyRecord>(
       // under a cut (`entity.listRef`) shows only what it cuts: the cut travels in the reference, and
       // the list — the application's own too — reads under it.
       const cut = record ? undefined : scopeOfRef(props.resource);
+      const archived = record ? undefined : archivedOfRef(props.resource);
       const list =
-        cut === undefined ? (
+        cut === undefined && archived === undefined ? (
           <List {...props} />
         ) : (
-          <ListScopeProvider value={{ key: entity.key, selection: cut }}>
+          <ListScopeProvider
+            value={{
+              key: entity.key,
+              ...(cut === undefined ? {} : { selection: cut }),
+              ...(archived === undefined ? {} : { archived }),
+            }}
+          >
             <List {...props} />
           </ListScopeProvider>
         );

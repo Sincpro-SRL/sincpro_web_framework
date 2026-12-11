@@ -182,7 +182,7 @@ export function useListing<
   // A named list's entity has no typed Commands of its own: the default, as `O` then is.
   const entity = (definition?.entity ?? given) as Entity<T, O>;
   // The screen's cut for this entity (a chooser's, `ListScopeProvider`) ANDs like a scope.
-  const cut = useListScope(entity.key);
+  const cut = useListScope<T>(entity.key);
   // The first page's question — the list's scope, the cut, the caller's criteria, the page
   // size —: the same `readListing` asks on a server, so a page read there is this one.
   const { input, criteria: asked } = listingAsk(given, own, cut);

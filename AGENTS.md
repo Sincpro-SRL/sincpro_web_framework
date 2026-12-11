@@ -230,8 +230,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **A picker opens in the workspace by itself.** `EntityPicker` / `EntityTags` read the view's
   `RecordOpening` (given by `entityView`): inside a workspace «Buscar más…» is `api.pick` and the
   chosen opens there — never web-ui's `Dialog` — unless the screen passes `onOpen` /
-  `onBrowseAll`. Their chooser CARRIES the cut (`chooserRef(query, scope)` → `ListScopeProvider`
-  → `useListing`): a chooser that offers what the picker excludes is a bug. Inside a line the
+  `onBrowseAll`. Their chooser CARRIES the cut (`chooserRef(query, scope, archived)` →
+  `ListScopeProvider` → `useListing`): a chooser that offers what the picker excludes is a bug.
+  The cut is the two parts of a criteria a scope says — its `selection` and its `archived`
+  (`chooserScopeOf`) —, so a picker over a trash or an «every record» list offers what it lists. Inside a line the
   lines editor gives an opening without `choose`; `ownChooser` asks for the built-in one.
 - **A new record of an entity with `edit`, keyed by `id`, gets its id HERE** (`newEntityId`, a
   UUID v7 as 32 hex, sincpro_framework's format): its draft and its save go through the `Edit`

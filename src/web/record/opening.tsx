@@ -1,7 +1,13 @@
 "use client";
 
 import { type Entity, type ResourceRef, type Selection } from "@sincpro/client-framework";
-import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Archived,
+  type Criteria,
+  type Expression,
+  merge,
+} from "@sincpro/criteria";
 import { isList, type ListDefinition, scopeOf } from "@sincpro/web-framework/core/list";
 import type { Chooser } from "@sincpro/web-framework/web/list/records";
 import type { OpenTarget } from "@sincpro/web-ui";
@@ -61,14 +67,24 @@ export function useRecordOpening(): RecordOpening | null {
 
 /**
  * What a picker's chooser may offer: its named list's scope and its own cut (criteria, the keys
- * it excludes) as ONE expression — what `chooserRef(query, scope)` carries to the workspace,
- * whose list knows nothing of the picker that opened it.
+ * it excludes), merged — its `selection` as ONE expression and its `archived` beside it, the two
+ * parts of a criteria a scope says. What `chooserRef(query, scope, archived)` carries to the
+ * workspace, whose list knows nothing of the picker that opened it.
+ *
+ *     chooserScopeOf(trashOf(banners), undefined)   ->  { archived: "only" }
+ *     chooserScopeOf(contacts, { selection: … })    ->  { selection: … }
+ *
+ * Context: a named list's `archived` (a trash, «every customer») is not a condition of its
+ * selection; carried as the selection alone, the chooser offered the live records only.
  */
 export function chooserScopeOf<T extends AnyRecord>(
   entity: Entity<T> | ListDefinition<T>,
   cut: Criteria<T> | undefined,
-): Expression | undefined {
+): { selection?: Expression; archived?: Archived } {
   const named = isList(entity) ? scopeOf(entity) : undefined;
   const all = named === undefined ? cut : cut === undefined ? named : merge<T>(named, cut);
-  return all?.selection as Expression | undefined;
+  return {
+    ...(all?.selection === undefined ? {} : { selection: all.selection as Expression }),
+    ...(all?.archived === undefined ? {} : { archived: all.archived }),
+  };
 }
