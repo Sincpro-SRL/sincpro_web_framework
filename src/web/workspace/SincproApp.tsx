@@ -42,7 +42,10 @@ import {
   useFrameworkIfAny,
 } from "@sincpro/web-framework/react/context";
 import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
-import { WorkspaceModels } from "@sincpro/web-framework/web/workspace/composer";
+import {
+  WorkspaceModels,
+  WorkspaceViewsProvider,
+} from "@sincpro/web-framework/web/workspace/composer";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 import {
   installCopy,
@@ -268,13 +271,15 @@ export function SincproApp({
         <div className="flex h-dvh min-h-0 flex-col bg-ground">
           {bar}
           <div className="flex min-h-0 flex-1 flex-col">
-            <Composer
-              workspace={workspace}
-              registry={registry}
-              skin={skin}
-              onViewError={onViewError}
-              empty={empty ?? undefined}
-            />
+            <WorkspaceViewsProvider value={registry}>
+              <Composer
+                workspace={workspace}
+                registry={registry}
+                skin={skin}
+                onViewError={onViewError}
+                empty={empty ?? undefined}
+              />
+            </WorkspaceViewsProvider>
           </div>
         </div>
       </ToastProvider>

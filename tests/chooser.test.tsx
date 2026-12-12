@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 
 import { archivedOfRef, scopeOfRef } from "@sincpro/client-framework";
-import { listingAsk, trashOf } from "@sincpro/web-framework";
+import {
+  defineList,
+  listChooserRef,
+  listingAsk,
+  namedListOf,
+  trashOf,
+} from "@sincpro/web-framework";
 import { ListScopeProvider, useListScope } from "@sincpro/web-framework/react/scope";
 import { chooserScopeOf } from "@sincpro/web-framework/web/record/opening";
 import { renderToString } from "react-dom/server";
@@ -51,4 +57,21 @@ test("the list a chooser opens asks the archived its reference carried", () => {
     listingAsk(trashOf(facturas), {}, { archived: "included" }).criteria.archived,
     "only",
   );
+});
+
+test("a named list is chosen in its own view: the list's kind, with what the entity's chooser carries", () => {
+  const porCobrar = defineList(facturas, { id: "por-cobrar", title: "Por cobrar" });
+  const ref = listChooserRef(porCobrar, "Glo", delCliente, "only");
+  const own = facturas.chooserRef("Glo", delCliente, "only");
+  assert.equal(ref.kind, porCobrar.ref().kind);
+  assert.equal(ref.domain, facturas.domain);
+  assert.deepEqual(ref.params, own.params);
+  assert.deepEqual(scopeOfRef(ref), delCliente);
+  assert.equal(archivedOfRef(ref), "only");
+});
+
+test("a chooser hears of the named list a picker chooses from, and of none for a bare entity", () => {
+  const porCobrar = defineList(facturas, { id: "por-cobrar", title: "Por cobrar" });
+  assert.equal(namedListOf(porCobrar)?.key, porCobrar.key);
+  assert.equal(namedListOf(facturas), undefined);
 });

@@ -7,6 +7,7 @@ import {
 } from "@sincpro/client-framework";
 import {
   type AnyRecord,
+  type Archived,
   type Criteria,
   type Expression,
   type Grain,
@@ -141,6 +142,43 @@ export function defineList<T extends AnyRecord>(
     key: `${entity.domain}:${kind}`,
     ref: () => ({ domain: entity.domain, kind }),
   };
+}
+
+/**
+ * The reference that opens a named list to choose from — its own view (`listView`), searched on
+ * what was typed and under the picker's cut, as `entity.chooserRef` opens the entity's list.
+ *
+ *     listChooserRef(activeCustomers, "glo")   ->  { domain: "sales", kind: "customer-active",
+ *                                                     params: { pick, q: "glo" } }
+ *
+ * Context: the workspace opens a reference, never a definition, and a named list is a view of
+ * its own kind (`entity.kind-id`). Opened under the entity's kind, a picker over «active
+ * customers» chose in the entity's list: its cut travelled, its columns, filters, facets, title
+ * and the screen the application wrote for it did not. The reference says the same as the
+ * entity's chooser — `pick`, the text, the cut, `archived` — under the list's kind.
+ */
+export function listChooserRef<T extends AnyRecord>(
+  list: ListDefinition<T>,
+  query?: string,
+  scope?: Expression,
+  archived?: Archived,
+): ResourceRef {
+  return { ...list.entity.chooserRef(query, scope, archived), kind: list.ref().kind };
+}
+
+/**
+ * The named list a picker chooses from, as any chooser takes it — or `undefined` for a bare
+ * entity.
+ *
+ * Context: a chooser (`RecordOpening.choose`) serves every entity, so it takes a list of ANY
+ * record; a `ListDefinition<Customer>` is not one to TypeScript only because its scope's
+ * conditions name `Customer`'s fields. The chooser reads its kind and hands it to the workspace,
+ * never its conditions, so the widening is safe — and written once, here.
+ */
+export function namedListOf<T extends AnyRecord>(
+  given: Entity<T> | ListDefinition<T>,
+): ListDefinition | undefined {
+  return isList(given) ? (given as unknown as ListDefinition) : undefined;
 }
 
 /** Whether what `useListing` was handed is a list definition rather than a bare entity. */

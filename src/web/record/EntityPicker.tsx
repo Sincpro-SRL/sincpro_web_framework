@@ -4,7 +4,7 @@ import { type Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
+import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListing } from "@sincpro/web-framework/react/useListing";
@@ -139,7 +139,14 @@ export function EntityPicker<T extends AnyRecord>({
       ? () => setChoosing(true)
       : (query) => {
           const offered = chooserScopeOf(entity, scope);
-          choose(base, (id) => onChange(id), query, offered.selection, offered.archived);
+          choose(
+            base,
+            (id) => onChange(id),
+            query,
+            offered.selection,
+            offered.archived,
+            namedListOf(entity),
+          );
         });
   const picker = (
     <Picker

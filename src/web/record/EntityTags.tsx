@@ -2,7 +2,7 @@
 
 import { type Entity, keysOf, type Selection } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
-import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
+import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -99,13 +99,27 @@ export function EntityTags<T extends AnyRecord>({
     (chooseMany !== undefined
       ? (query: string) => {
           const offered = scope();
-          chooseMany(base, addChosen, query, offered.selection, offered.archived);
+          chooseMany(
+            base,
+            addChosen,
+            query,
+            offered.selection,
+            offered.archived,
+            namedListOf(entity),
+          );
         }
       : choose === undefined
         ? undefined
         : (query: string) => {
             const offered = scope();
-            choose(base, (id) => add([id]), query, offered.selection, offered.archived);
+            choose(
+              base,
+              (id) => add([id]),
+              query,
+              offered.selection,
+              offered.archived,
+              namedListOf(entity),
+            );
           });
   const lookup = useLookup(entity, {
     ...(criteria === undefined ? {} : { criteria }),

@@ -18,6 +18,7 @@ import {
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
+import type { ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { type NameBook, searchedAlone } from "@sincpro/web-framework/core/names";
@@ -195,6 +196,11 @@ export function useLoadModel(root: Meta | null | undefined): LoadModel | undefin
  * How a chooser of an entity is opened, and what it answers: one record by its key (`choose`)
  * or what was chosen of several (`chooseMany`, a `Selection`) — the workspace's, given to the
  * fields of a record (`RecordOpening`) and to the search bar (`RecordsBrowserProvider`).
+ *
+ * `list` is the named list the picker chooses from (`EntityPicker entity={activeCustomers}`),
+ * when it was given one: the workspace opens THAT list's view when it has one (`listView`), so
+ * its columns, filters, facets and the screen written for it choose; a chooser of the
+ * application's own reads it to decide what opens. `entity` is always the list's entity.
  */
 export type Chooser<A> = (
   entity: Entity,
@@ -202,6 +208,7 @@ export type Chooser<A> = (
   query: string,
   scope?: Expression,
   archived?: Archived,
+  list?: ListDefinition,
 ) => void;
 
 /**

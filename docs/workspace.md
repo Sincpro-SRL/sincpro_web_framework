@@ -15,6 +15,11 @@ a page that loses the invoice, a link that ignores the phone. A reload forgets w
 because what was open lived in component state. The breadcrumb says «Record» instead of the
 customer's name.
 
+Choosing has the same problem. An order's customer is chosen from «active customers», with its
+own columns (name, tax id, city), its filters and, sometimes, a screen of its own. «Search
+more…» opened a generic list of every customer instead: the person saw the wrong columns, and
+each screen that wanted the right ones wired its own chooser by hand.
+
 ## The engineering concept
 
 - **Addressable views**: every record has a reference (`domain:kind/id`) that a URL, a breadcrumb
@@ -24,6 +29,9 @@ customer's name.
   IDE or an email client does; screens ask, they do not place.
 - **Mediator** ([GoF](https://refactoring.guru/design-patterns/mediator)): views never import each
   other; they talk through the workspace by reference.
+- **The chooser is a view of what is chosen from**: «Search more…» is the list the field chooses
+  from, opened to answer — Odoo's «Search More»
+  over a field's `domain` and its model's list view.
 
 ## How the industry solves it, and the alternatives
 
@@ -33,6 +41,15 @@ customer's name.
 | Modals per screen               | Each screen opens what it needs in a dialog             | Quick; stacks without rule, nothing survives a reload       |
 | Odoo's action stack             | Server-side actions and a breadcrumb                    | Consistent; the server decides the client's layout          |
 | Sincpro `entityView` + composer | References, opened where composer says, by a fixed rule | Many records on one screen; a reload restores the workspace |
+
+To choose one record from many:
+
+| Approach                       | How                                                       | Trade-off                                                 |
+| ------------------------------ | --------------------------------------------------------- | --------------------------------------------------------- |
+| A generic chooser per field    | A dialog with the model's list, filtered by the field     | Works everywhere; the same columns for every field        |
+| Odoo «Search More»             | The model's list view, under the field's `domain`         | One view per model; a field cannot choose in another view |
+| Django `autocomplete_fields`   | A select searched by the admin's `search_fields`          | Literal search; no list to browse, no columns             |
+| Sincpro: the named list's view | The view of the list the picker chooses from (`listView`) | Each list chooses with its own columns, filters or screen |
 
 ## How Sincpro does it, and why
 
@@ -47,6 +64,18 @@ customer's name.
   covers and what is selected; the hooks a screen's list and record.
 - **Declared, both screens exist.** `entityView(invoices, { operations, name })` already draws
   `EntityList` and `EntityRecord` from the model; `list` and `record` replace either.
+- **A picker chooses in the view of what it chooses from.** Over an entity, «Search more…» is
+  the entity's list; over a named list (`defineList`) that the workspace holds as a view
+  (`listView`), it is THAT view — its title, columns, filters, facets and views, or the screen
+  the application wrote for it —, searched on what was typed and under the picker's cut. Why:
+  - **One declaration serves every place.** The same list is a page, an entry in ⌘K (or not,
+    `goto: false`) and the chooser of every picker over it; its columns change once.
+  - **The cut only narrows.** The list's scope, the picker's `criteria` and what it excludes
+    travel in the reference and AND under the list; a chooser never offers more than the picker.
+  - **Every level can be taken over** (below): the list's own screen, one picker's
+    `onBrowseAll`, or a `RecordOpening` written by hand that receives the list.
+  - **Nothing breaks.** Without the list's view, the entity's list chooses as before; a chooser
+    written before receives one more argument and may ignore it.
 
 ```mermaid
 sequenceDiagram
@@ -140,6 +169,42 @@ const views = [
 ];
 ```
 
+<a id="choose-in-a-named-list"></a>
+
+### Choosing in a named list
+
+A picker over a named list (`<EntityPicker entity={activeCustomers}>`, `EntityTags`) chooses,
+with «Buscar más…», in **that list's view** when the workspace holds one (`listView`): its title,
+columns, filters, facets and views — or the screen the application wrote for it —, searched on
+what was typed and under the picker's cut. Registered with `goto: false`, it chooses without
+being offered in ⌘K. Without that view, it chooses in the entity's list, under the same cut.
+
+```ts
+const activeCustomers = defineList(customers, {
+  id: "active",
+  title: "Active customers",
+  scope: { selection: { field: "active", operator: "=", value: true } },
+  columns: ["name", "tax_id", "city"],
+});
+
+const views = [
+  entityView(customers, { operations, name: "Customers" }),
+  listView(activeCustomers, { goto: false }), // its columns choose
+  // listView(activeCustomers, { goto: false, list: ChooseACustomer }) — a screen of its own
+];
+```
+
+Every level can be taken over:
+
+| Level       | What the application writes                                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Declarative | `defineList` + `listView(list)` — or `listView(list, { list: OwnScreen })`                                                                                                                            |
+| One picker  | `onBrowseAll={chooserIn(api, activeCustomers, set)}`, or any function                                                                                                                                 |
+| By hand     | its own `RecordOpeningProvider`: `choose(entity, answer, q, scope, archived, list)` receives the named list and decides what opens; `listChooserRef(list, q, scope, archived)` is the reference to it |
+
+An application that mounts the composer itself hands its registry to `WorkspaceViewsProvider`, so
+its views know which lists have a view of their own.
+
 ### The application in one place: `SincproApp`
 
 Operations, models, language (web-ui's, composer's and the framework's
@@ -178,4 +243,11 @@ There is no store of ours to learn: each kind of state already has its owner.
 ## What it does not do
 
 - It does not route: URLs and history are composer's and the application's.
+- A named list chooses in its own view only when the workspace registered it (`listView`);
+  otherwise the entity's list chooses, under the same cut, without the list's columns.
+- A picker inside a screen that is not an `entityView` or a `listView` (a `ViewSpec` written by
+  hand) has no `RecordOpening`: it chooses in web-ui's `Dialog` with the list's columns and
+  title. The screen wraps its content in a `RecordOpeningProvider` to choose in the workspace.
+- A list's own screen chooses only if it draws a list that answers (`ListScreen`, or
+  `EntityList` with the view's `api`).
 - It does not draw a record itself: web-ui draws, composer places, this package connects them.
