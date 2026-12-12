@@ -13,8 +13,15 @@ import {
   screensOperations,
   type Selection,
 } from "@sincpro/client-framework";
-import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import {
+  type AnyRecord,
+  type Archived,
+  type Expression,
+  type Meta,
+  nameOf,
+} from "@sincpro/criteria";
+import {
+  type Registry,
   type ResourceRef,
   type SearchHit,
   usePhone,
@@ -22,7 +29,11 @@ import {
   type ViewSpec,
   type WorkspaceApi,
 } from "@sincpro/web-composer";
-import { CHOOSE_MANY, type ListDefinition } from "@sincpro/web-framework/core/list";
+import {
+  CHOOSE_MANY,
+  listChooserRef,
+  type ListDefinition,
+} from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { ListScopeProvider } from "@sincpro/web-framework/react/scope";
@@ -42,7 +53,14 @@ import {
 import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/workspace/open";
 import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
 import { useToastIfAny } from "@sincpro/web-ui";
-import { type ComponentType, type ReactNode, useEffect, useMemo } from "react";
+import {
+  type ComponentType,
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+} from "react";
 
 /**
  * An entity as the composer's view: one `ViewSpec` for its list (a reference without an id)
@@ -108,14 +126,55 @@ export type EntityViewOptions = {
   }>;
 };
 
+const Views = createContext<Registry | null>(null);
+
+/**
+ * The views the mounted workspace holds — given by `SincproApp`; an application that mounts the
+ * composer itself gives its own registry here.
+ *
+ * Context: «Buscar más…» over a named list chooses in the list's own view (`listView`) when the
+ * workspace has one, and in the entity's list when it does not — a reference to a kind nobody
+ * registered opens nothing. Only the registry knows which; the views read it, nothing writes it.
+ */
+export function WorkspaceViewsProvider({
+  value,
+  children,
+}: {
+  value: Registry;
+  children: ReactNode;
+}) {
+  return <Views.Provider value={value}>{children}</Views.Provider>;
+}
+
+/**
+ * Where «Buscar más…» chooses: the named list's own view when it is given one and the workspace
+ * registered it (`listView`), else the entity's list — both on what was typed and under the cut.
+ */
+function chooserRefIn(
+  views: Registry | null,
+  entity: Entity,
+  query: string,
+  scope: Expression | undefined,
+  archived: Archived | undefined,
+  list: ListDefinition | undefined,
+): ResourceRef {
+  if (list !== undefined) {
+    const own = listChooserRef(list, query, scope, archived);
+    if (views?.resolve(own) != null) return own;
+  }
+  return entity.chooserRef(query, scope, archived);
+}
+
 /**
  * The fields of a view open their records in the workspace: a modal over this surface by
- * default, beside it from inside a modal, «Buscar más…» as the entity's list that answers, and
+ * default, beside it from inside a modal, «Buscar más…» as the list that answers — the named
+ * list's own view when the picker chooses from one the workspace holds, else the entity's —, and
  * a one2many's «Agregar» as the new record's form that answers once it exists.
  */
 function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode }) {
   usePhone(api); // the places follow the mode: on a phone, no side panel and no window
   const targets = targetsFor(api);
+  const views = useContext(Views);
   const opening = useMemo<RecordOpening>(() => {
     // Never a modal over a modal: from inside one, what answers docks beside it.
     const answering =
@@ -126,21 +185,25 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
       open: (ref, to) => openIn(api, ref, to),
       targets,
       narrow: api.surface !== "page",
-      choose: (entity, answer, query, scope, archived) =>
+      choose: (entity, answer, query, scope, archived, list) =>
         api.pick(
-          entity.chooserRef(query, scope, archived),
+          chooserRefIn(views, entity, query, scope, archived, list),
           (ref) => ref.id === undefined || answer(ref.id),
           answering,
         ),
-      chooseMany: (entity, answer, query, scope, archived) =>
-        api.pick<Selection>(entity.chooserRef(query, scope, archived), answer, {
-          ...answering,
-          question: CHOOSE_MANY,
-        }),
+      chooseMany: (entity, answer, query, scope, archived, list) =>
+        api.pick<Selection>(
+          chooserRefIn(views, entity, query, scope, archived, list),
+          answer,
+          {
+            ...answering,
+            question: CHOOSE_MANY,
+          },
+        ),
       create: (entity, values, created) =>
         api.pick(entity.newRef(values), () => created(), answering),
     };
-  }, [api, targets]);
+  }, [api, targets, views]);
   // «Buscar más…» in the view's search bars: the same choosers, named by the framework's book.
   const { operations, metas, names, entities } = useFramework();
   const named = useSearchRecords();
@@ -175,6 +238,37 @@ function listOf<T extends AnyRecord>(
       />
     );
   };
+}
+
+/**
+ * A list view under the cut its reference carries: a chooser opened by a picker offers only what
+ * the picker may choose, and a list opened under a cut (`entity.listRef`) shows only what it
+ * cuts. The cut travels in the reference, and the list — the application's own too — reads under
+ * it (`ListScopeProvider`).
+ */
+function UnderItsCut({
+  entity,
+  resource,
+  children,
+}: {
+  entity: Entity;
+  resource: ResourceRef;
+  children: ReactNode;
+}) {
+  const cut = scopeOfRef(resource);
+  const archived = archivedOfRef(resource);
+  if (cut === undefined && archived === undefined) return children;
+  return (
+    <ListScopeProvider
+      value={{
+        key: entity.key,
+        ...(cut === undefined ? {} : { selection: cut }),
+        ...(archived === undefined ? {} : { archived }),
+      }}
+    >
+      {children}
+    </ListScopeProvider>
+  );
 }
 
 /** The entity's record when the application writes none. */
@@ -242,26 +336,17 @@ export function entityView<T extends AnyRecord>(
     return function EntityView(props: ViewProps) {
       const record =
         props.resource.id !== undefined || props.resource.params?.[NEW_PARAM] !== undefined;
-      // A chooser opened by a picker offers only what the picker may choose, and a list opened
-      // under a cut (`entity.listRef`) shows only what it cuts: the cut travels in the reference, and
-      // the list — the application's own too — reads under it.
-      const cut = record ? undefined : scopeOfRef(props.resource);
-      const archived = record ? undefined : archivedOfRef(props.resource);
-      const list =
-        cut === undefined && archived === undefined ? (
-          <List {...props} />
-        ) : (
-          <ListScopeProvider
-            value={{
-              key: entity.key,
-              ...(cut === undefined ? {} : { selection: cut }),
-              ...(archived === undefined ? {} : { archived }),
-            }}
-          >
-            <List {...props} />
-          </ListScopeProvider>
-        );
-      return <InWorkspace api={props.api}>{record ? <One {...props} /> : list}</InWorkspace>;
+      return (
+        <InWorkspace api={props.api}>
+          {record ? (
+            <One {...props} />
+          ) : (
+            <UnderItsCut entity={entity} resource={props.resource}>
+              <List {...props} />
+            </UnderItsCut>
+          )}
+        </InWorkspace>
+      );
     };
   }
   // Built once: a second open of the view must be the same component, or it would remount. A
@@ -312,6 +397,11 @@ export function entityView<T extends AnyRecord>(
  * registered — so a list view needs no record screen of its own.
  *
  *     views: [entityView(facturas, …), listView(porCobrar), listView(borradores)]
+ *
+ * It is also where a picker over the list chooses: `<EntityPicker entity={porCobrar}>`'s
+ * «Buscar más…» opens THIS view — its columns, filters, facets and views, or the screen given
+ * as `list` —, searched on what was typed and under the picker's cut. Registered with
+ * `goto: false`, it chooses without being offered in ⌘K.
  */
 export type ListViewOptions = {
   /** The screen; without it, `EntityList` over the definition, as it declares. */
@@ -326,13 +416,24 @@ export function listView<T extends AnyRecord>(
   options: ListViewOptions = {},
 ): ViewSpec {
   const Screen = options.list ?? definedList(list);
+  // Built once: a second open of the view must be the same component, or it would remount.
+  function View(props: ViewProps) {
+    return (
+      <InWorkspace api={props.api}>
+        <UnderItsCut entity={list.entity} resource={props.resource}>
+          <Screen {...props} />
+        </UnderItsCut>
+      </InWorkspace>
+    );
+  }
+  View.displayName = `ListView(${list.key})`;
   return {
     domain: list.entity.domain,
     kind: list.ref().kind,
     title: () => list.title,
     goto: options.goto ?? true,
     ...(options.icon === undefined ? {} : { icon: options.icon }),
-    load: async () => Screen,
+    load: async () => View,
   };
 }
 

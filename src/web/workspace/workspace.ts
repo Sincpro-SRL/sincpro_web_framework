@@ -8,6 +8,11 @@ import {
   type WorkspaceApi,
 } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import {
+  isList,
+  listChooserRef,
+  type ListDefinition,
+} from "@sincpro/web-framework/core/list";
 import { textOf } from "@sincpro/web-framework/core/present";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useEffect } from "react";
@@ -82,28 +87,32 @@ function newTitle(meta: Meta | null, locale: string | undefined): string {
 }
 
 /**
- * «Browse everything» as the composer's chooser: the entity's own list opens in a window and
- * the row clicked there answers the field.
+ * «Browse everything» as the composer's chooser: the entity's own list — or a named list's own
+ * view (`listView`) — opens in a window and the row clicked there answers the field.
  *
  * Context: an `EntityPicker` inside an `entityView` already does this by itself (its
  * `RecordOpening`), carrying its cut. This is for a screen that wires a chooser by hand — a
- * button of its own, another `pick` option — and it carries no cut.
+ * button of its own, another `pick` option — and it carries no cut. Given a named list, it
+ * opens that list's view, which the workspace must hold (`listView(list)`).
  *
  *     <EntityPicker entity={customers} onChange={set} onBrowseAll={chooserIn(api, customers, set)} />
+ *     <EntityPicker entity={active} onChange={set} onBrowseAll={chooserIn(api, active, set)} />
  */
 export function chooserIn<T extends AnyRecord>(
   api: WorkspaceApi,
-  entity: Entity<T>,
+  entity: Entity<T> | ListDefinition<T>,
   onChange: (id: string) => void,
   options?: Parameters<WorkspaceApi["pick"]>[2],
 ): (query?: unknown) => void {
   // A button's `onClick` hands it the event: only a text is what was typed.
-  return (query) =>
+  return (query) => {
+    const typed = typeof query === "string" ? query : undefined;
     api.pick(
-      entity.chooserRef(typeof query === "string" ? query : undefined),
+      isList(entity) ? listChooserRef(entity, typed) : entity.chooserRef(typed),
       (ref) => ref.id === undefined || onChange(ref.id),
       options,
     );
+  };
 }
 
 /**

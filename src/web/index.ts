@@ -161,6 +161,7 @@ export {
   type EntityViewOptions,
   listView,
   type ListViewOptions,
+  WorkspaceViewsProvider,
 } from "@sincpro/web-framework/web/workspace/composer";
 export {
   ListScreen,
