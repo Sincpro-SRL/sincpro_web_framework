@@ -41,6 +41,15 @@ export function EntityMap<T extends AnyRecord>({
         toneOf={toneOf}
         routes={asked.routes}
         onMove={asked.onMove}
+        {...asked.options}
+        onBoundsChange={
+          asked.bounds === undefined
+            ? asked.options?.onBoundsChange
+            : (bounds) => {
+                listing.setViewport?.(asked.bounds?.(bounds));
+                asked.options?.onBoundsChange?.(bounds);
+              }
+        }
       />
     </Suspense>
   );

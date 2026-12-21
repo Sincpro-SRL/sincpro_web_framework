@@ -1,5 +1,5 @@
 import { defineMeta, field } from "@sincpro/client-framework";
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { comparisonOf, EntityList, numberTextOf, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -19,7 +19,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Las caras de catálogo de web-ui —cola, comparar, revisar, calendario, Gantt, planificación, mapa, plano— se ofrecen sobre **el mismo conjunto**: la misma búsqueda, el mismo orden, la misma página, la misma selección. El framework nombra campos (`queue={{ category: "state" }}`) y web-ui recibe las funciones. En una cola, el primero de cada carril es el primero que mandó el servidor. El calendario, el Gantt y la planificación dibujan **esta página**: todavía no preguntan un rango. El mapa carga Leaflet sólo si se mira y si está instalado.',
+          'Las caras de catálogo de web-ui —cola, comparar, revisar, calendario, Gantt, planificación, mapa, plano— se ofrecen sobre **el mismo conjunto**: la misma búsqueda, el mismo orden, la misma página, la misma selección. El framework nombra campos (`queue={{ category: "state" }}`) y web-ui recibe las funciones. En una cola, el primero de cada carril es el primero que mandó el servidor. El calendario y la planificación consultan el periodo visible con `range`. El Gantt dibuja la página. El mapa carga Leaflet sólo si se mira y si está instalado.',
       },
     },
   },
@@ -38,7 +38,7 @@ export const ColaPorEstado: Story = {
         listing={listing}
         columns={COLUMNAS}
         views={["table", "queue"]}
-        queue={{ category: "state" }}
+        queue={{ category: "state", numbered: true }}
       />
     );
   },
@@ -71,7 +71,19 @@ export const CompararLasElegidas: Story = {
         listing={listing}
         columns={COLUMNAS}
         views={["table", "compare"]}
-        compare={{ fields: COLUMNAS, best: { amount_total: "max" } }}
+        compare={{
+          fields: COLUMNAS,
+          delta: ["amount_total"],
+          widgets: {
+            amount_total: {
+              summary: (items) => {
+                const stats = comparisonOf(items.map((item) => item.amount_total));
+                return stats && `Promedio · ${numberTextOf(stats.avg.toString(), "es")}`;
+              },
+            },
+          },
+          best: { amount_total: "max" },
+        }}
       />
     );
   },
@@ -90,7 +102,26 @@ export const CompararLasElegidas: Story = {
     await userEvent.click(boxes[2]!);
     await userEvent.click(canvas.getByLabelText("Comparar"));
     await expect(await canvas.findByText("Campo")).toBeVisible();
+    await expect(canvas.getByText("Promedio · 1454,00")).toBeVisible();
+    await expect(canvas.getByText(/−?34,96%/)).toBeVisible();
+    await userEvent.click(canvas.getAllByRole("button", { name: /Fija/ })[1]!);
+    await expect(canvas.getByText(/53,75%/)).toBeVisible();
     await expect(canvas.getAllByText(/^F-2026-\d{4}$/).length).toBeGreaterThan(1);
+  },
+};
+
+export const SeleccionFueraDePagina: Story = {
+  ...CompararLasElegidas,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText(/^F-2026-\d{4}$/);
+    const boxes = await canvas.findAllByRole("checkbox");
+    await userEvent.click(boxes[1]!);
+    await userEvent.click(boxes[2]!);
+    await userEvent.click(canvas.getByLabelText("Comparar"));
+    await userEvent.click(await canvas.findByText(/Elegir los 64/));
+    await expect(await canvas.findByText(/64.*12/)).toBeVisible();
+    await expect(canvas.queryByText("Mejor")).toBeNull();
   },
 };
 
@@ -127,8 +158,19 @@ export const EnElTiempo: Story = {
         listing={listing}
         columns={COLUMNAS}
         views={["table", "timeline", "calendar", "gantt"]}
-        timeline={{ start: "invoice_date", end: "due_date", row: "customer_name" }}
-        calendar={{ start: "invoice_date", end: "due_date" }}
+        timeline={{
+          range: true,
+          options: { defaultDate: new Date(2026, 1, 12), defaultScale: "month" },
+          start: "invoice_date",
+          end: "due_date",
+          row: "customer_name",
+        }}
+        calendar={{
+          range: true,
+          options: { date: new Date(2026, 1, 12) },
+          start: "invoice_date",
+          end: "due_date",
+        }}
         gantt={{ start: "invoice_date", end: "due_date" }}
       />
     );
@@ -144,15 +186,10 @@ export const EnElTiempo: Story = {
     const canvas = within(canvasElement);
     await canvas.findAllByText(/^F-2026-\d{4}$/);
     await userEvent.click(canvas.getByLabelText("Planificación"));
-    // The timeline opens on today; the page's invoices may sit in another month. The rows
-    // are the customers of this page, which is what the face is asked to draw.
-    await expect(
-      (
-        await canvas.findAllByText(
-          /Globex Bolivia|Importadora del Oriente|Clínica San Gabriel/,
-        )
-      ).length,
-    ).toBeGreaterThan(0);
+    // February is outside the first page. Leaving the timeline removes only the period.
+    await expect(await canvas.findByRole("button", { name: /F-2026-0014/ })).toBeVisible();
+    await userEvent.click(canvas.getByLabelText("Tabla"));
+    await expect(await canvas.findByText("F-2026-0064")).toBeVisible();
   },
 };
 
@@ -216,7 +253,7 @@ export const EnElMapaYElPlano: Story = {
     // Pins name the record on the marker, not as text in the page. lat/lng placed every
     // record of the page: none waits in the unplaced list.
     await expect(await canvas.findByRole("application", { name: "Mapa" })).toBeVisible();
-    await expect(canvas.getByText("Todos los registros tienen un lugar.")).toBeVisible();
+    await expect(canvas.queryByText(/Arrastr/)).toBeNull();
     await userEvent.click(canvas.getByLabelText("Plano"));
     await expect(await canvas.findByRole("button", { name: sede })).toBeVisible();
   },

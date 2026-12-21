@@ -2813,3 +2813,15 @@ publishes that API.
   a list that never offers a map does not install it.
 - The peer range is `^2.27.0`: that is the first published web-ui with `List.Queue`,
   `RecordQueue`, compare `same`, and the other catalog faces. 2.27.1 is the same drawing.
+
+## Catalog comparisons and visible periods
+
+Story 102 compares exact decimals, changes the reference, refuses a partial selection
+and finds a February invoice outside the initial page. Calendar and timeline can now ask
+for the visible interval. Maps can supply their own criteria from the visible bounds.
+The page ceiling stays in effect. Group and pivot measures still come from the server.
+
+Remaining gaps include cross-page comparisons by identity, a Gantt range callback,
+server queue positions and commands for claiming the next item. Whole-result medians,
+distinct counts and weighted averages require server support before they can be offered
+as list totals. The comparison helpers only operate on the bounded operands of a diff.

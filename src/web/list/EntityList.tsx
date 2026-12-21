@@ -18,6 +18,7 @@ import type {
   EntityReview,
   EntityTimeline,
 } from "@sincpro/web-framework/web/list/entityList/props";
+import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
 import {
@@ -334,19 +335,10 @@ const Tiles = listPart<NoProps>(
  */
 const Queue = listPart<EntityQueue>(
   "Queue",
-  (props, { catalog }) => {
+  (_props, { catalog }) => {
     const look = catalog.queue;
     if (look === undefined) return null;
-    return (
-      <List.Queue<AnyRecord>
-        titleOf={look.titleOf}
-        numbered={props.numbered ?? look.numbered}
-        categoryOf={look.categoryOf}
-        categoryLabel={look.categoryLabel}
-        categories={look.categories}
-        metaOf={look.metaOf}
-      />
-    );
+    return <List.Queue<AnyRecord> {...look} />;
   },
   "queue",
 );
@@ -356,10 +348,7 @@ const Compare = listPart<EntityCompare>(
   "Compare",
   (_props, { catalog }) =>
     catalog.compare === undefined ? null : (
-      <List.Compare<AnyRecord>
-        titleOf={catalog.compare.titleOf}
-        fields={catalog.compare.fields}
-      />
+      <List.Compare<AnyRecord, string> {...catalog.compare} />
     ),
   "compare",
 );
@@ -368,12 +357,7 @@ const Compare = listPart<EntityCompare>(
 const Review = listPart<EntityReview>(
   "Review",
   (_props, { catalog }) =>
-    catalog.review === undefined ? null : (
-      <List.Review<AnyRecord>
-        titleOf={catalog.review.titleOf}
-        fields={catalog.review.fields}
-      />
-    ),
+    catalog.review === undefined ? null : <List.Review<AnyRecord> {...catalog.review} />,
   "review",
 );
 
@@ -382,13 +366,7 @@ const Calendar = listPart<Partial<EntityCalendar>>(
   "Calendar",
   (_props, { catalog }) =>
     catalog.calendar === undefined ? null : (
-      <List.Calendar<AnyRecord>
-        titleOf={catalog.calendar.titleOf}
-        startOf={catalog.calendar.startOf}
-        endOf={catalog.calendar.endOf}
-        allDayOf={catalog.calendar.allDayOf}
-        toneOf={catalog.calendar.toneOf}
-      />
+      <List.Calendar<AnyRecord> {...catalog.calendar} />
     ),
   "calendar",
 );
@@ -397,13 +375,7 @@ const Calendar = listPart<Partial<EntityCalendar>>(
 const Gantt = listPart<Partial<EntityGantt>>(
   "Gantt",
   (_props, { catalog }) =>
-    catalog.gantt === undefined ? null : (
-      <List.Gantt<AnyRecord>
-        titleOf={catalog.gantt.titleOf}
-        startOf={catalog.gantt.startOf}
-        endOf={catalog.gantt.endOf}
-      />
-    ),
+    catalog.gantt === undefined ? null : <List.Gantt<AnyRecord> {...catalog.gantt} />,
   "gantt",
 );
 
@@ -412,13 +384,7 @@ const Timeline = listPart<Partial<EntityTimeline>>(
   "Timeline",
   (_props, { catalog }) =>
     catalog.timeline === undefined ? null : (
-      <List.Timeline<AnyRecord>
-        titleOf={catalog.timeline.titleOf}
-        startOf={catalog.timeline.startOf}
-        endOf={catalog.timeline.endOf}
-        rowOf={catalog.timeline.rowOf}
-        rows={catalog.timeline.rows}
-      />
+      <List.Timeline<AnyRecord> {...catalog.timeline} />
     ),
   "timeline",
 );
@@ -458,16 +424,7 @@ const MapFace = listPart<
 const Plan = listPart<Partial<EntityPlan<AnyRecord>>>(
   "Plan",
   (_props, { catalog }) =>
-    catalog.plan === undefined ? null : (
-      <List.Plan<AnyRecord>
-        image={catalog.plan.image}
-        label={catalog.plan.label}
-        boxOf={catalog.plan.boxOf}
-        labelOf={catalog.plan.labelOf}
-        toneOf={catalog.plan.toneOf}
-        onPlace={catalog.plan.onPlace}
-      />
-    ),
+    catalog.plan === undefined ? null : <List.Plan<AnyRecord> {...catalog.plan} />,
   "plan",
 );
 
@@ -675,44 +632,44 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
   const asked = {
     ...root,
     queue:
-      writtenQueue === undefined
-        ? root.queue
-        : writtenQueue.category !== undefined || writtenQueue.numbered !== undefined
-          ? writtenQueue
-          : (root.queue ?? true),
+      writtenQueue === undefined ? root.queue : { ...askedOf(root.queue), ...writtenQueue },
     compare:
       writtenCompare === undefined
         ? root.compare
-        : writtenCompare.fields !== undefined || writtenCompare.best !== undefined
-          ? writtenCompare
-          : (root.compare ?? true),
+        : { ...askedOf(root.compare), ...writtenCompare },
     review:
       writtenReview === undefined
         ? root.review
-        : writtenReview.fields !== undefined
-          ? writtenReview
-          : (root.review ?? true),
+        : { ...askedOf(root.review), ...writtenReview },
     calendar:
-      writtenCalendar?.start !== undefined
-        ? { start: writtenCalendar.start, end: writtenCalendar.end }
-        : root.calendar,
+      writtenCalendar?.start === undefined
+        ? root.calendar
+        : { ...root.calendar, ...writtenCalendar, start: writtenCalendar.start },
     gantt:
-      writtenGantt?.start !== undefined && writtenGantt.end !== undefined
-        ? { start: writtenGantt.start, end: writtenGantt.end }
-        : root.gantt,
+      writtenGantt?.start === undefined || writtenGantt.end === undefined
+        ? root.gantt
+        : {
+            ...root.gantt,
+            ...writtenGantt,
+            start: writtenGantt.start,
+            end: writtenGantt.end,
+          },
     timeline:
-      writtenTimeline?.start !== undefined && writtenTimeline.row !== undefined
-        ? {
+      writtenTimeline?.start === undefined || writtenTimeline.row === undefined
+        ? root.timeline
+        : {
+            ...root.timeline,
+            ...writtenTimeline,
             start: writtenTimeline.start,
-            end: writtenTimeline.end,
             row: writtenTimeline.row,
-          }
-        : root.timeline,
+          },
     map:
       writtenMap === undefined
         ? root.map
         : {
             ...root.map,
+            bounds: writtenMap.bounds ?? root.map?.bounds,
+            options: writtenMap.options ?? root.map?.options,
             lat: writtenMap.lat ?? root.map?.lat,
             lng: writtenMap.lng ?? root.map?.lng,
             at: writtenMap.at ?? root.map?.at,
@@ -723,6 +680,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
       writtenPlan?.image !== undefined && writtenPlan.label !== undefined
         ? {
             image: writtenPlan.image,
+            options: writtenPlan.options ?? root.plan?.options,
             label: writtenPlan.label,
             x: writtenPlan.x ?? root.plan?.x,
             y: writtenPlan.y ?? root.plan?.y,

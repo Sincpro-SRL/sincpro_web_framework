@@ -31,6 +31,10 @@ export {
 export { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 export { groupableOf, pilesOf } from "@sincpro/web-framework/web/list/groups";
 export { OpenInMenu } from "@sincpro/web-framework/web/list/openIn";
+export {
+  periodFace,
+  type PeriodFaceOptions,
+} from "@sincpro/web-framework/web/list/periodFace";
 export { pivotOf } from "@sincpro/web-framework/web/list/pivot";
 export {
   type CardLook,
