@@ -2797,7 +2797,8 @@ web-ui draws queue, compare, review, map, floor plan, calendar, Gantt and timeli
 of the same `List`. The framework maps entity fields onto those functions: a screen names
 `queue={{ category: "state" }}`, `compare`, `review`, `calendar={{ start }}`,
 `map={{ lat, lng }}`. Story `102 · El conjunto en otras caras`. The queue face is
-`RecordQueue` (lanes of records); it needs the web-ui follow-up that publishes that API.
+`RecordQueue` (lanes of records). The peer is `@sincpro/web-ui` `^2.27.0`, the release that
+publishes that API.
 
 - **Queue.** Lanes are a choice field (the model's order, empty lanes kept) or, when the list
   is grouped, the server's piles. Inside a lane the order is the list's: the first numbered
@@ -2810,7 +2811,5 @@ of the same `List`. The framework maps entity fields onto those functions: a scr
   yet: the face would lie about days the page does not hold. Same gap as 2026-11-04.
 - **Map.** `List.Map` draws web-ui's `RecordMap` loaded on use. Leaflet is an optional peer:
   a list that never offers a map does not install it.
-- The peer range stays `^2.26.0` until the web-ui catalog faces, including `RecordQueue`,
-  are published. Local work overlays that unpublished build (`npm pack` of
-  `../sincpro_web_ui` extracted over `node_modules/@sincpro/web-ui`). A `file:` dependency
-  copies that repo's own `node_modules` and breaks types.
+- The peer range is `^2.27.0`: that is the first published web-ui with `List.Queue`,
+  `RecordQueue`, compare `same`, and the other catalog faces. 2.27.1 is the same drawing.
