@@ -126,6 +126,9 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
    * hand (a story's, a test's) still type-checks.
    */
   pinned?: Expression<T> | undefined;
+  /** A transient condition owned by a presentation, independent of the search and pin. */
+  setViewport?: (selection: Expression<T> | undefined) => void;
+  viewport?: Expression<T>;
   pin?: (cut: Expression<T> | undefined) => void;
   /** The question on screen without the pin: what a figure counts, so pressing one does not
    *  change what the others say. */
@@ -170,6 +173,7 @@ type Narrowing<T> = {
   size?: number;
   /** A cut pinned under the search (`pin`). */
   pinned?: Expression<T> | undefined;
+  viewport?: Expression<T>;
 };
 
 export function useListing<
@@ -250,6 +254,8 @@ export function useListing<
     if (found !== undefined) criteria = merge<T>(criteria, { selection: found });
     if (next.selection !== undefined)
       criteria = merge<T>(criteria, { selection: next.selection });
+    if (next.viewport !== undefined)
+      criteria = merge<T>(criteria, { selection: next.viewport });
     if (next.pinned !== undefined) criteria = merge<T>(criteria, { selection: next.pinned });
     if (next.order.length > 0) criteria = merge<T>(criteria, { order: [...next.order] });
     if (next.size !== undefined)
@@ -325,6 +331,11 @@ export function useListing<
     question: narrowed(narrowing),
     searched: narrowed({ ...narrowing, pinned: undefined }),
     pinned: narrowing.pinned,
+    viewport: narrowing.viewport,
+    setViewport: (viewport) => {
+      if (JSON.stringify(viewport) !== JSON.stringify(now.current.viewport))
+        narrow({ viewport }, false);
+    },
     pin: (cut) => narrow({ pinned: cut }, false),
     rows: reading.rows,
     meta,

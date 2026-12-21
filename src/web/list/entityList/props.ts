@@ -1,5 +1,5 @@
 import type { EntityOperations } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord, Expression } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import type { CatalogBox, CatalogPoint } from "@sincpro/web-framework/core/catalog";
 import type { Hole } from "@sincpro/web-framework/core/holes";
@@ -11,13 +11,23 @@ import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
 import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
 import type {
   CompareBest,
+  CompareField,
   DockAction,
+  ListCalendar,
+  ListCompare,
   ListCrumb,
   ListEmpty,
+  ListGantt,
+  ListPlan,
   ListPresentProps,
+  ListQueue,
+  ListReview,
   ListSet,
+  ListTimeline,
+  MapBounds,
   MapRoute,
   OpenTarget,
+  RecordMapViewProps,
   RowAction,
   YesNoColumn,
 } from "@sincpro/web-ui";
@@ -189,17 +199,16 @@ export type EntityListProps<
   review?: true | EntityReview<T> | undefined;
   /**
    * When each record of the PAGE happens. The calendar draws this page, not the month the
-   * server holds: a range question is still missing (`List.Calendar` does not say which
-   * days it shows). Offered only when asked.
+   * server holds: use options.onRangeChange to refine the server query. Offered only when asked.
    */
-  calendar?: EntityCalendar | undefined;
+  calendar?: EntityCalendar<T> | undefined;
   /** Each record of the page as a span from `start` to `end`. Same page limit as the calendar. */
-  gantt?: EntityGantt | undefined;
+  gantt?: EntityGantt<T> | undefined;
   /**
    * Records of the page in rows across time. `row` is the field that names the row
    * (a customer, a room). Same page limit as the calendar.
    */
-  timeline?: EntityTimeline | undefined;
+  timeline?: EntityTimeline<T> | undefined;
   /**
    * Records on a map. `lat` and `lng` name the coordinate fields, or `at` reads the place.
    * Leaflet loads only when this face is drawn, and only if it is installed.
@@ -213,36 +222,47 @@ export type EntityListProps<
 };
 
 /** The queue as a screen names it: the field of the lane, and whether places are numbered. */
-export type EntityQueue<_T extends AnyRecord = AnyRecord> = {
+export type EntityQueue<T extends AnyRecord = AnyRecord> = {
+  options?: Omit<ListQueue<T>, "titleOf" | "categoryOf" | "numbered">;
   category?: string;
   numbered?: boolean;
 };
 
 /** The comparison: which fields, and which of them rank (`min` / `max`). */
-export type EntityCompare<_T extends AnyRecord = AnyRecord> = {
+export type EntityCompare<T extends AnyRecord = AnyRecord> = {
+  options?: Omit<ListCompare<T, string>, "fields" | "titleOf">;
   fields?: readonly string[];
+  /** Per-field overrides, including custom equality, summary and ranking. */
+  widgets?: Readonly<Partial<Record<string, Partial<Omit<CompareField<T>, "id">>>>>;
+  delta?: readonly string[];
   best?: Readonly<Partial<Record<string, CompareBest>>>;
 };
 
 /** The review: which fields each record shows. */
-export type EntityReview<_T extends AnyRecord = AnyRecord> = {
+export type EntityReview<T extends AnyRecord = AnyRecord> = {
+  options?: Omit<ListReview<T>, "fields" | "titleOf">;
   fields?: readonly string[];
 };
 
 /** The calendar: the field the record starts on, and optionally the one it ends on. */
-export type EntityCalendar = {
+export type EntityCalendar<T extends AnyRecord = AnyRecord> = {
+  range?: boolean;
+  options?: Omit<ListCalendar<T>, "titleOf" | "startOf" | "endOf" | "allDayOf">;
   start: string;
   end?: string;
 };
 
 /** The Gantt: the fields the span starts and ends on. */
-export type EntityGantt = {
+export type EntityGantt<T extends AnyRecord = AnyRecord> = {
+  options?: Omit<ListGantt<T>, "titleOf" | "startOf" | "endOf">;
   start: string;
   end: string;
 };
 
 /** The timeline: when it starts, optionally when it ends, and the field of the row. */
-export type EntityTimeline = {
+export type EntityTimeline<T extends AnyRecord = AnyRecord> = {
+  range?: boolean;
+  options?: Omit<ListTimeline<T>, "titleOf" | "startOf" | "endOf" | "rowOf">;
   start: string;
   end?: string;
   row: string;
@@ -250,6 +270,8 @@ export type EntityTimeline = {
 
 /** The map: coordinate fields, or a function; routes the application already computed. */
 export type EntityMap<T extends AnyRecord = AnyRecord> = {
+  bounds?: (bounds: MapBounds) => Expression<T>;
+  options?: Omit<RecordMapViewProps<T>, "set" | "at" | "labelOf" | "onMove" | "routes">;
   lat?: string;
   lng?: string;
   at?: (row: T) => CatalogPoint | null;
@@ -259,6 +281,7 @@ export type EntityMap<T extends AnyRecord = AnyRecord> = {
 
 /** The floor plan: the drawing, and the box of each record. */
 export type EntityPlan<T extends AnyRecord = AnyRecord> = {
+  options?: Omit<ListPlan<T>, "image" | "label" | "boxOf" | "labelOf" | "onPlace">;
   image: string;
   label: string;
   x?: string;

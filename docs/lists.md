@@ -46,9 +46,8 @@ what the database could sum in one statement.
 - **Catalog faces name fields.** web-ui takes functions over the record (`categoryOf`,
   `startOf`, `at`). The framework maps those from the model: `queue={{ category: "state" }}`,
   `compare`, `review`, `calendar={{ start: "invoice_date" }}`, `map={{ lat, lng }}`. The
-  queue's first numbered record is the first the server sent. Compare reads the list's
-  selection. Calendar, Gantt and timeline still draw the page in hand — a range question is
-  not there yet. The map loads Leaflet only when that face is drawn.
+  queue preserves server order. Compare requires the entire chosen subset in hand.
+  Calendar and timeline can ask for a period with `range: true`. The map loads Leaflet only when that face is drawn.
 - **A named slice is data.** `defineList(entity, { id, title, scope })` is a list with a fixed
   scope that the person's filters can only narrow; `listView` opens it in the workspace.
 
@@ -190,11 +189,89 @@ count is the server's, capped; typing waits for a pause; a newer question cancel
 the model definition is asked once per entity; repeated reads come from a cache that a write
 clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 rows.
 
+## Composing catalog views
+
+Compare and review use the record name as the heading and omit its duplicate row by
+default when there are other fields. Set `fields` to choose the exact rows. A custom
+cell or comparison widget for the display field keeps that field visible.
+Review offers Undo skip after a skip (also Z).
+
+Each presentation accepts typed `options` from web-ui. The framework supplies record identity
+and model access. A queue accepts `actions`, `renderItem` and `positionOf`. On partial pages
+set `numbered: true` only for page-relative positions. Review accepts `done`, `actions`,
+`aside` and `render`. A plan can supply `statusOf`, a Gantt `links` and `progressOf`.
+
+```tsx
+<EntityList
+  listing={listing}
+  compare={{
+    fields: ["price", "delivery"],
+    best: { price: "min" },
+    delta: ["price"],
+    options: { max: 6, defaultOnlyDiff: true },
+    widgets: {
+      price: {
+        summary: (items) => {
+          const stats = comparisonOf(items.map((item) => item.price));
+          return stats && formatPrice(stats.median, stats.currency);
+        },
+      },
+    },
+  }}
+  timeline={{ row: "room", start: "arrival", end: "departure", range: true }}
+/>
+```
+
+`widgets` accepts field-specific `same`, `compare`, `ranked`, `render`, `difference` and
+`summary`. Use `options.matrix` with string row keys for line comparisons. Summaries describe
+only the complete, bounded choice. A selection across pages must be narrowed first.
+`comparisonOf` skips nulls and returns null for incompatible units. It provides count,
+distinct count, rank (ties share a place), sum, min, max, average, median and range.
+`weightedAverageOf` takes explicit weights. `differenceOf` divides by the absolute reference
+and omits the percentage at zero. Division defaults to two decimal places.
+
+`range: true` asks for events starting in or overlapping the visible half-open period.
+Calendar includes its leading and trailing days. A map's `bounds` callback can return
+a criteria expression over the entity's own coordinate fields. In both cases the cut
+is independent of the search and pin, stays paged and clears on changing presentation.
+The default remains the list's page. The application owns the meaning of a coordinate,
+the selection of a tile provider and the command that saves a move.
+
+### Discrete periods with records
+
+A Gantt shows continuous tasks. For recurring charges or a single payment use a
+`periodFace` in the list's existing switcher. Period IDs can identify a month, a week
+or an application-defined interval.
+
+```tsx
+const plan = periodFace<Subscription>({
+  label: "Plan",
+  rowHeader: "Service",
+  periods,
+  titleOf: (item) => item.name,
+  valueOf: (item, period) => item.payments[period.id] ?? null,
+  totalHeader: "Year",
+  totalOf: (item) => item.annual,
+  footer: annualReport.totals,
+  preview: ({ item, period }, set) => (
+    <PaymentCard subscription={item} period={period} onOpen={() => set.press?.(item)} />
+  ),
+});
+
+<EntityList listing={listing} views={[plan.id, "table"]} faces={[plan]} />;
+```
+
+A figure is `{ value, detail? }`. Null leaves the cell empty. Use `groupsOf(set)` for
+server sections with their subtotals. Labelled groups fold down to their subtotal.
+Set `collapsible: false` to keep them expanded. The default draws the records in hand. A press
+uses the list's current opening or chooser. `onPress(cell, set)` can open a different
+record, and `renderCell` can replace the inline figure. The preview mounts on demand
+and can use the workspace context. Story 103 opens an invoice from its month.
+
 ## What it does not do
 
 - It does not filter, sort, count or group rows on the page: a source that cannot answer a
   question says so.
 - It does not keep every page in memory: «load more» stops at a ceiling.
-- Calendar, Gantt and timeline draw the page the list holds. They do not ask the server for a
-  date range yet.
+- Gantt still draws one page. A calendar or timeline range is paged too.
 - The queue draws the page in lanes; it does not enqueue or call the next record.

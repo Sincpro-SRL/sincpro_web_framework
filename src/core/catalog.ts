@@ -1,5 +1,5 @@
-import { Money } from "@sincpro/client-framework";
-import { choiceLabelOf, type Meta } from "@sincpro/criteria";
+import { instantOf, isDay, Money, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
+import { choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
 import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/present";
 
 /**
@@ -29,17 +29,20 @@ export function dateOf(value: unknown): Date | undefined {
   if (value instanceof Date) return Number.isNaN(+value) ? undefined : value;
   if (typeof value !== "string" || value === "") return undefined;
   const day = DAY.exec(value);
-  if (day !== null) return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+  if (day !== null) {
+    if (!isDay(value)) return undefined;
+    return new Date(value + "T00:00:00");
+  }
   const instant = new Date(value);
   return Number.isNaN(+instant) ? undefined : instant;
 }
 
 /** The number behind a value: a figure, an exact decimal as text, or money's amount. */
 export function amountOf(value: unknown): number | null {
-  if (typeof value === "number") return Number.isNaN(value) ? null : value;
-  if (typeof value === "string" && value !== "") {
+  if (typeof value === "number") return !Number.isFinite(value) ? null : value;
+  if (typeof value === "string" && value.trim() !== "") {
     const amount = Number(value);
-    return Number.isNaN(amount) ? null : amount;
+    return !Number.isFinite(amount) ? null : amount;
   }
   if (Money.isMoney(value)) return amountOf(value.amount);
   if (typeof value === "object" && value !== null && "amount" in value)
@@ -52,7 +55,23 @@ export function sameValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (a === null || b === null || a === undefined || b === undefined) return false;
   if (typeof a !== "object" || typeof b !== "object") return false;
-  return JSON.stringify(a) === JSON.stringify(b);
+  if (a instanceof Date || b instanceof Date)
+    return a instanceof Date && b instanceof Date && +a === +b;
+  if (Array.isArray(a) || Array.isArray(b))
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value, i) => sameValue(value, b[i]))
+    );
+  const left = a as Record<string, unknown>,
+    right = b as Record<string, unknown>;
+  return (
+    Object.keys(left).length === Object.keys(right).length &&
+    Object.keys(left).every(
+      (key) => Object.hasOwn(right, key) && sameValue(left[key], right[key]),
+    )
+  );
 }
 
 /** The lanes a choice declares, in the model's order. `undefined` when the field is not a
@@ -95,7 +114,8 @@ export function pointOf(
 ): CatalogPoint | null {
   const north = coordOf(valueAt(meta, record, lat));
   const east = coordOf(valueAt(meta, record, lng));
-  if (north === null || east === null) return null;
+  if (north === null || east === null || Math.abs(north) > 90 || Math.abs(east) > 180)
+    return null;
   return { lat: north, lng: east };
 }
 
@@ -122,4 +142,49 @@ export function boxOf(
 /** Whether the field is a calendar day (not an instant). */
 export function isDayField(meta: Meta | null | undefined, name: string): boolean {
   return fieldMetaOf(meta, name)?.type === "date";
+}
+
+/** Calendar libraries draw browser-local dates. Project the instant onto the
+ * installed wall clock only at this boundary. */
+export function calendarDateOf(value: unknown) {
+  const date = dateOf(value);
+  if (!date || (typeof value === "string" && isDay(value))) return date;
+  const wall = wallTimeOf(date.toISOString(), timeZoneNow());
+  if (wall === null) return undefined;
+  const local = new Date(wall);
+  local.setSeconds(date.getUTCSeconds(), date.getUTCMilliseconds());
+  return local;
+}
+
+/** Half-open windows. A missing end behaves like an event at the start.
+ * Dates stay days, datetime boundaries use the installed zone. */
+export function periodOf(
+  meta: Meta | null | undefined,
+  fields: { start: string; end?: string },
+  from: Date,
+  to: Date,
+): Expression {
+  const boundary = (field: string, date: Date) => {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    return isDayField(meta, field) ? day : instantOf(day + "T00:00", timeZoneNow())!;
+  };
+  const starts: Expression = {
+    field: fields.start,
+    operator: ">=",
+    value: boundary(fields.start, from),
+  };
+  return {
+    all: [
+      { field: fields.start, operator: "<", value: boundary(fields.start, to) },
+      fields.end === undefined
+        ? starts
+        : {
+            any: [
+              starts,
+              { field: fields.end, operator: ">", value: boundary(fields.end, from) },
+            ],
+          },
+    ],
+  };
 }

@@ -21,6 +21,7 @@ export {
   categoryOf,
   dateOf,
   isDayField,
+  periodOf,
   pointOf,
   sameValue,
 } from "@sincpro/web-framework/core/catalog";
@@ -44,6 +45,11 @@ export {
   type CommandsOf,
   type InputOf,
 } from "@sincpro/web-framework/core/command";
+export {
+  comparisonOf,
+  differenceOf,
+  weightedAverageOf,
+} from "@sincpro/web-framework/core/comparison";
 export {
   type ConversationFile,
   type ConversationMessage,

@@ -349,7 +349,11 @@ export function useEntityList<
       keyOf: idOf,
       embedded,
       present,
-      onPresentChange: setPresent,
+      onPresentChange: (next: string) => {
+        if (next !== present && listing.viewport !== undefined)
+          listing.setViewport?.(undefined);
+        setPresent(next);
+      },
       ...grouping.grouping,
       // The whole order, as web-ui shows and sets it: ⇧-click on a header adds a field, the sort
       // menu reorders them — the same list the criteria builder writes. While the rows can be
@@ -368,10 +372,13 @@ export function useEntityList<
         // draws a quiet bar over them: asking, not gone.
         loading: grouped
           ? groups.status === "loading" && groups.buckets.length === 0
-          : listing.status === "loading" && listing.rows.length === 0,
+          : listing.status === "loading" &&
+            listing.rows.length === 0 &&
+            listing.viewport === undefined,
         refreshing: grouped
           ? groups.status === "loading" && groups.buckets.length > 0
-          : listing.status === "loading" && listing.rows.length > 0,
+          : listing.status === "loading" &&
+            (listing.rows.length > 0 || listing.viewport !== undefined),
         error:
           failure === null
             ? null
