@@ -1,6 +1,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
+import type { CatalogBox, CatalogPoint } from "@sincpro/web-framework/core/catalog";
 import type { Hole } from "@sincpro/web-framework/core/holes";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -9,11 +10,13 @@ import type { ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
 import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
 import type {
+  CompareBest,
   DockAction,
   ListCrumb,
   ListEmpty,
   ListPresentProps,
   ListSet,
+  MapRoute,
   OpenTarget,
   RowAction,
   YesNoColumn,
@@ -167,6 +170,103 @@ export type EntityListProps<
    * does (`ListSet`). Offered after `views`; name one in `views` to open on it.
    */
   faces?: readonly EntityFace<T>[] | undefined;
+  /**
+   * The queue: records of the page in lanes. `category` is the field that names the lane
+   * (a state, a counter); without it, a grouped list uses the server's piles, else one lane.
+   * Inside a lane the order is the list's — the first numbered record is the first the
+   * server sent. `true` offers the face with those defaults.
+   */
+  queue?: true | EntityQueue<T> | undefined;
+  /**
+   * Chosen records side by side. Without `fields`, the columns on screen. Giving it makes
+   * the rows choosable. `true` compares those columns.
+   */
+  compare?: true | EntityCompare<T> | undefined;
+  /**
+   * Walk the page one record at a time. Without `fields`, the columns on screen.
+   * `true` reviews those columns.
+   */
+  review?: true | EntityReview<T> | undefined;
+  /**
+   * When each record of the PAGE happens. The calendar draws this page, not the month the
+   * server holds: a range question is still missing (`List.Calendar` does not say which
+   * days it shows). Offered only when asked.
+   */
+  calendar?: EntityCalendar | undefined;
+  /** Each record of the page as a span from `start` to `end`. Same page limit as the calendar. */
+  gantt?: EntityGantt | undefined;
+  /**
+   * Records of the page in rows across time. `row` is the field that names the row
+   * (a customer, a room). Same page limit as the calendar.
+   */
+  timeline?: EntityTimeline | undefined;
+  /**
+   * Records on a map. `lat` and `lng` name the coordinate fields, or `at` reads the place.
+   * Leaflet loads only when this face is drawn, and only if it is installed.
+   */
+  map?: EntityMap<T> | undefined;
+  /**
+   * Records on a drawing of the place. `image` is the drawing; `x` and `y` are percent
+   * fields, or `boxOf` reads the box.
+   */
+  plan?: EntityPlan<T> | undefined;
+};
+
+/** The queue as a screen names it: the field of the lane, and whether places are numbered. */
+export type EntityQueue<_T extends AnyRecord = AnyRecord> = {
+  category?: string;
+  numbered?: boolean;
+};
+
+/** The comparison: which fields, and which of them rank (`min` / `max`). */
+export type EntityCompare<_T extends AnyRecord = AnyRecord> = {
+  fields?: readonly string[];
+  best?: Readonly<Partial<Record<string, CompareBest>>>;
+};
+
+/** The review: which fields each record shows. */
+export type EntityReview<_T extends AnyRecord = AnyRecord> = {
+  fields?: readonly string[];
+};
+
+/** The calendar: the field the record starts on, and optionally the one it ends on. */
+export type EntityCalendar = {
+  start: string;
+  end?: string;
+};
+
+/** The Gantt: the fields the span starts and ends on. */
+export type EntityGantt = {
+  start: string;
+  end: string;
+};
+
+/** The timeline: when it starts, optionally when it ends, and the field of the row. */
+export type EntityTimeline = {
+  start: string;
+  end?: string;
+  row: string;
+};
+
+/** The map: coordinate fields, or a function; routes the application already computed. */
+export type EntityMap<T extends AnyRecord = AnyRecord> = {
+  lat?: string;
+  lng?: string;
+  at?: (row: T) => CatalogPoint | null;
+  routes?: readonly MapRoute[];
+  onMove?: (row: T, next: CatalogPoint) => void;
+};
+
+/** The floor plan: the drawing, and the box of each record. */
+export type EntityPlan<T extends AnyRecord = AnyRecord> = {
+  image: string;
+  label: string;
+  x?: string;
+  y?: string;
+  w?: string;
+  h?: string;
+  boxOf?: (row: T) => CatalogBox | null;
+  onPlace?: (row: T, box: CatalogBox) => void;
 };
 
 /** A face of a list written by the screen: its name and icon in the switcher, and how it draws
@@ -214,7 +314,52 @@ export function emptyOf(
 /** No commands: one constant, so the hook is not handed a new array on every render. */
 export const NO_COMMANDS: readonly never[] = [];
 
-export type View = "table" | "rows" | "board" | "tiles" | "sheet" | "pivot";
+export type View =
+  | "table"
+  | "rows"
+  | "board"
+  | "tiles"
+  | "sheet"
+  | "pivot"
+  | "queue"
+  | "compare"
+  | "review"
+  | "calendar"
+  | "gantt"
+  | "timeline"
+  | "map"
+  | "plan";
 
 /** What a list offers when nobody said: every face that needs no configuration. */
 export const EVERY_VIEW: readonly View[] = ["table", "rows", "board", "sheet"];
+
+/** The catalog faces a screen asked for by giving their config, in switcher order. */
+export function configuredViews(asked: {
+  pivot?: unknown;
+  queue?: unknown;
+  compare?: unknown;
+  review?: unknown;
+  calendar?: unknown;
+  gantt?: unknown;
+  timeline?: unknown;
+  map?: unknown;
+  plan?: unknown;
+}): View[] {
+  const views: View[] = [];
+  if (asked.pivot !== undefined) views.push("pivot");
+  if (asked.queue !== undefined) views.push("queue");
+  if (asked.compare !== undefined) views.push("compare");
+  if (asked.review !== undefined) views.push("review");
+  if (asked.calendar !== undefined) views.push("calendar");
+  if (asked.gantt !== undefined) views.push("gantt");
+  if (asked.timeline !== undefined) views.push("timeline");
+  if (asked.map !== undefined) views.push("map");
+  if (asked.plan !== undefined) views.push("plan");
+  return views;
+}
+
+/** `true` is the face with its defaults; an object is those defaults with what it says. */
+export function askedOf<T extends object>(asked: true | T | undefined): T | undefined {
+  if (asked === undefined) return undefined;
+  return asked === true ? ({} as T) : asked;
+}

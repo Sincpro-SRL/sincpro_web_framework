@@ -11,11 +11,19 @@ export {
 } from "@sincpro/web-framework/web/list/columns";
 export { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 export {
+  type EntityCalendar,
+  type EntityCompare,
   type EntityEmpty,
   type EntityFace,
+  type EntityGantt,
   EntityList,
   type EntityListProps,
   type EntityListSet,
+  type EntityMap,
+  type EntityPlan,
+  type EntityQueue,
+  type EntityReview,
+  type EntityTimeline,
   type ListMetricProps,
   useScreenListing,
   type View,

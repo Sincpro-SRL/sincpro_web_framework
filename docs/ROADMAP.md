@@ -2790,3 +2790,26 @@ group, a channel — as an entity with roles of its own (client-framework #104 n
   `changeMembers` and `edit`. A chat's messages are `entityConversationSource` over the same
   entity, threads included.
 - `tests/chats.test.ts` holds what travels.
+
+## 2026-12-21 — Catalog faces on an entity list
+
+web-ui draws queue, compare, review, map, floor plan, calendar, Gantt and timeline as faces
+of the same `List`. The framework maps entity fields onto those functions: a screen names
+`queue={{ category: "state" }}`, `compare`, `review`, `calendar={{ start }}`,
+`map={{ lat, lng }}`. Story `102 · El conjunto en otras caras`. The queue face is
+`RecordQueue` (lanes of records). The peer is `@sincpro/web-ui` `^2.27.0`, the release that
+publishes that API.
+
+- **Queue.** Lanes are a choice field (the model's order, empty lanes kept) or, when the list
+  is grouped, the server's piles. Inside a lane the order is the list's: the first numbered
+  record is the first the server sent. Enqueue, richer grouping and «who is next» as a
+  gesture stay for later — the list already holds the order.
+- **Compare** reads the list's selection and the columns on screen; a numeric field can rank
+  (`best`). **Review** walks the page.
+- **Calendar, Gantt, timeline** draw the page in hand. `List.Calendar` still does not say
+  which range it shows (`onRangeChange`), so asking the server for the month is not possible
+  yet: the face would lie about days the page does not hold. Same gap as 2026-11-04.
+- **Map.** `List.Map` draws web-ui's `RecordMap` loaded on use. Leaflet is an optional peer:
+  a list that never offers a map does not install it.
+- The peer range is `^2.27.0`: that is the first published web-ui with `List.Queue`,
+  `RecordQueue`, compare `same`, and the other catalog faces. 2.27.1 is the same drawing.
