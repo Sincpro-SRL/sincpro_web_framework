@@ -251,7 +251,19 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
       ? undefined
       : queueLookOf({ listing, columns, titleOf, queue: queueAsked });
 
-  const compareNames = shownOf(meta, columns, compareAsked?.fields);
+  // Both faces already name the record in the header. Keep explicit fields
+  // and custom cells, even when the application also uses them as titles.
+  const display = meta?.display || meta?.identity || "id";
+  const names = shownOf(meta, columns, undefined);
+  const details = names.filter((name) => name !== display);
+  const defaults = cells?.[display] || !details.length ? names : details;
+  const compareNames =
+    compareAsked?.fields ??
+    (compareAsked?.widgets?.[display] ||
+    compareAsked?.best?.[display] ||
+    compareAsked?.delta?.includes(display)
+      ? names
+      : defaults);
   const compare: ListCompare<T, string> | undefined =
     compareAsked === undefined && !views.includes("compare")
       ? undefined
@@ -261,7 +273,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
           ...compareAsked?.options,
         };
 
-  const reviewNames = shownOf(meta, columns, reviewAsked?.fields);
+  const reviewNames = reviewAsked?.fields ?? defaults;
   const review: ListReview<T> | undefined =
     reviewAsked === undefined && !views.includes("review")
       ? undefined

@@ -72,7 +72,6 @@ export const CompararLasElegidas: Story = {
         columns={COLUMNAS}
         views={["table", "compare"]}
         compare={{
-          fields: COLUMNAS,
           delta: ["amount_total"],
           widgets: {
             amount_total: {
@@ -104,9 +103,9 @@ export const CompararLasElegidas: Story = {
     await expect(await canvas.findByText("Campo")).toBeVisible();
     await expect(canvas.getByText("Promedio · 1454,00")).toBeVisible();
     await expect(canvas.getByText(/−?34,96%/)).toBeVisible();
-    await userEvent.click(canvas.getAllByRole("button", { name: /Fija/ })[1]!);
+    await userEvent.click(canvas.getByRole("button", { name: /Fija/ }));
     await expect(canvas.getByText(/53,75%/)).toBeVisible();
-    await expect(canvas.getAllByText(/^F-2026-\d{4}$/).length).toBeGreaterThan(1);
+    await expect(canvas.getAllByText(/^F-2026-\d{4}$/).length).toBe(2);
   },
 };
 
@@ -144,9 +143,11 @@ export const RevisarLaPagina: Story = {
     const primera = (await canvas.findAllByText(/^F-2026-\d{4}$/))[0]!.textContent!;
     await userEvent.click(canvas.getByLabelText("Revisar"));
     await expect(await canvas.findByText(/1 de 6/)).toBeVisible();
-    await expect(canvas.getAllByText(primera).length).toBeGreaterThan(0);
+    await expect(canvas.getAllByText(primera).length).toBe(1);
     await userEvent.click(canvas.getByRole("button", { name: "Saltar" }));
     await waitFor(() => expect(canvas.getByText(/2 de 6/)).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Deshacer salto" }));
+    await expect(canvas.getByText(/1 de 6/)).toBeVisible();
   },
 };
 

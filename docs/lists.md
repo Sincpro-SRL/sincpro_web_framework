@@ -191,6 +191,11 @@ clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 row
 
 ## Composing catalog views
 
+Compare and review use the record name as the heading and omit its duplicate row by
+default when there are other fields. Set `fields` to choose the exact rows. A custom
+cell or comparison widget for the display field keeps that field visible.
+Review offers Undo skip after a skip (also Z).
+
 Each presentation accepts typed `options` from web-ui. The framework supplies record identity
 and model access. A queue accepts `actions`, `renderItem` and `positionOf`. On partial pages
 set `numbered: true` only for page-relative positions. Review accepts `done`, `actions`,
@@ -257,7 +262,8 @@ const plan = periodFace<Subscription>({
 ```
 
 A figure is `{ value, detail? }`. Null leaves the cell empty. Use `groupsOf(set)` for
-server sections with their subtotals. The default draws the records in hand. A press
+server sections with their subtotals. Labelled groups fold down to their subtotal.
+Set `collapsible: false` to keep them expanded. The default draws the records in hand. A press
 uses the list's current opening or chooser. `onPress(cell, set)` can open a different
 record, and `renderCell` can replace the inline figure. The preview mounts on demand
 and can use the workspace context. Story 103 opens an invoice from its month.
