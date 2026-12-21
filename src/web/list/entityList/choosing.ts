@@ -42,6 +42,7 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   selectable,
   selectionActions,
   choosingMany,
+  compare = false,
   contributed,
 }: {
   listing: Listing<T, O>;
@@ -52,6 +53,8 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   selectionActions:
     ScreenActions | ((selection: ListSelection<T>) => ScreenActions) | undefined;
   choosingMany: boolean;
+  /** The compare face reads the selection: rows are choosable when it is offered. */
+  compare?: boolean;
   /** The `<Action>`s written in `EntityList.SelectionActions`. */
   contributed?:
     | { any: boolean; offered: (chosen: ListSelection<T>) => readonly OfferedAction[] }
@@ -62,7 +65,11 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   // Actions for the chosen rows make the rows choosable: given without `selectable` they were
   // silently never shown — no ticks, nothing to act on.
   const ticking =
-    selectable || choosingMany || selectionActions !== undefined || contributed?.any === true;
+    selectable ||
+    choosingMany ||
+    compare ||
+    selectionActions !== undefined ||
+    contributed?.any === true;
 
   // The workspace hears what is chosen: the keys, or — «all that match» — the ones on screen.
   const published = (

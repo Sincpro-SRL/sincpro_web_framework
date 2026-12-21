@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una lista que no dice cómo mirarla ofrece **todas las caras que no piden configuración**: **tabla**, **filas**, **tablero** y **planilla** (la de web-ui, estilo Excel, virtualizada: cada celda un valor). Es el mismo conjunto en cada una —la misma búsqueda, el mismo orden, la misma página del servidor—; cambiar de cara no vuelve a preguntar. Una pantalla que quiere menos lo dice (`views`), y una lista adentro de un registro empieza con la tabla (o en filas, si no está en una página). El calendario y el pivote necesitan preguntarle al servidor por un rango o por dos niveles: están en el ROADMAP.",
+          "Una lista que no dice cómo mirarla ofrece **todas las caras que no piden configuración**: **tabla**, **filas**, **tablero** y **planilla** (la de web-ui, estilo Excel, virtualizada: cada celda un valor). Es el mismo conjunto en cada una —la misma búsqueda, el mismo orden, la misma página del servidor—; cambiar de cara no vuelve a preguntar. Una pantalla que quiere menos lo dice (`views`), y una lista adentro de un registro empieza con la tabla (o en filas, si no está en una página). El pivote se pide con `pivot`; las caras de catálogo (cola, comparar, mapa…) con sus campos — historia `102`. El calendario dibuja la página: preguntar un rango al servidor sigue en el ROADMAP.",
       },
     },
   },

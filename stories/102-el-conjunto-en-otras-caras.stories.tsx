@@ -1,0 +1,223 @@
+import { defineMeta, field } from "@sincpro/client-framework";
+import { EntityList, useListing } from "@sincpro/web-framework";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { Escenario } from "./support/escenario";
+import {
+  type Cliente,
+  clienteMeta,
+  CLIENTES,
+  clientes,
+  facturas,
+  VENTAS,
+} from "./support/ventas";
+
+const meta: Meta = {
+  title: "Casos de uso/102 · El conjunto en otras caras",
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Las caras de catálogo de web-ui —cola, comparar, revisar, calendario, Gantt, planificación, mapa, plano— se ofrecen sobre **el mismo conjunto**: la misma búsqueda, el mismo orden, la misma página, la misma selección. El framework nombra campos (`queue={{ category: "state" }}`) y web-ui recibe las funciones. En una cola, el primero de cada carril es el primero que mandó el servidor. El calendario, el Gantt y la planificación dibujan **esta página**: todavía no preguntan un rango. El mapa carga Leaflet sólo si se mira y si está instalado.',
+      },
+    },
+  },
+};
+
+export default meta;
+type Story = StoryObj;
+
+const COLUMNAS = ["number", "customer_name", "state", "amount_total"] as const;
+
+export const ColaPorEstado: Story = {
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 12 });
+    return (
+      <EntityList
+        listing={listing}
+        columns={COLUMNAS}
+        views={["table", "queue"]}
+        queue={{ category: "state" }}
+      />
+    );
+  },
+  decorators: [
+    (Story) => (
+      <Escenario tables={VENTAS} latency={40}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText(/^F-2026-\d{4}$/);
+    await userEvent.click(canvas.getByLabelText("Cola"));
+    const cola = await canvas.findByRole("heading", { name: "Borrador" });
+    const carril = cola.closest("[data-ui='record-queue.lane']")!;
+    // The first of the lane is the first the list holds: numbered 1, in the server's order.
+    await expect(within(carril as HTMLElement).getByText("1")).toBeVisible();
+    await expect(
+      within(carril as HTMLElement).getAllByText(/^F-2026-\d{4}$/).length,
+    ).toBeGreaterThan(0);
+  },
+};
+
+export const CompararLasElegidas: Story = {
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 8 });
+    return (
+      <EntityList
+        listing={listing}
+        columns={COLUMNAS}
+        views={["table", "compare"]}
+        compare={{ fields: COLUMNAS, best: { amount_total: "max" } }}
+      />
+    );
+  },
+  decorators: [
+    (Story) => (
+      <Escenario tables={VENTAS} latency={40}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText(/^F-2026-\d{4}$/);
+    const boxes = await canvas.findAllByRole("checkbox");
+    await userEvent.click(boxes[1]!);
+    await userEvent.click(boxes[2]!);
+    await userEvent.click(canvas.getByLabelText("Comparar"));
+    await expect(await canvas.findByText("Campo")).toBeVisible();
+    await expect(canvas.getAllByText(/^F-2026-\d{4}$/).length).toBeGreaterThan(1);
+  },
+};
+
+export const RevisarLaPagina: Story = {
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 6 });
+    return (
+      <EntityList listing={listing} columns={COLUMNAS} views={["table", "review"]} review />
+    );
+  },
+  decorators: [
+    (Story) => (
+      <Escenario tables={VENTAS} latency={40}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const primera = (await canvas.findAllByText(/^F-2026-\d{4}$/))[0]!.textContent!;
+    await userEvent.click(canvas.getByLabelText("Revisar"));
+    await expect(await canvas.findByText(/1 de 6/)).toBeVisible();
+    await expect(canvas.getAllByText(primera).length).toBeGreaterThan(0);
+    await userEvent.click(canvas.getByRole("button", { name: "Saltar" }));
+    await waitFor(() => expect(canvas.getByText(/2 de 6/)).toBeVisible());
+  },
+};
+
+export const EnElTiempo: Story = {
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 8 });
+    return (
+      <EntityList
+        listing={listing}
+        columns={COLUMNAS}
+        views={["table", "timeline", "calendar", "gantt"]}
+        timeline={{ start: "invoice_date", end: "due_date", row: "customer_name" }}
+        calendar={{ start: "invoice_date", end: "due_date" }}
+        gantt={{ start: "invoice_date", end: "due_date" }}
+      />
+    );
+  },
+  decorators: [
+    (Story) => (
+      <Escenario tables={VENTAS} latency={40}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText(/^F-2026-\d{4}$/);
+    await userEvent.click(canvas.getByLabelText("Planificación"));
+    // The timeline opens on today; the page's invoices may sit in another month. The rows
+    // are the customers of this page, which is what the face is asked to draw.
+    await expect(
+      (
+        await canvas.findAllByText(
+          /Globex Bolivia|Importadora del Oriente|Clínica San Gabriel/,
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+  },
+};
+
+type Sede = Cliente & { lat: number; lng: number; x: number; y: number };
+
+const sedeMeta = defineMeta({
+  aggregate: "Cliente",
+  identity: "id",
+  display: "name",
+  name: { default: "Sedes" },
+  search: ["name"],
+  defaultOrder: "name",
+  fields: {
+    ...clienteMeta.fields,
+    lat: field.number({ label: "Latitud" }),
+    lng: field.number({ label: "Longitud" }),
+    x: field.number({ label: "X" }),
+    y: field.number({ label: "Y" }),
+  },
+});
+
+const SEDES: Sede[] = CLIENTES.map((cliente, i) => ({
+  ...cliente,
+  lat: -17.78 + i * 0.02,
+  lng: -63.18 + i * 0.02,
+  x: 10 + i * 10,
+  y: 20 + (i % 3) * 15,
+}));
+
+const PLANO =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#e8eef4"/><rect x="40" y="40" width="240" height="160" fill="#fff" stroke="#334"/><rect x="320" y="80" width="260" height="200" fill="#fff" stroke="#334"/></svg>',
+  );
+
+export const EnElMapaYElPlano: Story = {
+  render: function Render() {
+    const listing = useListing(clientes, { pageSize: 8 });
+    return (
+      <EntityList
+        listing={listing}
+        columns={["name", "city"]}
+        views={["table", "map", "plan"]}
+        map={{ lat: "lat", lng: "lng" }}
+        plan={{ image: PLANO, label: "Planta", x: "x", y: "y" }}
+      />
+    );
+  },
+  decorators: [
+    (Story) => (
+      <Escenario tables={{ "/clientes": { meta: sedeMeta, rows: SEDES } }} latency={40}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const sede = "Agroindustrial Chiquitano";
+    await canvas.findByText(sede);
+    await userEvent.click(canvas.getByLabelText("Mapa"));
+    // Pins name the record on the marker, not as text in the page. lat/lng placed every
+    // record of the page: none waits in the unplaced list.
+    await expect(await canvas.findByRole("application", { name: "Mapa" })).toBeVisible();
+    await expect(canvas.getByText("Todos los registros tienen un lugar.")).toBeVisible();
+    await userEvent.click(canvas.getByLabelText("Plano"));
+    await expect(await canvas.findByRole("button", { name: sede })).toBeVisible();
+  },
+};

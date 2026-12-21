@@ -56,6 +56,7 @@
     "@sincpro/criteria-react": "^2.5.1",
     "@sincpro/web-composer": "^1.10.0",
     "@sincpro/web-ui": "^2.26.0",
+    "leaflet": "^1.9.4",
     "react": ">=19",
     "react-dom": ">=19"
   },
@@ -83,6 +84,9 @@
     },
     "@sentry/core": {
       "optional": true
+    },
+    "leaflet": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -108,6 +112,7 @@
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-table": "^9.3.1",
     "@tanstack/react-virtual": "^3.14.24",
+    "@types/leaflet": "^1.9.21",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -117,6 +122,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-simple-import-sort": "^14.0.0",
+    "leaflet": "^1.9.4",
     "playwright": "1.64.1",
     "prettier": "^3.9.10",
     "react": "19.3.1",

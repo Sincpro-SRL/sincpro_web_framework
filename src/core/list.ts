@@ -80,7 +80,22 @@ export type ListDefinition<T extends AnyRecord = AnyRecord> = {
    *  Excel». Without it, the ones the entity's search template names, else its display. */
   facets?: readonly string[];
   /** The faces it offers, the first one shown. */
-  views?: readonly ("table" | "rows" | "board" | "tiles" | "sheet" | "pivot")[];
+  views?: readonly (
+    | "table"
+    | "rows"
+    | "board"
+    | "tiles"
+    | "sheet"
+    | "pivot"
+    | "queue"
+    | "compare"
+    | "review"
+    | "calendar"
+    | "gantt"
+    | "timeline"
+    | "map"
+    | "plan"
+  )[];
   /** Grouped from the start — the server counts the groups. */
   groupBy?: readonly GroupLevel[];
   /**

@@ -7,6 +7,17 @@ import { textOf } from "@sincpro/web-framework/core/present";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
+import type {
+  EntityCalendar,
+  EntityCompare,
+  EntityGantt,
+  EntityMap as EntityMapAsked,
+  EntityPlan,
+  EntityQueue,
+  EntityReview,
+  EntityTimeline,
+} from "@sincpro/web-framework/web/list/entityList/props";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
 import {
@@ -44,10 +55,18 @@ import {
 } from "react";
 
 export type {
+  EntityCalendar,
+  EntityCompare,
   EntityEmpty,
   EntityFace,
+  EntityGantt,
   EntityListProps,
   EntityListSet,
+  EntityMap,
+  EntityPlan,
+  EntityQueue,
+  EntityReview,
+  EntityTimeline,
   NamedFilter,
   View,
 } from "@sincpro/web-framework/web/list/useEntityList";
@@ -308,6 +327,150 @@ const Tiles = listPart<NoProps>(
   "tiles",
 );
 
+/**
+ * Records waiting in lanes. The lane is a field (`category="state"`); inside it the order
+ * is the list's, so the first numbered record is the first the server sent. A grouped list
+ * uses the server's piles as lanes.
+ */
+const Queue = listPart<EntityQueue>(
+  "Queue",
+  (props, { catalog }) => {
+    const look = catalog.queue;
+    if (look === undefined) return null;
+    return (
+      <List.Queue<AnyRecord>
+        titleOf={look.titleOf}
+        numbered={props.numbered ?? look.numbered}
+        categoryOf={look.categoryOf}
+        categoryLabel={look.categoryLabel}
+        categories={look.categories}
+        metaOf={look.metaOf}
+      />
+    );
+  },
+  "queue",
+);
+
+/** Chosen records side by side. The selection stays the list's. */
+const Compare = listPart<EntityCompare>(
+  "Compare",
+  (_props, { catalog }) =>
+    catalog.compare === undefined ? null : (
+      <List.Compare<AnyRecord>
+        titleOf={catalog.compare.titleOf}
+        fields={catalog.compare.fields}
+      />
+    ),
+  "compare",
+);
+
+/** Walk the page one record at a time. */
+const Review = listPart<EntityReview>(
+  "Review",
+  (_props, { catalog }) =>
+    catalog.review === undefined ? null : (
+      <List.Review<AnyRecord>
+        titleOf={catalog.review.titleOf}
+        fields={catalog.review.fields}
+      />
+    ),
+  "review",
+);
+
+/** When each record of the page happens. */
+const Calendar = listPart<Partial<EntityCalendar>>(
+  "Calendar",
+  (_props, { catalog }) =>
+    catalog.calendar === undefined ? null : (
+      <List.Calendar<AnyRecord>
+        titleOf={catalog.calendar.titleOf}
+        startOf={catalog.calendar.startOf}
+        endOf={catalog.calendar.endOf}
+        allDayOf={catalog.calendar.allDayOf}
+        toneOf={catalog.calendar.toneOf}
+      />
+    ),
+  "calendar",
+);
+
+/** Each record of the page as a span. */
+const Gantt = listPart<Partial<EntityGantt>>(
+  "Gantt",
+  (_props, { catalog }) =>
+    catalog.gantt === undefined ? null : (
+      <List.Gantt<AnyRecord>
+        titleOf={catalog.gantt.titleOf}
+        startOf={catalog.gantt.startOf}
+        endOf={catalog.gantt.endOf}
+      />
+    ),
+  "gantt",
+);
+
+/** Records of the page in rows across time. */
+const Timeline = listPart<Partial<EntityTimeline>>(
+  "Timeline",
+  (_props, { catalog }) =>
+    catalog.timeline === undefined ? null : (
+      <List.Timeline<AnyRecord>
+        titleOf={catalog.timeline.titleOf}
+        startOf={catalog.timeline.startOf}
+        endOf={catalog.timeline.endOf}
+        rowOf={catalog.timeline.rowOf}
+        rows={catalog.timeline.rows}
+      />
+    ),
+  "timeline",
+);
+
+/**
+ * Records on a map. Empty, it draws web-ui's `RecordMap` from `map={{ lat, lng }}`.
+ * Children draw the application's own map from the same set — Leaflet stays optional.
+ */
+const MapFace = listPart<
+  EntityMapAsked<AnyRecord> & { children?: (set: ListSet<AnyRecord>) => ReactNode }
+>(
+  "Map",
+  (props, { catalog, listing }) => {
+    const asked =
+      catalog.map ?? (props.lat !== undefined || props.at !== undefined ? props : undefined);
+    if (asked === undefined && props.children === undefined) return null;
+    return (
+      <List.Map wide>
+        {props.children ??
+          ((set: ListSet<AnyRecord>) =>
+            asked === undefined ? null : (
+              <EntityMap
+                set={set}
+                listing={listing as Listing<AnyRecord>}
+                asked={asked}
+                titleOf={catalog.titleOf}
+                toneOf={catalog.toneOf}
+              />
+            ))}
+      </List.Map>
+    );
+  },
+  "map",
+);
+
+/** Records on a drawing of the place. */
+const Plan = listPart<Partial<EntityPlan<AnyRecord>>>(
+  "Plan",
+  (_props, { catalog }) =>
+    catalog.plan === undefined ? null : (
+      <List.Plan<AnyRecord>
+        image={catalog.plan.image}
+        label={catalog.plan.label}
+        boxOf={catalog.plan.boxOf}
+        labelOf={catalog.plan.labelOf}
+        toneOf={catalog.plan.toneOf}
+        onPlace={catalog.plan.onPlace}
+      />
+    ),
+  "plan",
+);
+
 /** The faces the screen gave as data (`faces`), each one web-ui's `List.Present`. */
 const Faces = listPart<NoProps>("Faces", (_props, { face }) =>
   face.faces.map((one) => (
@@ -478,6 +641,14 @@ const FACES = [
   ["pivot", Pivot],
   ["board", Board],
   ["tiles", Tiles],
+  ["queue", Queue],
+  ["compare", Compare],
+  ["review", Review],
+  ["calendar", Calendar],
+  ["gantt", Gantt],
+  ["timeline", Timeline],
+  ["map", MapFace],
+  ["plan", Plan],
 ] as const;
 
 /* ----------------------------------------------------------------------------------------- *
@@ -490,7 +661,78 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     children?: ReactNode;
   },
 ) {
-  const { children, ...asked } = props;
+  const { children, ...root } = props;
+  // A catalog face written as a part carries its field names: `EntityList.Queue category="state"`
+  // is the same as `queue={{ category: "state" }}` on the root. The part wins when both are written.
+  const writtenQueue = children === undefined ? undefined : partsIn(children, Queue)[0];
+  const writtenCompare = children === undefined ? undefined : partsIn(children, Compare)[0];
+  const writtenReview = children === undefined ? undefined : partsIn(children, Review)[0];
+  const writtenCalendar = children === undefined ? undefined : partsIn(children, Calendar)[0];
+  const writtenGantt = children === undefined ? undefined : partsIn(children, Gantt)[0];
+  const writtenTimeline = children === undefined ? undefined : partsIn(children, Timeline)[0];
+  const writtenMap = children === undefined ? undefined : partsIn(children, MapFace)[0];
+  const writtenPlan = children === undefined ? undefined : partsIn(children, Plan)[0];
+  const asked = {
+    ...root,
+    queue:
+      writtenQueue === undefined
+        ? root.queue
+        : writtenQueue.category !== undefined || writtenQueue.numbered !== undefined
+          ? writtenQueue
+          : (root.queue ?? true),
+    compare:
+      writtenCompare === undefined
+        ? root.compare
+        : writtenCompare.fields !== undefined || writtenCompare.best !== undefined
+          ? writtenCompare
+          : (root.compare ?? true),
+    review:
+      writtenReview === undefined
+        ? root.review
+        : writtenReview.fields !== undefined
+          ? writtenReview
+          : (root.review ?? true),
+    calendar:
+      writtenCalendar?.start !== undefined
+        ? { start: writtenCalendar.start, end: writtenCalendar.end }
+        : root.calendar,
+    gantt:
+      writtenGantt?.start !== undefined && writtenGantt.end !== undefined
+        ? { start: writtenGantt.start, end: writtenGantt.end }
+        : root.gantt,
+    timeline:
+      writtenTimeline?.start !== undefined && writtenTimeline.row !== undefined
+        ? {
+            start: writtenTimeline.start,
+            end: writtenTimeline.end,
+            row: writtenTimeline.row,
+          }
+        : root.timeline,
+    map:
+      writtenMap === undefined
+        ? root.map
+        : {
+            ...root.map,
+            lat: writtenMap.lat ?? root.map?.lat,
+            lng: writtenMap.lng ?? root.map?.lng,
+            at: writtenMap.at ?? root.map?.at,
+            routes: writtenMap.routes ?? root.map?.routes,
+            onMove: writtenMap.onMove ?? root.map?.onMove,
+          },
+    plan:
+      writtenPlan?.image !== undefined && writtenPlan.label !== undefined
+        ? {
+            image: writtenPlan.image,
+            label: writtenPlan.label,
+            x: writtenPlan.x ?? root.plan?.x,
+            y: writtenPlan.y ?? root.plan?.y,
+            w: writtenPlan.w ?? root.plan?.w,
+            h: writtenPlan.h ?? root.plan?.h,
+            boxOf: writtenPlan.boxOf ?? root.plan?.boxOf,
+            onPlace: writtenPlan.onPlace ?? root.plan?.onPlace,
+          }
+        : root.plan,
+  };
   const { listing } = asked;
   const identity = listing.meta?.identity ?? "id";
   // What the tree contributes — actions, figures, cells — is collected before it is resolved.
@@ -635,6 +877,14 @@ export const EntityList = Object.assign(EntityListRoot, {
   Pivot,
   Board,
   Tiles,
+  Queue,
+  Compare,
+  Review,
+  Calendar,
+  Gantt,
+  Timeline,
+  Map: MapFace,
+  Plan,
   Faces,
   Notices,
 });

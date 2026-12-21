@@ -3,7 +3,8 @@
 A list is an entity and the names of its fields. `useListing(entity)` holds the question — the
 search, the filters, the order, the page, the groups — and `ListScreen` / `EntityList` draw it
 with web-ui's `List`: a search bar with a criteria builder, a table, rows, a board, tiles, a
-sheet, a pivot, sums per group, the export and the selection. `defineList` names a slice (a fixed
+sheet, a pivot, and the catalog faces (queue, compare, review, calendar, Gantt, timeline, map,
+plan), sums per group, the export and the selection. `defineList` names a slice (a fixed
 scope, its columns and filters) as data. The server answers every gesture.
 
 ## The problem: a list that freezes at a hundred thousand rows
@@ -39,8 +40,15 @@ what the database could sum in one statement.
 - **One page on screen.** A list holds one page and walks the server's cursor; «load more» stops
   at a ceiling and asks to narrow the search; the count is the server's, capped.
 - **Three levels.** `EntityList listing={…} columns={…}` draws everything; its parts
-  (`EntityList.Bar`, `.Search`, `.Table`, `.Board`, `.Pager`) leave one region yours; `useListing`
-  gives the state to draw your own; `readListing` reads a page with no React at all.
+  (`EntityList.Bar`, `.Search`, `.Table`, `.Board`, `.Pager`, `.Queue`, `.Compare`…) leave one
+  region yours; `useListing` gives the state to draw your own; `readListing` reads a page with
+  no React at all.
+- **Catalog faces name fields.** web-ui takes functions over the record (`categoryOf`,
+  `startOf`, `at`). The framework maps those from the model: `queue={{ category: "state" }}`,
+  `compare`, `review`, `calendar={{ start: "invoice_date" }}`, `map={{ lat, lng }}`. The
+  queue's first numbered record is the first the server sent. Compare reads the list's
+  selection. Calendar, Gantt and timeline still draw the page in hand — a range question is
+  not there yet. The map loads Leaflet only when that face is drawn.
 - **A named slice is data.** `defineList(entity, { id, title, scope })` is a list with a fixed
   scope that the person's filters can only narrow; `listView` opens it in the workspace.
 
@@ -187,3 +195,6 @@ clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 row
 - It does not filter, sort, count or group rows on the page: a source that cannot answer a
   question says so.
 - It does not keep every page in memory: «load more» stops at a ceiling.
+- Calendar, Gantt and timeline draw the page the list holds. They do not ask the server for a
+  date range yet.
+- The queue draws the page in lanes; it does not enqueue or call the next record.

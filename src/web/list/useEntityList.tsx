@@ -12,9 +12,11 @@ import {
 } from "@sincpro/web-framework/web/list/entityList/choosing";
 import { useListFaces } from "@sincpro/web-framework/web/list/entityList/faces";
 import { useListGrouping } from "@sincpro/web-framework/web/list/entityList/grouping";
+import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/looks";
 import { useListOpening } from "@sincpro/web-framework/web/list/entityList/opening";
 import { useListPaging } from "@sincpro/web-framework/web/list/entityList/paging";
 import {
+  configuredViews,
   emptyOf,
   type EntityListProps,
   EVERY_VIEW,
@@ -26,10 +28,18 @@ import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export type {
+  EntityCalendar,
+  EntityCompare,
   EntityEmpty,
   EntityFace,
+  EntityGantt,
   EntityListProps,
   EntityListSet,
+  EntityMap,
+  EntityPlan,
+  EntityQueue,
+  EntityReview,
+  EntityTimeline,
   NamedFilter,
   View,
 } from "@sincpro/web-framework/web/list/entityList/props";
@@ -142,6 +152,14 @@ export function useEntityList<
     commands = NO_COMMANDS,
     rowActions: askedRowActions,
     faces,
+    queue,
+    compare,
+    review,
+    calendar,
+    gantt,
+    timeline,
+    map,
+    plan,
   }: EntityListProps<T, O>,
   /** The faces the screen's tree writes, when it writes one (`EntityList.Table`…). */
   writtenViews?: readonly string[],
@@ -152,11 +170,22 @@ export function useEntityList<
   const definition = listing.definition;
   const columns =
     askedColumns ?? definition?.columns ?? presentationOf(listing.entity).columns;
+  const extra = configuredViews({
+    pivot,
+    queue,
+    compare,
+    review,
+    calendar,
+    gantt,
+    timeline,
+    map,
+    plan,
+  });
   const views =
     askedViews ??
     writtenViews ??
     definition?.views ??
-    (embedded ? ["table"] : pivot === undefined ? EVERY_VIEW : [...EVERY_VIEW, "pivot"]);
+    (embedded ? ["table"] : extra.length === 0 ? EVERY_VIEW : [...EVERY_VIEW, ...extra]);
   const recent =
     askedRecent === false
       ? undefined
@@ -192,6 +221,10 @@ export function useEntityList<
     selectable,
     selectionActions,
     choosingMany,
+    compare:
+      compare !== undefined ||
+      views.includes("compare") ||
+      writtenViews?.includes("compare") === true,
     contributed: contributed.selection,
   });
 
@@ -286,6 +319,22 @@ export function useEntityList<
     choosing,
   });
 
+  const catalog = catalogLooksOf({
+    listing,
+    idOf,
+    columns,
+    cells: cellsNow,
+    queue,
+    compare,
+    review,
+    calendar,
+    gantt,
+    timeline,
+    map,
+    plan,
+    views,
+  });
+
   const { groups, grouped, failure } = grouping;
   return {
     listing,
@@ -369,6 +418,8 @@ export function useEntityList<
       tileOfRow: face.tileOfRow,
       faces: faces ?? [],
     },
+    /** The catalog faces: field names mapped onto web-ui's functions over the record. */
+    catalog,
     /** What happened to a gesture on the list: rows moved elsewhere, a command refused. */
     notices: {
       movedElsewhere: rows.reorder.elsewhere,
