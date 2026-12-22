@@ -1,12 +1,21 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { FrameworkProvider, Wizard } from "@sincpro/web-framework";
+import { ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { EscenarioRest } from "./support/escenario";
 import { servidorVentas } from "./support/servidor";
-import { clienteMeta, CLIENTES, clientes, facturaMeta, facturas } from "./support/ventas";
+import {
+  clienteMeta,
+  CLIENTES,
+  clientes,
+  facturaMeta,
+  FACTURAS,
+  facturas,
+} from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/91 · Un asistente por pasos",
@@ -127,5 +136,48 @@ export const LoQueElServidorRechazaVuelveASuPaso: Story = {
     await userEvent.click(siguiente(canvas));
     await userEvent.click(await canvas.findByRole("button", { name: "Registrar factura" }));
     await canvas.findByText(/Se registró la factura F-2026-\d{4}/);
+  },
+};
+
+export const CorregirUnaLinea: Story = {
+  render: () => {
+    const draft = FACTURAS.find((f) => f.state === "draft" && f.lines.cursor === null)!;
+    return (
+      <ToastProvider>
+        <EscenarioRest>
+          {() => (
+            <Wizard entity={facturas} resource={draft.number}>
+              <Wizard.Step id="lines" title="Detalle" fields={["lines"]} />
+              <Wizard.Step id="check" title="Revisar" nextLabel="Guardar factura">
+                <p>Revisa los cambios.</p>
+              </Wizard.Step>
+            </Wizard>
+          )}
+        </EscenarioRest>
+      </ToastProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Agregar una línea" }));
+    await userEvent.type(
+      await canvas.findByRole("textbox", { name: "Producto" }),
+      "Tóner azul",
+    );
+    for (const [label, value] of [
+      ["Cantidad", "0"],
+      ["Precio", "10"],
+    ] as const) {
+      const field = canvas.getByLabelText(label);
+      await userEvent.clear(field);
+      await userEvent.type(field, value);
+    }
+    await userEvent.keyboard("{Enter}");
+    await canvas.findAllByRole("cell", { name: "Tóner azul" });
+    await userEvent.click(siguiente(canvas));
+    await userEvent.click(await canvas.findByRole("button", { name: "Guardar factura" }));
+    await canvas.findAllByText("La cantidad tiene que ser mayor a cero.");
+    await expect(canvas.getAllByRole("cell", { name: "Tóner azul" })[0]).toBeVisible();
+    await expect(siguiente(canvas)).toHaveAttribute("aria-disabled", "true");
   },
 };

@@ -26,6 +26,7 @@
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
 import { type AnyRecord, labelOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { errorAt } from "@sincpro/web-framework/core/edit";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import { type Part, part, resolveParts } from "@sincpro/web-framework/web/parts";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
@@ -140,13 +141,19 @@ export function Wizard<T extends AnyRecord>({
   const steps = stepsIn(children);
 
   // Refused: back to the first step that holds a field the server named.
-  const failing = Object.keys(edit.errors).join(",");
+  // The server can name a cell (lines/1/quantity) while a step owns lines.
+  const refusalOf = (fields: readonly string[]) => {
+    for (const name of fields) {
+      const message = errorAt(edit.errors, name);
+      if (message !== undefined) return message;
+    }
+    return undefined;
+  };
+  const failing = steps.find((one) => refusalOf(one.fields ?? []) !== undefined)?.id;
   useEffect(() => {
-    if (!finishing.current || failing === "") return;
+    if (!finishing.current || failing === undefined) return;
     finishing.current = false;
-    const named = failing.split(",");
-    const back = steps.find((one) => (one.fields ?? []).some((f) => named.includes(f)));
-    if (back !== undefined) go(back.id);
+    go(failing);
     // Only a new refusal moves the flow; the steps are read as written now.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [failing]);
@@ -167,8 +174,8 @@ export function Wizard<T extends AnyRecord>({
 
   const copy = frameworkCopy().record;
   const blockedOf = (fields: readonly string[]): string | undefined => {
-    const wrong = fields.find((name) => edit.errors[name] !== undefined);
-    if (wrong !== undefined) return edit.errors[wrong];
+    const refusal = refusalOf(fields);
+    if (refusal !== undefined) return refusal;
     const missing = fields.filter((name) => edit.missing.includes(name));
     return missing.length === 0
       ? undefined

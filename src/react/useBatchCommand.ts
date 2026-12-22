@@ -32,7 +32,7 @@ export type BatchCommandState<
 > = {
   /** Runs the Command once per chosen record. Without a body, an empty one. */
   run: (selection: Selection<T>, body?: B) => Promise<BatchResult<string, R> | undefined>;
-  /** Again, only for the records it failed for — each with the key it went with, so a record
+  /** Run failed and unstarted records — each with the key it went with, so a record
    *  the server did run after all is not run twice. */
   retry: () => Promise<BatchResult<string, R> | undefined>;
   /** What has not started does not; what runs finishes — the server may be doing it. */
@@ -165,11 +165,11 @@ export function useBatchCommand<
       return execute(keys, body ?? {});
     },
     retry: async () => {
-      const failed = (result?.outcomes ?? [])
+      const remaining = (result?.outcomes ?? [])
         .filter((one) => one.status !== "done")
         .map((one) => one.item);
-      if (failed.length === 0 || last.current === null) return undefined;
-      return execute(failed, last.current.body);
+      if (remaining.length === 0 || last.current === null) return undefined;
+      return execute(remaining, last.current.body);
     },
     stop: () => stopping.current?.abort(),
     running,

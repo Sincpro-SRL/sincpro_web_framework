@@ -39,11 +39,11 @@ function Detalle({ number }: { number: string }) {
 }
 
 /** The screen holds what is chosen and the Command over it: reachable outside the list. */
-function Facturas({ limit }: { limit?: number }) {
+function Facturas({ limit, concurrency }: { limit?: number; concurrency?: number }) {
   const listing = useListing(facturas);
   const [opened, setOpened] = useState<string>();
   const elegidas = useSelection(listing);
-  const confirmar = useBatchCommand(facturas, "confirmar", { limit });
+  const confirmar = useBatchCommand(facturas, "confirmar", { limit, concurrency });
   return (
     <div className="flex flex-col gap-3">
       <div className="px-5 pt-3">
@@ -191,5 +191,66 @@ export const UnGrupoEntero: Story = {
     // The Command runs once per record of the group but the one let go: the ten drafts.
     await userEvent.click(canvas.getByRole("button", { name: "Confirmar (10)" }));
     await expect(await canvas.findByText("10 hechos")).toBeVisible();
+  },
+};
+
+export const ReanudarUnLote: Story = {
+  render: function Render() {
+    const { tables, handle } = useMemo(servidorVentas, []);
+    return (
+      <Escenario tables={tables} handle={handle} latency={180}>
+        <Facturas concurrency={1} />
+      </Escenario>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("F-2026-0064");
+    const boxes = await canvas.findAllByRole("checkbox");
+    for (const box of boxes.slice(1, 9)) await userEvent.click(box);
+    await userEvent.click(await canvas.findByRole("button", { name: "Confirmar (8)" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Detener" }));
+    await canvas.findByText(/sin ejecutar/);
+    const resume = canvas.getByRole("button", {
+      name: "Reintentar fallidos y ejecutar pendientes",
+    });
+    await userEvent.click(resume);
+    await canvas.findByRole("button", { name: "Reintentar los que fallaron" });
+    await expect(canvas.queryByText(/sin ejecutar/)).toBeNull();
+  },
+};
+
+export const SoloPendientes: Story = {
+  render: function Render() {
+    const [visible, setVisible] = useState(true);
+    return visible ? (
+      <BatchProgress
+        batch={{
+          running: false,
+          progress: null,
+          error: null,
+          result: {
+            done: 1,
+            failed: 0,
+            skipped: 1,
+            outcomes: [
+              { index: 0, item: "F-2026-0061", status: "done", answer: null },
+              { index: 1, item: "F-2026-0057", status: "skipped" },
+            ],
+          },
+          retry: async () => undefined,
+          stop: () => {},
+          reset: () => setVisible(false),
+        }}
+      />
+    ) : (
+      <></>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("1 hecho · 1 sin ejecutar")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Ejecutar pendientes" })).toBeVisible();
+    await expect(canvas.queryByRole("list")).toBeNull();
   },
 };

@@ -95,7 +95,7 @@ engine, in memory). Hand-written model: `defineMeta` + `field.*`.
   (`useRecord`: its draft, preview and refusals) filled in steps; `Wizard.Step fields` is a mark
   resolved into web-ui's `StepFlow.Step` slot, blocked by the model's missing fields and the
   server's errors, the last step naming what finishing does; a refusal takes the flow back to the
-  step that holds the field (story 91). Found on the way: a refused field kept its message after
+  step that holds the field, including a refused cell under a lines field (story 91). Found on the way: a refused field kept its message after
   it was corrected — every record screen showed it until the next save, and a wizard stayed
   blocked. `useRecord` now drops the refusal's word on a field once it is written again. Open: a
   step that is a choice (no field: «individual or company»), and the step in a window's `params`
@@ -1982,7 +1982,7 @@ client-framework now has the value and the run (Sincpro-SRL/sincpro_client_frame
   so). One at a time by default. `retry` runs again what failed or never ran; `stop` starts
   nothing more.
 - **`BatchProgress`** draws it: the bar while it runs, then «2 hechos · 1 falló» with each failure
-  named by its record and the server's reason, and «Reintentar los que fallaron».
+  named by its record and the server’s reason. After a stop the action says whether it runs pending records alone or retries failures as well.
 - **`sendRoute`** (core): a write route sent as a Command for one record — what `useCommand` and
   `useBatchCommand` both send now (it was inline in `useRouteCommand`).
 

@@ -124,6 +124,9 @@ export type FrameworkCopy = {
     outcome: (done: number, failed: number, skipped: number) => string;
     /** Runs it again for the records it failed for. */
     retry: string;
+    /** A stopped batch may include records that never ran. */
+    resume?: string;
+    retryAndResume?: string;
     /** Stops it: what has not started does not. */
     stop: string;
     /** More were chosen than a Command runs on at once. */
@@ -284,6 +287,8 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
         ...(skipped > 0 ? [`${skipped} not run`] : []),
       ].join(" · "),
     retry: "Retry the ones that failed",
+    resume: "Run pending records",
+    retryAndResume: "Retry failed and run pending records",
     stop: "Stop",
     tooMany: (size, limit) =>
       `${size === null ? "More than " + limit : size} records are chosen; at most ${limit} at once. Narrow the search.`,
@@ -409,6 +414,8 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
         ...(skipped > 0 ? [`${skipped} sin ejecutar`] : []),
       ].join(" · "),
     retry: "Reintentar los que fallaron",
+    resume: "Ejecutar pendientes",
+    retryAndResume: "Reintentar fallidos y ejecutar pendientes",
     stop: "Detener",
     tooMany: (size, limit) =>
       `${size === null ? "Son más de " + limit : "Son " + size} registros elegidos; a la vez, como mucho ${limit}. Acotá la búsqueda.`,
