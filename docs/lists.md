@@ -191,6 +191,10 @@ clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 row
 
 ### Inspecting failed records in a batch
 
+Stopping a batch lets in-flight commands finish. The action names the records
+it will run next, including any that never started. Completed records stay
+out of the retry. Only failures have a server reason and a link to inspect.
+
 `BatchProgress` accepts `labelOf(key)` to name a record and `onOpen(key)` to open
 it in the host. A failure keeps its server reason. When the host supplies no
 opening, the name stays plain text. Opening a failure leaves the batch in place

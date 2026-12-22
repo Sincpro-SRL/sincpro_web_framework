@@ -67,37 +67,42 @@ export function BatchProgress<R>({
   }
 
   if (result === null || result.outcomes.length === 0) return null;
-  const left = result.outcomes.filter((one) => one.status !== "done");
+  const failures = result.outcomes.filter((one) => one.status === "failed");
+  const complete = result.failed === 0 && result.skipped === 0;
+  const action =
+    result.skipped === 0
+      ? copy.retry
+      : result.failed === 0
+        ? copy.resume
+        : copy.retryAndResume;
   return (
     <Callout
-      tone={left.length === 0 ? "good" : result.done === 0 ? "bad" : "warn"}
+      tone={complete ? "good" : result.failed > 0 && result.done === 0 ? "bad" : "warn"}
       title={copy.outcome(result.done, result.failed, result.skipped)}
       onDismiss={batch.reset}
       action={
-        left.length === 0 ? undefined : (
+        complete ? undefined : (
           <Button role="secondary" size="sm" onClick={() => void batch.retry()}>
-            {copy.retry}
+            {action ?? copy.retry}
           </Button>
         )
       }
     >
-      {left.length === 0 ? null : (
+      {failures.length === 0 ? null : (
         <ul className="flex flex-col gap-1">
-          {left
-            .filter((one) => one.status === "failed")
-            .map((one) => (
-              <li key={one.item}>
-                {onOpen ? (
-                  <RecordLink onClick={() => onOpen(one.item)}>
-                    {labelOf?.(one.item) ?? one.item}
-                  </RecordLink>
-                ) : (
-                  <span className="font-medium">{labelOf?.(one.item) ?? one.item}</span>
-                )}
-                {onOpen ? null : " — "}
-                {explain(one.error).sentence}
-              </li>
-            ))}
+          {failures.map((one) => (
+            <li key={one.item}>
+              {onOpen ? (
+                <RecordLink onClick={() => onOpen(one.item)}>
+                  {labelOf?.(one.item) ?? one.item}
+                </RecordLink>
+              ) : (
+                <span className="font-medium">{labelOf?.(one.item) ?? one.item}</span>
+              )}
+              {onOpen ? null : " — "}
+              {explain(one.error).sentence}
+            </li>
+          ))}
         </ul>
       )}
     </Callout>

@@ -1982,7 +1982,7 @@ client-framework now has the value and the run (Sincpro-SRL/sincpro_client_frame
   so). One at a time by default. `retry` runs again what failed or never ran; `stop` starts
   nothing more.
 - **`BatchProgress`** draws it: the bar while it runs, then «2 hechos · 1 falló» with each failure
-  named by its record and the server's reason, and «Reintentar los que fallaron».
+  named by its record and the server’s reason. After a stop the action says whether it runs pending records alone or retries failures as well.
 - **`sendRoute`** (core): a write route sent as a Command for one record — what `useCommand` and
   `useBatchCommand` both send now (it was inline in `useRouteCommand`).
 
