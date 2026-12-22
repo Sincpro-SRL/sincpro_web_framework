@@ -1,12 +1,15 @@
 import {
   BatchProgress,
   EntityList,
+  Refused,
   useBatchCommand,
   useListing,
+  useRecord,
   useSelection,
 } from "@sincpro/web-framework";
+import { Dialog, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
@@ -27,15 +30,33 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+function Detalle({ number }: { number: string }) {
+  const invoice = useRecord(facturas, number);
+  if (invoice.status === "loading") return <Skeleton label="Cargando la factura" />;
+  if (invoice.status === "failed")
+    return <Refused error={invoice.error} onRetry={invoice.reload} />;
+  return <p>{invoice.record.customer_name}</p>;
+}
+
 /** The screen holds what is chosen and the Command over it: reachable outside the list. */
 function Facturas({ limit }: { limit?: number }) {
   const listing = useListing(facturas);
+  const [opened, setOpened] = useState<string>();
   const elegidas = useSelection(listing);
   const confirmar = useBatchCommand(facturas, "confirmar", { limit });
   return (
     <div className="flex flex-col gap-3">
       <div className="px-5 pt-3">
-        <BatchProgress batch={confirmar} />
+        <BatchProgress
+          batch={confirmar}
+          labelOf={(id) => "Factura " + id}
+          onOpen={setOpened}
+        />
+        {opened && (
+          <Dialog open title={opened} onClose={() => setOpened(undefined)}>
+            <Detalle number={opened} />
+          </Dialog>
+        )}
       </div>
       <EntityList
         listing={listing}
@@ -84,6 +105,12 @@ export const ConfirmarLasMarcadas: Story = {
     await expect(
       canvas.getByRole("button", { name: "Reintentar los que fallaron" }),
     ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Factura F-2026-0064" }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "F-2026-0064" });
+    await waitFor(() => expect(within(dialog).getByText("Lácteos del Valle")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await expect(canvas.getByText("1 hecho · 3 fallaron")).toBeVisible();
     // The list follows the write: the draft reads as posted now.
     await waitFor(() =>
       expect(

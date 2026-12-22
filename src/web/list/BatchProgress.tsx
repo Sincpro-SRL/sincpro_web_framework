@@ -4,7 +4,7 @@ import { SelectionTooLarge } from "@sincpro/client-framework";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import type { BatchCommandState } from "@sincpro/web-framework/react/useBatchCommand";
-import { Button, Callout, ProgressBar } from "@sincpro/web-ui";
+import { Button, Callout, ProgressBar, RecordLink } from "@sincpro/web-ui";
 
 /**
  * A Command running once per record, drawn: how far it is while it runs, then what became of
@@ -20,7 +20,13 @@ import { Button, Callout, ProgressBar } from "@sincpro/web-ui";
  */
 export function BatchProgress<R>({
   batch,
+  labelOf,
+  onOpen,
 }: {
+  /** Resolve a display name from the key, even when the record is off the current page. */
+  labelOf?: (key: string) => string;
+  /** The host decides where a failed record opens. The result remains available. */
+  onOpen?: (key: string) => void;
   batch: Pick<
     BatchCommandState<R>,
     "running" | "progress" | "result" | "error" | "retry" | "stop" | "reset"
@@ -81,8 +87,14 @@ export function BatchProgress<R>({
             .filter((one) => one.status === "failed")
             .map((one) => (
               <li key={one.item}>
-                <span className="font-medium">{one.item}</span>
-                {" — "}
+                {onOpen ? (
+                  <RecordLink onClick={() => onOpen(one.item)}>
+                    {labelOf?.(one.item) ?? one.item}
+                  </RecordLink>
+                ) : (
+                  <span className="font-medium">{labelOf?.(one.item) ?? one.item}</span>
+                )}
+                {onOpen ? null : " — "}
                 {explain(one.error).sentence}
               </li>
             ))}
