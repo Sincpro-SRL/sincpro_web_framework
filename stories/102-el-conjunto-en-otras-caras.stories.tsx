@@ -269,6 +269,9 @@ export const Vencimientos: Story = {
       <EntityList
         listing={listing}
         columns={COLUMNAS}
+        cells={{
+          customer_name: (invoice) => <strong>Cliente · {invoice.customer_name}</strong>,
+        }}
         views={["table", "gantt"]}
         gantt={{
           start: "invoice_date",
@@ -289,6 +292,7 @@ export const Vencimientos: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findAllByText(/^F-2026-/);
+    await expect(canvas.getByText("Cliente · Lácteos del Valle")).toBeVisible();
     await userEvent.click(canvas.getByLabelText("Gantt"));
     await expect(await canvas.findByText("Lácteos del Valle")).toBeVisible();
     await userEvent.hover(canvas.getAllByText("F-2026-0064")[0]!);

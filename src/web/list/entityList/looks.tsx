@@ -330,12 +330,11 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             calendarDateOf(valueAt(meta, row, ganttAsked.start)) ??
             MISSING_DATE,
           nameHeader: viewOf(meta, meta?.display || meta?.identity || "id", locale).label,
+          // The task name can be a button. A table cell can itself be a link or button.
           detailOf:
             detail === undefined
               ? undefined
-              : (row) =>
-                  cells?.[detail]?.(row) ??
-                  textOf(meta, detail, valueAt(meta, row, detail), locale),
+              : (row) => textOf(meta, detail, valueAt(meta, row, detail), locale),
           ...ganttAsked.options,
         };
 

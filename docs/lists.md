@@ -249,7 +249,10 @@ the selection of a tile provider and the command that saves a move.
 ### Gantt with a record preview
 
 The name column comes from the display field and the span from the two date fields.
-`detail` reads the cell renderer or model text. With no detail field the chart shows
+`detail` reads localized model text. Table cells can contain interactive controls
+that would sit inside the task button. Use `options.detailOf` for custom text
+or non-interactive markup and `options.preview` for actions.
+With no detail field the chart shows
 the dates. Use inline content without buttons in the name and bar. The preview can
 hold a component with its own actions and hooks.
 
