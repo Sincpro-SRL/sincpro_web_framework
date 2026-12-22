@@ -120,6 +120,10 @@ src/
             │                         presented entities. Exports only, no screen
             └── <face>/               what that face draws of it: its screens (the main components), menu.ts,
                                       panel.ts — entered by that face only
+e2e/                          the browser tests, over the built web and the real backend (browser-testing.md):
+├── <bounded context>/*.spec.ts   what must never break, one folder per bounded context
+├── support/                  the application's `test` and its people: how they sign in
+└── clients/                  the client of the backend's test environment — generated, never edited
 ```
 
 A product with several applications (backoffice, POS, portal, shop) is a monorepo (pnpm
