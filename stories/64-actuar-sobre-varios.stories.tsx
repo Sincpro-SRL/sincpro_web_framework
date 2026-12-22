@@ -229,7 +229,12 @@ export const ReanudarUnLote: Story = {
       name: "Reintentar fallidos y ejecutar pendientes",
     });
     await userEvent.click(resume);
-    await canvas.findByRole("button", { name: "Reintentar los que fallaron" });
+    // One record at a time: on a loaded runner each takes the better part of a second.
+    await canvas.findByRole(
+      "button",
+      { name: "Reintentar los que fallaron" },
+      { timeout: 10_000 },
+    );
     await expect(canvas.queryByText(/sin ejecutar/)).toBeNull();
   },
 };
