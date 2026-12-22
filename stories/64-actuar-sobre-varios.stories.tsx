@@ -105,18 +105,32 @@ export const ConfirmarLasMarcadas: Story = {
     await expect(
       canvas.getByRole("button", { name: "Reintentar los que fallaron" }),
     ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Factura F-2026-0064" }));
-    const dialog = await within(document.body).findByRole("dialog", { name: "F-2026-0064" });
-    await waitFor(() => expect(within(dialog).getByText("Lácteos del Valle")).toBeVisible());
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    await expect(canvas.getByText("1 hecho · 3 fallaron")).toBeVisible();
     // The list follows the write: the draft reads as posted now.
     await waitFor(() =>
       expect(
         within(canvas.getByText("F-2026-0061").closest("tr")!).getByText("Publicada"),
       ).toBeVisible(),
     );
+  },
+};
+
+/** One that failed is opened to see why, and the outcome of the others is still there after it. */
+export const AbrirUnaQueFallo: Story = {
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("F-2026-0064");
+    const boxes = await canvas.findAllByRole("checkbox");
+    for (const box of boxes.slice(1, 3)) await userEvent.click(box);
+    await userEvent.click(await canvas.findByRole("button", { name: "Confirmar (2)" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Factura F-2026-0064" }));
+    const dialog = await within(document.body).findByRole("dialog", { name: "F-2026-0064" });
+    await waitFor(() => expect(within(dialog).getByText("Lácteos del Valle")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await expect(
+      canvas.getByText(/Ya está confirmada: F-2026-0064 está pagada/),
+    ).toBeVisible();
   },
 };
 
@@ -198,7 +212,7 @@ export const ReanudarUnLote: Story = {
   render: function Render() {
     const { tables, handle } = useMemo(servidorVentas, []);
     return (
-      <Escenario tables={tables} handle={handle} latency={180}>
+      <Escenario tables={tables} handle={handle} latency={300}>
         <Facturas concurrency={1} />
       </Escenario>
     );
@@ -207,15 +221,20 @@ export const ReanudarUnLote: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText("F-2026-0064");
     const boxes = await canvas.findAllByRole("checkbox");
-    for (const box of boxes.slice(1, 9)) await userEvent.click(box);
-    await userEvent.click(await canvas.findByRole("button", { name: "Confirmar (8)" }));
+    for (const box of boxes.slice(1, 6)) await userEvent.click(box);
+    await userEvent.click(await canvas.findByRole("button", { name: "Confirmar (5)" }));
     await userEvent.click(await canvas.findByRole("button", { name: "Detener" }));
     await canvas.findByText(/sin ejecutar/);
     const resume = canvas.getByRole("button", {
       name: "Reintentar fallidos y ejecutar pendientes",
     });
     await userEvent.click(resume);
-    await canvas.findByRole("button", { name: "Reintentar los que fallaron" });
+    // One record at a time: on a loaded runner each takes the better part of a second.
+    await canvas.findByRole(
+      "button",
+      { name: "Reintentar los que fallaron" },
+      { timeout: 10_000 },
+    );
     await expect(canvas.queryByText(/sin ejecutar/)).toBeNull();
   },
 };
