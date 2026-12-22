@@ -82,14 +82,14 @@ function queueLookOf<T extends AnyRecord>(asked: {
   const { listing, columns, titleOf, queue } = asked;
   const { meta, locale } = listing;
   const category = queue?.category;
+  const partial =
+    listing.paging === "pages"
+      ? listing.page.hasPrev || listing.page.hasNext
+      : listing.hasMore || listing.capped;
   return {
     titleOf,
-    numbered:
-      queue?.numbered ??
-      (queue?.options?.positionOf !== undefined ||
-        (listing.paging === "pages"
-          ? !listing.page.hasPrev && !listing.page.hasNext
-          : !listing.hasMore && !listing.capped)),
+    partial,
+    numbered: queue?.numbered ?? (queue?.options?.positionOf !== undefined || !partial),
     categoryOf:
       category === undefined ? undefined : (row: T) => categoryOf(meta, row, category),
     categoryLabel:
@@ -317,6 +317,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
         };
 
   const ganttAsked = asked.gantt;
+  const detail = ganttAsked?.detail;
   const gantt: ListGantt<T> | undefined =
     ganttAsked === undefined
       ? undefined
@@ -328,6 +329,12 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             calendarDateOf(valueAt(meta, row, ganttAsked.end)) ??
             calendarDateOf(valueAt(meta, row, ganttAsked.start)) ??
             MISSING_DATE,
+          nameHeader: viewOf(meta, meta?.display || meta?.identity || "id", locale).label,
+          // The task name can be a button. A table cell can itself be a link or button.
+          detailOf:
+            detail === undefined
+              ? undefined
+              : (row) => textOf(meta, detail, valueAt(meta, row, detail), locale),
           ...ganttAsked.options,
         };
 

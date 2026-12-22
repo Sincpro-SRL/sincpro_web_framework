@@ -2825,3 +2825,10 @@ Remaining gaps include cross-page comparisons by identity, a Gantt range callbac
 server queue positions and commands for claiming the next item. Whole-result medians,
 distinct counts and weighted averages require server support before they can be offered
 as list totals. The comparison helpers only operate on the bounded operands of a diff.
+
+## Gantt previews and partial queues
+
+Story 102 reads invoice dates and a customer field into a Gantt and renders a preview
+for the hovered invoice. The chart's span covers the loaded tasks. The queue tells
+web-ui when a lane size comes from a partial page. Absolute positions and totals still
+belong to the service. Group paging within a lane is a separate interaction.

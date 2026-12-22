@@ -55,6 +55,7 @@ export const ColaPorEstado: Story = {
     await userEvent.click(canvas.getByLabelText("Cola"));
     const cola = await canvas.findByRole("heading", { name: "Borrador" });
     const carril = cola.closest("[data-ui='record-queue.lane']")!;
+    await expect(within(carril as HTMLElement).getByText(/en esta página/)).toBeVisible();
     // The first of the lane is the first the list holds: numbered 1, in the server's order.
     await expect(within(carril as HTMLElement).getByText("1")).toBeVisible();
     await expect(
@@ -257,5 +258,47 @@ export const EnElMapaYElPlano: Story = {
     await expect(canvas.queryByText(/Arrastr/)).toBeNull();
     await userEvent.click(canvas.getByLabelText("Plano"));
     await expect(await canvas.findByRole("button", { name: sede })).toBeVisible();
+  },
+};
+
+export const Vencimientos: Story = {
+  decorators: EnElTiempo.decorators,
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 8 });
+    return (
+      <EntityList
+        listing={listing}
+        columns={COLUMNAS}
+        cells={{
+          customer_name: (invoice) => <strong>Cliente · {invoice.customer_name}</strong>,
+        }}
+        views={["table", "gantt"]}
+        gantt={{
+          start: "invoice_date",
+          end: "due_date",
+          detail: "customer_name",
+          options: {
+            zoom: "week",
+            preview: (invoice) => (
+              <strong>
+                {invoice.number} · {invoice.customer_name}
+              </strong>
+            ),
+          },
+        }}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText(/^F-2026-/);
+    await expect(canvas.getByText("Cliente · Lácteos del Valle")).toBeVisible();
+    await userEvent.click(canvas.getByLabelText("Gantt"));
+    await expect(await canvas.findByText("Lácteos del Valle")).toBeVisible();
+    await userEvent.hover(canvas.getAllByText("F-2026-0064")[0]!);
+    const preview = await within(document.body).findByRole("dialog", { name: "F-2026-0064" });
+    await waitFor(() => expect(preview).toBeVisible());
+    await expect(preview).toHaveTextContent("F-2026-0064 · Lácteos del Valle");
+    await userEvent.keyboard("{Escape}");
   },
 };

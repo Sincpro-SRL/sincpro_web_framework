@@ -246,6 +246,37 @@ is independent of the search and pin, stays paged and clears on changing present
 The default remains the list's page. The application owns the meaning of a coordinate,
 the selection of a tile provider and the command that saves a move.
 
+### Gantt with a record preview
+
+The name column comes from the display field and the span from the two date fields.
+`detail` reads localized model text. Table cells can contain interactive controls
+that would sit inside the task button. Use `options.detailOf` for custom text
+or non-interactive markup and `options.preview` for actions.
+With no detail field the chart shows
+the dates. Use inline content without buttons in the name and bar. The preview can
+hold a component with its own actions and hooks.
+
+```tsx
+<EntityList
+  listing={invoices}
+  views={["table", "gantt"]}
+  gantt={{
+    start: "invoice_date",
+    end: "due_date",
+    detail: "customer_name",
+    options: {
+      zoom: "week",
+      renderBar: (invoice) => invoice.number,
+      preview: (invoice) => <InvoicePreview invoice={invoice} />,
+    },
+  }}
+/>
+```
+
+`options.detailOf` overrides the field. The Gantt describes the loaded page. A queue
+over a partial page also labels its local counts as such. A server group keeps its
+own count. Use `options.renderLaneHeader` when the heading needs a server measure.
+
 ### Discrete periods with records
 
 A Gantt shows continuous tasks. For recurring charges or a single payment use a

@@ -254,6 +254,8 @@ export type EntityCalendar<T extends AnyRecord = AnyRecord> = {
 
 /** The Gantt: the fields the span starts and ends on. */
 export type EntityGantt<T extends AnyRecord = AnyRecord> = {
+  /** Model text below the task name, unless options.detailOf supplies the content. */
+  detail?: string;
   options?: Omit<ListGantt<T>, "titleOf" | "startOf" | "endOf">;
   start: string;
   end: string;
