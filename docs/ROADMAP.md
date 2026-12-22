@@ -95,7 +95,7 @@ engine, in memory). Hand-written model: `defineMeta` + `field.*`.
   (`useRecord`: its draft, preview and refusals) filled in steps; `Wizard.Step fields` is a mark
   resolved into web-ui's `StepFlow.Step` slot, blocked by the model's missing fields and the
   server's errors, the last step naming what finishing does; a refusal takes the flow back to the
-  step that holds the field (story 91). Found on the way: a refused field kept its message after
+  step that holds the field, including a refused cell under a lines field (story 91). Found on the way: a refused field kept its message after
   it was corrected — every record screen showed it until the next save, and a wizard stayed
   blocked. `useRecord` now drops the refusal's word on a field once it is written again. Open: a
   step that is a choice (no field: «individual or company»), and the step in a window's `params`
