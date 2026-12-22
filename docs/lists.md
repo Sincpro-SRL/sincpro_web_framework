@@ -189,6 +189,15 @@ count is the server's, capped; typing waits for a pause; a newer question cancel
 the model definition is asked once per entity; repeated reads come from a cache that a write
 clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 rows.
 
+### Inspecting failed records in a batch
+
+`BatchProgress` accepts `labelOf(key)` to name a record and `onOpen(key)` to open
+it in the host. A failure keeps its server reason. When the host supplies no
+opening, the name stays plain text. Opening a failure leaves the batch in place
+and runs no command. A retry still targets only unsuccessful or skipped records.
+The key can refer to a record outside the current page, so resolve it by identity.
+Story 64 reads the failed invoice and returns to the same results.
+
 ## Composing catalog views
 
 Compare and review use the record name as the heading and omit its duplicate row by
