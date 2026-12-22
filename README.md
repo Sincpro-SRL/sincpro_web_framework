@@ -137,6 +137,7 @@ listed there by the question it answers, in its three levels.
 | Keeping every screen current after a write         | [Queries and changes](docs/queries-and-changes.md)   |
 | Opening a related record, mounting the application | [The workspace](docs/workspace.md)                   |
 | Rendering pages on a server                        | [Server rendering](docs/server-rendering.md)         |
+| Testing the application in a browser               | [Browser tests](docs/browser-testing.md)             |
 | Tracing and reporting errors                       | [Telemetry and errors](docs/telemetry-and-errors.md) |
 | Adopting the generated client                      | [ADOPTION](docs/ADOPTION.md)                         |
 

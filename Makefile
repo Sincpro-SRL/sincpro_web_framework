@@ -13,6 +13,7 @@ help:
 	@echo "  typecheck       tsc --noEmit"
 	@echo "  doctor          the traps tsc does not catch"
 	@echo "  test            vitest: the logic in Node + every use case (story + play) in Chrome"
+	@echo "  test-browser    Playwright: what ./testing gives, on a small whole application"
 	@echo "  verify-format   format + lint + doctor, then fail if the tree is dirty (CI)"
 	@echo "  build           compile into dist/"
 	@echo "  dev             Storybook on :6008 — the use cases"
@@ -85,6 +86,12 @@ doctor:
 	if $(SCAN) 'from "$(PACKAGE)/(telemetry|errors)' src | grep -vE '^src/(telemetry|errors)/' | $(NOT_COMMENT); then \
 		echo >&2 "✘ telemetry/ or errors/ imported by the package — an application picks them, nothing loads them"; found=1; \
 	fi; \
+	if $(SCAN) 'from "@playwright/|from "$(PACKAGE)/testing' src | grep -v '^src/testing/' | $(NOT_COMMENT); then \
+		echo >&2 "✘ testing/ imported by the package — only an application's browser tests load it"; found=1; \
+	fi; \
+	if $(SCAN) 'from "(react|react-dom|@sincpro/web-ui|@sincpro/web-composer)["/]|from "$(PACKAGE)/(react|web)/' src/testing | $(NOT_COMMENT); then \
+		echo >&2 "✘ testing/ importing what draws — it runs in Node, where a stylesheet does not load"; found=1; \
+	fi; \
 	if $(SCAN) 'from "@sincpro/client-framework/' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ a path inside @sincpro/client-framework — import its public entry"; found=1; \
 	fi; \
@@ -92,10 +99,15 @@ doctor:
 	echo "✓ no traps found"
 
 # One runner, two projects (vitest.config.ts): `model` in Node, `storybook` in a real Chrome —
-# the stories ARE the tests, and Storybook's «Run tests» runs these same ones.
-test:
+# the stories ARE the tests, and Storybook's «Run tests» runs these same ones. `./testing` is made
+# for Playwright's own runner, so it is proved by it.
+test: test-browser
 	@echo "🧪 Running tests..."
 	@VITE_CONFIG_NATIVE_IGNORE_WARNING=true npx vitest run
+
+test-browser:
+	@echo "🧪 Running the browser tests of ./testing..."
+	@npx playwright test --config tests/browser
 
 verify-format: format lint doctor
 	@if ! git diff --quiet; then \
@@ -166,5 +178,5 @@ clean:
 	@rm -rf dist storybook-static node_modules
 	@echo "✓ Cleaned"
 
-.PHONY: help prepare-environment install init typecheck format lint doctor test verify-format build codegen-fixtures \
+.PHONY: help prepare-environment install init typecheck format lint doctor test test-browser verify-format build codegen-fixtures \
 	dev storybook update-version publish deploy clean
