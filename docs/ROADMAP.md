@@ -2832,3 +2832,13 @@ Story 102 reads invoice dates and a customer field into a Gantt and renders a pr
 for the hovered invoice. The chart's span covers the loaded tasks. The queue tells
 web-ui when a lane size comes from a partial page. Absolute positions and totals still
 belong to the service. Group paging within a lane is a separate interaction.
+
+## Found while writing `./testing`
+
+- **web-ui: a field is marked in one form style only.** `Field` and `DataField` carry `data-ui="field"`
+  in the «settings» style and not in the dense one, and a value only read (`ReadValue`) is tied to its
+  label by nothing: a screen reader does not say which field it is, and a test finds it by the group
+  they share. `data-ui="field"` in both, and `aria-labelledby` on the value, would serve both.
+- **web-ui: the copy table cannot be read in Node.** Its entry loads stylesheets, so the words of
+  «Save», «Discard» and «Close» are written again in `src/testing/words.ts`. An entry with the copy
+  alone would remove them.

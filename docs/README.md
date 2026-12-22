@@ -6,18 +6,20 @@ runnable example, the reference, and what it does not do.
 
 ## Where to start
 
-| If you are…                                        | Start here                                                     |
-| -------------------------------------------------- | -------------------------------------------------------------- |
-| Setting up an application                          | [Getting started](getting-started.md)                          |
-| Showing N records: search, filter, group, page     | [Lists](lists.md)                                              |
-| Showing and editing one record                     | [Records](records.md)                                          |
-| Writing how a value or a record reads              | [Values and records](values-and-records.md)                    |
-| Acting: a Command or a use case                    | [Commands](commands.md)                                        |
-| Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md) |
-| Opening a related record, mounting the application | [The workspace](workspace.md)                                  |
-| Rendering pages on a server                        | [Server rendering](server-rendering.md)                        |
-| Tracing and reporting errors                       | [Telemetry and errors](telemetry-and-errors.md)                |
-| Adopting the generated client                      | [ADOPTION](ADOPTION.md)                                        |
+| If you are…                                        | Start here                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------- |
+| Setting up an application                          | [Getting started](getting-started.md)                                   |
+| Showing N records: search, filter, group, page     | [Lists](lists.md)                                                       |
+| Showing and editing one record                     | [Records](records.md)                                                   |
+| Writing how a value or a record reads              | [Values and records](values-and-records.md)                             |
+| Acting: a Command or a use case                    | [Commands](commands.md)                                                 |
+| Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md)          |
+| Opening a related record, mounting the application | [The workspace](workspace.md)                                           |
+| Rendering pages on a server                        | [Server rendering](server-rendering.md)                                 |
+| Tracing and reporting errors                       | [Telemetry and errors](telemetry-and-errors.md)                         |
+| [Browser tests](browser-testing.md)                | How does a test say what a person does, and check what the backend did? |
+| Testing the application in a browser               | [Browser tests](browser-testing.md)                                     |
+| Adopting the generated client                      | [ADOPTION](ADOPTION.md)                                                 |
 
 ## Every page
 

@@ -1,0 +1,40 @@
+import {
+  ENGLISH_FRAMEWORK_COPY,
+  type FrameworkCopy,
+  SPANISH_FRAMEWORK_COPY,
+} from "@sincpro/web-framework/core/copy";
+
+/**
+ * The words of the buttons the stack draws by itself — not the application's —, which a browser
+ * test presses: a window's confirmation, a record's «Save».
+ *
+ * Context: `confirm` and `proceed` are this package's (`FrameworkCopy.command`). `save`, `discard`
+ * and `close` are web-ui's, whose table cannot be read here: its module loads stylesheets, which
+ * Node — where Playwright runs — refuses.
+ */
+export type ScreenWords = {
+  /** Sends what an action asked. */
+  confirm: string;
+  /** Does what an action that destroys said it would do. */
+  proceed: string;
+  save: string;
+  discard: string;
+  close: string;
+};
+
+const wordsOf = (
+  { command }: FrameworkCopy,
+  drawn: Pick<ScreenWords, "save" | "discard" | "close">,
+): ScreenWords => ({ confirm: command.send, proceed: command.confirm, ...drawn });
+
+export const ENGLISH_SCREEN_WORDS: ScreenWords = wordsOf(ENGLISH_FRAMEWORK_COPY, {
+  save: "Save",
+  discard: "Discard",
+  close: "Close",
+});
+
+export const SPANISH_SCREEN_WORDS: ScreenWords = wordsOf(SPANISH_FRAMEWORK_COPY, {
+  save: "Guardar",
+  discard: "Descartar",
+  close: "Cerrar",
+});

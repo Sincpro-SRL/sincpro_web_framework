@@ -1,0 +1,71 @@
+import { expect, type Page, test } from "@playwright/test";
+import type { Entity } from "@sincpro/client-framework";
+import { RecordOnScreen } from "@sincpro/web-framework/testing/record";
+import type { ScreenWords } from "@sincpro/web-framework/testing/words";
+
+/** Where an entity's screens are: what `entity.ref(id)` answers. */
+export type EntityReference = Pick<Entity<never>, "ref">;
+
+export type PersonSettings = {
+  /** The path of the page that holds the workspace: `/`, `/panel`. */
+  workspacePath: string;
+  words: ScreenWords;
+};
+
+/**
+ * One person at a browser of their own. An application adds what only it knows — how somebody signs
+ * in — by extending it:
+ *
+ *     export class ShopPerson extends Person {
+ *       async signIn(username: string, password: string) { … }
+ *     }
+ */
+export class Person {
+  /** The record on their screen. */
+  readonly record: RecordOnScreen;
+
+  constructor(
+    readonly name: string,
+    readonly page: Page,
+    protected readonly settings: PersonSettings,
+  ) {
+    this.record = new RecordOnScreen(page, settings.words);
+  }
+
+  /** Go straight to a record, as a link to it does. */
+  async openRecord(entity: EntityReference, id: string): Promise<RecordOnScreen> {
+    await this.open(entity, id);
+    return this.record;
+  }
+
+  /** Go straight to an entity's list. */
+  async openList(entity: EntityReference): Promise<void> {
+    await this.open(entity);
+  }
+
+  /** The workspace keeps its place in the URL: this is @sincpro/web-composer's address of a page. */
+  private async open(entity: EntityReference, id?: string): Promise<void> {
+    const { domain, kind } = entity.ref();
+    const reference = `${domain}:${kind}${id === undefined ? "" : `/${encodeURIComponent(id)}`}`;
+    await test.step(`${this.name} opens ${reference}`, async () => {
+      const place = `${this.settings.workspacePath}#/w?p=${encodeURIComponent(reference)}`;
+      await this.page.goto(place);
+    });
+  }
+
+  /** Open a record from the list on screen, by something its row says. */
+  async chooseRow(text: string | RegExp): Promise<RecordOnScreen> {
+    await this.page
+      .getByRole("row")
+      .filter({ hasText: text })
+      .first()
+      .getByText(text)
+      .click();
+    return this.record;
+  }
+
+  /** What the application told them, wherever it is written. */
+  async expectMessage(text: string | RegExp): Promise<void> {
+    await expect(this.page.getByText(text).first()).toBeVisible();
+  }
+}

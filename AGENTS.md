@@ -41,18 +41,20 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 
 ## Where things go
 
-| Folder               | What                                                                                                                                                                    | May import                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `src/core/`          | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                                                            | `@sincpro/criteria`, `@sincpro/client-framework` |
-| `src/react/`         | hooks and the provider — state, no drawing                                                                                                                              | `core/`, React, `@sincpro/criteria-react`        |
-| `src/web/list/`      | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                                                    | everything above, web-ui, composer               |
-| `src/web/record/`    | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer          |
-| `src/web/board/`     | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer          |
-| `src/web/workspace/` | the composer: views, skin, `useRecordInWorkspace`, `<SincproApp>`                                                                                                       | everything above, web-ui, composer               |
-| `stories/`           | the use cases, one scenario per story, with `play`                                                                                                                      | the package's public entry only                  |
-| `stories/support/`   | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                  | —                                                |
-| `tests/`             | vitest (`model` project, Node) over `core/` and `react/`                                                                                                                | —                                                |
-| `docs/`              | one page per component (`README.md` is the index, `documentation.md` the template), `PURPOSE.md`, `ROADMAP.md`, `ADOPTION.md`, `ARCHITECTURE.md`, `PATTERNS.md`, `prd/` | —                                                |
+| Folder               | What                                                                                                                                                                    | May import                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/core/`          | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                                                            | `@sincpro/criteria`, `@sincpro/client-framework`                                           |
+| `src/react/`         | hooks and the provider — state, no drawing                                                                                                                              | `core/`, React, `@sincpro/criteria-react`                                                  |
+| `src/web/list/`      | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                                                    | everything above, web-ui, composer                                                         |
+| `src/web/record/`    | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                    |
+| `src/web/board/`     | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer                                                    |
+| `src/web/workspace/` | the composer: views, skin, `useRecordInWorkspace`, `<SincproApp>`                                                                                                       | everything above, web-ui, composer                                                         |
+| `src/testing/`       | `./testing`: an application's browser tests — people, records by the words on screen                                                                                    | `core/copy`, `@playwright/test`; types of `@sincpro/client-framework` — nothing that draws |
+| `stories/`           | the use cases, one scenario per story, with `play`                                                                                                                      | the package's public entry only                                                            |
+| `stories/support/`   | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                  | —                                                                                          |
+| `tests/`             | vitest (`model` project, Node) over `core/` and `react/`                                                                                                                | —                                                                                          |
+| `tests/browser/`     | Playwright's own runner over `src/testing/`, on a small whole application (`application/`)                                                                              | the package's public entries                                                               |
+| `docs/`              | one page per component (`README.md` is the index, `documentation.md` the template), `PURPOSE.md`, `ROADMAP.md`, `ADOPTION.md`, `ARCHITECTURE.md`, `PATTERNS.md`, `prd/` | —                                                                                          |
 
 ## Hard rules (the build enforces them)
 
@@ -269,6 +271,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **A long play runs out of time before it fails an assertion.** A story is one scenario; a play
   that walks ten (search, open, edit, save, a modal, its rows…) passes alone and times out under
   load. Split it.
+- **`./testing` runs in Node, in Playwright's runner.** It imports nothing that draws: web-ui and the
+  composer load stylesheets there and fail. That is why web-ui's «Save» and «Close», and the
+  composer's address of a page, are written in it — `tests/browser/` runs them against the real ones.
+  A change to how a field, an action's window or the lifecycle is drawn is proved there too
+  (`make test-browser`): applications' tests stand on those names.
 - **Telemetry and error reporting are optional entries** (`./telemetry`, `./telemetry/server`,
   `./errors`): nothing else imports them (`make doctor`), their SDKs are optional peers loaded
   with `import()`, and without them — or if they fail to load — use cases run untraced and
