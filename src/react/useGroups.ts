@@ -106,6 +106,8 @@ export type Groups<T> = {
   fromOf: (bucket: Bucket<T>) => number;
   /** Why reading what a group holds failed — its level below or its rows —, or `null`. */
   errorOf: (bucket: Bucket<T>) => unknown;
+  /** Asks the groups on screen again, as `Listing.reload` does its rows: after a failure. */
+  reload: () => void;
 };
 
 /** A level read below an open group: its groups so far and how many it makes in all. */
@@ -225,6 +227,7 @@ export function useGroups<T extends AnyRecord>(
 
   // Grouped, the list's own page is nobody's: it waits until the grouping ends.
   const hold = listing.hold;
+  const [askedAgain, setAskedAgain] = useState(0);
   useEffect(() => {
     hold(grouped);
     return () => hold(false);
@@ -517,7 +520,18 @@ export function useGroups<T extends AnyRecord>(
     return () => aborter.abort();
     // `listing.question` is read through `question`, its content.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [read, entityKey, question, split, measured, waiting, context, writes, groupPageSize]);
+  }, [
+    read,
+    entityKey,
+    question,
+    split,
+    measured,
+    waiting,
+    context,
+    writes,
+    groupPageSize,
+    askedAgain,
+  ]);
 
   /** The first page of the root, more of it: offset past what is in hand. */
   const moreRoot = () => {
@@ -591,6 +605,7 @@ export function useGroups<T extends AnyRecord>(
   return {
     levels,
     group: setLevels,
+    reload: () => setAskedAgain((times) => times + 1),
     status: root.status,
     buckets: root.buckets,
     error: root.error,

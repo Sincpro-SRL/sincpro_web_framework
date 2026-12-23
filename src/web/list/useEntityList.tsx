@@ -152,6 +152,7 @@ export function useEntityList<
     selection: held,
     selectionActions,
     changeMany,
+    detail,
     embedded = false,
     create = true,
     commands = NO_COMMANDS,
@@ -395,6 +396,13 @@ export function useEntityList<
           failure === null
             ? null
             : [failure.heading, failure.sentence].filter(Boolean).join(". "),
+        // Offered only when asking again can help: «you have no access» does not change.
+        onRetry:
+          failure?.retryable === true
+            ? grouped
+              ? groups.reload
+              : listing.reload
+            : undefined,
       },
       filtered: listing.selection !== undefined || listing.text !== "",
       empty: emptyOf(empty, frameworkCopy().list),
@@ -445,6 +453,7 @@ export function useEntityList<
       totalled,
       rowActions: rows.rowActions,
       reorder: rows.reorder.move,
+      detail,
       rowOf: face.rowOf,
       sheetColumns: face.sheetColumns,
       tones: face.tones,

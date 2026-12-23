@@ -251,6 +251,22 @@ Nothing is emptied unless «Leave it empty» says so. At most 200 at once.
 A screen with its own gesture uses the hook: `useBatchEdit(invoices).run(selection, { due_date })`.
 Story 112.
 
+### What a record holds, under its row
+
+```tsx
+<EntityList listing={listing} detail={(invoice) => <InvoiceLines invoice={invoice} />} />
+```
+
+An arrow at the row's start opens the application's component under it, and several stay open to
+be compared; a press on the row still opens the record. The component is mounted when its row
+opens, so what it reads is asked for the rows a person opened and never for the page. Return
+`null` for a record that holds nothing: it gets no arrow. The table only. Story 113.
+
+### A list that could not be read
+
+It says why and offers «Try again» when asking again can help (`Problem.retryable`): a refusal for
+lack of access has no button. Grouped, it asks the groups again (`useGroups().reload`).
+
 ### Inspecting failed records in a batch
 
 Stopping a batch lets in-flight commands finish. The action names the records
