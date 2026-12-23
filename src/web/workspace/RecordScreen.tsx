@@ -8,8 +8,10 @@ import { formOf } from "@sincpro/web-framework/core/form";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { type RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import { useCounts } from "@sincpro/web-framework/react/useCounts";
 import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
@@ -23,6 +25,7 @@ import {
   useRecordLifecycleActions,
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
 import { Refused } from "@sincpro/web-framework/web/Refused";
+import { type AutoReload, useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import { type RecordTag, useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
 import { Aggregate } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 import {
@@ -48,6 +51,7 @@ import {
   Crumbs,
   Pager,
   Rail,
+  Reload,
   Smart,
 } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import { Related } from "@sincpro/web-framework/web/workspace/recordScreen/Related";
@@ -194,6 +198,14 @@ export type RecordScreenProps<T extends AnyRecord> = {
    * record: nobody writes about a record that does not exist yet.
    */
   conversation?: ConversationSetup | undefined;
+  /**
+   * A button that reads the whole screen again: the record, its related lists, its history.
+   * Beside it, how often it does so alone: `true` lets the person choose, starting off;
+   * `{ seconds: 30 }` starts on; `{ seconds: 30, choices: [] }` fixes it.
+   * It waits while something typed is not saved, and while nobody looks at the tab
+   * (`useAutoReload`).
+   */
+  autoReload?: AutoReload | undefined;
   /** The screen's tree. Without it, the default screen. */
   children?: ReactNode;
 };
@@ -214,6 +226,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   actions,
   history,
   conversation,
+  autoReload,
   children,
 }: RecordScreenProps<T>) {
   const { api, resource } = useViewOf("RecordScreen", ownApi, ownResource);
@@ -268,6 +281,8 @@ function RecordScreenRoot<T extends AnyRecord>({
       : undefined;
   const screen = refused === undefined ? fresh : settled.current;
   const { reading } = screen;
+  const hasUnsaved = (reading.status === "ready" && reading.edit.dirty) || unsaved.size > 0;
+  const reloading = useAutoReload(autoReload, { entity, paused: hasUnsaved });
   const talk = useConversationActivity(conversation, reading.isNew ? "" : reading.id);
   const [page, setPage] = useState<string | undefined>(undefined);
   const [restoredAway, setRestoredAway] = useState(false);
@@ -392,6 +407,10 @@ function RecordScreenRoot<T extends AnyRecord>({
           <LifecycleButtons actions={lifecycle.actions} />
         </>
       ),
+    autoReload:
+      autoReload === undefined || reading.isNew
+        ? undefined
+        : reloadControlOf({ options: autoReload, state: reloading, unsaved: hasUnsaved }),
     hostActions: recordScope.host,
     offerInDock,
     holdUnsaved,
@@ -437,23 +456,25 @@ function RecordScreenRoot<T extends AnyRecord>({
     );
 
   return (
-    <RecordScreenContext.Provider value={state}>
-      {refused === undefined ? null : (
-        <Refused error={refused.error} onRetry={refused.reload} />
-      )}
-      <Record {...screen.record}>{resolveParts(tree, state)}</Record>
-      {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
-      {lifecycle.dialog}
-      {docked.map((one) => (
-        <Fragment key={one.action.id}>{one.dialog}</Fragment>
-      ))}
-      {recordScope.host(
-        writtenActions.length === 0
-          ? null
-          : writtenActions.map((one, i) => <Fragment key={i}>{one.children}</Fragment>),
-      )}
-      {recordScope.window}
-    </RecordScreenContext.Provider>
+    <ReadingsBoundary readings={reloading.readings}>
+      <RecordScreenContext.Provider value={state}>
+        {refused === undefined ? null : (
+          <Refused error={refused.error} onRetry={refused.reload} />
+        )}
+        <Record {...screen.record}>{resolveParts(tree, state)}</Record>
+        {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
+        {lifecycle.dialog}
+        {docked.map((one) => (
+          <Fragment key={one.action.id}>{one.dialog}</Fragment>
+        ))}
+        {recordScope.host(
+          writtenActions.length === 0
+            ? null
+            : writtenActions.map((one, i) => <Fragment key={i}>{one.children}</Fragment>),
+        )}
+        {recordScope.window}
+      </RecordScreenContext.Provider>
+    </ReadingsBoundary>
   );
 }
 
@@ -465,6 +486,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Rail,
   Crumbs,
   Pager,
+  Reload,
   Smart,
   Actions,
   Paper,

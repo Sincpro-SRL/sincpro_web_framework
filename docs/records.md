@@ -173,6 +173,13 @@ function InvoiceView() {
 }
 ```
 
+### Reading it again every so often
+
+`<RecordScreen entity={invoices} autoReload />` reads the record, its related lists and its history
+again, by hand or at the interval a person chooses. It waits while something typed is not saved. In
+a rail written by hand the control is `<RecordScreen.Reload />`. See
+[Live](LIVE.md#reading-again-every-so-often).
+
 ### A record written with web-ui's `Record`
 
 A record keeps writing web-ui's `Record` tree. Its fields come from the model; a related record

@@ -8,7 +8,7 @@ import { part } from "@sincpro/web-framework/web/parts";
 import type { useConversationActivity } from "@sincpro/web-framework/web/record/conversation";
 import { type ConversationActivity } from "@sincpro/web-framework/web/record/conversation";
 import type { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
-import { type DockAction, type SmartLink } from "@sincpro/web-ui";
+import { type DockAction, type ReloadControlProps, type SmartLink } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext } from "react";
 
 /** A record that is on screen: read, never loading or failed. */
@@ -40,6 +40,8 @@ export type RecordScreenState = {
   docked: ReturnType<typeof actionsOf>["dock"];
   /** The actions the screen draws by hand, with the lifecycle's buttons beside them. */
   drawn: ReactNode | null;
+  /** The control that reads the screen again (`autoReload`), when it has one. */
+  autoReload: ReloadControlProps | undefined;
   /** What hangs off the record, opened in the workspace (`links`). */
   links: readonly SmartLink[];
   /** The root record's own `<Action>`s, written in its `Aggregate`: they join the screen's. */

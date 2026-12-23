@@ -39,7 +39,43 @@ renewing the session to reopen it at once.
 
 Nothing else is live. A list, a record or a count reads again after a write this process made
 (the change feed, `useWrites`), when the context changes (another company), or when the screen
-asks for it. It does not read again on someone else's write.
+asks for it. It does not read again on someone else's write, unless the
+screen reads itself every so often (below).
+
+## Reading again every so often
+
+A cash desk, a reception or a board on the wall looks at what others change, and no notice tells
+it. One prop, the same on the three, draws a reload button and beside it how often to do it alone:
+
+```tsx
+<EntityList listing={listing} autoReload />                                {/* off until chosen */}
+<RecordScreen entity={invoices} autoReload={{ seconds: 30 }} />            {/* starts on */}
+<Dashboard title="Sales" autoReload={{ seconds: 60, choices: [] }}>…</Dashboard> {/* fixed */}
+```
+
+- **What it reads**: everything drawn inside — the record, its related lists, its history, the
+  application's own readings (`useListing`, `useRecord`, `useCount`…) —, without naming it.
+- **Never from the cache**: it says on the process's change feed that those entities may have
+  changed, which is how a write makes the screens read again. Filter, page, open groups and what
+  is chosen stay.
+- **It waits** while a record has something typed and not saved (the button says so), while nobody
+  looks at the tab and without a network; what was due is read when someone is back.
+- **The interval is the screen's**: it is not remembered between visits.
+
+A screen of its own uses the hook, with the button it wants:
+
+```tsx
+const reloading = useAutoReload({ seconds: 30 }, { paused: dirty });
+
+<ReadingsBoundary readings={reloading.readings}>
+  <AutoReloadControl options={{ seconds: 30 }} state={reloading} unsaved={dirty} />
+  <Orders />
+</ReadingsBoundary>;
+```
+
+In a rail written by hand the control is `<RecordScreen.Reload />`. Each interval is a request per
+reading on screen and per person: thirty seconds for a wall, never one for a hundred people.
+Story 114.
 
 ## The trace of a message, from one screen to another
 
