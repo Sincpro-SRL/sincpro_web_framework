@@ -21,10 +21,10 @@ configure({ asyncUtilTimeout: 5000 });
 const preview: Preview = {
   parameters: {
     layout: "fullscreen",
-    /* Reported in the a11y panel, not a failure: what the stories draw is web-ui's, and its
-       a11y bugs (the search bar's input loses its name once a chip is put) are fixed there,
-       not here — see docs/ROADMAP.md. */
-    a11y: { test: "todo" },
+    /* No scan with each story: it could not fail one — what the stories draw is web-ui's, and its
+       accessibility is fixed there — and it took a third of the time of the long lists. The
+       a11y panel still scans the story on screen, on demand. */
+    a11y: { test: "off" },
     controls: { expanded: true },
   },
   globalTypes: {
