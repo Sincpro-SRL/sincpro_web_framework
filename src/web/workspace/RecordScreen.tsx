@@ -57,6 +57,7 @@ import {
   useFormStyle,
 } from "@sincpro/web-ui";
 import {
+  cloneElement,
   type ComponentProps,
   createContext,
   Fragment,
@@ -65,6 +66,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -126,6 +128,10 @@ type RecordScreenState = {
   phone: boolean;
   /** web-ui's «settings» form style: each section a card, so the main one needs its name. */
   settings: boolean;
+  /** web-ui's «sections» form style: the pages are cards, one under the other. */
+  sectioned: boolean;
+  /** It is drawn in a page that is not the open one: kept, out of sight. */
+  hidden: boolean;
   /** The actions the view style floats in the dock (the screen's and the lifecycle's). */
   docked: ReturnType<typeof actionsOf>["dock"];
   /** The actions the screen draws by hand, with the lifecycle's buttons beside them. */
@@ -135,9 +141,10 @@ type RecordScreenState = {
   /** The root record's own `<Action>`s, written in its `Aggregate`: they join the screen's. */
   hostActions: (children: ReactNode) => ReactNode;
   /** What another record of the screen offers in the dock — nothing, once it is gone. */
-  offerInDock: (record: string, actions: readonly DockAction[]) => void;
-  /** Another record of the screen holds unsaved work, or no longer does. */
-  holdUnsaved: (record: string, unsaved: boolean) => void;
+  offerInDock: (block: string, actions: readonly DockAction[]) => void;
+  /** Another record of the screen holds unsaved work, or no longer does — by the block that
+   *  edits it: the same record in two blocks is two edits. */
+  holdUnsaved: (block: string, unsaved: boolean) => void;
   /** The restored draft's notice was put away: the draft stays, its notice is read. */
   restoredAway: boolean;
   putRestoredAway: () => void;
@@ -276,8 +283,9 @@ const Activity = screenPart<NoProps>("Activity", (_props, { screen, talk }) =>
  * The one2many as pages of a notebook — `names` chooses and orders them. Not on a new record:
  * it has no lines on the server yet.
  *
- * Or the application's own pages, web-ui's `Record.Page`s written in it: only the open one is
- * drawn, so what each reads is asked for when it is opened.
+ * Or the application's own pages, web-ui's `Record.Page`s written in it: each is drawn when it is
+ * first opened, so what it reads is asked for then, and kept from there on — what was typed in
+ * one survives a look at another.
  *
  *     <RecordScreen.Pages>
  *       <Record.Page id="account" label="Account"><AccountBlock /></Record.Page>
@@ -290,10 +298,21 @@ const Pages = screenPart<{ names?: readonly string[]; children?: ReactNode }>(
     const { names, children } = props;
     const { reading, page, setPage } = state;
     if (children !== undefined) {
-      const first = topOf(children)[0]?.props as { id?: string } | undefined;
+      const written = topOf(children) as ReactElement<WrittenPage>[];
+      const current = page ?? written[0]?.props.id ?? "";
       return (
-        <Record.Pages current={page ?? first?.id} onChange={setPage}>
-          {children}
+        <Record.Pages current={current} onChange={setPage}>
+          {state.sectioned
+            ? children
+            : written.map((one) =>
+                // web-ui draws the open page's children: the same element in every page, so that
+                // React keeps it when another one opens.
+                cloneElement(
+                  one,
+                  { key: one.props.id },
+                  <OpenedPages pages={written} current={current} />,
+                ),
+              )}
         </Record.Pages>
       );
     }
@@ -314,6 +333,36 @@ const Pages = screenPart<{ names?: readonly string[]; children?: ReactNode }>(
     );
   },
 );
+
+type WrittenPage = { id: string; children?: ReactNode };
+
+/** The pages opened so far, the current one in sight. */
+function OpenedPages({
+  pages,
+  current,
+}: {
+  pages: readonly ReactElement<WrittenPage>[];
+  current: string;
+}) {
+  const state = useScreenState("Pages");
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set([current]));
+  if (!opened.has(current)) setOpened(new Set([...opened, current]));
+  return pages
+    .filter(({ props }) => opened.has(props.id))
+    .map(({ props }) => (
+      <div
+        key={props.id}
+        hidden={props.id !== current}
+        className="flex min-w-0 flex-col gap-5"
+      >
+        <RecordScreenContext.Provider
+          value={{ ...state, hidden: state.hidden || props.id !== current }}
+        >
+          {props.children}
+        </RecordScreenContext.Provider>
+      </div>
+    ));
+}
 
 /**
  * What happened to the edit itself, as web-ui's notices of the record — never among the fields:
@@ -476,19 +525,25 @@ function Fields({
  */
 function Columns({ side, children }: { side: ReactNode; children: ReactNode }) {
   const state = useScreenState("Columns");
-  if (state.columns === 1)
-    return (
-      <>
-        {children}
-        {side}
-      </>
-    );
+  // The same tree in both: a window made narrower moves the side, never starts over what is
+  // being typed in it.
+  const wide = state.columns > 1;
   return (
-    <div className="grid grid-cols-3 items-start gap-8 has-[>aside:empty]:grid-cols-1">
-      <div className="col-span-2 flex min-w-0 flex-col gap-5 has-[+aside:empty]:col-span-1">
+    <div
+      className={
+        wide
+          ? "grid grid-cols-3 items-start gap-8 has-[>aside:empty]:grid-cols-1"
+          : "flex min-w-0 flex-col gap-5"
+      }
+    >
+      <div
+        className={`flex min-w-0 flex-col gap-5 ${wide ? "col-span-2 has-[+aside:empty]:col-span-1" : ""}`}
+      >
         {children}
       </div>
-      <aside className="flex min-w-0 flex-col gap-5 border-l border-line pl-8 empty:hidden">
+      <aside
+        className={`flex min-w-0 flex-col gap-5 empty:hidden ${wide ? "border-l border-line pl-8" : ""}`}
+      >
         <RecordScreenContext.Provider value={{ ...state, columns: 1 }}>
           {side}
         </RecordScreenContext.Provider>
@@ -546,7 +601,12 @@ function Disclosure<T extends AnyRecord = AnyRecord>({
     if (recalled(kept)) setOpen(true);
   }, [kept]);
   const calls = (field: string) =>
-    (names ?? []).some((name) => field === name || field.startsWith(`${name}/`));
+    (names ?? []).some((name) => {
+      // An embedded field is written `receipt.number`, and refused at `receipt/number`.
+      const at = name.replaceAll(".", "/");
+      const said = field.replaceAll(".", "/");
+      return said === at || said.startsWith(`${at}/`);
+    });
   const needed =
     Object.keys(edit.errors).some(calls) ||
     ((edit.dirty || reading.isNew) && edit.missing.some(calls));
@@ -645,7 +705,7 @@ function SummaryCard<T extends AnyRecord>({
         value: fact.value,
       }))}
       onOpen={
-        opening === null || target === null
+        opening === null || target === null || opening.holds?.(target) === false
           ? undefined
           : () => opening.open(target, opening.targets[0] ?? "page")
       }
@@ -765,7 +825,7 @@ type AggregateProps<T extends AnyRecord> = {
  *         <RecordScreen entity={entity}>
  *           <RecordScreen.Rail />
  *           <RecordScreen.Paper>
- *             <RecordScreen.Aggregate entity={members}>
+ *             <RecordScreen.Aggregate entity={members} id={(one) => one.id}>
  *               <RecordScreen.Actions><MemberActions /></RecordScreen.Actions>
  *               <MemberData />
  *             </RecordScreen.Aggregate>
@@ -803,13 +863,26 @@ type AggregateProps<T extends AnyRecord> = {
 function Aggregate<T extends AnyRecord>(props: AggregateProps<T>) {
   const state = useScreenState("Aggregate");
   const { entity } = props;
+  const [typedIn, setTypedIn] = useState<string | null>(null);
   if (entity.key === state.reading.entity.key) return <OwnAggregate {...props} />;
   const id =
     typeof props.id === "function" ? props.id(state.reading.record as never) : props.id;
-  // A new record has no other yet; and another one opened starts its block over.
-  if (state.reading.isNew || id === null || id === undefined || id === "")
-    return props.absent ?? null;
-  return <OtherAggregate key={id} {...props} id={id} />;
+  // A new record has no other yet; and another one opened starts its block over — once what is
+  // typed in this one is saved or discarded: a refresh that points elsewhere never drops it.
+  const asked = state.reading.isNew ? null : id;
+  const shown = typedIn ?? asked;
+  if (shown === null || shown === undefined || shown === "") return props.absent ?? null;
+  return <OtherAggregate key={shown} {...props} id={shown} onTyped={setTypedIn} />;
+}
+
+/** Reads the record again after a gesture — never over what is being typed: that one reads
+ *  again when it is saved or discarded. */
+function useReloadUntyped<T extends AnyRecord>(reading: RecordReading<T>): () => void {
+  const latest = useRef(reading);
+  latest.current = reading;
+  return useCallback(() => {
+    if (!latest.current.edit.dirty) latest.current.reload();
+  }, []);
 }
 
 /** What is written in an aggregate: its workflow, what is done beside it, and its blocks. */
@@ -847,8 +920,10 @@ function useBlockActions<T extends AnyRecord>(reading: RecordReading<T>) {
     meta: reading.meta,
     entity,
     record: true,
-    afterRun: reading.reload,
+    afterRun: useReloadUntyped(reading),
   });
+  // Typed into, its save comes first.
+  const busy = reading.edit.dirty || reading.edit.saving;
   return {
     scope,
     buttons: (subject === undefined ? [] : scope.offered(subject)).map((one) => (
@@ -857,7 +932,7 @@ function useBlockActions<T extends AnyRecord>(reading: RecordReading<T>) {
         size="sm"
         role={one.danger ? "danger" : "ghost"}
         icon={one.icon}
-        disabled={one.disabled}
+        disabled={one.disabled || busy}
         onClick={one.start}
       >
         {one.label}
@@ -894,17 +969,17 @@ function OwnAggregate<T extends AnyRecord>({ title, hint, children }: AggregateP
   );
 }
 
-/** What of the dock's actions decides how it is drawn: compared to know when to draw again. */
-function drawnAs(actions: readonly DockAction[]): string {
-  return JSON.stringify(
-    actions.map((one) => [
-      one.id,
-      one.label,
-      one.hint,
-      one.primary,
-      one.danger,
-      one.disabled,
-    ]),
+/** Whether the dock would draw both alike: everything an action says but what it runs. */
+function drawnAlike(before: readonly DockAction[], now: readonly DockAction[]): boolean {
+  const said = ({ onSelect: _run, ...rest }: DockAction) => rest as Record<string, unknown>;
+  return (
+    before.length === now.length &&
+    now.every((one, at) => {
+      const [a, b] = [said(before[at]!), said(one)];
+      return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) =>
+        Object.is(a[key], b[key]),
+      );
+    })
   );
 }
 
@@ -914,7 +989,12 @@ function OtherAggregate<T extends AnyRecord>({
   title,
   hint,
   children,
-}: AggregateProps<T> & { id: string }) {
+  onTyped,
+}: AggregateProps<T> & {
+  id: string;
+  /** This record holds what was typed (its key), or no longer does (`null`). */
+  onTyped: (id: string | null) => void;
+}) {
   const state = useScreenState("Aggregate");
   const read = useRecord(entity, id);
   const [editing, setEditing] = useState(false);
@@ -922,11 +1002,12 @@ function OtherAggregate<T extends AnyRecord>({
   const { edit } = read;
   // Leaving the screen asks for this record's unsaved work as it does for the screen's own.
   const { holdUnsaved } = state;
-  const unsaved = `${entity.key}/${id}`;
+  const block = useId();
   useEffect(() => {
-    holdUnsaved(unsaved, edit.dirty);
-    return () => holdUnsaved(unsaved, false);
-  }, [holdUnsaved, unsaved, edit.dirty]);
+    holdUnsaved(block, edit.dirty);
+    onTyped(edit.dirty ? id : null);
+    return () => holdUnsaved(block, false);
+  }, [holdUnsaved, onTyped, block, id, edit.dirty]);
   const summarize = useSummaryOf(entity);
   const ready = reading.status === "ready";
   const scope = useActionScope<T>({
@@ -936,34 +1017,46 @@ function OtherAggregate<T extends AnyRecord>({
     meta: reading.meta,
     entity,
     record: true,
-    afterRun: reading.reload,
+    afterRun: useReloadUntyped(reading),
   });
-  const block = useBlockActions(reading);
+  const blockActions = useBlockActions(reading);
   const copy = frameworkCopy().record;
   const named = title ?? (nameOf(reading.meta, reading.locale) || undefined);
   // Its workflow goes to the dock, saying whose it is — not while it is being typed into: its
   // save comes first. The dock is told when what it draws changes; a press runs the latest.
   const offered: DockAction[] =
-    !ready || editing
+    !ready || editing || state.hidden
       ? []
       : scope.offered(reading.record).map((one) => {
           const action = dockActionOf(one);
-          return { ...action, id: `${entity.key}/${one.id}`, hint: action.hint ?? named };
+          return {
+            ...action,
+            id: `${entity.key}/${id}/${one.id}`,
+            hint: action.hint ?? named,
+          };
         });
   const latest = useRef(offered);
   latest.current = offered;
-  const drawn = drawnAs(offered);
+  const told = useRef<readonly DockAction[]>([]);
   const { offerInDock } = state;
   useEffect(() => {
+    if (drawnAlike(told.current, latest.current)) return;
+    told.current = latest.current;
     offerInDock(
-      unsaved,
+      block,
       latest.current.map((one) => ({
         ...one,
         onSelect: () => latest.current.find((now) => now.id === one.id)?.onSelect?.(),
       })),
     );
-  }, [offerInDock, unsaved, drawn]);
-  useEffect(() => () => offerInDock(unsaved, []), [offerInDock, unsaved]);
+  });
+  useEffect(
+    () => () => {
+      told.current = [];
+      offerInDock(block, []);
+    },
+    [offerInDock, block],
+  );
   if (reading.status === "loading")
     return (
       <FormSection title={named} hint={hint} columns={1}>
@@ -1021,7 +1114,7 @@ function OtherAggregate<T extends AnyRecord>({
           </>
         ) : (
           <>
-            {block.buttons}
+            {blockActions.buttons}
             {edit.writable ? (
               <Button size="sm" role="ghost" onClick={() => setEditing(true)}>
                 {copy.editAggregate}
@@ -1035,8 +1128,8 @@ function OtherAggregate<T extends AnyRecord>({
       <RecordScreenContext.Provider value={inside}>
         {scope.host(actions)}
         {scope.window}
-        {block.scope.host(beside)}
-        {block.scope.window}
+        {blockActions.scope.host(beside)}
+        {blockActions.scope.window}
       </RecordScreenContext.Provider>
       {edit.conflict ? (
         <Callout tone="bad" title={copy.conflict}>
@@ -1196,7 +1289,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       return next;
     });
   }, []);
-  const screen = useRecordScreen(
+  const fresh = useRecordScreen(
     entity,
     { api, resource },
     {
@@ -1210,6 +1303,18 @@ function RecordScreenRoot<T extends AnyRecord>({
       unsaved: unsaved.size > 0,
     },
   );
+  // Read again and refused while another of its records is being typed into: the screen stays as
+  // it was, saying so — replaced by the refusal, what was typed would go with it.
+  const settled = useRef(fresh);
+  if (fresh.reading.status === "ready") settled.current = fresh;
+  const refused =
+    fresh.reading.status === "failed" &&
+    unsaved.size > 0 &&
+    settled.current.reading.status === "ready" &&
+    settled.current.reading.id === fresh.reading.id
+      ? fresh.reading
+      : undefined;
+  const screen = refused === undefined ? fresh : settled.current;
   const { reading } = screen;
   const talk = useConversationActivity(conversation, reading.isNew ? "" : reading.id);
   const [page, setPage] = useState<string | undefined>(undefined);
@@ -1223,7 +1328,8 @@ function RecordScreenRoot<T extends AnyRecord>({
   const related = linked.filter(isRelated);
   const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
   const phone = usePhone(api);
-  const settings = useFormStyle() === "settings";
+  const formStyle = useFormStyle();
+  const settings = formStyle === "settings";
   // Its own lifecycle (`Delete`, the trash): once it is out of every reading the surface closes,
   // and every list that showed it reads again by itself.
   const lifecycle = useRecordLifecycleActions(reading, (done) =>
@@ -1277,7 +1383,10 @@ function RecordScreenRoot<T extends AnyRecord>({
     stored === undefined ? [] : recordScope.offered(stored).map(dockActionOf);
   // One call to action: the screen's record's; when it has none, the first another gives.
   const mine = [...own.dock, ...offeredHere];
-  const theirs = [...others.values()].flat();
+  // The same record in two blocks offers its steps once.
+  const theirs = [
+    ...new Map([...others.values()].flat().map((one) => [one.id, one])).values(),
+  ];
   const calling = mine.some((one) => one.primary === true)
     ? undefined
     : theirs.find((one) => one.primary === true);
@@ -1305,6 +1414,8 @@ function RecordScreenRoot<T extends AnyRecord>({
     columns: phone || (api.surface !== "page" && api.surface !== "modal") ? 1 : 2,
     phone,
     settings,
+    sectioned: formStyle === "sections",
+    hidden: false,
     docked:
       own.drawn === null
         ? [...mine, ...besides, ...lifecycle.actions]
@@ -1363,6 +1474,9 @@ function RecordScreenRoot<T extends AnyRecord>({
 
   return (
     <RecordScreenContext.Provider value={state}>
+      {refused === undefined ? null : (
+        <Refused error={refused.error} onRetry={refused.reload} />
+      )}
       <Record {...screen.record}>{resolveParts(tree, state)}</Record>
       {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
       {lifecycle.dialog}

@@ -240,6 +240,9 @@ export function servidorPersonas() {
       row === undefined ? undefined : Object.assign(row, next, { version: row.version + 1 });
     if (gesture === "edit") {
       const values = sent["values"] as AnyRecord;
+      // The account's name is the member's, kept there by the server.
+      if (found[1] === "socios" && cuenta !== undefined && "nombre" in values)
+        cuenta.nombre = String(values["nombre"]);
       return found[1] === "socios"
         ? { socio: { ...change(socio, values) } }
         : { cuenta: { ...change(cuenta, values) } };

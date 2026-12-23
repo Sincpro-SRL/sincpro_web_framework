@@ -31,6 +31,9 @@ import { createContext, type ReactNode, useContext } from "react";
  */
 export type RecordOpening = {
   open: (ref: ResourceRef, to: OpenTarget) => void;
+  /** Whether a view here draws it: what nobody registered is not offered as a press that would
+   *  open a notice. Without it, everything opens. */
+  holds?: (ref: ResourceRef) => boolean;
   /** Where it may open from here, the default first. */
   targets: readonly OpenTarget[];
   /** The form is not on a page — a panel, a peek, a modal: a list inside it starts as rows

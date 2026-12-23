@@ -4,8 +4,10 @@ import { type Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate, fieldStateOf } from "@sincpro/web-framework/core/edit";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { defaultFields, STAMPS } from "@sincpro/web-framework/core/present";
 import { backReference, isKeyValue } from "@sincpro/web-framework/core/relation";
+import { useFramework } from "@sincpro/web-framework/react/context";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useRelated } from "@sincpro/web-framework/react/useRelated";
 import { EntityList, type EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
@@ -97,9 +99,14 @@ export function RelatedList<P extends AnyRecord, T extends AnyRecord>({
   if (long || searching) barred.current = true;
   const create = opening?.create;
   // A press opens where the view says first; «Abrir en…» offers every other place.
-  const refOf = (row: T) => entity.ref(String(row[meta?.get_id || meta?.identity || "id"]));
+  // Its key is read by the model known when it is pressed, not when the row was drawn.
+  const { metas } = useFramework();
+  const refOf = (row: T) => {
+    const known = knownModelOf(metas, entity) ?? meta;
+    return entity.ref(String(row[known?.get_id || known?.identity || "id"]));
+  };
   const ways: Partial<EntityListProps<T>> =
-    opening === null
+    opening === null || opening.holds?.(entity.ref("")) === false
       ? {}
       : {
           onOpen: (row) => opening.open(refOf(row), opening.targets[0] ?? "page"),

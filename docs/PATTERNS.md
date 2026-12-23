@@ -318,7 +318,7 @@ function PersonRecord({ entity }: { entity: Entity }) {
     <RecordScreen entity={entity}>
       <RecordScreen.Rail />
       <RecordScreen.Paper>
-        <RecordScreen.Aggregate entity={members} title="Member">
+        <RecordScreen.Aggregate entity={members} title="Member" id={(one: Account) => one.id}>
           <RecordScreen.Actions>
             <MemberActions />
           </RecordScreen.Actions>
@@ -407,6 +407,10 @@ tabs, nor tabs inside a folded section. Beyond six, it is more than one screen: 
 
 A record with no page of its own opens whoever holds it: `Summary opens={(variant) =>
 products.ref(variant.product_id)}`.
+
+**What is typed in a block outlives what happens around it**: another tab, a narrower window, the
+screen's record failing to be read again, or pointing at another one. It goes when it is saved or
+discarded, and leaving the screen asks. A block's own `BlockActions` wait until then.
 
 Another record always looks like one: a card with its state's colour on the edge, or a block
 headed by its name and its state. Its fields are never mixed with the screen's.
