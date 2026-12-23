@@ -113,7 +113,7 @@ export class RecordOnScreen {
   }
 
   /** What a field says, whole, whether it can be written or only read; a part of it is asked with a
-   *  `RegExp`. A day that can be written reads as it is filled, `2026-12-31`.
+   *  `RegExp`, and `""` is a field with nothing in it. A day that can be written reads as it is filled, `2026-12-31`.
    *
    *  Context: which of the two it is may change while the screen reads the record again — after an
    *  action, a draft is only read —, so each look decides anew. */
@@ -126,7 +126,7 @@ export class RecordOnScreen {
       if (await control.count()) await expect(control).toHaveValue(value, look);
       else
         await expect(
-          saidIn(field, label, value),
+          saidIn(field, value === "" ? this.words.unset : value),
           `the field «${label}» says ${String(value)}: ${await field.innerText(look)}`,
         ).toBeVisible(look);
     }).toPass({ timeout: FIELD_SAYS_WITHIN });

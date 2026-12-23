@@ -29,11 +29,16 @@ export function fieldOf(place: Locator, label: string): Locator {
   return place.locator(".group\\/field").filter({ has: name }).first();
 }
 
-/** What a field only read says: the whole of `value`, never a part of it, and never its label. */
-export const saidIn = (field: Locator, label: string, value: string | RegExp): Locator =>
+/**
+ * Where a field only read says the whole of `value`, never a part of it.
+ *
+ * Context: whatever the form's style, web-ui draws a field's name first — with its help and its marks —
+ * and its value after it: a help that reads as the value is not the value.
+ */
+export const saidIn = (field: Locator, value: string | RegExp): Locator =>
   field
-    .getByText(value, { exact: true })
-    .filter({ hasNotText: named(label) })
+    .locator(":scope > :not(:first-child), :scope > :not(:first-child) *")
+    .and(field.page().getByText(value, { exact: true }))
     .first();
 
 /** Type a day into the parts of a date, whatever order the locale writes them in. */

@@ -201,14 +201,14 @@ one meant.
 `testSystem()` answers where each process of the worker's system is — `address(name)`,
 `testEnvironment(name)` —, and `numberOfSystems()` how many there are.
 
-| `RecordOnScreen`                                 | What it does                                                                                        |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `runAction(label, answers?)`                     | Presses, answers, confirms, and waits for its window to close                                       |
-| `startAction(label)`                             | Presses and answers its `ActionWindow`: `fill`, `confirm`, `expectRefusal`, `expectClosed`, `close` |
-| `fill(values)`, `save()`                         | Writes fields by label; saves and waits until nothing is left                                       |
-| `expectField(label, value)`                      | What a field says, whole: «Paid» is not «Not paid». A part of it is asked with a `RegExp`           |
-| `expectTitle(title)`                             | The record's name                                                                                   |
-| `expectActionOffered` / `expectActionNotOffered` | Whether an action is there                                                                          |
+| `RecordOnScreen`                                 | What it does                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `runAction(label, answers?)`                     | Presses, answers, confirms, and waits for its window to close                                                   |
+| `startAction(label)`                             | Presses and answers its `ActionWindow`: `fill`, `confirm`, `expectRefusal`, `expectClosed`, `close`             |
+| `fill(values)`, `save()`                         | Writes fields by label; saves and waits until nothing is left                                                   |
+| `expectField(label, value)`                      | What a field says, whole: «Paid» is not «Not paid». A part of it is asked with a `RegExp`; `""` is an empty one |
+| `expectTitle(title)`                             | The record's name                                                                                               |
+| `expectActionOffered` / `expectActionNotOffered` | Whether an action is there                                                                                      |
 
 When a test fails, its report has each person's screen and what the backend did.
 

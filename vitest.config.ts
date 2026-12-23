@@ -39,6 +39,10 @@ export default mergeConfig(
           plugins: [storybookTest({ configDir: ".storybook" })],
           test: {
             name: "storybook",
+            // The time a play has, its accessibility scan included. On the CI runner a list of 64
+            // rows took ten times what it takes here (1.6 s) and ran out of 15 s in three runs of
+            // five. What never comes still fails in five (`asyncUtilTimeout`).
+            testTimeout: 30_000,
             browser: {
               enabled: true,
               headless: true,
