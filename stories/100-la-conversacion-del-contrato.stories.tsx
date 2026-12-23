@@ -13,7 +13,7 @@ import {
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { servidorVentas } from "./support/servidor";
 import { clienteMeta, clientes, type Factura, facturaMeta, facturas } from "./support/ventas";
@@ -199,6 +199,7 @@ export const DesdeElContrato: Story = {
 
     const caja = canvas.getByRole("textbox", { name: "Enviar mensaje" });
     await userEvent.type(caja, "Ya está corregido{Enter}");
-    await expect(await canvas.findByText("Ya está corregido")).toBeVisible();
+    /* Asked again each time: the server's message takes the place of the one drawn at once. */
+    await waitFor(() => expect(canvas.getByText("Ya está corregido")).toBeVisible());
   },
 };

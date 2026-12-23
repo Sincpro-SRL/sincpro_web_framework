@@ -170,7 +170,8 @@ export const EnLaFicha: Story = {
 
     const caja = canvas.getByRole("textbox", { name: "Enviar mensaje" });
     await userEvent.type(caja, "Ya está corregido{Enter}");
-    await expect(await canvas.findByText("Ya está corregido")).toBeVisible();
+    /* Asked again each time: the server's message takes the place of the one drawn at once. */
+    await waitFor(() => expect(canvas.getByText("Ya está corregido")).toBeVisible());
 
     /* The next one fails: it stays, with its words, and is sent again. */
     CONVERSACION.fallarElProximo();
@@ -178,7 +179,7 @@ export const EnLaFicha: Story = {
     await expect(await canvas.findByText("No se envió")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Reintentar" }));
     await waitFor(() => expect(canvas.queryByText("No se envió")).toBeNull());
-    await expect(canvas.getByText("¿La reenvío al cliente?")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("¿La reenvío al cliente?")).toBeVisible());
   },
 };
 
@@ -263,7 +264,7 @@ export const EditarYBorrarConDeshacer: Story = {
       { timeout: 10000 },
     );
     await userEvent.type(caja, "Primera versión{Enter}");
-    await expect(await canvas.findByText("Primera versión")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Primera versión")).toBeVisible());
 
     const [editar] = await canvas.findAllByRole(
       "button",
@@ -274,7 +275,7 @@ export const EditarYBorrarConDeshacer: Story = {
     const edicion = await canvas.findByRole("textbox", { name: "Editar el mensaje" });
     await userEvent.clear(edicion);
     await userEvent.type(edicion, "Versión corregida{Enter}");
-    await expect(await canvas.findByText("Versión corregida")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Versión corregida")).toBeVisible());
     await expect(canvas.getByText("(editado)")).toBeVisible();
 
     const [barra] = await canvas.findAllByRole("toolbar", {
@@ -284,6 +285,6 @@ export const EditarYBorrarConDeshacer: Story = {
     await userEvent.click(await page.findByRole("menuitem", { name: "Eliminar" }));
     await expect(await canvas.findByText("Se eliminó este mensaje")).toBeVisible();
     await userEvent.click(await page.findByRole("button", { name: "Deshacer" }));
-    await expect(await canvas.findByText("Versión corregida")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Versión corregida")).toBeVisible());
   },
 };
