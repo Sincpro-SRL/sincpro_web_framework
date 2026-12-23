@@ -194,15 +194,21 @@ export {
 } from "@sincpro/web-framework/web/workspace/record";
 export {
   EntityRecord,
-  type FieldDrawn,
-  type ReadyRecord,
   RecordScreen,
   type RecordScreenProps,
   type RelatedLink,
-  useRecordNotices,
+} from "@sincpro/web-framework/web/workspace/RecordScreen";
+export type { FieldDrawn } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
+export { useRecordNotices } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
+export {
+  type RelatedRecords,
+  useRelatedRecords,
+} from "@sincpro/web-framework/web/workspace/recordScreen/Related";
+export {
+  type ReadyRecord,
   useScreenColumns,
   useScreenRecord,
-} from "@sincpro/web-framework/web/workspace/RecordScreen";
+} from "@sincpro/web-framework/web/workspace/recordScreen/state";
 export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 export {

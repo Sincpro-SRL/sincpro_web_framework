@@ -360,6 +360,18 @@ function PersonRecord({ entity }: { entity: Entity }) {
 | A card about others                                          | What starts from what the card says: «Register a payment» on the dues, «Reset the password» on the account's summary                         | `RecordScreen.Actions` inside `Summary` / `Related` |
 | A row                                                        | What is done to that one                                                                                                                     | `EntityList.RowActions`                             |
 
+**«More» shows whose each action is**, and how that one stands: the opened record first, what undoes
+last in its group. `RecordScreen.Actions grouping` picks how:
+
+| `grouping`           | It reads                                               | When                                             |
+| -------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| `sections` (default) | The record's name and state, its actions a step in     | Nearly always                                    |
+| `columns`            | The same, side by side; one under the other on a phone | Two or three records with several actions each   |
+| `note`               | «Reset the password (Account)», one flat list          | Two or three actions: a heading each is too much |
+| `submenus`           | The record's name, a row that opens its actions        | Many actions of each: a click more, a short menu |
+
+None of them fits: `grouping` takes a function, given the same sections and `run` (web-ui's `DockMenu`).
+
 The test for a block's heading: is it a Command on a record — «Approve», «Reset the password»? Then it is
 the dock's, even when the record is another one of the screen. A card is the exception, because
 the record behind it is not on the screen: its buttons are drawn in it and only there.
@@ -427,6 +439,22 @@ to be searched and paged there, and pushes down what the record is about.
   </FormGroup>
 </RecordScreen.Paper>
 ```
+
+**Ready forms, and your own in the same place.** Each piece comes with the usual forms; where it
+takes one, it takes a component of the application's, which READS what the piece already read —
+no second request, no props handed down —, and the heading, the state, the buttons and the errors
+stay the framework's:
+
+| Piece                  | Ready                                    | Your own                                                                 |
+| ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------ |
+| `Related`              | rows; `row` says how each one reads here | what is written in it, by `useRelatedRecords(dues)`: `{ listing, open }` |
+| `Summary`              | `facts`                                  | what is written in it, by `useScreenRecord(accounts)`: the card's record |
+| `Aggregate`            | its model's fields                       | the same: `useScreenRecord` gives the record of the block around it      |
+| `Actions`              | `grouping`: four forms                   | `grouping={({ sections, run }) => …}`                                    |
+| The index (`sections`) | every titled section                     | `useFormIndexEntry(title)`: the id for a block that draws itself         |
+
+A new form goes into the framework when a second application needs it; until then it is a component
+there.
 
 **The activity stays in sight** in every one of these forms: what happened and what was said is
 half of what a record answers. When width is short, the fields go one per line before it goes.

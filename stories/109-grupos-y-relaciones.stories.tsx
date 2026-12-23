@@ -1,8 +1,20 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { Action, entityView, RecordScreen, SincproApp } from "@sincpro/web-framework";
-import { FormStyleProvider, ViewStyleProvider } from "@sincpro/web-ui";
+import {
+  Action,
+  entityView,
+  RecordScreen,
+  SincproApp,
+  useRelatedRecords,
+  useScreenRecord,
+} from "@sincpro/web-framework";
+import {
+  Button,
+  type DockGrouping,
+  FormStyleProvider,
+  ViewStyleProvider,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo } from "react";
+import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { cobros, servidorCobros } from "./support/cobros";
@@ -23,10 +35,16 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+const Forma = createContext<DockGrouping>("sections");
+
 function Ficha() {
+  const forma = useContext(Forma);
   return (
     <RecordScreen entity={socios}>
-      <RecordScreen.Rail />
+      <RecordScreen.Rail>
+        <RecordScreen.Crumbs />
+        <RecordScreen.Actions grouping={forma} />
+      </RecordScreen.Rail>
       <RecordScreen.Paper>
         <RecordScreen.Aggregate entity={socios} title="Socio" grouped>
           <RecordScreen.Actions>
@@ -81,23 +99,37 @@ function Ficha() {
 
 const rutas: string[] = [];
 
-function App() {
+function App({
+  ficha = Ficha,
+  sinPagos,
+}: {
+  ficha?: () => ReactNode;
+  /** El servidor no responde por los pagos. */
+  sinPagos?: typeof deLosPagos;
+}) {
   const servidor = useMemo(() => servidorPersonas(), []);
   const tables = useMemo(
     () => ({ ...servidor.tables, "/cobros": servidorCobros().tables["/cobros"]! }),
     [servidor],
   );
   const operations = useMemo(
-    () => restOperations(memoryTransport(tables, { latency: 20, handle: servidor.handle })),
-    [tables, servidor],
+    () =>
+      restOperations(
+        memoryTransport(tables, {
+          latency: 20,
+          handle: servidor.handle,
+          refuse: sinPagos,
+        }),
+      ),
+    [tables, servidor, sinPagos],
   );
   const views = useMemo(
     () => [
-      entityView(socios, { operations, name: "Socios", record: Ficha }),
+      entityView(socios, { operations, name: "Socios", record: ficha }),
       entityView(cuentas, { operations, name: "Cuentas" }),
       entityView(cobros, { operations, name: "Pagos" }),
     ],
-    [operations],
+    [operations, ficha],
   );
   return (
     <ViewStyleProvider value="modern">
@@ -191,9 +223,200 @@ export const ElMenuDiceDeQuienEs: Story = {
     const page = within(canvasElement.ownerDocument.body);
     const barra = within(await canvas.findByRole("toolbar"));
     await userEvent.click(await barra.findByRole("button", { name: /^Más/ }));
-    const socio = within(await page.findByRole("group", { name: "Socio" }));
+    const socio = within(await page.findByRole("group", { name: /^Socio/ }));
     await expect(socio.getByRole("menuitem", { name: /Observar/ })).toBeInTheDocument();
-    const cuenta = within(page.getByRole("group", { name: "Cuenta de acceso" }));
+    const cuenta = within(
+      page.getByRole("group", { name: /^Cuenta de acceso.*Habilitada/i }),
+    );
     await expect(cuenta.getByRole("menuitem", { name: /Desactivar/ })).toBeInTheDocument();
+  },
+};
+
+export const ElMenuEntreParentesis: Story = {
+  parameters: descripcion(
+    "Sin títulos: cada acción dice entre paréntesis de quién es. Para dos o tres acciones.",
+  ),
+  beforeEach,
+  render: () => (
+    <Forma.Provider value="note">
+      <App />
+    </Forma.Provider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const barra = within(await canvas.findByRole("toolbar"));
+    await userEvent.click(await barra.findByRole("button", { name: /^Más/ }));
+    await expect(
+      await page.findByRole("menuitem", { name: /Desactivar \(Cuenta de acceso\)/ }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const ElMenuEnSubmenus: Story = {
+  parameters: descripcion(
+    "Cada registro es una fila que abre sus acciones. Para cuando cada uno tiene muchas.",
+  ),
+  beforeEach,
+  render: () => (
+    <Forma.Provider value="submenus">
+      <App />
+    </Forma.Provider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const barra = within(await canvas.findByRole("toolbar"));
+    await userEvent.click(await barra.findByRole("button", { name: /^Más/ }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Cuenta de acceso" }));
+    await expect(
+      await page.findByRole("menuitem", { name: /Desactivar/ }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Componentes de la aplicación: leen lo suyo de la tarjeta que los contiene. */
+function PagosEnLinea() {
+  const { listing, open } = useRelatedRecords(cobros);
+  return (
+    <ol aria-label="Pagos en línea" className="flex flex-wrap gap-2">
+      {listing.rows.map((cobro) => (
+        <li key={cobro.id}>
+          <Button size="sm" role="secondary" onClick={() => open?.(cobro)}>
+            {String(cobro.id)}
+          </Button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function CredencialDelSocio() {
+  const { record } = useScreenRecord(cuentas);
+  return <p>Credencial de {record.usuario}</p>;
+}
+
+let dibujos = 0;
+function Contador() {
+  useScreenRecord(socios);
+  dibujos += 1;
+  return null;
+}
+
+function FichaPropia() {
+  const deSocio = (socio: Socio) =>
+    ({ field: "socio_id", operator: "=", value: socio.id }) as const;
+  return (
+    <RecordScreen entity={socios}>
+      <RecordScreen.Rail>
+        <RecordScreen.Crumbs />
+        <RecordScreen.Actions
+          grouping={({ sections, run }) =>
+            sections.map((section) => (
+              <section key={section.label ?? ""} aria-label={section.label}>
+                {section.actions.map((action) => (
+                  <Button key={action.id} size="sm" role="ghost" onClick={() => run(action)}>
+                    {`${action.label} · ${section.status?.label ?? ""}`}
+                  </Button>
+                ))}
+              </section>
+            ))
+          }
+        />
+      </RecordScreen.Rail>
+      <RecordScreen.Paper>
+        <Contador />
+        <RecordScreen.Aggregate
+          entity={cuentas}
+          title="Cuenta"
+          id={(socio: Socio) => socio.id}
+        >
+          <RecordScreen.Actions>
+            <Action id="desactivar" label="Desactivar" command="desactivar" tucked />
+            <Action id="reactivar" label="Reactivar" command="reactivar" tucked />
+          </RecordScreen.Actions>
+        </RecordScreen.Aggregate>
+        <RecordScreen.Related entity={cobros} title="Pagos" where={deSocio}>
+          <PagosEnLinea />
+        </RecordScreen.Related>
+        <RecordScreen.Summary
+          entity={cuentas}
+          id={(socio: Socio) => socio.id}
+          title="Su credencial"
+        >
+          <CredencialDelSocio />
+        </RecordScreen.Summary>
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+
+export const ConComponentesPropios: Story = {
+  parameters: descripcion(
+    "Las mismas piezas con lo que dibuja la aplicación: los pagos en línea (`useRelatedRecords`), la credencial (`useScreenRecord` da el registro de SU tarjeta) y el menú «Más» (`grouping` como función).",
+  ),
+  beforeEach,
+  render: () => <App ficha={FichaPropia} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(await canvas.findByText(/^Credencial de /)).toBeInTheDocument();
+    const pagos = within(await canvas.findByRole("list", { name: "Pagos en línea" }));
+    await expect((await pagos.findAllByRole("button")).length).toBeGreaterThan(0);
+    const barra = within(await canvas.findByRole("toolbar"));
+    await userEvent.click(await barra.findByRole("button", { name: /^Más/ }));
+    const cuenta = within(await page.findByRole("region", { name: "Cuenta" }));
+    await userEvent.click(cuenta.getByRole("button", { name: /Desactivar · habilitada/i }));
+    await userEvent.click(await barra.findByRole("button", { name: /^Más/ }));
+    await expect(
+      await page.findByRole("button", { name: /Reactivar · desactivada/i }),
+    ).toBeInTheDocument();
+  },
+};
+
+export const LaFichaNoSeRedibujaSola: Story = {
+  parameters: descripcion("Quieta, la ficha no se vuelve a dibujar: nada la llama en vano."),
+  beforeEach,
+  render: () => <App ficha={FichaPropia} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText(/^Credencial de /);
+    await canvas.findByRole("list", { name: "Pagos en línea" });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const antes = dibujos;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await expect(dibujos - antes).toBeLessThan(3);
+  },
+};
+
+const deLosPagos = (route: string) =>
+  route.startsWith("/cobros")
+    ? {
+        status: 503,
+        kind: "unavailable" as const,
+        reason: "UNAVAILABLE",
+        next_step: "retry_later" as const,
+        retryable: true,
+        errors: [],
+        extensions: {},
+        detail: "El servicio de pagos no responde.",
+      }
+    : undefined;
+
+export const UnaTarjetaPropiaQueNoSePudoLeer: Story = {
+  parameters: descripcion(
+    "Los pagos no se pudieron leer: lo dice la tarjeta, con su «Reintentar». El componente de la aplicación no se dibuja vacío, como si no hubiera pagos.",
+  ),
+  beforeEach,
+  render: () => <App ficha={FichaPropia} sinPagos={deLosPagos} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText(/servicio de pagos no responde/),
+    ).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: /reintentar|intentar de nuevo/i }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("list", { name: "Pagos en línea" })).toBeNull();
   },
 };

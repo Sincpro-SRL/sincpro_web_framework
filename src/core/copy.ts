@@ -85,6 +85,7 @@ export type FrameworkCopy = {
     editAggregate: string;
     /** Every record related to this one, in their own list. */
     seeAll: string;
+    openRelated: string;
     noneRelated: string;
     saveAggregate: string;
     discardAggregate: string;
@@ -263,6 +264,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     general: "General",
     editAggregate: "Edit",
     seeAll: "See all",
+    openRelated: "Open",
     noneRelated: "None yet.",
     saveAggregate: "Save",
     discardAggregate: "Discard",
@@ -394,6 +396,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     general: "Datos generales",
     editAggregate: "Editar",
     seeAll: "Ver todo",
+    openRelated: "Abrir",
     noneRelated: "Todavía no hay.",
     saveAggregate: "Guardar",
     discardAggregate: "Descartar",

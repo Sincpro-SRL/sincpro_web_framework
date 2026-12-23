@@ -230,7 +230,7 @@ export const EntrarPorElSocio: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Más acciones" }));
     const pagina = within(document.body);
     await expect(
-      within(await pagina.findByRole("group", { name: "Cuenta de acceso" })).getByRole(
+      within(await pagina.findByRole("group", { name: /^Cuenta de acceso/ })).getByRole(
         "menuitem",
         { name: /Desactivar/ },
       ),
