@@ -140,6 +140,7 @@ export function useEntityList<
     empty,
     search = "bar",
     recent: askedRecent = false,
+    savedViews: keepsViews = true,
     sums,
     filters,
     facets,
@@ -401,6 +402,17 @@ export function useEntityList<
       facets: facets ?? definition?.facets,
       asked,
       recent,
+      // Not where it is a part of something else — inside a record, or opened to choose.
+      saved:
+        !keepsViews || embedded || choosing || choosingMany
+          ? undefined
+          : {
+              list: definition?.key ?? listing.entity.kind,
+              face: present,
+              onFace: (face: string) => {
+                if (views.includes(face)) setPresent(face);
+              },
+            },
       draft,
       setDraft,
       drawn: opening.started.drawn,

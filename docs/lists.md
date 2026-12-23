@@ -180,6 +180,35 @@ function InvoiceList() {
 }
 ```
 
+### A person's saved views
+
+A person builds the same list every morning: its filters, its grouping, its order, its face. They
+save it under a name from the search bar's favourites, and may open the list on it. What is kept
+is the question, never the records.
+
+Where it is kept is the application's to say; without it, no list offers it — a search may name a
+customer.
+
+```tsx
+// In this browser, each person's apart. They do not follow the person to another computer.
+const savedViews = useMemo(() => browserSavedViews({ owner: person.id }), [person.id]);
+
+<FrameworkProvider operations={operations} savedViews={savedViews}>
+```
+
+A store of the application's own answers two operations, `read(list)` and `write(list, views)`:
+
+```tsx
+const savedViews: SavedViews = {
+  read: async (list) => viewsFrom(await preferences.read(list)),
+  write: (list, views) => preferences.write(list, views),
+};
+```
+
+`list` is the named list's key (`defineList`), else its entity's kind. `EntityList
+savedViews={false}` offers none; a list inside a record, or opened to choose, never does. A screen
+with its own `List` hands `saved` to `EntitySearchBar`. Story 110.
+
 ### Built for large sets
 
 Nothing is filtered, ordered, counted or grouped on the page: every gesture is a question the

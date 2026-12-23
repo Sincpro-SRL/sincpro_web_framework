@@ -12,6 +12,7 @@ import type { AnyRecord, Criteria, Meta, Problem } from "@sincpro/criteria";
 import {
   FrameworkProvider,
   type RichTextSettings,
+  type SavedViews,
   type Uploads,
 } from "@sincpro/web-framework";
 import { type ReactNode, useMemo, useState } from "react";
@@ -40,6 +41,7 @@ export function Escenario({
   richText,
   uploads,
   upload,
+  savedViews,
   children,
 }: {
   tables: Readonly<Record<string, { meta: Meta; rows: readonly AnyRecord[] }>>;
@@ -63,6 +65,8 @@ export function Escenario({
   uploads?: Uploads;
   /** How the fake service keeps a file's bytes (`PUT /files/uploads/{id}`), or refuses them. */
   upload?: (link: string, file: Blob) => Uploaded | null | Promise<Uploaded | null>;
+  /** Where a person's views of a list are kept. */
+  savedViews?: SavedViews;
   children: ReactNode;
 }) {
   const transport = useMemo(
@@ -74,6 +78,7 @@ export function Escenario({
   const known = useMemo(() => ({ ...metasOfTables(tables), ...metas }), [tables, metas]);
   return (
     <FrameworkProvider
+      savedViews={savedViews}
       operations={operations}
       transport={transport}
       locale="es"

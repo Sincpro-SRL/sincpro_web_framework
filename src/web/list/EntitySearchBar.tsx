@@ -3,6 +3,7 @@
 import { type AnyRecord, type Expression, matching } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
+import type { SavedFilter } from "@sincpro/web-framework/core/savedViews";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { groupableOf } from "@sincpro/web-framework/web/list/groups";
@@ -11,6 +12,7 @@ import {
   useRecordsBrowser,
   useSearchRecords,
 } from "@sincpro/web-framework/web/list/records";
+import { useSavedViews } from "@sincpro/web-framework/web/list/savedViews";
 import { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
 import {
   type BuiltFilter,
@@ -115,6 +117,7 @@ export function EntitySearchBar<T extends AnyRecord>({
   facets: named,
   seed,
   recentKey,
+  saved,
 }: {
   listing: Listing<T>;
   /** The cuts this set offers by name: «sólo pagadas», «vencidas». */
@@ -135,6 +138,10 @@ export function EntitySearchBar<T extends AnyRecord>({
    *  remembered: what was searched may name a customer, and only the application knows
    *  whether its browsers may keep that. */
   recentKey?: string;
+  /** Offers the person's views of this list, where the application keeps them
+   *  (`FrameworkProvider savedViews`): the list's name in the store, and the face it is looked at
+   *  in, which a view keeps too. */
+  saved?: { list: string; face: string; onFace: (face: string) => void } | undefined;
 }) {
   const copy = frameworkCopy().list;
   const { meta, locale } = listing;
@@ -193,8 +200,6 @@ export function EntitySearchBar<T extends AnyRecord>({
     onLevelsChange: (next) => groups?.group(next),
   });
 
-  if (model === undefined) return null;
-
   const place = (next: SearchCriteria[]) => {
     setPut(next);
     listing.filter(selectionOf(next) as Expression<T> | undefined);
@@ -205,6 +210,23 @@ export function EntitySearchBar<T extends AnyRecord>({
     if (groups !== undefined && !sameLevels(asked, levels)) groups.group(asked);
     place(filtersOf(next));
   };
+  const views = useSavedViews({
+    list: saved?.list,
+    current: () => ({
+      filters: put as readonly SavedFilter[],
+      levels,
+      order: listing.order,
+      face: saved?.face ?? "table",
+    }),
+    apply: (view) => {
+      place(view.filters as unknown as SearchCriteria[]);
+      listing.orderBy(view.order);
+      if (groups !== undefined && !sameLevels(view.levels, levels)) groups.group(view.levels);
+      saved?.onFace(view.face);
+    },
+    untouched: () => put.length === 0 && levels.length === 0 && listing.order.length === 0,
+  });
+  if (model === undefined) return null;
   // What the bar holds, as one selection: what the builder opens on.
   const current = selectionOf(put);
 
@@ -246,6 +268,8 @@ export function EntitySearchBar<T extends AnyRecord>({
             <GroupingLevels fields={groupable} control={control} />
           )
         }
+        favorites={views.favorites}
+        onFavoriteSelect={views.select}
         onOpenBuilder={() => setBuilding(true)}
         recentKey={recentKey}
         literal={
@@ -255,6 +279,7 @@ export function EntitySearchBar<T extends AnyRecord>({
                 (matching(meta, text).selection as BuiltFilter | undefined) ?? null
         }
       />
+      {views.windows}
       {building ? (
         <Dialog open width="lg" title={copy.builder} onClose={() => setBuilding(false)}>
           <CriteriaBuilder

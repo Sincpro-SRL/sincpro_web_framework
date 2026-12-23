@@ -162,6 +162,7 @@ const Search = listPart<NoProps>("Search", (_props, { bar, listing, meta }) => {
           facets={bar.facets}
           seed={bar.asked === "" ? undefined : bar.asked}
           recentKey={bar.recent}
+          saved={bar.saved}
         />
       </List.Search>
     );

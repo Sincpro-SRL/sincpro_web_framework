@@ -242,6 +242,12 @@ export {
   type RichTextSettings,
 } from "@sincpro/web-framework/core/richText";
 export {
+  type SavedFilter,
+  type SavedView,
+  type SavedViews,
+  viewsFrom,
+} from "@sincpro/web-framework/core/savedViews";
+export {
   prefetchQueries,
   readRecordOnServer,
   type RecordRead,

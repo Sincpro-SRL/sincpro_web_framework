@@ -129,6 +129,9 @@ export type EntityListProps<
    * application's call.
    */
   recent?: boolean | string | undefined;
+  /** Whether it offers the person's saved views, where the application keeps them
+   *  (`FrameworkProvider savedViews`). `true` by default; never inside a record or a chooser. */
+  savedViews?: boolean | undefined;
   /** What each group adds up when the list is grouped — «Total 1.204.933,00» in its header,
    *  summed by the server over every row of it. Without it, the figures the model computes
    *  (read-only exact numbers, `sumsOf`); `false` adds nothing up. */

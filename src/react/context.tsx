@@ -26,6 +26,7 @@ import {
 import { QueryCache } from "@sincpro/web-framework/core/queries";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
+import type { SavedViews } from "@sincpro/web-framework/core/savedViews";
 import type { Trail } from "@sincpro/web-framework/core/trail";
 import { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 import {
@@ -95,6 +96,9 @@ type FrameworkContextValue = {
   richText: RichTextSettings;
   /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
   uploads: Uploads | undefined;
+  /** Where a person's views of a list are kept (`FrameworkProvider savedViews`); none: no list
+   *  offers to save one. */
+  savedViews: SavedViews | undefined;
   /** Who is who — the application's (`FrameworkProvider people`). */
   people: People | undefined;
   /** What changed on the server, every topic of the screens on one line (`FrameworkProvider
@@ -120,6 +124,7 @@ export function FrameworkProvider({
   events = NO_EVENTS,
   richText = NO_RICH_TEXT,
   uploads,
+  savedViews,
   people,
   changes = processChanges,
   notices,
@@ -164,6 +169,11 @@ export function FrameworkProvider({
    * rich text takes no pictures.
    */
   uploads?: Uploads;
+  /** Where a person's views of a list are kept: the application's store, or this browser's
+   *  (`browserSavedViews({ owner })`). Without it no list offers to save one — what was searched
+   *  may name a customer, and only the application knows where that may be kept. Memoise it:
+   *  another store reads again. */
+  savedViews?: SavedViews;
   /**
    * Who is who: the names of the people a record's history and authorship name by username
    * («jperez» → «Juana Pérez»). The application's use case answers them — the accounts are its
@@ -260,6 +270,7 @@ export function FrameworkProvider({
       events,
       richText,
       uploads,
+      savedViews,
       people,
       notices,
     }),
@@ -279,6 +290,7 @@ export function FrameworkProvider({
       events,
       richText,
       uploads,
+      savedViews,
       people,
       notices,
     ],
