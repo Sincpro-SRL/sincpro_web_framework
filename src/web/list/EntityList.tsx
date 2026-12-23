@@ -252,6 +252,7 @@ const Table = listPart<NoProps>(
       totals={face.totalled ? true : undefined}
       rowActions={face.rowActions}
       onReorder={face.reorder}
+      detail={face.detail}
     />
   ),
   "table",

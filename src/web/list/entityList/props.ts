@@ -187,6 +187,15 @@ export type EntityListProps<
    *     changeMany={["due_date", { name: "salesperson_id", hint: "Se le avisa por correo" }]}
    */
   changeMany?: readonly AskField[] | undefined;
+  /**
+   * What a record holds, opened under its row in the table by an arrow — an invoice's lines —,
+   * to compare several without leaving the list. The application's component, mounted when the
+   * row opens: what it reads is asked for the rows a person opened, never for the page. `null`
+   * for a record that holds nothing, which gets no arrow.
+   *
+   *     detail={(invoice) => <InvoiceLines invoice={invoice} />}
+   */
+  detail?: ((row: T) => ReactNode) | undefined;
   /** The list is a FIELD of a record — its lines, its members — and not a screen. */
   embedded?: boolean | undefined;
   /**
