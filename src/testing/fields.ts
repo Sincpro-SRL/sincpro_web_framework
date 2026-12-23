@@ -29,6 +29,13 @@ export function fieldOf(place: Locator, label: string): Locator {
   return place.locator(".group\\/field").filter({ has: name }).first();
 }
 
+/** What a field only read says: the whole of `value`, never a part of it, and never its label. */
+export const saidIn = (field: Locator, label: string, value: string | RegExp): Locator =>
+  field
+    .getByText(value, { exact: true })
+    .filter({ hasNotText: named(label) })
+    .first();
+
 /** Type a day into the parts of a date, whatever order the locale writes them in. */
 async function fillDay(field: Locator, [, year, month, day]: RegExpExecArray): Promise<void> {
   const parts = { year, month, day };

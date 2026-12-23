@@ -12,6 +12,7 @@ export {
   type BrowserTestFixtures,
   type BrowserTestOptions,
 } from "@sincpro/web-framework/testing/browserTest";
+export { type BackendClock, TestClock } from "@sincpro/web-framework/testing/clock";
 export { type FieldValue, type FieldValues } from "@sincpro/web-framework/testing/fields";
 export {
   type EntityReference,

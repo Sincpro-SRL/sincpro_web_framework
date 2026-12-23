@@ -127,6 +127,23 @@ export default defineConfig({
 });
 ```
 
+## What time it is
+
+An invoice that falls due, a session that ends: a test says the hour instead of waiting for it, or of
+writing a date near today.
+
+```ts
+test("an invoice is overdue the day after", async ({ clock, environment, openBrowser }) => {
+  const created = await environment.data.populate(new PendingInvoiceDataset());
+  await clock.advance(31 * 24 * 60 * 60_000);
+  …
+});
+```
+
+`clock` moves the backend, in every process, and every browser of the test, those opened later too: a page
+reads the hour of its own machine, and would still count the days left. It needs a client generated with
+sincpro_framework 3.66 or later, and its `testing` extra in the backend.
+
 ## With an agent
 
 [Playwright's agents](https://playwright.dev/docs/test-agents) plan, write and repair tests in a real
@@ -174,9 +191,12 @@ A plan and a test an agent wrote are reviewed as any other code.
 | ------------------------ | --------------------------------------------------------------------- |
 | `openRecord(entity, id)` | Goes straight to a record, as a link does; answers a `RecordOnScreen` |
 | `openList(entity)`       | Goes to an entity's list                                              |
-| `chooseRow(text)`        | Opens a record from the list on screen                                |
+| `chooseRow(text)`        | Opens a record from the list on screen; `text` is only in its row     |
 | `expectMessage(text)`    | What the application told them, wherever it is written                |
 | `record`, `page`         | The record on screen; Playwright's page, for all that is not a record |
+
+A name that two buttons, or two rows, could be is an error that shows them: the first is never taken for the
+one meant.
 
 `testSystem()` answers where each process of the worker's system is — `address(name)`,
 `testEnvironment(name)` —, and `numberOfSystems()` how many there are.
@@ -186,7 +206,7 @@ A plan and a test an agent wrote are reviewed as any other code.
 | `runAction(label, answers?)`                     | Presses, answers, confirms, and waits for its window to close                                       |
 | `startAction(label)`                             | Presses and answers its `ActionWindow`: `fill`, `confirm`, `expectRefusal`, `expectClosed`, `close` |
 | `fill(values)`, `save()`                         | Writes fields by label; saves and waits until nothing is left                                       |
-| `expectField(label, value)`                      | What a field says, written or only read                                                             |
+| `expectField(label, value)`                      | What a field says, whole: «Paid» is not «Not paid». A part of it is asked with a `RegExp`           |
 | `expectTitle(title)`                             | The record's name                                                                                   |
 | `expectActionOffered` / `expectActionNotOffered` | Whether an action is there                                                                          |
 

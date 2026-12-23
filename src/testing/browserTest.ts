@@ -1,4 +1,5 @@
 import { type BrowserContext, expect, test as base, type TestInfo } from "@playwright/test";
+import { type BackendClock, TestClock } from "@sincpro/web-framework/testing/clock";
 import { Person, type PersonSettings } from "@sincpro/web-framework/testing/person";
 import { type TestSystem, testSystem } from "@sincpro/web-framework/testing/system";
 import { ENGLISH_SCREEN_WORDS, type ScreenWords } from "@sincpro/web-framework/testing/words";
@@ -14,6 +15,7 @@ export type BackendEnvironment<Report extends BackendReport = BackendReport> = {
   startTestRun(options: { holder: string }): Promise<unknown>;
   finishTestRun(): Promise<Report>;
   readonly requestHeaders: Readonly<Record<string, string>>;
+  readonly clock?: BackendClock;
 };
 
 export type BrowserTestOptions<
@@ -40,6 +42,8 @@ export type BrowserTestOptions<
 export type BrowserTestFixtures<Environment, P> = {
   /** The backend, from zero: its data prepared, a dependency made to fail, what it did. */
   environment: Environment;
+  /** What time it is, for the backend and for every browser: `await clock.travelTo(moment)`. */
+  clock: TestClock;
   /** A person at a browser of their own, part of the test run: `await openBrowser("the treasurer")`. */
   openBrowser: (name: string) => Promise<P>;
 };
@@ -114,10 +118,15 @@ export function browserTest<
       expect(report.business_rule_violations, "the business rules it broke").toEqual([]);
     },
 
-    openBrowser: async ({ browser, baseURL, environment }, provide, testInfo) => {
+    clock: async ({ environment }, provide) => {
+      await provide(new TestClock(environment.clock));
+    },
+
+    openBrowser: async ({ browser, baseURL, clock, environment }, provide, testInfo) => {
       const opened: { person: P; context: BrowserContext }[] = [];
       await provide(async (name) => {
         const context = await browser.newContext();
+        await clock.join(context);
         // Only what goes to the application says which test it is part of: never a third party.
         await context.route(`${baseURL ?? ""}/**`, (route) =>
           route.fallback({

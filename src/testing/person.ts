@@ -53,14 +53,11 @@ export class Person {
     });
   }
 
-  /** Open a record from the list on screen, by something its row says. */
+  /** Open a record from the list on screen, by something only its row says. */
   async chooseRow(text: string | RegExp): Promise<RecordOnScreen> {
-    await this.page
-      .getByRole("row")
-      .filter({ hasText: text })
-      .first()
-      .getByText(text)
-      .click();
+    const row = this.page.getByRole("row").filter({ hasText: text });
+    await expect(row, `one row says ${String(text)}`).toHaveCount(1);
+    await row.getByText(text).first().click();
     return this.record;
   }
 

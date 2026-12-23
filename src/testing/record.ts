@@ -1,5 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { fieldOf, type FieldValues, fillField } from "@sincpro/web-framework/testing/fields";
+import {
+  fieldOf,
+  type FieldValues,
+  fillField,
+  saidIn,
+} from "@sincpro/web-framework/testing/fields";
 import type { ScreenWords } from "@sincpro/web-framework/testing/words";
 
 /** The window of an action: what it asks, what it would do, or why it was refused. */
@@ -38,6 +43,10 @@ export class ActionWindow {
   }
 }
 
+/** How long a field has to say what is expected of it, and how long each look at it takes. */
+const FIELD_SAYS_WITHIN = 10_000;
+const EACH_LOOK = 500;
+
 /** A record on screen, read and used by the words a person reads: the label of a field, of an action. */
 export class RecordOnScreen {
   constructor(
@@ -45,13 +54,14 @@ export class RecordOnScreen {
     private readonly words: ScreenWords,
   ) {}
 
-  /** What the action is called; its «…» may be left out. */
+  /** What the action is called; its «…» may be left out. Two on screen with that name are an error that
+   *  shows both: the first one may not be the one meant. */
   private action(label: string): Locator {
     const either = label.endsWith("…") ? [label] : [label, `${label}…`];
     const [first, second] = either.map((name) =>
       this.page.getByRole("button", { name, exact: true }),
     );
-    return (second === undefined ? first! : first!.or(second)).first();
+    return (second === undefined ? first! : first!.or(second)).filter({ visible: true });
   }
 
   /** Press an action, and keep its window: to read what it says, or be refused. */
@@ -102,14 +112,24 @@ export class RecordOnScreen {
     });
   }
 
-  /** What a field says, whether it can be written or only read. A day that can be written reads as it is
-   *  filled, `2026-12-31`. */
+  /** What a field says, whole, whether it can be written or only read; a part of it is asked with a
+   *  `RegExp`. A day that can be written reads as it is filled, `2026-12-31`.
+   *
+   *  Context: which of the two it is may change while the screen reads the record again — after an
+   *  action, a draft is only read —, so each look decides anew. */
   async expectField(label: string, value: string | RegExp): Promise<void> {
     const field = fieldOf(this.page.locator("body"), label);
-    await expect(field, `the field «${label}»`).toBeVisible();
     const control = field.locator("input:visible, textarea:visible").first();
-    if (await control.count()) await expect(control).toHaveValue(value);
-    else await expect(field).toContainText(value);
+    await expect(async () => {
+      const look = { timeout: EACH_LOOK };
+      await expect(field, `the field «${label}»`).toBeVisible(look);
+      if (await control.count()) await expect(control).toHaveValue(value, look);
+      else
+        await expect(
+          saidIn(field, label, value),
+          `the field «${label}» says ${String(value)}: ${await field.innerText(look)}`,
+        ).toBeVisible(look);
+    }).toPass({ timeout: FIELD_SAYS_WITHIN });
   }
 
   /** The record's name, at its head. */
