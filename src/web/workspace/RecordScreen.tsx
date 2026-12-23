@@ -1,7 +1,7 @@
 "use client";
 
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
-import type { AnyRecord, Expression } from "@sincpro/criteria";
+import type { AnyRecord, Criteria, Expression } from "@sincpro/criteria";
 import { labelOf, nameOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
@@ -11,10 +11,16 @@ import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { useCounts } from "@sincpro/web-framework/react/useCounts";
+import { useListing } from "@sincpro/web-framework/react/useListing";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
+import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
+import {
+  presentationOf,
+  presented,
+  type RowLook,
+} from "@sincpro/web-framework/web/list/presentation";
 import {
   type NoProps,
   part,
@@ -47,6 +53,7 @@ import {
   Disclosure as FoldedSection,
   type DockAction,
   type DockMoment,
+  FormGroup,
   FormSection,
   Record,
   RecordCard,
@@ -54,6 +61,7 @@ import {
   Skeleton,
   type SmartLink,
   Tag,
+  useFormIndexEntry,
   useFormStyle,
 } from "@sincpro/web-ui";
 import {
@@ -63,10 +71,13 @@ import {
   Fragment,
   type ReactElement,
   type ReactNode,
+  type RefObject,
   useCallback,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -520,36 +531,67 @@ function Fields({
  *     </RecordScreen.Columns>
  *
  * The side is a third of the width, its fields in one column; one that draws nothing — a proof not
- * sent yet — leaves the whole width to the main one. Where the screen is mounted narrow
- * — a phone, a panel, a peek — it follows the main one, in the order written.
+ * sent yet — leaves the whole width to the main one. How they are placed follows the room there
+ * really is, not the kind of surface: with the activity open the main one's fields go one per
+ * line, and where two columns would be two strips — a phone, a panel — the side follows below.
  */
 function Columns({ side, children }: { side: ReactNode; children: ReactNode }) {
   const state = useScreenState("Columns");
-  // The same tree in both: a window made narrower moves the side, never starts over what is
+  const [place, width] = useOwnWidth();
+  // The same tree in all three: a window made narrower moves the side, never starts over what is
   // being typed in it.
-  const wide = state.columns > 1;
+  const beside = state.columns > 1 && width >= SIDE_BY_SIDE;
+  const main = beside && width < TWO_AND_A_SIDE ? 1 : state.columns;
   return (
     <div
+      ref={place}
       className={
-        wide
+        beside
           ? "grid grid-cols-3 items-start gap-8 has-[>aside:empty]:grid-cols-1"
           : "flex min-w-0 flex-col gap-5"
       }
     >
       <div
-        className={`flex min-w-0 flex-col gap-5 ${wide ? "col-span-2 has-[+aside:empty]:col-span-1" : ""}`}
+        className={`flex min-w-0 flex-col gap-5 ${beside ? "col-span-2 has-[+aside:empty]:col-span-1" : ""}`}
       >
-        {children}
+        <RecordScreenContext.Provider value={{ ...state, columns: main }}>
+          {children}
+        </RecordScreenContext.Provider>
       </div>
       <aside
-        className={`flex min-w-0 flex-col gap-5 empty:hidden ${wide ? "border-l border-line pl-8" : ""}`}
+        className={`flex min-w-0 flex-col gap-5 empty:hidden ${beside && !state.settings && !state.sectioned ? "border-l border-line pl-8" : ""}`}
       >
-        <RecordScreenContext.Provider value={{ ...state, columns: 1 }}>
+        <RecordScreenContext.Provider
+          value={{ ...state, columns: beside ? 1 : state.columns }}
+        >
           {side}
         </RecordScreenContext.Provider>
       </aside>
     </div>
   );
+}
+
+/** The narrowest a side column is read beside the main one, and the narrowest that leaves the main
+ *  one two fields per line with their labels whole — in pixels of what the two share, which the
+ *  activity beside the paper takes from. */
+const SIDE_BY_SIDE = 760;
+const TWO_AND_A_SIDE = 1240;
+
+/** The width an element really has, followed as it changes. Wide until it is measured: what a
+ *  server draws. */
+function useOwnWidth(): [RefObject<HTMLDivElement | null>, number] {
+  const place = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(Number.POSITIVE_INFINITY);
+  useLayoutEffect(() => {
+    const element = place.current;
+    if (element === null) return;
+    const measure = () => setWidth(element.getBoundingClientRect().width);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [place, width];
 }
 
 /**
@@ -611,22 +653,25 @@ function Disclosure<T extends AnyRecord = AnyRecord>({
     Object.keys(edit.errors).some(calls) ||
     ((edit.dirty || reading.isNew) && edit.missing.some(calls));
   const expanded = open || needed;
+  const place = useFormIndexEntry(title);
   useEffect(() => {
     if (expanded) setAsked(true);
   }, [expanded]);
   return (
-    <FoldedSection
-      title={title}
-      detail={typeof detail === "function" ? detail(reading.record as T) : detail}
-      expanded={expanded}
-      onExpandedChange={(next) => {
-        setOpen(next);
-        recall(kept, next);
-      }}
-    >
-      {names === undefined ? null : <Fields names={names} />}
-      {asked || expanded ? children : null}
-    </FoldedSection>
+    <div id={place} className="min-w-0 scroll-mt-3">
+      <FoldedSection
+        title={title}
+        detail={typeof detail === "function" ? detail(reading.record as T) : detail}
+        expanded={expanded}
+        onExpandedChange={(next) => {
+          setOpen(next);
+          recall(kept, next);
+        }}
+      >
+        {names === undefined ? null : <Fields names={names} />}
+        {asked || expanded ? children : null}
+      </FoldedSection>
+    </div>
   );
 }
 
@@ -640,7 +685,12 @@ function Disclosure<T extends AnyRecord = AnyRecord>({
  * It is `Aggregate`'s light sibling, between a smart button (a name and a count) and the whole
  * record: for a screen that holds five or six, where each answers one question and is worked on
  * somewhere else. A card, with its state's colour on the edge, so that it reads as a record of
- * its own and never as more fields of this one. It is not edited and offers no actions.
+ * its own and never as more fields of this one. It is not edited here. What is done to it from
+ * here — «Reset the password» — goes written in it, as buttons of the card:
+ *
+ *     <RecordScreen.Summary entity={accounts} id={…}>
+ *       <RecordScreen.Actions><ResetPassword /></RecordScreen.Actions>
+ *     </RecordScreen.Summary>
  */
 function Summary<T extends AnyRecord>({
   id: which,
@@ -659,6 +709,8 @@ function Summary<T extends AnyRecord>({
   opens?: ((record: T) => ResourceRef | null) | undefined;
   /** What is drawn when there is none; without it, nothing. */
   absent?: ReactNode;
+  /** `RecordScreen.Actions`: the buttons of the card, on the record it sums up. */
+  children?: ReactNode;
 }) {
   const { reading } = useScreenState("Summary");
   const id = typeof which === "function" ? which(reading.record as never) : which;
@@ -672,14 +724,17 @@ function SummaryCard<T extends AnyRecord>({
   title,
   facts = [],
   opens,
+  children,
 }: {
   entity: Entity<T>;
   id: string;
   title?: string | undefined;
   facts?: readonly (keyof T & string)[] | undefined;
   opens?: ((record: T) => ResourceRef | null) | undefined;
+  children?: ReactNode;
 }) {
   const reading = useRecord(entity, id);
+  const own = useBlockActions(reading);
   const summarize = useSummaryOf(entity);
   const opening = useRecordOpening();
   if (reading.status === "loading")
@@ -695,22 +750,148 @@ function SummaryCard<T extends AnyRecord>({
       : presentationOf(entity).tones?.[field as keyof T & string]?.[String(record[field])];
   const target = opens === undefined ? entity.ref(id) : opens(record);
   return (
-    <RecordCard
-      title={title ?? nameOf(meta, locale)}
-      subtitle={summary.name}
-      tags={summary.state == null ? undefined : <Tag tone={tone}>{summary.state}</Tag>}
-      tone={tone}
-      fields={factsOf(record, meta, facts, { locale }).map((fact) => ({
-        label: fact.label,
-        value: fact.value,
-      }))}
-      onOpen={
-        opening === null || target === null || opening.holds?.(target) === false
-          ? undefined
-          : () => opening.open(target, opening.targets[0] ?? "page")
-      }
-    />
+    <>
+      {own.scope.host(aggregateParts(children).actions)}
+      {own.scope.window}
+      <RecordCard
+        title={title ?? nameOf(meta, locale)}
+        subtitle={summary.name}
+        tags={summary.state == null ? undefined : <Tag tone={tone}>{summary.state}</Tag>}
+        tone={tone}
+        fields={factsOf(record, meta, facts, { locale }).map((fact) => ({
+          label: fact.label,
+          value: fact.value,
+        }))}
+        onOpen={
+          opening === null || target === null || opening.holds?.(target) === false
+            ? undefined
+            : () => opening.open(target, opening.targets[0] ?? "page")
+        }
+        footer={own.buttons.length === 0 ? undefined : <>{own.buttons}</>}
+      />
+    </>
   );
+}
+
+/**
+ * The records related to this one, summed up in a card: how many there are, the latest, and what is
+ * done about them.
+ *
+ *     <RecordScreen.Related entity={dues} title="Dues"
+ *       where={(member) => ({ field: "member_id", operator: "=", value: member.id })}>
+ *       <RecordScreen.Actions><RegisterPayment /></RecordScreen.Actions>
+ *     </RecordScreen.Related>
+ *
+ * It is `Summary`'s sibling for many, between a smart button (a name and a count) and the whole list
+ * in the form: a record is not the place to search four hundred payments, and a count does not say
+ * that the last one was rejected. A press on a row opens it; «See all» opens their list, already cut
+ * to this record. Its actions are the screen's record's, in the card they are about.
+ */
+function Related<T extends AnyRecord>({
+  entity,
+  where,
+  title,
+  latest = 3,
+  row,
+  empty,
+  children,
+}: {
+  entity: Entity<T>;
+  /** Which ones: read off the screen's record. */
+  where: Expression | ((record: never) => Expression);
+  /** What they are to this record. Without it, their model's name. */
+  title?: string | undefined;
+  /** How many are shown, the first ones of their own order. */
+  latest?: number | undefined;
+  /** How each one reads HERE, over its entity's row: under a member, a due need not say whose. */
+  row?: ((record: T) => RowLook) | undefined;
+  /** What it says when there are none. */
+  empty?: string | undefined;
+  /** `RecordScreen.Actions`: the buttons of the card. */
+  children?: ReactNode;
+}) {
+  const { reading } = useScreenState("Related");
+  const selection = typeof where === "function" ? where(reading.record as never) : where;
+  const asked = JSON.stringify(selection);
+  const criteria = useMemo(
+    () => ({ selection: JSON.parse(asked), count: "exact" }) as Criteria<T>,
+    [asked],
+  );
+  // The latest `row`, read when a row is drawn: a function written inline must not make another
+  // entity on every render, which would read the list again.
+  const written = useRef(row);
+  written.current = row;
+  const drawn = useMemo(() => {
+    const look = presentationOf(entity);
+    return presented(entity, {
+      ...look,
+      row: (record: T) => ({ ...look.row?.(record), ...written.current?.(record) }),
+    });
+  }, [entity]);
+  const listing = useListing<T>(drawn, { criteria, pageSize: latest });
+  const opening = useRecordOpening();
+  const own = useBlockActions(reading);
+  if (reading.isNew) return null;
+  const named = title ?? nameOf(listing.meta, listing.locale);
+  const total = listing.count?.value;
+  const opens = opening !== null && opening.holds?.(entity.ref("")) !== false;
+  return (
+    <FormSection
+      title={named}
+      columns={1}
+      status={total === undefined ? undefined : { label: String(total) }}
+      actions={
+        <>
+          {own.buttons}
+          {opens && total !== 0 ? (
+            <Button
+              size="sm"
+              role="ghost"
+              onClick={() =>
+                opening.open(
+                  entity.listRef(selection as never, nameOfRecord(reading)),
+                  opening.targets[0] ?? "page",
+                )
+              }
+            >
+              {frameworkCopy().record.seeAll}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      {own.scope.host(aggregateParts(children).actions)}
+      {own.scope.window}
+      {total === 0 ? (
+        <p className="text-meta text-muted">{empty ?? frameworkCopy().record.noneRelated}</p>
+      ) : (
+        <EntityList
+          listing={listing}
+          embedded
+          search={false}
+          onOpen={
+            opens
+              ? (row) =>
+                  opening.open(
+                    entity.ref(
+                      String(row[listing.meta?.get_id || listing.meta?.identity || "id"]),
+                    ),
+                    opening.targets[0] ?? "page",
+                  )
+              : undefined
+          }
+        >
+          <EntityList.Rows />
+        </EntityList>
+      )}
+    </FormSection>
+  );
+}
+
+/** The record's own name, for the list opened from it. */
+function nameOfRecord({ meta, record }: ReadyRecord<AnyRecord>): string | undefined {
+  const named = meta?.display ? record[meta.display] : undefined;
+  return typeof named === "string" && named !== "" ? named : undefined;
 }
 
 /**
@@ -810,6 +991,9 @@ type AggregateProps<T extends AnyRecord> = {
   /** What heads its block. Without it, its model's name. */
   title?: string | undefined;
   hint?: string | undefined;
+  /** Its blocks are sections with names of their own («Personal data», «Contact»): they go under
+   *  its name — one more level in the index —, not together in one card. */
+  grouped?: boolean | undefined;
   /** What is drawn when there is none; without it, nothing. */
   absent?: ReactNode;
   /** Its blocks — each reads it with `useScreenRecord(entity)`, `RecordScreen.Fields` included —
@@ -941,7 +1125,28 @@ function useBlockActions<T extends AnyRecord>(reading: RecordReading<T>) {
   };
 }
 
-function OwnAggregate<T extends AnyRecord>({ title, hint, children }: AggregateProps<T>) {
+/** What heads an aggregate's blocks: a group of sections, or one section. */
+function AggregateFrame({
+  grouped,
+  title,
+  ...frame
+}: Pick<ComponentProps<typeof FormSection>, "status" | "actions" | "hint" | "children"> & {
+  grouped: boolean | undefined;
+  title: string | undefined;
+}) {
+  return grouped === true && title !== undefined ? (
+    <FormGroup title={title} {...frame} />
+  ) : (
+    <FormSection title={title} columns={1} {...frame} />
+  );
+}
+
+function OwnAggregate<T extends AnyRecord>({
+  title,
+  hint,
+  grouped,
+  children,
+}: AggregateProps<T>) {
   const state = useScreenState("Aggregate");
   const { actions, beside, blocks } = aggregateParts(children);
   const { scope, buttons } = useBlockActions(state.reading);
@@ -954,14 +1159,14 @@ function OwnAggregate<T extends AnyRecord>({ title, hint, children }: AggregateP
       {scope.host(beside)}
       {scope.window}
       {headed ? (
-        <FormSection
+        <AggregateFrame
+          grouped={grouped}
           title={title}
           hint={hint}
-          columns={1}
           actions={buttons.length === 0 ? undefined : <>{buttons}</>}
         >
           {drawn}
-        </FormSection>
+        </AggregateFrame>
       ) : (
         drawn
       )}
@@ -988,6 +1193,7 @@ function OtherAggregate<T extends AnyRecord>({
   id,
   title,
   hint,
+  grouped,
   children,
   onTyped,
 }: AggregateProps<T> & {
@@ -1032,7 +1238,7 @@ function OtherAggregate<T extends AnyRecord>({
           return {
             ...action,
             id: `${entity.key}/${id}/${one.id}`,
-            hint: action.hint ?? named,
+            group: named,
           };
         });
   const latest = useRef(offered);
@@ -1091,10 +1297,10 @@ function OtherAggregate<T extends AnyRecord>({
     setEditing(false);
   };
   return (
-    <FormSection
+    <AggregateFrame
+      grouped={grouped}
       title={named}
       hint={hint}
-      columns={1}
       status={summary.state == null ? undefined : { label: summary.state, tone }}
       actions={
         editing ? (
@@ -1142,7 +1348,7 @@ function OtherAggregate<T extends AnyRecord>({
       <RecordScreenContext.Provider value={inside}>
         {blocks.length === 0 ? <Fields /> : blocks}
       </RecordScreenContext.Provider>
-    </FormSection>
+    </AggregateFrame>
   );
 }
 
@@ -1180,8 +1386,14 @@ const Paper = screenPart<{
   children?: ReactNode;
   layout?: "horizontal" | "stacked";
   width?: "reading" | "full";
-}>("Paper", ({ children, layout, width }, state) => (
-  <Record.Paper layout={layout ?? (state.phone ? "stacked" : "horizontal")} width={width}>
+  /** `false`: no index of its sections beside them — two or three cards, or two columns. */
+  index?: boolean;
+}>("Paper", ({ children, layout, width, index }, state) => (
+  <Record.Paper
+    layout={layout ?? (state.phone ? "stacked" : "horizontal")}
+    width={width}
+    index={index}
+  >
     {resolveParts(
       children ?? paperContent(state.settings && state.sections.length > 0),
       state,
@@ -1354,7 +1566,8 @@ function RecordScreenRoot<T extends AnyRecord>({
     one.type === Actions && (one.props as { children?: ReactNode }).children !== undefined;
   const contributing =
     top.length > 0 && top.every((one) => one.type === NoticePart || adds(one));
-  const writtenActions = children === undefined ? [] : partsIn(children, Actions, Aggregate);
+  const writtenActions =
+    children === undefined ? [] : partsIn(children, Actions, [Aggregate, Summary, Related]);
 
   if (reading.status === "loading")
     return <RecordSkeleton label={frameworkCopy().record.loading} />;
@@ -1382,7 +1595,11 @@ function RecordScreenRoot<T extends AnyRecord>({
   const offeredHere =
     stored === undefined ? [] : recordScope.offered(stored).map(dockActionOf);
   // One call to action: the screen's record's; when it has none, the first another gives.
-  const mine = [...own.dock, ...offeredHere];
+  // With another record's beside them, each says whose it is: «Más» reads by record.
+  const whose = others.size === 0 ? undefined : nameOf(meta, reading.locale) || undefined;
+  const mine = [...own.dock, ...offeredHere].map((one) =>
+    whose === undefined || one.group !== undefined ? one : { ...one, group: whose },
+  );
   // The same record in two blocks offers its steps once.
   const theirs = [
     ...new Map([...others.values()].flat().map((one) => [one.id, one])).values(),
@@ -1513,6 +1730,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Columns,
   Disclosure,
   Summary,
+  Related,
   WhenVisible,
   Advice,
   Pages,
