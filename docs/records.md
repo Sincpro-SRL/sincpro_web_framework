@@ -85,7 +85,7 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import { FrameworkProvider, useRecord } from "@sincpro/web-framework";
-import { formOf, readRecordOnServer } from "@sincpro/web-framework/core";
+import { formOf, needsToReach, readRecordOnServer } from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 
 const invoiceMeta = defineMeta({
@@ -146,6 +146,30 @@ const html = renderToString(
   </FrameworkProvider>,
 );
 assert.equal(html, "<h1>Globex</h1>", "ready from the server's read: no skeleton");
+```
+
+<a id="next-stage"></a>
+
+What the next stage asks for is read from the same hints, over the record as it WOULD be, so a
+screen says it before the person presses and is refused:
+
+```tsx runnable
+const isDelivered = { field: "state", operator: "=", value: "delivered" } as const;
+const saleMeta = defineMeta({
+  aggregate: "Sale",
+  identity: "id",
+  fields: {
+    id: field.text({ readonly: true }),
+    state: field.text({ required: true }),
+    delivery_date: field.date({ requiredWhen: isDelivered, readonlyWhen: isDelivered }),
+    received_by: field.text({ requiredWhen: isDelivered }),
+  },
+});
+const sale = { id: "S-1", state: "sent", delivery_date: "2026-11-02" };
+assert.deepEqual(needsToReach(saleMeta, sale, { state: "delivered" }), [
+  { name: "delivery_date", done: true },
+  { name: "received_by", done: false },
+]);
 ```
 
 ## Reference
@@ -259,6 +283,7 @@ value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a 
 
 ## What it does not do
 
-- It does not enforce business rules: hints guide, the server decides.
+- It does not enforce business rules: hints guide, the server decides. `needsToReach` says what the
+  hints say; a rule the server only checks when it saves is said by its preview (`Advice`).
 - It does not keep drafts in the browser: drafts are the server's (`Edit`), so an entity without
   `edit` is drawn read only.

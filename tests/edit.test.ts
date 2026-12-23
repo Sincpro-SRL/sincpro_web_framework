@@ -24,6 +24,7 @@ import {
   lineStatesOf,
   missingOf,
   needsPreview,
+  needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
 import { test } from "vitest";
@@ -416,4 +417,37 @@ test("a new record can be stored by create, or by Edit under the key the client 
   // …one keyed by another field (the server's to give) does not.
   assert.equal(canCreate(edit, byNumber), false);
   assert.equal(canCreate(neither, byId), false);
+});
+
+test("what the next stage asks for is read from the hints, filled or not", () => {
+  const delivered = { field: "state", operator: "=", value: "delivered" } as const;
+  const sale = defineMeta({
+    aggregate: "Sale",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      customer: field.text({ required: true }),
+      state: field.text({ required: true }),
+      // Locked once delivered: that is why it has to be there BEFORE.
+      delivery_date: field.date({ requiredWhen: delivered, readonlyWhen: delivered }),
+      received_by: field.text({ requiredWhen: delivered }),
+      // Asked for there, and not shown there: nobody could fill it.
+      reason: field.text({
+        requiredWhen: delivered,
+        visibleWhen: { field: "state", operator: "=", value: "refused" },
+      }),
+    },
+  });
+  const now = { id: "1", customer: "Globex", state: "sent", delivery_date: "2026-11-02" };
+  assert.deepEqual(needsToReach(sale, now, { state: "delivered" }), [
+    { name: "delivery_date", done: true },
+    { name: "received_by", done: false },
+  ]);
+  // Already there, or going somewhere that asks for nothing.
+  assert.deepEqual(
+    needsToReach(sale, { ...now, state: "delivered" }, { state: "delivered" }),
+    [],
+  );
+  assert.deepEqual(needsToReach(sale, now, { state: "cancelled" }), []);
+  assert.deepEqual(needsToReach(undefined, now, { state: "delivered" }), []);
 });

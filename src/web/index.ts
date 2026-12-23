@@ -3,6 +3,7 @@
  */
 export * from "@sincpro/web-framework/web/board";
 export { attachmentOf } from "@sincpro/web-framework/web/files";
+export * from "@sincpro/web-framework/web/interaction";
 export { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
 export {
   aggregateOf,

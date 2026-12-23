@@ -4,6 +4,23 @@ How this package is built: **every use case is a Storybook story with its `play`
 runs them with vitest in a real Chrome), and every piece of `core/` has its test in `tests/`.
 What a case cannot do yet shows up there first, and enters this list.
 
+## Work that takes several steps (from 2026-12-23)
+
+A record had a screen (`RecordScreen`) and N records had one (`ListScreen`); what is being DONE, an
+`Interaction` of the backend, had only its hook. **`InteractionScreen`** (story 114,
+[interactions](interactions.md)) is the third, and with it the words are fixed: one, many, doing
+([`prd/PRD_06_design.md`](prd/PRD_06_design.md)).
+
+web-ui gained the pieces (`Requirements`, `Signatures`, `DocumentTrail`, `BulkLoad`, `Matrix`,
+`clashes`; its `docs/STAGES.md`). What this package adds is where their answer comes
+from, so that no screen writes a rule.
+
+- **`needsToReach`** (done): what the next stage requires, from the hints the model publishes.
+- **Waits for web-ui's release**: `RecordScreen.Requirements`, `clashes` on the timeline face, and `bulkFieldsOf` — a sheet's
+  fields from the model, with `BulkLoad` over `useBatchCommand`.
+- **Waits for the backend**: whose turn an approval is, the documents a record came from and
+  produced, and a batch the server runs in one request (sincpro_framework#185).
+
 ## Several aggregates in one view (2026-12-23)
 
 A member and their account were two screens joined by a smart button, each with half of the

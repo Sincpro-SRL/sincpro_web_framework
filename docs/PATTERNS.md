@@ -10,7 +10,7 @@ patches.
 
 **Question: how do I take the framework's default and change one thing?**
 
-A screen piece (`RecordScreen`, `ListScreen`, `EntityList`) is a **compound component**: a root that
+A screen piece (`RecordScreen`, `ListScreen`, `EntityList`, `InteractionScreen`) is a **compound component**: a root that
 reads and holds the state, and parts that each draw one region from it.
 
 ```tsx

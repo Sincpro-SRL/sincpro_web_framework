@@ -133,6 +133,14 @@ export type FrameworkCopy = {
     /** The way of writing that reaches the other side, beside «Registrar una nota». */
     send: string;
   };
+  /** A process on screen (`InteractionScreen`). */
+  interaction: {
+    opening: string;
+    /** Another client wrote first; the state on screen is already the new one. */
+    someoneFirst: string;
+    /** Somebody else in the same process, and what they are doing. */
+    here: (user: string, activity: string | undefined) => string;
+  };
   batch: {
     /** The bar of a Command running once per record: its accessible name. */
     running: string;
@@ -321,6 +329,13 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   conversation: {
     send: "Send a message",
   },
+  interaction: {
+    opening: "Opening the process",
+    someoneFirst:
+      "Someone else answered first. Nothing was overwritten: this is how it stands now.",
+    here: (user, activity) =>
+      activity === undefined ? `${user} is here` : `${user} is here · ${activity}`,
+  },
   batch: {
     running: "Running on each record",
     progress: (settled, total) => `${settled} of ${total}`,
@@ -469,6 +484,12 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
   },
   conversation: {
     send: "Enviar mensaje",
+  },
+  interaction: {
+    opening: "Abriendo el proceso",
+    someoneFirst: "Alguien contestó antes. No se pisó nada: así está ahora.",
+    here: (user, activity) =>
+      activity === undefined ? `${user} está acá` : `${user} está acá · ${activity}`,
   },
   batch: {
     running: "Ejecutando en cada registro",

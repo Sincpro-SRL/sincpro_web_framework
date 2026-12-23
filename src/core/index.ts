@@ -90,6 +90,7 @@ export {
   lineStatesOf,
   missingOf,
   needsPreview,
+  needsToReach,
   pathOf,
   type ServerFieldState,
 } from "@sincpro/web-framework/core/edit";

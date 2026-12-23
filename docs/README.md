@@ -12,7 +12,8 @@ runnable example, the reference, and what it does not do.
 | Showing N records: search, filter, group, page     | [Lists](lists.md)                                                       |
 | Showing and editing one record                     | [Records](records.md)                                                   |
 | Writing how a value or a record reads              | [Values and records](values-and-records.md)                             |
-| Acting: a Command or a use case                    | [Commands](commands.md)                                                 |
+| Acting: a Command or a use case                    | [Interactions](interactions.md)                                         | How do several people move one process, and who says which step follows? |
+| [Commands](commands.md)                            |
 | Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md)          |
 | Opening a related record, mounting the application | [The workspace](workspace.md)                                           |
 | Rendering pages on a server                        | [Server rendering](server-rendering.md)                                 |

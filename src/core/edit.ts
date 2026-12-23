@@ -208,6 +208,40 @@ export function notChangeableOf(
   return readonly.length + missing.length === 0 ? null : { readonly, missing };
 }
 
+/** A field the record needs once it is where it is going, and whether it already has it. */
+export type StageNeed = { name: string; done: boolean };
+
+/**
+ * What a record needs to reach its next stage: the fields the model requires THERE and not
+ * here, each with whether it is already filled.
+ *
+ *     needsToReach(saleMeta, sale, { state: "delivered" })
+ *       ->  [{ name: "delivery_date", done: true }, { name: "received_by", done: false }]
+ *
+ * Context: a person learns what is missing from the refusal, after pressing. The server already
+ * publishes it (`required_when: state = delivered`), and it is an ordinary hint read over the
+ * record as it WOULD be — so no stage has a list of requirements written on a screen, and a rule
+ * added in the backend shows up here on its own.
+ *
+ * A field that is read only there still counts: a delivered sale locks its date, and that is
+ * exactly why it has to be there before. One that is not shown there does not. It says what the
+ * hints say; a rule the server only checks when saving is said by its preview (`Advice`).
+ */
+export function needsToReach(
+  meta: Meta | null | undefined,
+  values: AnyRecord,
+  change: AnyRecord,
+): StageNeed[] {
+  if (!meta) return [];
+  const there = { ...values, ...change };
+  return Object.keys(meta.fields).flatMap((name) => {
+    if (name in change) return [];
+    const next = fieldStateOf(meta, name, there);
+    const asked = next.required && next.visible && !fieldStateOf(meta, name, values).required;
+    return asked ? [{ name, done: !isEmptyValue(values[name]) }] : [];
+  });
+}
+
 /**
  * Where the server's word points inside the record, as one key: `"discount"`, `"lines/1/qty"`.
  * A JSON pointer (RFC 6901), bare (`/discount`) or as a fragment (`#/values/lines/1/qty`) — the
