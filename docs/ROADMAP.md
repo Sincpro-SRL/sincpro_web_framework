@@ -26,8 +26,6 @@ answer. `RecordScreen.Aggregate` draws both in one template, opened by either (s
 - **The panel covered the window it opened.** Every play passed — they find a window under a panel
   as well as over it —, and a photograph showed it. Fixed in web-ui (sincpro_web_ui#136); the play
   now says that nothing of the panel is left.
-- **Not kept yet:** the columns a person chose. web-ui takes them (`visibleColumnIds`); here a
-  column is not said to be optional.
 
 ## Web only (decided 2026-10-31)
 

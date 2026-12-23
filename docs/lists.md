@@ -182,7 +182,7 @@ function InvoiceList() {
 
 ### A person's saved views
 
-A person builds the same list every morning: its filters, its grouping, its order, its face. They
+A person builds the same list every morning: its filters, its grouping, its order, its face, its columns. They
 save it under a name from the search bar's favourites, and may open the list on it. What is kept
 is the question, never the records.
 

@@ -3,7 +3,7 @@
 import { type AnyRecord, type Expression, matching } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
-import type { SavedFilter } from "@sincpro/web-framework/core/savedViews";
+import type { SavedFilter, SavedView } from "@sincpro/web-framework/core/savedViews";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { groupableOf } from "@sincpro/web-framework/web/list/groups";
@@ -139,9 +139,15 @@ export function EntitySearchBar<T extends AnyRecord>({
    *  whether its browsers may keep that. */
   recentKey?: string;
   /** Offers the person's views of this list, where the application keeps them
-   *  (`FrameworkProvider savedViews`): the list's name in the store, and the face it is looked at
-   *  in, which a view keeps too. */
-  saved?: { list: string; face: string; onFace: (face: string) => void } | undefined;
+   *  (`FrameworkProvider savedViews`): the list's name in the store, and the face and the columns
+   *  it is looked at in, which a view keeps too. */
+  saved?:
+    | {
+        list: string;
+        look: Pick<SavedView, "face" | "columns">;
+        onLook: (look: Pick<SavedView, "face" | "columns">) => void;
+      }
+    | undefined;
 }) {
   const copy = frameworkCopy().list;
   const { meta, locale } = listing;
@@ -216,13 +222,13 @@ export function EntitySearchBar<T extends AnyRecord>({
       filters: put as readonly SavedFilter[],
       levels,
       order: listing.order,
-      face: saved?.face ?? "table",
+      ...(saved?.look ?? { face: "table" }),
     }),
     apply: (view) => {
       place(view.filters as unknown as SearchCriteria[]);
       listing.orderBy(view.order);
       if (groups !== undefined && !sameLevels(view.levels, levels)) groups.group(view.levels);
-      saved?.onFace(view.face);
+      saved?.onLook({ face: view.face, columns: view.columns });
     },
     untouched: () => put.length === 0 && levels.length === 0 && listing.order.length === 0,
   });

@@ -170,3 +170,33 @@ export const ElMismoNombreReemplaza: Story = {
     await expect(kept.map((one) => one.name)).toEqual(["pagadas"]);
   },
 };
+
+export const LasColumnasQueEligio: Story = {
+  beforeEach: olvidar,
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText("Borrador");
+    const columna = () => canvas.queryByRole("columnheader", { name: /^Vence/ });
+    await expect(columna()).toBeInTheDocument();
+    const page = within(canvasElement.ownerDocument.body);
+    const elegir = async () => {
+      await userEvent.click(canvas.getByRole("button", { name: /columnas/i }));
+      await userEvent.click(await page.findByRole("menuitem", { name: "Vence" }));
+      await userEvent.keyboard("{Escape}");
+    };
+    await elegir();
+    await waitFor(() => expect(columna()).toBeNull());
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Sin vencimiento");
+    await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await elegir();
+    await waitFor(() => expect(columna()).toBeInTheDocument());
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Sin vencimiento"));
+    await waitFor(() => expect(columna()).toBeNull());
+  },
+};

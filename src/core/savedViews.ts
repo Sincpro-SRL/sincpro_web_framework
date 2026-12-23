@@ -7,7 +7,7 @@ export type SavedFilter = { id: string; label: string } & Readonly<Record<string
 
 /**
  * A list as a person left it, under a name: what narrows it, how it is grouped and ordered, and
- * the face it is looked at in. It holds the QUESTION, never its records: opened tomorrow, it
+ * the face it is looked at in, with its columns. It holds the QUESTION, never its records: opened tomorrow, it
  * answers with tomorrow's.
  */
 export type SavedView = {
@@ -18,6 +18,8 @@ export type SavedView = {
   order: readonly Sort[];
   /** The face: `table`, `board`, or one of the screen's own. */
   face: string;
+  /** The table's columns, by field, when the person chose them; without it, the list's own. */
+  columns?: readonly string[] | undefined;
   /** The one the list opens on. One per list, at most. */
   initial?: boolean;
 };
