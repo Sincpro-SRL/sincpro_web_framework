@@ -276,6 +276,13 @@ export function servidorVentas() {
       });
     if (Array.isArray(values["lines"]))
       values["lines"] = linesWritten(route, f, values["lines"] as AnyRecord[]);
+    // The relation is read from its key, as the backend expands it.
+    const cliente = CLIENTES.find((c) => c.id === values["customer_id"]);
+    if (cliente !== undefined)
+      Object.assign(values, {
+        customer_name: cliente.name,
+        customer: { id: cliente.id, name: cliente.name },
+      });
     Object.assign(f, values, { version: f.version + 1 });
     drafts.delete(f.number);
     event(f, "Factura editada");

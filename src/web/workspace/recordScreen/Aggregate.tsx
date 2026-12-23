@@ -19,7 +19,6 @@ import {
   RecordScreenContext,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import type { Record } from "@sincpro/web-ui";
 import {
   Button,
   Callout,

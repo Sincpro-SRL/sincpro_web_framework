@@ -1,7 +1,7 @@
 "use client";
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { frameworkCopy, windowTitle } from "@sincpro/web-framework/core/copy";
 import { isEmptyValue } from "@sincpro/web-framework/core/edit";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -122,7 +122,8 @@ function ChangeMany<T extends AnyRecord, O extends EntityOperations>({
   const { result } = batch;
   const complete = result !== null && result.failed === 0 && result.skipped === 0;
   const close = () => {
-    batch.stop();
+    // Running, the first press stops it: what became of each is read before the window goes.
+    if (batch.running) return batch.stop();
     // Done with them: what stays chosen after a failure is what is left to look at.
     if (complete) chosen.clear();
     onClose();
@@ -131,7 +132,7 @@ function ChangeMany<T extends AnyRecord, O extends EntityOperations>({
     <Dialog
       open
       width="sm"
-      title={copy.change.replace(/…$/, "")}
+      title={windowTitle(copy.change)}
       onClose={close}
       footer={
         <div className="flex items-center justify-end gap-2">

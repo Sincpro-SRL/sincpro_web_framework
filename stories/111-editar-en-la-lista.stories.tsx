@@ -2,6 +2,7 @@ import {
   EntityList,
   type EntityListProps,
   type FieldControl,
+  RecordOpeningProvider,
   useListing,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -26,7 +27,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const COLUMNAS = ["number", "customer_name", "state", "due_date", "payment", "notes"];
+const COLUMNAS = ["number", "customer_id", "state", "due_date", "payment", "notes"];
 
 function Facturas({ editable }: { editable: EntityListProps<Factura>["editable"] }) {
   return <EntityList listing={useListing(facturas)} columns={COLUMNAS} editable={editable} />;
@@ -169,5 +170,43 @@ export const ConElControlDeLaAplicacion: Story = {
     await userEvent.click(page.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(fila.getByText("31/12/2026")).toBeInTheDocument());
+  },
+};
+
+/** Un espacio de trabajo alrededor: su elegidor se abre por fuera de la celda. */
+const ABIERTOS: string[] = [];
+const DEL_ESPACIO = {
+  targets: ["page"] as const,
+  open: () => undefined,
+  choose: () => void ABIERTOS.push("el del espacio de trabajo"),
+};
+
+export const BuscarMasDesdeLaCelda: Story = {
+  beforeEach: () => void (ABIERTOS.length = 0),
+  render: () => (
+    <RecordOpeningProvider value={DEL_ESPACIO}>
+      <Ventas editable={["customer_id"]} />
+    </RecordOpeningProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const fila = await filaEn(canvasElement, "Borrador");
+    const page = enLaPagina(canvasElement);
+    await userEvent.click(fila.getByRole("button", { name: /editar cliente/i }));
+    const editor = within(await page.findByRole("dialog", { name: /editar cliente/i }));
+    // El foco cae en el campo, y el buscador se abre solo.
+    await waitFor(() => expect(editor.getByRole("combobox")).toHaveFocus());
+    await userEvent.click(await page.findByRole("option", { name: /^Buscar más…/ }));
+    // El elegidor es el del propio campo, y lo elegido vuelve a la celda.
+    await expect(ABIERTOS).toEqual([]);
+    await waitFor(() =>
+      expect(within(document.body).getAllByRole("dialog", { hidden: true })).toHaveLength(2),
+    );
+    const elegidor = within(page.getAllByRole("dialog").at(-1)!);
+    await userEvent.click(await elegidor.findByText("Farmacorp Norte"));
+    const guardar = await editor.findByRole("button", { name: "Guardar" });
+    await waitFor(() => expect(guardar).toBeEnabled());
+    await userEvent.click(guardar);
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(fila.getAllByText("Farmacorp Norte")).not.toHaveLength(0));
   },
 };

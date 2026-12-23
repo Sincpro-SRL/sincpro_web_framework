@@ -59,14 +59,15 @@ export type EntityListProps<
   api?: WorkspaceApi | undefined;
   /** The fields shown, in order. Without it, the named list's, or every scalar field. */
   columns?: readonly string[] | undefined;
-  /** The cells that are not plain text: a link, a tag. Memoise it: compared by identity. */
+  /** The cells that are not plain text: a link, a tag. Written inline is fine:
+   *  the functions are read when a cell is drawn. */
   cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined;
   /**
    * The columns a person changes from the list — a due date, a stage —, without opening the
    * record: the cell opens its field in a popover, saved as the record's own form saves it. A
    * name is drawn with the control its type asks for; as an object, `true` is that one and a
    * function is the application's. A row whose hints say the field is read only is not offered,
-   * nor any of an entity with no `edit`. Memoise the object.
+   * nor any of an entity with no `edit`.
    *
    *     editable={["due_date", "payment"]}
    *     editable={{ due_date: true, stage: (control) => <StageLadder {...control} /> }}

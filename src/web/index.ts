@@ -11,6 +11,7 @@ export {
 } from "@sincpro/web-framework/web/list/columns";
 export { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 export {
+  type EditableColumns,
   type EntityCalendar,
   type EntityCompare,
   type EntityEmpty,

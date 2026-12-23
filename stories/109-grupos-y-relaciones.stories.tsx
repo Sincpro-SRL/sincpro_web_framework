@@ -102,7 +102,10 @@ const rutas: string[] = [];
 function App({
   ficha = Ficha,
   sinPagos,
+  inicio = socios.ref(SOCIA),
 }: {
+  /** Lo que se abre primero. */
+  inicio?: ReturnType<typeof socios.ref>;
   ficha?: () => ReactNode;
   /** El servidor no responde por los pagos. */
   sinPagos?: typeof deLosPagos;
@@ -139,7 +142,7 @@ function App({
             operations={operations}
             views={views}
             entities={[socios, cuentas, cobros]}
-            start={socios.ref(SOCIA)}
+            start={inicio}
             metas={metasOfTables(tables)}
           />
         </div>
@@ -418,5 +421,51 @@ export const UnaTarjetaPropiaQueNoSePudoLeer: Story = {
       canvas.getByRole("button", { name: /reintentar|intentar de nuevo/i }),
     ).toBeInTheDocument();
     await expect(canvas.queryByRole("list", { name: "Pagos en línea" })).toBeNull();
+  },
+};
+
+/** La condición lee un dato que un registro nuevo todavía no tiene. */
+function FichaConSusCobros() {
+  return (
+    <RecordScreen entity={socios}>
+      <RecordScreen.Fields names={["nombre"]} />
+      <RecordScreen.Related
+        entity={cobros}
+        title="Pagos"
+        where={(socio: Socio) => ({
+          field: "socio_id",
+          operator: "=",
+          value: socio.id.toString(),
+        })}
+      >
+        <RecordScreen.BlockActions>
+          <Action id="levantar" label="Poner al día" command="levantar" />
+        </RecordScreen.BlockActions>
+      </RecordScreen.Related>
+    </RecordScreen>
+  );
+}
+
+export const UnRegistroNuevoNoTieneRelaciones: Story = {
+  parameters: descripcion(
+    "Un registro que todavía no existe no pregunta por sus relaciones: la tarjeta no está.",
+  ),
+  beforeEach,
+  render: () => <App ficha={FichaConSusCobros} inicio={socios.newRef()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("textbox", { name: /Nombre/ });
+    await expect(canvas.queryByRole("heading", { name: "Pagos" })).toBeNull();
+  },
+};
+
+export const LosBotonesDeLaTarjetaDeOtraForma: Story = {
+  parameters: descripcion("En una tarjeta, `BlockActions` y `Actions` son lo mismo."),
+  beforeEach,
+  render: () => <App ficha={FichaConSusCobros} />,
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole("button", { name: "Poner al día" }),
+    ).toBeInTheDocument();
   },
 };

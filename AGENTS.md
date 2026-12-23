@@ -128,8 +128,14 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   asks the server for one — a page read to learn a model learned nothing. ⌘K reads the view's
   `meta`, else the workspace's store (`WorkspaceModels`), else its entity's. A story's models are its
   tables' (`metasOfTables`, `stories/support/entidad.ts`), as an app's are its contract's.
-- **`EntityList`'s `cells` is memoised by identity** — its functions may close over state.
-  Memoise it in the screen, or the table redraws every cell on every render.
+- **`EntityList` keeps `cells` and `editable` stable by itself** (by their fields): a screen
+  writes them inline, closing over state. A new prop with functions does the same — never «memoise
+  it» in its doc.
+- **Nothing that asks in a popover or a window opens the workspace's chooser**: wrap it in
+  `OwnChooser` (`AskFields`, a cell's editor, a line). «Buscar más…» opened a composer modal
+  behind an inert layer, and the answer landed nowhere; every story passed, none had an opening.
+- **A person's saved views are written over what is kept now** (`useSavedViews`' `write` reads
+  first): the set goes whole, and another tab may have saved one.
 - **web-ui's search bar is a `combobox` «Buscar» and its suggestions are `option`s** (1.4). The
   loose box (`search="box"`, `SearchField`) is still a `searchbox`. Never find either as «the
   first textbox»: the first textbox moves when a piece changes role.
