@@ -6,7 +6,13 @@ import {
   SPANISH_SCREEN_WORDS,
 } from "@sincpro/web-framework/testing";
 
-import { clientes, type Factura, FACTURAS, facturas } from "../../stories/support/ventas";
+import {
+  CLIENTES,
+  clientes,
+  type Factura,
+  FACTURAS,
+  facturas,
+} from "../../stories/support/ventas";
 
 type RecordedReport = BackendReport & { readonly holder: string };
 
@@ -16,6 +22,14 @@ class RecordedEnvironment {
   holder = "";
   isFinished = false;
   problems: string[] = [];
+  now = new Date();
+
+  /** As a generated client's: it answers what time the application believes it is. */
+  readonly clock = {
+    travelTo: async (moment: Date | string): Promise<Date> => (this.now = new Date(moment)),
+    advance: async (milliseconds: number): Promise<Date> =>
+      (this.now = new Date(this.now.getTime() + milliseconds)),
+  };
 
   async startTestRun({ holder }: { holder: string }): Promise<void> {
     this.holder = holder;
@@ -66,6 +80,72 @@ test("a record is opened by its entity and identity, and its fields are read", a
   const posted = await accountant.openRecord(facturas, numberOf("posted"));
   await posted.expectTitle(numberOf("posted"));
   await posted.expectField("Forma de pago", /Efectivo|Tarjeta/); // only read by now
+});
+
+test("a field says the whole value, not a part of it", async ({ openBrowser }) => {
+  const accountant = await openBrowser("the accountant");
+  await accountant.openList(clientes);
+  const client = await accountant.chooseRow("Agroindustrial Chiquitano");
+  await client.expectField("NIT", "1020335676"); // only read: no control
+  await client.expectField("NIT", /^1020/);
+  const { city } = CLIENTES.find(({ name }) => name === "Agroindustrial Chiquitano")!;
+  await client.expectField("Ciudad", city);
+
+  // A value that reads as its label is a value; a help that reads as one is not.
+  await client.page.getByText("1020335676", { exact: true }).evaluate((value) => {
+    const help = document.createElement("p");
+    help.textContent = "the help";
+    value.closest(".group\\/field")!.firstElementChild!.append(help);
+    value.textContent = "NIT";
+  });
+  await client.expectField("NIT", "NIT");
+
+  const isSaid = ([label, value]: [string, string]) =>
+    client.expectField(label, value).then(
+      () => true,
+      () => false,
+    );
+  const notSaid: [string, string][] = [
+    ["Ciudad", city.slice(1)], // «Paid» is not what «Not paid» says
+    ["Ciudad", "Ciudad"], // nor is the label of the field
+    ["NIT", "the help"],
+    ["NIT", ""],
+  ];
+  expect(await Promise.all(notSaid.map(isSaid))).toEqual([false, false, false, false]);
+});
+
+test("an action that two buttons could be is not guessed", async ({ openBrowser }) => {
+  const accountant = await openBrowser("the accountant");
+  const invoice = await accountant.openRecord(facturas, DRAFT);
+  await invoice.expectActionOffered("Observar");
+  await accountant.page.evaluate(() => {
+    const another = document.createElement("button");
+    another.textContent = "Observar…";
+    document.body.append(another);
+  });
+  await expect(invoice.startAction("Observar")).rejects.toThrow(/resolved to 2 elements/);
+});
+
+test("the application and every browser are at the moment the test says", async ({
+  clock,
+  environment,
+  openBrowser,
+}) => {
+  const year = (person: Person) => person.page.evaluate(() => new Date().getFullYear());
+  const [before, moment] = [new Date(), new Date("2031-12-31T23:50:00-04:00")];
+  const first = await openBrowser("the first");
+  await first.openList(facturas);
+
+  await clock.travelTo(moment);
+  expect(environment.now).toEqual(moment);
+  expect(await year(first)).toBe(2031);
+  await clock.advance(20 * 60_000);
+  expect(await year(first)).toBe(2032);
+
+  const second = await openBrowser("the second"); // opened later, the same hour
+  await second.openList(facturas);
+  expect(await year(second)).toBe(2032);
+  expect(new Date().getFullYear()).toBe(before.getFullYear());
 });
 
 test("a record is written by the labels a person reads, and saved", async ({

@@ -8,8 +8,8 @@ import {
  * The words of the buttons the stack draws by itself — not the application's —, which a browser
  * test presses: a window's confirmation, a record's «Save».
  *
- * Context: `confirm` and `proceed` are this package's (`FrameworkCopy.command`). `save`, `discard`
- * and `close` are web-ui's, whose table cannot be read here: its module loads stylesheets, which
+ * Context: `confirm` and `proceed` are this package's (`FrameworkCopy.command`). `save`, `discard`,
+ * `close` and `unset` are web-ui's, whose table cannot be read here: its module loads stylesheets, which
  * Node — where Playwright runs — refuses.
  */
 export type ScreenWords = {
@@ -20,21 +20,25 @@ export type ScreenWords = {
   save: string;
   discard: string;
   close: string;
+  /** What a field only read says when it has no value. */
+  unset: string;
 };
 
 const wordsOf = (
   { command }: FrameworkCopy,
-  drawn: Pick<ScreenWords, "save" | "discard" | "close">,
+  drawn: Pick<ScreenWords, "save" | "discard" | "close" | "unset">,
 ): ScreenWords => ({ confirm: command.send, proceed: command.confirm, ...drawn });
 
 export const ENGLISH_SCREEN_WORDS: ScreenWords = wordsOf(ENGLISH_FRAMEWORK_COPY, {
   save: "Save",
   discard: "Discard",
   close: "Close",
+  unset: "not set",
 });
 
 export const SPANISH_SCREEN_WORDS: ScreenWords = wordsOf(SPANISH_FRAMEWORK_COPY, {
   save: "Guardar",
   discard: "Descartar",
   close: "Cerrar",
+  unset: "sin definir",
 });
