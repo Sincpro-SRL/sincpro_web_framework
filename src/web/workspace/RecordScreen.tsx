@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Entity, ResourceRef } from "@sincpro/client-framework";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
 import { labelOf, nameOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
@@ -470,7 +470,8 @@ function Fields({
  *       <DuesOfThePayment />
  *     </RecordScreen.Columns>
  *
- * The side is a third of the width, its fields in one column. Where the screen is mounted narrow
+ * The side is a third of the width, its fields in one column; one that draws nothing — a proof not
+ * sent yet — leaves the whole width to the main one. Where the screen is mounted narrow
  * — a phone, a panel, a peek — it follows the main one, in the order written.
  */
 function Columns({ side, children }: { side: ReactNode; children: ReactNode }) {
@@ -483,9 +484,11 @@ function Columns({ side, children }: { side: ReactNode; children: ReactNode }) {
       </>
     );
   return (
-    <div className="grid grid-cols-3 items-start gap-8">
-      <div className="col-span-2 flex min-w-0 flex-col gap-5">{children}</div>
-      <aside className="flex min-w-0 flex-col gap-5 border-l border-line pl-8">
+    <div className="grid grid-cols-3 items-start gap-8 has-[>aside:empty]:grid-cols-1">
+      <div className="col-span-2 flex min-w-0 flex-col gap-5 has-[+aside:empty]:col-span-1">
+        {children}
+      </div>
+      <aside className="flex min-w-0 flex-col gap-5 border-l border-line pl-8 empty:hidden">
         <RecordScreenContext.Provider value={{ ...state, columns: 1 }}>
           {side}
         </RecordScreenContext.Provider>
@@ -591,6 +594,9 @@ function Summary<T extends AnyRecord>({
   title?: string | undefined;
   /** The fields that answer the usual question about it. More than four is the record. */
   facts?: readonly (keyof T & string)[] | undefined;
+  /** What a press opens, when it is not the record itself: a variant has no page, its product
+   *  does. `null`: nothing opens. */
+  opens?: ((record: T) => ResourceRef | null) | undefined;
   /** What is drawn when there is none; without it, nothing. */
   absent?: ReactNode;
 }) {
@@ -605,11 +611,13 @@ function SummaryCard<T extends AnyRecord>({
   id,
   title,
   facts = [],
+  opens,
 }: {
   entity: Entity<T>;
   id: string;
   title?: string | undefined;
   facts?: readonly (keyof T & string)[] | undefined;
+  opens?: ((record: T) => ResourceRef | null) | undefined;
 }) {
   const reading = useRecord(entity, id);
   const summarize = useSummaryOf(entity);
@@ -625,6 +633,7 @@ function SummaryCard<T extends AnyRecord>({
     field === undefined
       ? undefined
       : presentationOf(entity).tones?.[field as keyof T & string]?.[String(record[field])];
+  const target = opens === undefined ? entity.ref(id) : opens(record);
   return (
     <RecordCard
       title={title ?? nameOf(meta, locale)}
@@ -636,9 +645,9 @@ function SummaryCard<T extends AnyRecord>({
         value: fact.value,
       }))}
       onOpen={
-        opening === null
+        opening === null || target === null
           ? undefined
-          : () => opening.open(entity.ref(id), opening.targets[0] ?? "page")
+          : () => opening.open(target, opening.targets[0] ?? "page")
       }
     />
   );

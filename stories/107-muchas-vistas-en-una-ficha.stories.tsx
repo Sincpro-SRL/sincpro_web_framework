@@ -18,7 +18,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { COBRO, cobros, mensualidades, servidorCobros } from "./support/cobros";
+import { COBRO, cobros, mensualidades, OCTUBRE, servidorCobros } from "./support/cobros";
 import { metasOfTables } from "./support/entidad";
 import { cuentas, servidorPersonas, SOCIA, type Socio, socios } from "./support/personas";
 
@@ -318,6 +318,68 @@ export const AlCostado: Story = {
     const datos = await canvas.findByRole("heading", { name: "Datos personales" });
     await expect(cuenta.getBoundingClientRect().left).toBeGreaterThan(
       datos.getBoundingClientRect().right,
+    );
+  },
+};
+
+const ResumenQueAbreOtro = () => (
+  <RecordScreen entity={socios}>
+    <RecordScreen.Rail />
+    <RecordScreen.Paper>
+      <RecordScreen.Summary
+        entity={mensualidades}
+        id={OCTUBRE}
+        title="Cuota de octubre"
+        facts={["monto"]}
+        opens={(cuota) => (cuota.cobro_id === null ? null : cobros.ref(cuota.cobro_id))}
+      />
+    </RecordScreen.Paper>
+  </RecordScreen>
+);
+
+export const ElResumenAbreOtroRegistro: Story = {
+  parameters: descripcion(
+    "Lo que no tiene ficha propia abre la de quien lo contiene (`opens`): la cuota abre su pago, la variante de un producto abre el producto.",
+  ),
+  beforeEach: olvidar,
+  render: () => <App ficha={ResumenQueAbreOtro} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Cuota de octubre" }));
+    await page.findByRole("dialog", { name: "Transferencia del 3 de diciembre" });
+  },
+};
+
+const CostadoVacio = () => (
+  <RecordScreen entity={socios}>
+    <RecordScreen.Rail />
+    <RecordScreen.Paper>
+      <RecordScreen.Columns
+        side={<RecordScreen.Summary entity={cobros} id={null} title="Último pago" />}
+      >
+        <Datos />
+      </RecordScreen.Columns>
+    </RecordScreen.Paper>
+  </RecordScreen>
+);
+
+export const UnCostadoSinNada: Story = {
+  parameters: descripcion(
+    "Si al costado no hay nada que mostrar —todavía no hay ningún pago—, lo principal toma todo el ancho.",
+  ),
+  beforeEach: olvidar,
+  render: () => <App ficha={CostadoVacio} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const datos = (await canvas.findByRole("heading", { name: "Datos personales" })).closest(
+      "section",
+    )!;
+    const columnas = datos.closest(".grid-cols-3")!;
+    await expect(columnas.querySelector("aside")).not.toBeVisible();
+    await expect(datos.getBoundingClientRect().width).toBeCloseTo(
+      columnas.getBoundingClientRect().width,
+      0,
     );
   },
 };

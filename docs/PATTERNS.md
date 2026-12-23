@@ -405,6 +405,9 @@ tabs, nor tabs inside a folded section. Beyond six, it is more than one screen: 
 | A list inside                         | which ones                                | `RelatedList`               |
 | The whole record, edited in its place | everything, without leaving               | `RecordScreen.Aggregate`    |
 
+A record with no page of its own opens whoever holds it: `Summary opens={(variant) =>
+products.ref(variant.product_id)}`.
+
 Another record always looks like one: a card with its state's colour on the edge, or a block
 headed by its name and its state. Its fields are never mixed with the screen's.
 
