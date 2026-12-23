@@ -1,9 +1,9 @@
 "use client";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
-import { type AskForm, unansweredOf } from "@sincpro/web-framework/web/record/ask";
+import { AskFields, type AskForm, unansweredOf } from "@sincpro/web-framework/web/record/ask";
 import { Refused } from "@sincpro/web-framework/web/Refused";
-import { Button, Dialog, Field, FormSection } from "@sincpro/web-ui";
+import { Button, Dialog, FormSection } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";
 
 /** What a person filled in before the action runs, by field name. */
@@ -105,38 +105,15 @@ export function AskDialog<R>({
     >
       {action.error === null ? null : <Refused error={action.error} />}
       <FormSection>
-        {form.fields.map((field) => {
-          const control = {
-            value: values[field.name],
-            set: (next: unknown) => {
-              setValues((now) => ({ ...now, [field.name]: next }));
-              // What the dry run said was about the values before this one.
-              if (action.rehearsal !== null || action.error !== null) action.reset();
-            },
-            readonly: false,
-            invalid: false,
-            label: field.label,
-          };
-          // A control that names itself is not wrapped in a `Field` (its name would double):
-          // what is expected goes under it.
-          return field.labelled ? (
-            <div key={field.name} className="flex flex-col gap-1">
-              {field.draw(control)}
-              {field.hint === undefined ? null : (
-                <p className="text-meta text-muted">{field.hint}</p>
-              )}
-            </div>
-          ) : (
-            <Field
-              key={field.name}
-              label={field.label}
-              required={field.required}
-              hint={field.hint}
-            >
-              {field.draw(control)}
-            </Field>
-          );
-        })}
+        <AskFields
+          fields={form.fields}
+          values={values}
+          set={(name, next) => {
+            setValues((now) => ({ ...now, [name]: next }));
+            // What the dry run said was about the values before this one.
+            if (action.rehearsal !== null || action.error !== null) action.reset();
+          }}
+        />
       </FormSection>
       {action.rehearsal === null ? null : <p className="text-ink">{action.rehearsal.text}</p>}
     </Dialog>

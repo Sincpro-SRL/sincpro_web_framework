@@ -1,0 +1,82 @@
+"use client";
+
+import { type Entity, type EntityOperations, readRecord } from "@sincpro/client-framework";
+import { type AnyRecord, labelOf } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import {
+  changesOf,
+  editedOf,
+  NotChangeable,
+  notChangeableOf,
+  withTargetsOf,
+} from "@sincpro/web-framework/core/edit";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import {
+  type BatchOptions,
+  type BatchState,
+  useBatch,
+} from "@sincpro/web-framework/react/useBatch";
+import { useCallback } from "react";
+
+/**
+ * The same fields written on every record of a selection — a new due date for the twelve ticked,
+ * another salesperson for all a filter shows —, one outcome per record.
+ *
+ *     const change = useBatchEdit(invoices);
+ *     change.run(chosen.selection, { due_date: "2026-12-31" });
+ *     <BatchProgress batch={change} />
+ *
+ * Context: there is no second way to write a record. Each one is read and saved through the
+ * entity's `edit`, as its own form saves it: with the version just read, so nobody's save is
+ * overwritten, and with its model's hints, so a paid invoice is a named failure and not a 422.
+ * A record the person keeps a draft of is not touched — the server stores a draft with the edit
+ * put over it, fields nobody is looking at —, and one that already holds the values is done
+ * without a write: that is also what makes a retry after a lost answer safe.
+ */
+export function useBatchEdit<
+  T extends AnyRecord,
+  O extends EntityOperations = EntityOperations,
+>(entity: Entity<T, O>, options: BatchOptions = {}): BatchState<unknown, AnyRecord, T> {
+  const { operations, metas, locale } = useFramework();
+  const send = useCallback(
+    async (key: string, values: AnyRecord, idempotencyKey: string): Promise<unknown> => {
+      const edit = entity.operations.edit;
+      if (edit === undefined) throw new Error(`${entity.key} has no edit`);
+      const copy = frameworkCopy();
+      const read = await readRecord<T>(operations, entity, key, {
+        meta: knownModelOf(metas, entity) ?? null,
+      });
+      if (read.draft) throw new NotChangeable(copy.batch.draftKept);
+      const { record, meta } = read;
+      const changed = changesOf(record, values);
+      if (Object.keys(changed).length === 0) return null;
+      const refused = notChangeableOf(meta, record, changed);
+      if (refused !== null) {
+        const labels = (names: readonly string[]) =>
+          names.map((name) => labelOf(meta, name, locale));
+        throw new NotChangeable(
+          refused.readonly.length > 0
+            ? copy.batch.readonlyThere(labels(refused.readonly))
+            : copy.record.missing(labels(refused.missing)),
+        );
+      }
+      const next = { ...record, ...changed };
+      const version = record["version"];
+      return operations.call(
+        edit,
+        withTargetsOf(edit, next, {
+          id: key,
+          values: editedOf(meta, next, Object.keys(changed)),
+          changed: Object.keys(changed),
+          version: 0,
+          ...(typeof version === "number" ? { origin_version: version } : {}),
+          action: "save",
+        }),
+        { idempotencyKey },
+      );
+    },
+    [operations, metas, locale, entity],
+  );
+  return useBatch(entity, send, options);
+}

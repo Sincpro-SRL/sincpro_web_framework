@@ -178,6 +178,36 @@ export function missingOf(
   });
 }
 
+/** Why a change was not even sent for one record: it is that record's failure, in the copy's words. */
+export class NotChangeable extends Error {
+  constructor(sentence: string) {
+    super(sentence);
+    this.name = "NotChangeable";
+  }
+}
+
+/**
+ * What keeps `values` from being written on one record among many, by the hints its model
+ * publishes: a field read only on it, or one the change makes required and nobody was asked —
+ * «card» without its reference. `null` when nothing does.
+ */
+export function notChangeableOf(
+  meta: Meta | null | undefined,
+  record: AnyRecord,
+  values: AnyRecord,
+): { readonly: string[]; missing: string[] } | null {
+  const readonly = Object.keys(values).filter((name) => {
+    const state = fieldStateOf(meta, name, record);
+    return state.readonly || !state.visible;
+  });
+  // Only what THIS change leaves missing: a record stored without one before is not its fault.
+  const before = missingOf(meta, record);
+  const missing = missingOf(meta, { ...record, ...values }).filter(
+    (name) => !before.includes(name),
+  );
+  return readonly.length + missing.length === 0 ? null : { readonly, missing };
+}
+
 /**
  * Where the server's word points inside the record, as one key: `"discount"`, `"lines/1/qty"`.
  * A JSON pointer (RFC 6901), bare (`/discount`) or as a fragment (`#/values/lines/1/qty`) — the

@@ -235,6 +235,22 @@ count is the server's, capped; typing waits for a pause; a newer question cancel
 the model definition is asked once per entity; repeated reads come from a cache that a write
 clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 rows.
 
+### Changing a field on many records
+
+```tsx
+<EntityList listing={listing} changeMany={["due_date", "payment"]} />
+```
+
+The rows can be ticked, and «Change a field…» joins the selection's actions: one field, one value,
+on how many. A field is said as an action asks for it (`AskField`): by name, or with a hint or the
+application's control. Each record is read and saved as its own form saves it, with one outcome
+per record: one its model makes read only, one that would lack a required field, one the person
+keeps a draft of and one somebody saved first are named with their reason, and the others go on.
+Nothing is emptied unless «Leave it empty» says so. At most 200 at once.
+
+A screen with its own gesture uses the hook: `useBatchEdit(invoices).run(selection, { due_date })`.
+Story 112.
+
 ### Inspecting failed records in a batch
 
 Stopping a batch lets in-flight commands finish. The action names the records

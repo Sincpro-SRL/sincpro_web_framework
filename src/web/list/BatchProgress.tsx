@@ -5,6 +5,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import type { BatchCommandState } from "@sincpro/web-framework/react/useBatchCommand";
 import { Button, Callout, ProgressBar, RecordLink } from "@sincpro/web-ui";
+import type { ReactNode } from "react";
 
 /**
  * A Command running once per record, drawn: how far it is while it runs, then what became of
@@ -24,7 +25,7 @@ export function BatchProgress<R>({
   onOpen,
 }: {
   /** Resolve a display name from the key, even when the record is off the current page. */
-  labelOf?: (key: string) => string;
+  labelOf?: (key: string) => ReactNode;
   /** The host decides where a failed record opens. The result remains available. */
   onOpen?: (key: string) => void;
   batch: Pick<

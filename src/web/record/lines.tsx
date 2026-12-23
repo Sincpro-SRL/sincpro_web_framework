@@ -30,7 +30,7 @@ import {
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
 import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context";
-import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatchCommand";
+import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
