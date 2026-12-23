@@ -72,6 +72,7 @@ export {
   type RowCommands,
   useRowCommands,
 } from "@sincpro/web-framework/web/list/rowCommands";
+export { browserSavedViews } from "@sincpro/web-framework/web/list/savedViews";
 export { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
 export {
   type EntityListState,

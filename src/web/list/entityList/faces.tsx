@@ -35,6 +35,8 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   columns,
   cells,
   yesNo,
+  columnsChosen,
+  embedded,
   choosing,
   refOf,
   elsewhere,
@@ -50,6 +52,9 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   columns: readonly string[] | undefined;
   cells: EntityListProps<T, O>["cells"];
   yesNo: EntityListProps<T, O>["yesNo"];
+  /** The columns the person chose; `undefined`: the list's own. */
+  columnsChosen: readonly string[] | undefined;
+  embedded: boolean;
   choosing: boolean;
   refOf: (row: T) => ResourceRef;
   elsewhere: readonly string[];
@@ -99,16 +104,37 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
         ...(linked ? { cells: linked } : {}),
         ...(look.tones === undefined ? {} : { tones: look.tones }),
         ...(yesNo === undefined ? {} : { yesNo }),
-      }),
+      }).map((column) =>
+        // A person takes off any column of a list but the one that names its rows. Inside a
+        // record a list is its rows: what it shows is the record's to say.
+        embedded || column.id === named ? column : { ...column, optional: true },
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [meta, locale, names, cells, yesNo, api, where, opens, dateStyle, look.tones],
+    [
+      meta,
+      locale,
+      names,
+      cells,
+      yesNo,
+      api,
+      where,
+      opens,
+      dateStyle,
+      look.tones,
+      embedded,
+      named,
+    ],
   );
 
   // The sheet's columns are the table's on screen: one set of fields, two ways to read them.
   const sheetColumns = useMemo(
     () =>
       shown
-        .filter((column) => !column.defaultHidden)
+        .filter((column) =>
+          columnsChosen === undefined
+            ? !column.defaultHidden
+            : columnsChosen.includes(column.id),
+        )
         .map((column) => ({
           id: column.id,
           header: String(column.header),
@@ -119,7 +145,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
             ? {}
             : { look: "tag" as const }),
         })),
-    [shown, look.tones],
+    [shown, look.tones, columnsChosen],
   );
   const sortStates = useMemo(
     () =>

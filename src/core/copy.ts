@@ -31,6 +31,16 @@ export type FrameworkCopy = {
     searchBar: string;
     /** The title of the criteria builder's window. */
     builder: string;
+    /** A person's saved views of a list (`FrameworkProvider savedViews`). */
+    saveView: string;
+    keepView: string;
+    manageViews: string;
+    viewName: string;
+    viewInitial: string;
+    replaceView: string;
+    removeView: string;
+    noViews: string;
+    viewsUnread: string;
     /** `more` mode reached its ceiling: what is on screen, and what to do instead. */
     capped: (shown: number) => string;
     /** Conditions the server could not answer: the list is WIDER than asked. */
@@ -232,6 +242,15 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     export: "Export",
     searchBar: "Search, or # to pick a field…",
     builder: "Criteria builder",
+    saveView: "Save this view…",
+    keepView: "Save",
+    manageViews: "Manage views…",
+    viewName: "Name",
+    viewInitial: "Open the list on this view",
+    replaceView: "Replace",
+    removeView: "Remove",
+    noViews: "You have no saved views.",
+    viewsUnread: "Your views could not be read. Retry",
     capped: (shown) => `Showing the first ${shown}. Narrow the search to see the rest.`,
     dropped: (fields) =>
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
@@ -362,6 +381,15 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     export: "Exportar",
     searchBar: "Buscar, o # para elegir el campo…",
     builder: "Constructor de criteria",
+    saveView: "Guardar esta vista…",
+    keepView: "Guardar",
+    manageViews: "Administrar vistas…",
+    viewName: "Nombre",
+    viewInitial: "Abrir la lista con esta vista",
+    replaceView: "Reemplazar",
+    removeView: "Quitar",
+    noViews: "No tienes vistas guardadas.",
+    viewsUnread: "No se pudieron leer tus vistas. Reintentar",
     capped: (shown) =>
       `Se muestran los primeros ${shown}. Refiná la búsqueda para ver el resto.`,
     dropped: (fields) =>

@@ -1,0 +1,202 @@
+import {
+  browserSavedViews,
+  EntityList,
+  type SavedView,
+  type SavedViews,
+  useListing,
+} from "@sincpro/web-framework";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useMemo } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { Escenario } from "./support/escenario";
+import { servidorVentas } from "./support/servidor";
+import { clientes, facturas } from "./support/ventas";
+
+const meta: Meta = {
+  title: "Casos de uso/110 · Las vistas de cada persona",
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Cada persona arma la lista a su modo —filtros, agrupación, orden y forma de mirar— y la **guarda con un nombre**. Se guarda la pregunta, nunca los registros: mañana responde con los de mañana. **Dónde se guardan lo dice la aplicación** (`FrameworkProvider savedViews`): su backend, para que sigan a la persona, o este navegador (`browserSavedViews({ owner })`), separadas por persona. Sin eso, ninguna lista lo ofrece.",
+      },
+    },
+  },
+};
+export default meta;
+type Story = StoryObj;
+
+const olvidar = () => window.localStorage.clear();
+
+function Facturas() {
+  return <EntityList listing={useListing(facturas)} />;
+}
+
+function Ventas({
+  guardadas,
+  persona = "ana",
+}: {
+  guardadas?: SavedViews;
+  persona?: string;
+}) {
+  const { tables } = useMemo(servidorVentas, []);
+  const delNavegador = useMemo(() => browserSavedViews({ owner: persona }), [persona]);
+  return (
+    <Escenario
+      tables={tables}
+      latency={40}
+      entities={[facturas, clientes]}
+      savedViews={guardadas ?? delNavegador}
+    >
+      <Facturas />
+    </Escenario>
+  );
+}
+
+const PAGADAS: SavedView = {
+  id: "pagadas",
+  name: "Pagadas",
+  filters: [
+    {
+      id: "estado-pagada",
+      kind: "filter",
+      label: "Estado: Pagada",
+      selection: { field: "state", operator: "=", value: "paid" },
+    },
+  ],
+  levels: [],
+  order: [],
+  face: "table",
+  initial: true,
+};
+
+async function abrirCortes(canvasElement: HTMLElement) {
+  const cortes = await within(canvasElement).findByRole("button", {
+    name: /filtrar, agrupar y favoritos/i,
+  });
+  if (cortes.getAttribute("aria-expanded") !== "true") await userEvent.click(cortes);
+  return within(canvasElement.ownerDocument.body);
+}
+
+export const GuardarYVolverAPoner: Story = {
+  beforeEach: olvidar,
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText("Borrador");
+    const barra = canvas.getByRole("combobox", { name: "Buscar" });
+    await userEvent.type(barra, "pagada");
+    const sugerencias = within(await canvas.findByRole("listbox", { name: "Sugerencias" }));
+    await userEvent.click(await sugerencias.findByRole("option", { name: /Estado.*Pagada/ }));
+    await waitFor(() => expect(canvas.queryAllByText("Borrador")).toHaveLength(0));
+    const page = await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    // Nothing of the panel is left over the window.
+    await waitFor(() => expect(page.queryByText("Búsqueda avanzada…")).toBeNull());
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Las pagadas");
+    await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(page.queryByRole("dialog", { name: /Guardar/ })).toBeNull());
+    // Off, the list is whole again; the view puts it back.
+    await userEvent.click(barra);
+    await userEvent.keyboard("{Backspace}{Backspace}");
+    await waitFor(() => expect(canvas.queryAllByText("Borrador").length).toBeGreaterThan(0));
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Las pagadas"));
+    await expect(await canvas.findByTitle("Estado: Pagada")).toBeInTheDocument();
+    await waitFor(() => expect(canvas.queryAllByText("Borrador")).toHaveLength(0));
+  },
+};
+
+export const AbrirConLaSuya: Story = {
+  beforeEach: async () => {
+    olvidar();
+    await browserSavedViews({ owner: "ana" }).write(facturas.kind, [PAGADAS]);
+  },
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Estado: Pagada")).toBeInTheDocument();
+    await waitFor(() => expect(canvas.queryAllByText("Borrador")).toHaveLength(0));
+  },
+};
+
+export const LaDeOtraPersonaNoSeVe: Story = {
+  beforeEach: AbrirConLaSuya.beforeEach!,
+  render: () => <Ventas persona="luis" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText("Borrador");
+    const page = await abrirCortes(canvasElement);
+    await expect(await page.findByText("Guardar esta vista…")).toBeInTheDocument();
+    await expect(page.queryByText("Pagadas")).toBeNull();
+  },
+};
+
+const LLENO: SavedViews = {
+  read: async () => [PAGADAS].map(({ initial: _initial, ...view }) => view),
+  write: async () => {
+    throw new Error("No hay lugar para guardar.");
+  },
+};
+
+export const SiNoSePudoGuardarLoDice: Story = {
+  render: () => <Ventas guardadas={LLENO} />,
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findAllByText("Borrador");
+    const page = await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Administrar vistas…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Administrar vistas" }));
+    await userEvent.click(ventana.getByRole("button", { name: "Quitar" }));
+    await expect(await ventana.findByText(/No hay lugar para guardar/)).toBeInTheDocument();
+    // Nothing was lost: the view is still there.
+    await expect(ventana.getByRole("listitem", { name: "Pagadas" })).toBeInTheDocument();
+  },
+};
+
+export const ElMismoNombreReemplaza: Story = {
+  beforeEach: AbrirConLaSuya.beforeEach!,
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText("Estado: Pagada");
+    const page = await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "pagadas");
+    await userEvent.click(ventana.getByRole("button", { name: "Reemplazar" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    const kept = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    await expect(kept.map((one) => one.name)).toEqual(["pagadas"]);
+  },
+};
+
+export const LasColumnasQueEligio: Story = {
+  beforeEach: olvidar,
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText("Borrador");
+    const columna = () => canvas.queryByRole("columnheader", { name: /^Vence/ });
+    await expect(columna()).toBeInTheDocument();
+    const page = within(canvasElement.ownerDocument.body);
+    const elegir = async () => {
+      await userEvent.click(canvas.getByRole("button", { name: /columnas/i }));
+      await userEvent.click(await page.findByRole("menuitem", { name: "Vence" }));
+      await userEvent.keyboard("{Escape}");
+    };
+    await elegir();
+    await waitFor(() => expect(columna()).toBeNull());
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Sin vencimiento");
+    await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await elegir();
+    await waitFor(() => expect(columna()).toBeInTheDocument());
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Sin vencimiento"));
+    await waitFor(() => expect(columna()).toBeNull());
+  },
+};

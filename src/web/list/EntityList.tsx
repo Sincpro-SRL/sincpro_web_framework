@@ -162,6 +162,7 @@ const Search = listPart<NoProps>("Search", (_props, { bar, listing, meta }) => {
           facets={bar.facets}
           seed={bar.asked === "" ? undefined : bar.asked}
           recentKey={bar.recent}
+          saved={bar.saved}
         />
       </List.Search>
     );
@@ -245,6 +246,8 @@ const Table = listPart<NoProps>(
   (_props, { face }) => (
     <List.Table<AnyRecord>
       columns={face.columns}
+      visibleColumnIds={face.columnsChosen}
+      onVisibleColumnIdsChange={face.chooseColumns}
       totals={face.totalled ? true : undefined}
       rowActions={face.rowActions}
       onReorder={face.reorder}

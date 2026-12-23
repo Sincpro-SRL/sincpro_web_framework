@@ -5,6 +5,7 @@ import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
+import type { SavedView } from "@sincpro/web-framework/core/savedViews";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import {
   purposeOf,
@@ -140,6 +141,7 @@ export function useEntityList<
     empty,
     search = "bar",
     recent: askedRecent = false,
+    savedViews: keepsViews = true,
     sums,
     filters,
     facets,
@@ -200,6 +202,8 @@ export function useEntityList<
   const identity = meta?.identity ?? "id";
   const idOf = (row: T) => String(row[identity]);
   const [present, setPresent] = useState<string>(views[0] ?? "table");
+  /** The columns the person chose; `undefined`: the list's own. */
+  const [columnsChosen, setColumnsChosen] = useState<readonly string[] | undefined>();
 
   // 2. The box search: opened to choose on what was typed in a picker (`chooserRef(query)`), it
   // starts searched; then its text is a draft until Enter — typing asks the server nothing.
@@ -269,6 +273,8 @@ export function useEntityList<
     present,
     views,
     pivot,
+    columnsChosen,
+    embedded,
   });
   const grouping = useListGrouping({
     listing,
@@ -401,6 +407,18 @@ export function useEntityList<
       facets: facets ?? definition?.facets,
       asked,
       recent,
+      // Not where it is a part of something else — inside a record, or opened to choose.
+      saved:
+        !keepsViews || embedded || choosing || choosingMany
+          ? undefined
+          : {
+              list: definition?.key ?? listing.entity.kind,
+              look: { face: present, columns: columnsChosen },
+              onLook: ({ face, columns }: Pick<SavedView, "face" | "columns">) => {
+                if (views.includes(face)) setPresent(face);
+                setColumnsChosen(columns);
+              },
+            },
       draft,
       setDraft,
       drawn: opening.started.drawn,
@@ -414,6 +432,8 @@ export function useEntityList<
     /** The faces' pieces: the same set read as a table, rows, a sheet, a pivot, cards, tiles. */
     face: {
       columns: face.columns,
+      columnsChosen,
+      chooseColumns: setColumnsChosen,
       totalled,
       rowActions: rows.rowActions,
       reorder: rows.reorder.move,
