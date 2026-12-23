@@ -342,13 +342,42 @@ function PersonRecord({ entity }: { entity: Entity }) {
 
 | Question                            | Answer                                                                                                                                                                                              |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What changes with the way in?       | Whose actions are the dock's: the opened record's. The other's are in its block                                                                                                                     |
+| What changes with the way in?       | Whose call to action the dock gives: the opened record's. The other's steps wait in «More», each saying whose it is                                                                                 |
 | Who is edited?                      | Both, each saved by itself: one record, one version, one transaction                                                                                                                                |
 | Who tells the blocks to read again? | The write: its Command declares every entity it changes (`entity_tags` on the server)                                                                                                               |
 | How does a block know its record?   | `useScreenRecord(entity)` — the same block in either screen                                                                                                                                         |
 | N of the other?                     | A list inside the block (`EntityList embedded`), its `RowActions` on each                                                                                                                           |
 | One list to search both?            | A read model on the server: one entity over both, its own `Search`; a row opens the record it is about (`onOpen`). Never two searches joined on the page: neither could be paged, sorted or counted |
 | When is a smart button enough?      | When the other is somewhere to go, not part of the answer: «Payments (12)»                                                                                                                          |
+
+**Where a button goes** says what it is. Four places, and never the same thing in two:
+
+| Place                                                        | What goes there                                                                                                             | Written as                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| The dock — the bar, or the floating pill in the modern style | The workflow: what moves the record on. ONE call to action; the daily ones in sight; the rare and the destructive in «More» | `RecordScreen.Actions`      |
+| Smart buttons                                                | Somewhere else to go, with its count: «Payments (12)»                                                                       | `links`                     |
+| A block's heading                                            | What is done to that data beside the workflow: «Reset the password», «Edit»                                                 | `RecordScreen.BlockActions` |
+| A row                                                        | What is done to that one                                                                                                    | `EntityList.RowActions`     |
+
+The test for the third: does the record's state move on? Then it is the dock's.
+
+**Simple and advanced are not two screens.** The day's fields in sight and the rest folded to its
+name, with what it holds said on the line (`RecordScreen.Disclosure`); each person finds open what
+they left open. A screen-wide switch makes two screens to learn, and support never knows which
+one the person on the phone is looking at.
+
+**What makes a screen hard, and what answers it:**
+
+| The screen…                                    | Answer                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| is long                                        | The day's fields, then `Disclosure`s. More than some six: `FormStyle` «sections», with its index |
+| is heavy: lists, charts, other records         | Inside a `Disclosure`: asked for when it is opened. Never everything on opening «just in case»   |
+| has hundreds of related records                | A smart button to their list, already filtered; inside, only the few that decide                 |
+| waits for somebody's decision                  | The `moment` says what is waited for, beside the call to action; what they judge by, unfolded    |
+| is worked in a row (twenty payments to review) | The pager in the rail: the next one without going back to the list                               |
+| is the same thing done to many                 | The list's selection actions, which say what failed and open it                                  |
+| has an action hard to undo                     | Asks why, says what it would do first (`Preview`), and stays in «More»                           |
+| is a step by step used once a month            | Its own screen with `Steps`, never fields of the record                                          |
 
 - **N aggregates of one context**: that context's screen — one root (the main aggregate's) and a
   block for each other.

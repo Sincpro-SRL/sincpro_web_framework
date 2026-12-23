@@ -13,11 +13,13 @@ import {
   SincproApp,
   useListing,
 } from "@sincpro/web-framework";
+import { ViewStyleProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { KeyRound, ShieldAlert, ShieldCheck, UserCheck, UserX } from "lucide-react";
+import { KeyRound, Receipt, ShieldAlert, ShieldCheck, UserCheck, UserX } from "lucide-react";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { cobros, servidorCobros } from "./support/cobros";
 import { metasOfTables } from "./support/entidad";
 import {
   ADMINISTRADOR,
@@ -37,7 +39,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Un socio y la cuenta con la que ingresa son dos agregados, de dos contextos, que una persona lee como uno. **Una sola plantilla** (`FichaDePersona`) los muestra juntos, se entre por donde se entre: cada uno es un `RecordScreen.Aggregate` con sus bloques y sus acciones. Lo que cambia con la entrada es **qué acciones van en la barra** — las del agregado que se abrió —; el otro tiene las suyas en su bloque, y se edita y se guarda ahí mismo. Un Comando que cambia los dos lo declara, y los dos bloques se releen. La lista busca y filtra por campos de ambos sobre un modelo de lectura.",
+          "Un socio y la cuenta con la que ingresa son dos agregados, de dos contextos, que una persona lee como uno. **Una sola plantilla** (`FichaDePersona`) los muestra juntos, se entre por donde se entre: cada uno es un `RecordScreen.Aggregate` con sus bloques y sus acciones. Lo que cambia con la entrada es **quién da la acción principal**: el agregado que se abrió. El flujo de trabajo de los dos vive en un solo lugar — la barra, o la píldora flotante en el estilo moderno —, y lo del otro espera en «Más acciones», diciendo de quién es. En el formulario solo queda lo que está fuera del flujo (`BlockActions`: «Restablecer contraseña») y «Editar», que guarda ese registro ahí mismo. Lo que es otro lugar (los pagos) es un smart button. Un Comando que cambia los dos lo declara, y los dos bloques se releen. La lista busca y filtra por campos de ambos sobre un modelo de lectura.",
       },
     },
   },
@@ -72,13 +74,6 @@ function AccionesDeLaCuenta() {
   return (
     <>
       <Action
-        id="restablecer"
-        label="Restablecer contraseña"
-        icon={KeyRound}
-        when={(cuenta: Cuenta) => cuenta.clave === "PROPIA"}
-        command="restablecer"
-      />
-      <Action
         id="desactivar"
         label="Desactivar"
         icon={UserX}
@@ -96,10 +91,34 @@ function AccionesDeLaCuenta() {
   );
 }
 
+/** Beside the workflow: nothing moves on by it, so it stays with the data it is about. */
+function RestablecerContrasena() {
+  return (
+    <Action
+      id="restablecer"
+      label="Restablecer contraseña"
+      icon={KeyRound}
+      when={(cuenta: Cuenta) => cuenta.clave === "PROPIA"}
+      command="restablecer"
+    />
+  );
+}
+
 /** One template, two ways in: the member's record and the account's are this same tree. */
 function FichaDePersona({ entity }: { entity: Entity }) {
   return (
-    <RecordScreen entity={entity}>
+    <RecordScreen
+      entity={entity}
+      links={(persona) => [
+        {
+          icon: Receipt,
+          label: "Pagos",
+          list: cobros,
+          where: { field: "socio_id", operator: "=", value: String(persona.id) },
+          title: "Pagos",
+        },
+      ]}
+    >
       <RecordScreen.Rail />
       <RecordScreen.Paper>
         <RecordScreen.Notices />
@@ -123,6 +142,9 @@ function FichaDePersona({ entity }: { entity: Entity }) {
           <RecordScreen.Actions>
             <AccionesDeLaCuenta />
           </RecordScreen.Actions>
+          <RecordScreen.BlockActions>
+            <RestablecerContrasena />
+          </RecordScreen.BlockActions>
           <RecordScreen.Fields names={["usuario", "clave", "ultimo_acceso"]} />
         </RecordScreen.Aggregate>
       </RecordScreen.Paper>
@@ -149,8 +171,13 @@ function ListaDePersonas() {
   );
 }
 
-function App({ start }: { start: ResourceRef }) {
-  const servidor = useMemo(() => servidorPersonas(), []);
+type Estilo = "traditional" | "modern";
+
+function App({ start, estilo = "traditional" }: { start: ResourceRef; estilo?: Estilo }) {
+  const servidor = useMemo(() => {
+    const { tables, handle } = servidorPersonas();
+    return { tables: { ...tables, "/cobros": servidorCobros().tables["/cobros"]! }, handle };
+  }, []);
   const transport = useMemo(
     () => memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle }),
     [servidor],
@@ -161,20 +188,23 @@ function App({ start }: { start: ResourceRef }) {
       entityView(personas, { operations, name: "Personas", list: ListaDePersonas }),
       entityView(socios, { operations, name: "Socios", record: FichaDelSocio }),
       entityView(cuentas, { operations, name: "Cuentas", record: FichaDeLaCuenta }),
+      entityView(cobros, { operations, name: "Pagos" }),
     ],
     [operations],
   );
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
-        operations={operations}
-        transport={transport}
-        views={views}
-        entities={[personas, socios, cuentas]}
-        start={start}
-        metas={metasOfTables(servidor.tables)}
-      />
-    </div>
+    <ViewStyleProvider value={estilo}>
+      <div className="flex h-dvh min-h-0 flex-col bg-ground">
+        <SincproApp
+          operations={operations}
+          transport={transport}
+          views={views}
+          entities={[personas, socios, cuentas, cobros]}
+          start={start}
+          metas={metasOfTables(servidor.tables)}
+        />
+      </div>
+    </ViewStyleProvider>
   );
 }
 
@@ -192,9 +222,18 @@ export const EntrarPorElSocio: Story = {
       expect(found.getByText("Habilitada")).toBeVisible();
       return found;
     });
-    // The account's actions are in its block; the member's are the screen's.
-    await expect(cuenta.getByRole("button", { name: "Desactivar" })).toBeVisible();
-    await expect(cuenta.queryByRole("button", { name: /Observar/ })).toBeNull();
+    // The workflow is the dock's, the account's in «More»; its block keeps what is beside it.
+    await expect(
+      cuenta.getByRole("button", { name: "Restablecer contraseña" }),
+    ).toBeVisible();
+    await expect(cuenta.queryByRole("button", { name: "Desactivar" })).toBeNull();
+    await userEvent.click(await canvas.findByRole("button", { name: "Más acciones" }));
+    const pagina = within(document.body);
+    await expect(
+      await pagina.findByRole("menuitem", { name: /Desactivar.*Cuenta de acceso/ }),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(pagina.queryByRole("menu")).toBeNull());
     // The member is the screen's; the account is read until it is edited.
     await expect(canvas.getByRole("textbox", { name: "Correo" })).toBeVisible();
     await expect(cuenta.queryByRole("textbox")).toBeNull();
@@ -223,13 +262,30 @@ export const EntrarPorLaCuenta: Story = {
       expect(found.getByText("Activo")).toBeVisible();
       return found;
     });
-    // The same template under the same name: now the member's actions are in its block.
+    // The same template under the same name: now the account's actions come first.
     await expect(canvas.getByRole("heading", { name: "María Fernanda Apaza" })).toBeVisible();
     await expect(canvas.getByRole("heading", { name: "Cuenta de acceso" })).toBeVisible();
-    await expect(socio.getByRole("button", { name: /Observar/ })).toBeVisible();
+    await expect(socio.queryByRole("button", { name: /Observar/ })).toBeNull();
     await expect(socio.queryByRole("textbox")).toBeNull();
     await expect(canvas.getByRole("textbox", { name: "Usuario" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Desactivar" })).toBeVisible();
+  },
+};
+
+/** The modern style: the same tree, its workflow in the floating pill. */
+export const EstiloModerno: Story = {
+  render: () => <App start={socios.ref(SOCIA)} estilo="modern" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pagina = within(document.body);
+    await canvas.findByRole("button", { name: /Observar/ });
+    await canvas.findByText("Habilitada");
+    // The account's step, from the member's screen: its Command, its block read again.
+    await userEvent.click(await canvas.findByRole("button", { name: "Más acciones" }));
+    await userEvent.click(await pagina.findByRole("menuitem", { name: /Desactivar/ }));
+    await waitFor(() =>
+      expect(bloque(canvas, "Cuenta de acceso").getByText("Desactivada")).toBeVisible(),
+    );
   },
 };
 

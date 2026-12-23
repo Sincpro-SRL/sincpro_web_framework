@@ -3,10 +3,13 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { presented } from "@sincpro/web-framework";
 
 import { restEntity } from "./entidad";
+import { SOCIA } from "./personas";
 
 /** A payment covers N dues, and approving it settles them: two aggregates of one context. */
 export type Cobro = {
   id: string;
+  /** Whose payment it is. */
+  socio_id: string;
   detalle: string;
   estado: "EN_REVISION" | "APROBADO";
   total: string;
@@ -30,6 +33,7 @@ export const cobroMeta = defineMeta({
   fields: {
     id: field.text({ label: "Código", readonly: true }),
     detalle: field.text({ label: "Detalle", readonly: true }),
+    socio_id: field.text({ label: "Socio", readonly: true }),
     estado: {
       ...field.choice(["EN_REVISION", "APROBADO"], { label: "Estado", readonly: true }),
       choice_labels: {
@@ -95,6 +99,7 @@ export const OCTUBRE = "2026-10";
 export function servidorCobros() {
   const cobro: Cobro = {
     id: COBRO,
+    socio_id: SOCIA,
     detalle: "Transferencia del 3 de diciembre",
     estado: "EN_REVISION",
     total: "75.00",

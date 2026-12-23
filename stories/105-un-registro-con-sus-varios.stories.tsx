@@ -13,7 +13,7 @@ import {
   useListing,
   useScreenRecord,
 } from "@sincpro/web-framework";
-import { FormSection } from "@sincpro/web-ui";
+import { FormSection, ViewStyleProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CheckCheck, Undo2 } from "lucide-react";
 import { useMemo } from "react";
@@ -106,7 +106,13 @@ function FichaDeCobranza({ entity }: { entity: Entity }) {
 const FichaDelPago = () => <FichaDeCobranza entity={cobros} />;
 const FichaDeLaCuota = () => <FichaDeCobranza entity={mensualidades} />;
 
-function App({ start }: { start: ResourceRef }) {
+function App({
+  start,
+  estilo = "traditional",
+}: {
+  start: ResourceRef;
+  estilo?: "traditional" | "modern";
+}) {
   const servidor = useMemo(() => servidorCobros(), []);
   const transport = useMemo(
     () => memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle }),
@@ -121,16 +127,18 @@ function App({ start }: { start: ResourceRef }) {
     [operations],
   );
   return (
-    <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
-        operations={operations}
-        transport={transport}
-        views={views}
-        entities={[cobros, mensualidades]}
-        start={start}
-        metas={metasOfTables(servidor.tables)}
-      />
-    </div>
+    <ViewStyleProvider value={estilo}>
+      <div className="flex h-dvh min-h-0 flex-col bg-ground">
+        <SincproApp
+          operations={operations}
+          transport={transport}
+          views={views}
+          entities={[cobros, mensualidades]}
+          start={start}
+          metas={metasOfTables(servidor.tables)}
+        />
+      </div>
+    </ViewStyleProvider>
   );
 }
 
@@ -151,7 +159,7 @@ export const EntrarPorUnaCuota: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { name: "Octubre de 2026" });
-    // The same payment, with its action in its block and all its dues.
+    // The due has no step of its own: the payment's is the screen's call to action.
     await canvas.findByRole("button", { name: "Aprobar" });
     await canvas.findByText("Noviembre de 2026");
     await waitFor(() => expect(canvas.getByText(/75/)).toBeVisible());
@@ -161,5 +169,16 @@ export const EntrarPorUnaCuota: Story = {
     await userEvent.click(within(fila).getByRole("button", { name: "Quitar del pago" }));
     await waitFor(() => expect(canvas.queryByText("Noviembre de 2026")).toBeNull());
     await waitFor(() => expect(canvas.getByText(/50/)).toBeVisible());
+  },
+};
+
+export const EstiloModerno: Story = {
+  render: () => <App start={mensualidades.ref(OCTUBRE)} estilo="modern" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Noviembre de 2026");
+    const pago = within(canvas.getByRole("heading", { name: "Pago" }).closest("section")!);
+    await canvas.findByRole("button", { name: "Aprobar" });
+    await expect(pago.queryByRole("button", { name: "Aprobar" })).toBeNull();
   },
 };
