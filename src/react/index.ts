@@ -16,7 +16,7 @@ export {
   ListScopeProvider,
   useListScope,
 } from "@sincpro/web-framework/react/scope";
-export { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
+export { BATCH_LIMIT, type BatchOptions } from "@sincpro/web-framework/react/useBatch";
 export {
   type BatchCommandState,
   useBatchCommand,

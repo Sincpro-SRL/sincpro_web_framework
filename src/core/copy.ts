@@ -618,3 +618,8 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
       "No es algo que hayas hecho. Intenta de nuevo; si vuelve a pasar, avisa a soporte.",
   },
 };
+
+/** A window's title: its action's label without the «…» that announces it. */
+export function windowTitle(label: string): string {
+  return label.replace(/…$/, "");
+}

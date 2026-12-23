@@ -10,6 +10,7 @@ import {
   type FieldControl,
   RelationPicker,
 } from "@sincpro/web-framework/web/record/control";
+import { OwnChooser } from "@sincpro/web-framework/web/record/opening";
 import { Field } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
@@ -190,29 +191,39 @@ export function AskFields({
   values: Readonly<Record<string, unknown>>;
   set: (name: string, value: unknown) => void;
 }) {
-  return fields.map((field) => {
-    const control = {
-      value: values[field.name],
-      set: (next: unknown) => set(field.name, next),
-      readonly: false,
-      invalid: false,
-      label: field.label,
-    };
-    // A control that names itself is not wrapped in a `Field` (its name would double): what is
-    // expected goes under it.
-    return field.labelled ? (
-      <div key={field.name} className="flex flex-col gap-1">
-        {field.draw(control)}
-        {field.hint === undefined ? null : (
-          <p className="text-meta text-muted">{field.hint}</p>
-        )}
-      </div>
-    ) : (
-      <Field key={field.name} label={field.label} required={field.required} hint={field.hint}>
-        {field.draw(control)}
-      </Field>
-    );
-  });
+  // They are asked in a window: nothing of the workspace opens from inside it.
+  return (
+    <OwnChooser>
+      {fields.map((field) => {
+        const control = {
+          value: values[field.name],
+          set: (next: unknown) => set(field.name, next),
+          readonly: false,
+          invalid: false,
+          label: field.label,
+        };
+        // A control that names itself is not wrapped in a `Field` (its name would double): what is
+        // expected goes under it.
+        return field.labelled ? (
+          <div key={field.name} className="flex flex-col gap-1">
+            {field.draw(control)}
+            {field.hint === undefined ? null : (
+              <p className="text-meta text-muted">{field.hint}</p>
+            )}
+          </div>
+        ) : (
+          <Field
+            key={field.name}
+            label={field.label}
+            required={field.required}
+            hint={field.hint}
+          >
+            {field.draw(control)}
+          </Field>
+        );
+      })}
+    </OwnChooser>
+  );
 }
 
 /** The name an asked field answers under. */

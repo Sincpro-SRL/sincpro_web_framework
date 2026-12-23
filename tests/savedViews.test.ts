@@ -30,6 +30,11 @@ test("a list opens on one view at most", () => {
   expect(withInitial(views, null).some((one) => one.initial)).toBe(false);
 });
 
+test("a view replaced is still the one the list opens on", () => {
+  const views = withView([view("a", "Vencidas", true)], view("c", "Vencidas"));
+  expect(views).toEqual([view("a", "Vencidas", true)]);
+});
+
 test("what was kept by something else is left out, never a broken list", () => {
   expect(viewsFrom({ views: [] })).toEqual([]);
   expect(viewsFrom([null, { id: "a" }, view("b", "Mías")]).map((one) => one.id)).toEqual([

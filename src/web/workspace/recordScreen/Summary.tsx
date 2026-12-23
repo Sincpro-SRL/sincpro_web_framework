@@ -101,10 +101,10 @@ function SummaryCard<T extends AnyRecord>({
       ? undefined
       : () => opening.open(target, opening.targets[0] ?? "page");
   const named = title ?? nameOf(meta, locale);
-  const { actions, blocks } = aggregateParts(children);
+  const { actions, beside, blocks } = aggregateParts(children);
   return (
     <RecordScreenContext.Provider value={stateWithin(state, reading as ReadyRecord<T>)}>
-      {own.scope.host(actions)}
+      {own.scope.host([actions, beside])}
       {own.scope.window}
       {blocks.length === 0 ? (
         <RecordCard

@@ -344,9 +344,9 @@ function RecordScreenRoot<T extends AnyRecord>({
           label: name,
           status,
         };
-  const mine = [...own.dock, ...offeredHere].map((one) =>
-    whose === undefined || one.group !== undefined ? one : { ...one, group: whose },
-  );
+  const ofMine = (one: DockAction): DockAction =>
+    whose === undefined || one.group !== undefined ? one : { ...one, group: whose };
+  const mine = [...own.dock, ...offeredHere].map(ofMine);
   // The same record in two blocks offers its steps once.
   const theirs = [
     ...new Map([...others.values()].flat().map((one) => [one.id, one])).values(),
@@ -382,9 +382,9 @@ function RecordScreenRoot<T extends AnyRecord>({
     hidden: false,
     docked:
       own.drawn === null
-        ? [...mine, ...besides, ...lifecycle.actions]
+        ? [...mine, ...besides, ...lifecycle.actions.map(ofMine)]
         : // Drawn by hand, the rail holds the screen's node: the written `<Action>`s still float.
-          [...offeredHere, ...besides],
+          [...offeredHere.map(ofMine), ...besides],
     drawn:
       own.drawn === null ? null : (
         <>

@@ -29,6 +29,7 @@ import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export type {
+  EditableColumns,
   EntityCalendar,
   EntityCompare,
   EntityEmpty,
@@ -226,7 +227,8 @@ export function useEntityList<
     held,
     selectable,
     selectionActions,
-    changeMany,
+    // Opened to answer whoever asked, a list changes nothing.
+    changeMany: choosing ? undefined : changeMany,
     choosingMany,
     compare:
       compare !== undefined ||

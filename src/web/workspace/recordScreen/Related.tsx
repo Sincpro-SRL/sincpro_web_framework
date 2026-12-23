@@ -66,15 +66,13 @@ export function useRelatedRecords<T extends AnyRecord>(
  *     }
  *     <RecordScreen.Related entity={dues} where={…} latest={12}><DuesByMonth /></RecordScreen.Related>
  */
-export function Related<T extends AnyRecord>({
-  entity,
-  where,
-  title,
-  latest = 3,
-  row,
-  empty,
-  children,
-}: {
+export function Related<T extends AnyRecord>(props: RelatedProps<T>) {
+  const { reading } = useScreenState("Related");
+  // A record that does not exist yet has none, and no key to ask by.
+  return reading.isNew ? null : <RelatedCard {...props} />;
+}
+
+type RelatedProps<T extends AnyRecord> = {
   entity: Entity<T>;
   /** Which ones: read off the screen's record. */
   where: Expression | ((record: never) => Expression);
@@ -89,7 +87,17 @@ export function Related<T extends AnyRecord>({
   /** `RecordScreen.Actions`: the buttons of the card. Anything else is drawn in place of the rows:
    *  a component of the application's, which reads them by `useRelatedRecords(dues)`. */
   children?: ReactNode;
-}) {
+};
+
+function RelatedCard<T extends AnyRecord>({
+  entity,
+  where,
+  title,
+  latest = 3,
+  row,
+  empty,
+  children,
+}: RelatedProps<T>) {
   const { reading } = useScreenState("Related");
   const selection = typeof where === "function" ? where(reading.record as never) : where;
   const asked = JSON.stringify(selection);
@@ -111,7 +119,6 @@ export function Related<T extends AnyRecord>({
   const listing = useListing<T>(drawn, { criteria, pageSize: latest });
   const opening = useRecordOpening();
   const own = useBlockActions(reading);
-  if (reading.isNew) return null;
   const named = title ?? nameOf(listing.meta, listing.locale);
   const total = listing.count?.value;
   const place = opening?.targets[0] ?? "page";
@@ -123,7 +130,7 @@ export function Related<T extends AnyRecord>({
           place,
         )
     : undefined;
-  const { actions, blocks } = aggregateParts(children);
+  const { actions, beside, blocks } = aggregateParts(children);
   return (
     <FormSection
       title={named}
@@ -146,7 +153,7 @@ export function Related<T extends AnyRecord>({
         </>
       }
     >
-      {own.scope.host(actions)}
+      {own.scope.host([actions, beside])}
       {own.scope.window}
       {total === 0 ? (
         <p className="text-meta text-muted">{empty ?? frameworkCopy().record.noneRelated}</p>

@@ -7,7 +7,6 @@ import {
   type ReadyRecord,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import type { Record } from "@sincpro/web-ui";
 import { FormSection } from "@sincpro/web-ui";
 import { type ReactNode } from "react";
 

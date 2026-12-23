@@ -25,12 +25,15 @@ import { Fragment, type ReactNode, useCallback, useRef } from "react";
  *       <RecordScreen.BlockActions><ResetPassword /></RecordScreen.BlockActions>  ← here
  *       <AccountData />
  *     </RecordScreen.Aggregate>
+ *
+ * In a `Summary` or a `Related` — cards, with no dock of their own — `Actions` and `BlockActions` are
+ * the same: the card's buttons.
  */
 export const BlockActions = part<{ children?: ReactNode }, RecordScreenState>(
   "RecordScreen.BlockActions",
   () => {
     throw new Error(
-      "RecordScreen.BlockActions goes directly inside a RecordScreen.Aggregate.",
+      "RecordScreen.BlockActions goes directly inside a RecordScreen.Aggregate, Summary or Related.",
     );
   },
 );

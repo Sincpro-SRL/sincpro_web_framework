@@ -8,7 +8,7 @@ import { Button, Callout, ProgressBar, RecordLink } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /**
- * A Command running once per record, drawn: how far it is while it runs, then what became of
+ * A batch running once per record — a Command, or a change of its fields (`useBatchEdit`) —, drawn: how far it is while it runs, then what became of
  * each — «2 hechos · 1 falló», every failure named by its record and its reason, «Reintentar los
  * que fallaron». Before it starts, why it did not: too many chosen.
  *

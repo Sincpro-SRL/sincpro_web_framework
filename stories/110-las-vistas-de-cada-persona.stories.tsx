@@ -1,6 +1,8 @@
 import {
   browserSavedViews,
+  defineList,
   EntityList,
+  type ListDefinition,
   type SavedView,
   type SavedViews,
   useListing,
@@ -11,7 +13,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
 import { servidorVentas } from "./support/servidor";
-import { clientes, facturas } from "./support/ventas";
+import { clientes, type Factura, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/110 · Las vistas de cada persona",
@@ -29,16 +31,22 @@ type Story = StoryObj;
 
 const olvidar = () => window.localStorage.clear();
 
-function Facturas() {
-  return <EntityList listing={useListing(facturas)} />;
+function Facturas({
+  lista = facturas,
+}: {
+  lista?: typeof facturas | ListDefinition<Factura>;
+}) {
+  return <EntityList listing={useListing(lista)} />;
 }
 
 function Ventas({
   guardadas,
   persona = "ana",
+  lista,
 }: {
   guardadas?: SavedViews;
   persona?: string;
+  lista?: typeof facturas | ListDefinition<Factura>;
 }) {
   const { tables } = useMemo(servidorVentas, []);
   const delNavegador = useMemo(() => browserSavedViews({ owner: persona }), [persona]);
@@ -49,7 +57,7 @@ function Ventas({
       entities={[facturas, clientes]}
       savedViews={guardadas ?? delNavegador}
     >
-      <Facturas />
+      <Facturas lista={lista} />
     </Escenario>
   );
 }
@@ -198,5 +206,49 @@ export const LasColumnasQueEligio: Story = {
     await abrirCortes(canvasElement);
     await userEvent.click(await page.findByText("Sin vencimiento"));
     await waitFor(() => expect(columna()).toBeNull());
+  },
+};
+
+/** Dos pestañas: la otra guarda una vista después de que ésta leyó las suyas. */
+export const LoQueGuardoOtraPestana: Story = {
+  beforeEach: AbrirConLaSuya.beforeEach!,
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText("Estado: Pagada");
+    const otra = browserSavedViews({ owner: "ana" });
+    await otra.write(facturas.kind, [
+      ...(await otra.read(facturas.kind)),
+      { ...PAGADAS, id: "otra", name: "La de la otra pestaña" },
+    ]);
+    const page = await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "La mía");
+    await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    const quedaron = (await otra.read(facturas.kind)).map((one) => one.name);
+    await expect(quedaron).toEqual(["Pagadas", "La de la otra pestaña", "La mía"]);
+  },
+};
+
+const POR_ESTADO = defineList(facturas, {
+  id: "por-estado",
+  title: "Por estado",
+  groupBy: [{ field: "state" }],
+});
+
+/** La lista con nombre abre agrupada: eso no es que alguien ya la haya tocado. */
+export const AbreConLaSuyaAunqueVengaAgrupada: Story = {
+  beforeEach: async () => {
+    olvidar();
+    await browserSavedViews({ owner: "ana" }).write(POR_ESTADO.key, [
+      { ...PAGADAS, initial: true },
+    ]);
+  },
+  render: () => <Ventas lista={POR_ESTADO} />,
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText("Estado: Pagada"),
+    ).toBeInTheDocument();
   },
 };

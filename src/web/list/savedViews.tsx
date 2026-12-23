@@ -1,6 +1,6 @@
 "use client";
 
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { frameworkCopy, windowTitle } from "@sincpro/web-framework/core/copy";
 import {
   type SavedView,
   type SavedViews,
@@ -36,9 +36,6 @@ export function browserSavedViews({ owner }: { owner: string }): SavedViews {
       window.localStorage.setItem(place(list), JSON.stringify(views)),
   };
 }
-
-/** A window's title is its action's label without the «…» that announces it. */
-const titled = (label: string) => label.replace(/…$/, "");
 
 const SAVE = "saved-views:save";
 const MANAGE = "saved-views:manage";
@@ -98,8 +95,11 @@ export function useSavedViews({
     };
   }, [store, list, asked]);
   const write = useCallback(
-    async (next: readonly SavedView[]) => {
+    async (change: (kept: readonly SavedView[]) => readonly SavedView[]) => {
       if (store === undefined || list === undefined) return;
+      // Over what is kept NOW, never what this screen read: the set is written whole, and
+      // another tab may have saved one since. Unread, it fails and nothing is written.
+      const next = change(await store.read(list));
       await store.write(list, next);
       setViews(next);
     },
@@ -135,8 +135,8 @@ export function useSavedViews({
           views={views}
           onClose={() => setOpened(null)}
           onSave={(name, initial) =>
-            write(
-              withView(views, {
+            write((kept) =>
+              withView(kept, {
                 ...current(),
                 id: crypto.randomUUID(),
                 name,
@@ -174,7 +174,7 @@ function SaveView({
   return (
     <Dialog
       open
-      title={titled(copy.list.saveView)}
+      title={windowTitle(copy.list.saveView)}
       onClose={onClose}
       footer={
         <div className="flex justify-end gap-2">
@@ -211,13 +211,13 @@ function ManageViews({
   onClose,
 }: {
   views: readonly SavedView[];
-  onWrite: (views: readonly SavedView[]) => Promise<void>;
+  onWrite: (change: (kept: readonly SavedView[]) => readonly SavedView[]) => Promise<void>;
   onClose: () => void;
 }) {
   const copy = frameworkCopy().list;
   const { busy, failure, run } = useWriting();
   return (
-    <Dialog open title={titled(copy.manageViews)} onClose={onClose}>
+    <Dialog open title={windowTitle(copy.manageViews)} onClose={onClose}>
       <div className="flex flex-col gap-3">
         <ul className="flex flex-col gap-2">
           {views.map((view) => (
@@ -228,7 +228,7 @@ function ManageViews({
                 disabled={busy}
                 label={copy.viewInitial}
                 onChange={(on) =>
-                  void run(() => onWrite(withInitial(views, on ? view.id : null)))
+                  void run(() => onWrite((kept) => withInitial(kept, on ? view.id : null)))
                 }
               />
               <Button
@@ -236,7 +236,7 @@ function ManageViews({
                 role="ghost"
                 disabled={busy}
                 onClick={() =>
-                  void run(() => onWrite(views.filter((one) => one.id !== view.id)))
+                  void run(() => onWrite((kept) => kept.filter((one) => one.id !== view.id)))
                 }
               >
                 {copy.removeView}

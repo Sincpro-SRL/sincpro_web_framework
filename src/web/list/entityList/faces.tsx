@@ -22,12 +22,21 @@ import {
   type TileLook,
 } from "@sincpro/web-framework/web/list/presentation";
 import { type CardWays, RecordCard, type RowOf, Tag } from "@sincpro/web-ui";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useRef } from "react";
 
 type Editors = Exclude<EditableColumns, readonly string[]>;
 
 const isNames = (editable: EditableColumns | undefined): editable is readonly string[] =>
   Array.isArray(editable);
+
+const namesOf = (editable: EditableColumns | undefined): string =>
+  (isNames(editable) ? editable : Object.keys(editable ?? {})).join("\u0000");
+
+/** The application's control for one of them; `undefined`: the one its type asks for. */
+function controlOf(editable: EditableColumns | undefined, name: string) {
+  const how = isNames(editable) ? true : editable?.[name];
+  return how === true ? undefined : how;
+}
 
 /** The editable columns by name, each with its control — `true`, the one its type asks for. */
 function editorsOf(editable: EditableColumns | undefined): Editors | undefined {
@@ -113,14 +122,16 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
 
   // Rebuilt only when what it reads changes: a new set of columns on every render redraws
   // every cell of the table. `columns` is compared by content (it is usually a literal);
-  // `cells` by identity, since its functions may close over state — memoise it to keep this.
+  // `cells` arrives stable (`useStableCells`), and `editable` by its columns.
   // As a record's form: with no `edit` nothing can save, and nothing is offered.
   const stored = listing.entity.operations.edit !== undefined;
+  const editableNow = useRef(editable);
+  editableNow.current = editable;
   const editing = useMemo(
     () => (stored && !choosing ? editorsOf(editable) : undefined),
-    // Names are compared by content, as `columns`; an object by identity, as `cells`.
+    // By its columns, as `cells`: the controls are read when a cell opens (`editableNow`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stored, choosing, isNames(editable) ? editable.join("\u0000") : editable],
+    [stored, choosing, namesOf(editable)],
   );
   const names = columns?.join("\u0000");
   const where = elsewhere.join();
@@ -153,7 +164,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
                   entity={listing.entity}
                   id={idOf(row)}
                   name={column.id}
-                  as={how === true ? undefined : how}
+                  as={controlOf(editableNow.current, column.id)}
                   done={done}
                 />
               ),

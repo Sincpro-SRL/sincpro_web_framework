@@ -44,7 +44,11 @@ export function withView(views: readonly SavedView[], view: SavedView): readonly
   const same = (one: SavedView) =>
     one.name.trim().toLocaleLowerCase() === view.name.trim().toLocaleLowerCase();
   const before = views.find(same);
-  const next = before === undefined ? view : { ...view, id: before.id };
+  // Replaced, it is still the one the list opens on: «Manage views…» is what takes that off.
+  const next =
+    before === undefined
+      ? view
+      : { ...view, id: before.id, ...(before.initial ? { initial: true } : {}) };
   const placed =
     before === undefined
       ? [...views, next]

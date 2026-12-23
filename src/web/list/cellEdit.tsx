@@ -5,6 +5,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { OwnChooser } from "@sincpro/web-framework/web/record/opening";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Button, Callout, Skeleton } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -102,10 +103,12 @@ export function CellEdit<T extends AnyRecord>({
         </Callout>
       ) : null}
       {edit.failure == null ? null : <Refused error={edit.failure} />}
-      <RecordField record={reading} name={name} as={as} />
-      {asked.map((one) => (
-        <RecordField key={one} record={reading} name={one} />
-      ))}
+      <OwnChooser>
+        <RecordField record={reading} name={name} as={as} />
+        {asked.map((one) => (
+          <RecordField key={one} record={reading} name={one} />
+        ))}
+      </OwnChooser>
       <div className="flex justify-end gap-2">
         <Button size="sm" role="secondary" disabled={edit.saving} onClick={done}>
           {frameworkCopy().command.cancel}

@@ -216,6 +216,8 @@ export function EntitySearchBar<T extends AnyRecord>({
     if (groups !== undefined && !sameLevels(asked, levels)) groups.group(asked);
     place(filtersOf(next));
   };
+  // How the list opened — a named list may open grouped and ordered: nobody touched that.
+  const opened = useRef({ levels, order: listing.order });
   const views = useSavedViews({
     list: saved?.list,
     current: () => ({
@@ -230,7 +232,10 @@ export function EntitySearchBar<T extends AnyRecord>({
       if (groups !== undefined && !sameLevels(view.levels, levels)) groups.group(view.levels);
       saved?.onLook({ face: view.face, columns: view.columns });
     },
-    untouched: () => put.length === 0 && levels.length === 0 && listing.order.length === 0,
+    untouched: () =>
+      put.length === 0 &&
+      sameLevels(levels, opened.current.levels) &&
+      JSON.stringify(listing.order) === JSON.stringify(opened.current.order),
   });
   if (model === undefined) return null;
   // What the bar holds, as one selection: what the builder opens on.

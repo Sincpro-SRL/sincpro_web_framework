@@ -56,6 +56,7 @@ import {
 } from "react";
 
 export type {
+  EditableColumns,
   EntityCalendar,
   EntityCompare,
   EntityEmpty,

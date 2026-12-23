@@ -11,7 +11,7 @@ import {
 import { isList, type ListDefinition, scopeOf } from "@sincpro/web-framework/core/list";
 import type { Chooser } from "@sincpro/web-framework/web/list/records";
 import type { OpenTarget } from "@sincpro/web-ui";
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 /**
  * How a record shown in a form opens from here — given by whoever holds the form, used by the
@@ -26,8 +26,8 @@ import { createContext, type ReactNode, useContext } from "react";
  * Every picker of an entity reads it by itself — `RecordField`, and an `EntityPicker` or
  * `EntityTags` a screen writes by hand — so inside a workspace a record and a chooser always
  * open in the workspace; what a screen passes (`onOpen`, `onBrowseAll`) still wins. Where the
- * workspace's chooser must not be used — a line being written, whose answer would land on a line
- * that already committed — the holder gives an opening without `choose`.
+ * workspace's chooser must not be used — a line being written, a cell's popover, a window that
+ * asks — the holder wraps them in `OwnChooser`.
  */
 export type RecordOpening = {
   open: (ref: ResourceRef, to: OpenTarget) => void;
@@ -62,6 +62,22 @@ export function RecordOpeningProvider({
   children: ReactNode;
 }) {
   return <Opening.Provider value={value}>{children}</Opening.Provider>;
+}
+
+/**
+ * Where a picker brings its own chooser instead of the workspace's: a line being written, a cell's
+ * popover, a window that asks. The workspace opens its chooser OUTSIDE them — a row commits when
+ * the focus leaves it, a modal layer makes everything outside it inert —, so the answer would
+ * land nowhere. Opening a chosen record is still the workspace's.
+ */
+export function OwnChooser({ children }: { children: ReactNode }) {
+  const opening = useContext(Opening);
+  const own = useMemo(() => {
+    if (opening === null) return null;
+    const { choose: _one, chooseMany: _many, ...kept } = opening;
+    return kept;
+  }, [opening]);
+  return <Opening.Provider value={own}>{children}</Opening.Provider>;
 }
 
 export function useRecordOpening(): RecordOpening | null {
