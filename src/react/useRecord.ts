@@ -544,7 +544,12 @@ export function useRecord<T extends AnyRecord>(
       operations
         .call(editing, withTargetsOf(editing, values, editOf("discard")))
         .then(() => mounted.current && reload())
-        .catch((error: unknown) => mounted.current && refused(error));
+        .catch((error: unknown) => {
+          if (!mounted.current) return;
+          // Still kept there: it can be discarded again.
+          setDraft(draft);
+          refused(error);
+        });
     },
     created,
     // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key.

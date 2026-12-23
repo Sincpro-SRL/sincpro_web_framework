@@ -126,11 +126,16 @@ export function written(nodes: readonly ReactNode[]): ReactNode[] {
  * Every element of one part written in a tree — at its top, under a fragment, inside another
  * part or a web-ui slot —, in the order written. How a root collects what its tree CONTRIBUTES
  * (the actions written in `EntityList.RowActions`, a column's cell) before it resolves the tree.
+ * Nothing is collected inside an element of `apart`: what it holds is its own.
  */
-export function partsIn<P>(children: ReactNode, target: Part<P, never>): P[] {
+export function partsIn<P>(
+  children: ReactNode,
+  target: Part<P, never>,
+  apart?: unknown,
+): P[] {
   const found: P[] = [];
   Children.toArray(children).forEach((child) => {
-    if (!isValidElement(child)) return;
+    if (!isValidElement(child) || (apart !== undefined && child.type === apart)) return;
     const props = child.props as { children?: ReactNode };
     if (child.type === target) {
       found.push(child.props as P);
@@ -138,7 +143,7 @@ export function partsIn<P>(children: ReactNode, target: Part<P, never>): P[] {
     }
     const inner = props.children;
     if (inner !== undefined && typeof inner !== "function")
-      found.push(...partsIn(inner, target));
+      found.push(...partsIn(inner, target, apart));
   });
   return found;
 }

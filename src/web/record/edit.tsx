@@ -37,7 +37,6 @@ import { RecordLines } from "@sincpro/web-framework/web/record/record";
 import { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
 import { RichTextControl } from "@sincpro/web-framework/web/record/richText";
 export type { FieldControl } from "@sincpro/web-framework/web/record/control";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
 import {
   Checkbox,
   type DirtyState,
@@ -170,7 +169,7 @@ export function RecordField<T extends Record<string, unknown>>({
   const relation = nested ? undefined : relationFieldOf(meta, name);
   const target = useEntityFor(relation?.target);
   const opening = useRecordOpening();
-  const { metas, uploads } = useFramework();
+  const { uploads } = useFramework();
   const settings = useFormStyle() === "settings";
   // Bare, its refusal is said under the control — and tied to it by this id.
   const refusalId = useId();
@@ -244,33 +243,7 @@ export function RecordField<T extends Record<string, unknown>>({
     return bare ? lines : <FormSection title={view.label}>{lines}</FormSection>;
   }
   if (as === undefined && relation?.field.type === "one2many" && target !== undefined) {
-    const list = (
-      <RelatedList
-        record={record}
-        name={name}
-        entity={target}
-        {...(opening === null
-          ? {}
-          : (() => {
-              const refOf = (row: AnyRecord) => {
-                const known = knownModelOf(metas, target);
-                const key = known?.get_id || known?.identity || "id";
-                return target.ref(String(row[key]));
-              };
-              // A press opens where the view says first; «Abrir en…» offers every other place.
-              return {
-                onOpen: (row: AnyRecord) =>
-                  opening.open(refOf(row), opening.targets[0] ?? "page"),
-                onOpenIn: (row: AnyRecord, to: OpenTarget) => opening.open(refOf(row), to),
-                openTargets: opening.targets,
-                // Not on a page, a list inside the form starts as rows; the table stays a click
-                // away.
-                ...(opening.narrow === true ? { views: ["rows", "table"] as const } : {}),
-              };
-            })())}
-        {...listed}
-      />
-    );
+    const list = <RelatedList record={record} name={name} entity={target} {...listed} />;
     return bare ? list : <FormSection title={view.label}>{list}</FormSection>;
   }
   const value = nested ? valueAt(meta, edit.values, name) : edit.values[name];

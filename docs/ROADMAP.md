@@ -4,6 +4,23 @@ How this package is built: **every use case is a Storybook story with its `play`
 runs them with vitest in a real Chrome), and every piece of `core/` has its test in `tests/`.
 What a case cannot do yet shows up there first, and enters this list.
 
+## Several aggregates in one view (2026-12-23)
+
+A member and their account were two screens joined by a smart button, each with half of the
+answer. `RecordScreen.Aggregate` draws both in one template, opened by either (stories 104 and
+105; the rule in PATTERNS §7).
+
+- **The first version put the other record's actions in its block**: a second workflow inside the
+  form. They go to the dock now, one call to action for the whole screen; the block keeps
+  `BlockActions`, what is beside the workflow.
+- **`RecordScreen.Disclosure`** (story 106) is the simple and the advanced mode: folded, lazy,
+  remembered, and open by itself when a field in it was refused.
+- **Refreshing is the write's word.** A Command that changes two aggregates and names one leaves
+  the other's block old. Next, in sincpro_framework: a use case that stores an entity its
+  `entity_tags` do not name says so, in its tests at least.
+- **Someone else's write** is still not heard by a record or a list (LIVE.md): only this
+  process's.
+
 ## Web only (decided 2026-10-31)
 
 This package is the **web** client of sincpro_framework, paired with `@sincpro/web-ui` and

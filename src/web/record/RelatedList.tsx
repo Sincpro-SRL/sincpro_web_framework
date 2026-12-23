@@ -4,8 +4,10 @@ import { type Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate, fieldStateOf } from "@sincpro/web-framework/core/edit";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { defaultFields, STAMPS } from "@sincpro/web-framework/core/present";
 import { backReference, isKeyValue } from "@sincpro/web-framework/core/relation";
+import { useFramework } from "@sincpro/web-framework/react/context";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useRelated } from "@sincpro/web-framework/react/useRelated";
 import { EntityList, type EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
@@ -28,6 +30,9 @@ import { useMemo, useRef } from "react";
  * updated, version) and without a key nobody reads (a UUID identity that is not its name); and a
  * relation of ten records or fewer has no search bar — three dues of a payment are read, not
  * searched. A screen that wants them passes `columns` / `search`.
+ *
+ * A press on a row opens its record where the view says (`RecordOpening`), here and not in
+ * `RecordField`: a screen that wrote the list itself had rows that opened nothing.
  *
  * «Agregar» opens the form of a new related record already pointing back here, where the view
  * says (`RecordOpening.create`: a modal that answers, in a workspace), and the list is read
@@ -93,6 +98,23 @@ export function RelatedList<P extends AnyRecord, T extends AnyRecord>({
   const barred = useRef(false);
   if (long || searching) barred.current = true;
   const create = opening?.create;
+  // A press opens where the view says first; «Abrir en…» offers every other place.
+  // Its key is read by the model known when it is pressed, not when the row was drawn.
+  const { metas } = useFramework();
+  const refOf = (row: T) => {
+    const known = knownModelOf(metas, entity) ?? meta;
+    return entity.ref(String(row[known?.get_id || known?.identity || "id"]));
+  };
+  const ways: Partial<EntityListProps<T>> =
+    opening === null || opening.holds?.(entity.ref("")) === false
+      ? {}
+      : {
+          onOpen: (row) => opening.open(refOf(row), opening.targets[0] ?? "page"),
+          onOpenIn: (row, to) => opening.open(refOf(row), to),
+          openTargets: opening.targets,
+          // Not on a page, a list inside the form starts as rows; the table stays a click away.
+          ...(opening.narrow === true ? { views: ["rows", "table"] as const } : {}),
+        };
   // The value the rows point back with.
   const here = pointing?.value;
   const adding =
@@ -119,6 +141,7 @@ export function RelatedList<P extends AnyRecord, T extends AnyRecord>({
       // The bar, not a box: a relation of records is searched like any list of records —
       // named filters, the criteria builder, grouping. A screen that wants a box passes one.
       search={barred.current ? "bar" : false}
+      {...ways}
       {...list}
       {...(columns === undefined ? {} : { columns })}
       {...(adding === null && list.actions === undefined

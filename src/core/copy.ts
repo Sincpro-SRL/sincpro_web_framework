@@ -81,6 +81,10 @@ export type FrameworkCopy = {
     restore: string;
     /** The record's main card in web-ui's «settings» form style, beside its other sections. */
     general: string;
+    /** A record shown beside the screen's: edited, stored and let go in its own block. */
+    editAggregate: string;
+    saveAggregate: string;
+    discardAggregate: string;
   };
   picker: {
     /** The button beside a many2one that opens the chooser over the whole set. */
@@ -254,6 +258,9 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     archive: "Move to the trash",
     restore: "Restore",
     general: "General",
+    editAggregate: "Edit",
+    saveAggregate: "Save",
+    discardAggregate: "Discard",
   },
   picker: {
     browse: "Search all",
@@ -380,6 +387,9 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     archive: "Mover a la papelera",
     restore: "Restaurar",
     general: "Datos generales",
+    editAggregate: "Editar",
+    saveAggregate: "Guardar",
+    discardAggregate: "Descartar",
   },
   picker: {
     browse: "Buscar en todos",

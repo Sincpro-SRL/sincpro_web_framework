@@ -183,6 +183,7 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
         : { to: "side" as const };
     return {
       open: (ref, to) => openIn(api, ref, to),
+      holds: (ref) => views === null || views.resolve(ref) != null,
       targets,
       narrow: api.surface !== "page",
       choose: (entity, answer, query, scope, archived, list) =>
