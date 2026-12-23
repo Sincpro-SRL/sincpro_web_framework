@@ -25,7 +25,7 @@ import { type NameBook, searchedAlone } from "@sincpro/web-framework/core/names"
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { summaryOf } from "@sincpro/web-framework/core/summary";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatchCommand";
+import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import { modelOf } from "@sincpro/web-framework/web/list/search";
 import type {

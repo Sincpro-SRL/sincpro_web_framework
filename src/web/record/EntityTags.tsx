@@ -6,7 +6,7 @@ import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatchCommand";
+import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import { refusalNotice } from "@sincpro/web-framework/web/list/records";

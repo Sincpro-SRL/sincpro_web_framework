@@ -149,6 +149,17 @@ export type FrameworkCopy = {
     stop: string;
     /** More were chosen than a Command runs on at once. */
     tooMany: (size: number | null, limit: number) => string;
+    /** One field changed on every record chosen (`EntityList changeMany`). */
+    change: string;
+    changeField: string;
+    /** «Cambiar en 3»; `null`: how many is not known. */
+    changeIn: (size: number | null) => string;
+    /** The field is left empty on purpose. */
+    leaveEmpty: string;
+    readonlyThere: (fields: readonly string[]) => string;
+    /** The person keeps a draft of that record: writing would store it too. */
+    draftKept: string;
+    finished: string;
   };
   board: {
     /** The name of a board's period row: what every tile reads over. */
@@ -325,6 +336,13 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     stop: "Stop",
     tooMany: (size, limit) =>
       `${size === null ? "More than " + limit : size} records are chosen; at most ${limit} at once. Narrow the search.`,
+    change: "Change a field…",
+    changeField: "Field",
+    changeIn: (size) => (size === null ? "Change in all" : `Change in ${size}`),
+    leaveEmpty: "Leave it empty",
+    readonlyThere: (fields) => `It cannot be changed here: ${fields.join(", ")}.`,
+    draftKept: "You keep a draft of this record. Save it or discard it first.",
+    finished: "Done",
   },
   board: { period: "Period" },
   failure: {
@@ -467,6 +485,13 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     stop: "Detener",
     tooMany: (size, limit) =>
       `${size === null ? "Son más de " + limit : "Son " + size} registros elegidos; a la vez, como mucho ${limit}. Acotá la búsqueda.`,
+    change: "Cambiar un dato…",
+    changeField: "Dato",
+    changeIn: (size) => (size === null ? "Cambiar en todos" : `Cambiar en ${size}`),
+    leaveEmpty: "Dejarlo vacío",
+    readonlyThere: (fields) => `Acá no se puede cambiar: ${fields.join(", ")}.`,
+    draftKept: "Tenés un borrador de este registro. Guardalo o descartalo primero.",
+    finished: "Listo",
   },
   board: { period: "Período" },
   failure: {
@@ -564,6 +589,7 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
   },
   batch: {
     ...SPANISH_FRAMEWORK_COPY.batch,
+    draftKept: "Tienes un borrador de este registro. Guárdalo o descártalo primero.",
     tooMany: (size, limit) =>
       `${size === null ? "Son más de " + limit : "Son " + size} registros elegidos; a la vez, como mucho ${limit}. Acota la búsqueda.`,
   },

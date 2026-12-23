@@ -1,5 +1,6 @@
 import { failureOf, TransportError } from "@sincpro/client-framework";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { NotChangeable } from "@sincpro/web-framework/core/edit";
 import { NotGrouped } from "@sincpro/web-framework/core/groups";
 
 /**
@@ -42,6 +43,8 @@ export function explain(error: unknown): {
   // It answered, and not what was asked: retrying asks the same thing again.
   if (error instanceof NotGrouped)
     return { heading: copy.unexpected, sentence: error.message, retryable: false };
+  if (error instanceof NotChangeable)
+    return { heading: copy.kind.domain, sentence: error.message, retryable: false };
   // Whatever the wire: a Problem, a status, or a kind the error declares (a circuit open, a
   // JSON-RPC or gRPC error, an adapter's own) — client-framework's one reading of a failure.
   const failure = failureOf(error);

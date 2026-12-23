@@ -7,8 +7,10 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { choosesMany } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
+import { useChangeMany } from "@sincpro/web-framework/web/list/changeMany";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/record/action";
+import type { AskField } from "@sincpro/web-framework/web/record/ask";
 import { useEffect, useRef } from "react";
 
 /**
@@ -41,6 +43,7 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   held,
   selectable,
   selectionActions,
+  changeMany,
   choosingMany,
   compare = false,
   contributed,
@@ -52,6 +55,8 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   selectable: boolean;
   selectionActions:
     ScreenActions | ((selection: ListSelection<T>) => ScreenActions) | undefined;
+  /** The fields changed on every chosen record. */
+  changeMany: readonly AskField[] | undefined;
   choosingMany: boolean;
   /** The compare face reads the selection: rows are choosable when it is offered. */
   compare?: boolean;
@@ -62,6 +67,7 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
 }) {
   const own = useSelection(listing);
   const chosen = held ?? own;
+  const changing = useChangeMany(listing, chosen, choosingMany ? undefined : changeMany);
   // Actions for the chosen rows make the rows choosable: given without `selectable` they were
   // silently never shown — no ticks, nothing to act on.
   const ticking =
@@ -69,6 +75,7 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
     choosingMany ||
     compare ||
     selectionActions !== undefined ||
+    changing.dock.length > 0 ||
     contributed?.any === true;
 
   // The workspace hears what is chosen: the keys, or — «all that match» — the ones on screen.
@@ -109,7 +116,9 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   return {
     chosen,
     /** What the chosen rows start, floating in the dock. */
-    dock: [...forChosen.dock, ...written],
+    dock: [...forChosen.dock, ...written, ...changing.dock],
+    /** The window of «Change a field…», while it is open. */
+    window: changing.window,
     /** web-ui `List`'s `selection`, when the rows can be ticked. */
     selection: ticking
       ? {

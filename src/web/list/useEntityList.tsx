@@ -150,6 +150,7 @@ export function useEntityList<
     selectable = false,
     selection: held,
     selectionActions,
+    changeMany,
     embedded = false,
     create = true,
     commands = NO_COMMANDS,
@@ -225,6 +226,7 @@ export function useEntityList<
     held,
     selectable,
     selectionActions,
+    changeMany,
     choosingMany,
     compare:
       compare !== undefined ||
@@ -427,6 +429,8 @@ export function useEntityList<
       creating: opening.started.creating,
       /** The windows of the actions given with their own (`DockedAction`). */
       dialogs: opening.started.dialogs,
+      /** The window of «Change a field…», while it is open. */
+      window: chosen.window,
       startDock: opening.started.dock,
       chosenDock: chosen.dock,
       paging,

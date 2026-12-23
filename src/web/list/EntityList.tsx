@@ -813,6 +813,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
       {rowScope.window}
       {selectionScope.window}
       {state.bar.dialogs}
+      {state.bar.window}
     </ListContext.Provider>
   );
 }

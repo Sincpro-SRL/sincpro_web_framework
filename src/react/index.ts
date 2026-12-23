@@ -16,11 +16,12 @@ export {
   ListScopeProvider,
   useListScope,
 } from "@sincpro/web-framework/react/scope";
+export { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 export {
-  BATCH_LIMIT,
   type BatchCommandState,
   useBatchCommand,
 } from "@sincpro/web-framework/react/useBatchCommand";
+export { useBatchEdit } from "@sincpro/web-framework/react/useBatchEdit";
 export {
   type CommandState,
   type Rehearsal,

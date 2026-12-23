@@ -8,6 +8,7 @@ import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import type { ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
+import type { AskField } from "@sincpro/web-framework/web/record/ask";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
 import type {
@@ -176,6 +177,15 @@ export type EntityListProps<
    *  Giving it makes the rows choosable: `selectable` is not needed with it. */
   selectionActions?:
     ScreenActions | ((selection: ListSelection<T>) => ScreenActions) | undefined;
+  /**
+   * The fields a person changes on every record chosen — «Cambiar un dato…» beside the
+   * selection's actions —, each as an action asks for it (`AskField`): by name, or with a hint
+   * or the application's control. Each record is saved as its own form saves it, one outcome per
+   * record. Needs the entity's `edit`; makes the rows choosable.
+   *
+   *     changeMany={["due_date", { name: "salesperson_id", hint: "Se le avisa por correo" }]}
+   */
+  changeMany?: readonly AskField[] | undefined;
   /** The list is a FIELD of a record — its lines, its members — and not a screen. */
   embedded?: boolean | undefined;
   /**
