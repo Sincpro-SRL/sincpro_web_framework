@@ -145,8 +145,8 @@ listed there by the question it answers, in its three levels.
 
 Every use case is a Storybook story run against an in-memory server that answers with the same
 criteria engine as sincpro_framework, and each one carries a `play`. The story IS the test:
-`make test` runs every story in a real Chrome with vitest (`@storybook/addon-vitest`), awaits its
-play and checks its a11y — and the same tests run from Storybook's sidebar («Run tests»). The
+`make test` runs every story in a real Chrome with vitest (`@storybook/addon-vitest`) and awaits
+its play — and the same tests run from Storybook's sidebar («Run tests»). The
 plain logic is tested in Node by the same runner. A case the framework cannot do yet shows up
 there first.
 
