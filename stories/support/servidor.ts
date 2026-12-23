@@ -510,9 +510,9 @@ export function servidorVentas() {
     draft: (route: string) =>
       drafts.get(decodeURIComponent(route.split("/")[2] ?? "")) ?? null,
     /** Someone else saves it: what makes the next save from a screen a conflict. */
-    alguienGuarda: (number: string) => {
+    alguienGuarda: (number: string, values: Partial<Factura> = {}) => {
       const f = facturas.find((one) => one.number === number);
-      if (f) f.version += 1;
+      if (f) Object.assign(f, values, { version: f.version + 1 });
     },
     keepDraft: (number: string, values: AnyRecord) =>
       drafts.set(number, { values, version: 1, origin_version: 1 }),

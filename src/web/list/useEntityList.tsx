@@ -128,6 +128,7 @@ export function useEntityList<
     columns: askedColumns,
     cells,
     yesNo,
+    editable,
     views: askedViews,
     title,
     description,
@@ -275,6 +276,7 @@ export function useEntityList<
     pivot,
     columnsChosen,
     embedded,
+    editable,
   });
   const grouping = useListGrouping({
     listing,
