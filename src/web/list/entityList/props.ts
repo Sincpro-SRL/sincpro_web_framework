@@ -8,6 +8,7 @@ import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import type { ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
+import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
 import type {
   CompareBest,
@@ -35,6 +36,11 @@ import type { ReactNode } from "react";
 
 export type { NamedFilter };
 
+/** The columns changed from the list, by field (`EntityList editable`). */
+export type EditableColumns =
+  | readonly string[]
+  | Readonly<Partial<Record<string, true | ((control: FieldControl) => ReactNode)>>>;
+
 /**
  * What a screen says to an `EntityList`: values, never regions — a region is a part
  * (`EntityList.Bar`, `EntityList.Table`…).
@@ -54,6 +60,17 @@ export type EntityListProps<
   columns?: readonly string[] | undefined;
   /** The cells that are not plain text: a link, a tag. Memoise it: compared by identity. */
   cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined;
+  /**
+   * The columns a person changes from the list — a due date, a stage —, without opening the
+   * record: the cell opens its field in a popover, saved as the record's own form saves it. A
+   * name is drawn with the control its type asks for; as an object, `true` is that one and a
+   * function is the application's. A row whose hints say the field is read only is not offered,
+   * nor any of an entity with no `edit`. Memoise the object.
+   *
+   *     editable={["due_date", "payment"]}
+   *     editable={{ due_date: true, stage: (control) => <StageLadder {...control} /> }}
+   */
+  editable?: EditableColumns | undefined;
   /**
    * How a yes/no column reads, by field — web-ui's `yesNo`: `check` (the default: ✓ and
    * nothing), `icon` (a green ✓ and a quiet ✕), `word` — or a `checkbox` / `switch` that

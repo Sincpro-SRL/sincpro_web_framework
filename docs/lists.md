@@ -209,6 +209,23 @@ const savedViews: SavedViews = {
 savedViews={false}` offers none; a list inside a record, or opened to choose, never does. A screen
 with its own `List` hands `saved` to `EntitySearchBar`. Story 110.
 
+### Changing a field from the list
+
+Ten due dates to correct are not ten records to open. `editable` names the columns changed in
+place:
+
+```tsx
+<EntityList listing={listing} editable={["due_date", "payment"]} />
+// The application's own control for one of them; keep the object's identity between renders.
+<EntityList listing={listing} editable={EDITABLE} />
+const EDITABLE = { due_date: true, stage: (control: FieldControl) => <StageLadder {...control} /> };
+```
+
+The cell opens the record's own field, read again at that moment and saved through the entity's
+`edit`: the same hints, version and refusals as its screen. A row whose hints say the field is
+read only is not offered; what the change makes required is asked beside it. The column that names
+the row stays its link. Story 111.
+
 ### Built for large sets
 
 Nothing is filtered, ordered, counted or grouped on the page: every gesture is a question the

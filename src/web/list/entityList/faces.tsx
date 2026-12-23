@@ -3,13 +3,18 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
+import { fieldStateOf } from "@sincpro/web-framework/core/edit";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { usePivot } from "@sincpro/web-framework/react/usePivot";
+import { CellEdit } from "@sincpro/web-framework/web/list/cellEdit";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
-import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
+import type {
+  EditableColumns,
+  EntityListProps,
+} from "@sincpro/web-framework/web/list/entityList/props";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
 import {
   over,
@@ -18,6 +23,18 @@ import {
 } from "@sincpro/web-framework/web/list/presentation";
 import { type CardWays, RecordCard, type RowOf, Tag } from "@sincpro/web-ui";
 import { type ReactNode, useMemo } from "react";
+
+type Editors = Exclude<EditableColumns, readonly string[]>;
+
+const isNames = (editable: EditableColumns | undefined): editable is readonly string[] =>
+  Array.isArray(editable);
+
+/** The editable columns by name, each with its control — `true`, the one its type asks for. */
+function editorsOf(editable: EditableColumns | undefined): Editors | undefined {
+  return isNames(editable)
+    ? Object.fromEntries(editable.map((name) => [name, true as const]))
+    : editable;
+}
 
 /**
  * The same set, read several ways: the table's columns, the sheet's, the order each face sorts
@@ -37,6 +54,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   yesNo,
   columnsChosen,
   embedded,
+  editable,
   choosing,
   refOf,
   elsewhere,
@@ -55,6 +73,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   /** The columns the person chose; `undefined`: the list's own. */
   columnsChosen: readonly string[] | undefined;
   embedded: boolean;
+  editable: EntityListProps<T, O>["editable"];
   choosing: boolean;
   refOf: (row: T) => ResourceRef;
   elsewhere: readonly string[];
@@ -95,6 +114,14 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   // Rebuilt only when what it reads changes: a new set of columns on every render redraws
   // every cell of the table. `columns` is compared by content (it is usually a literal);
   // `cells` by identity, since its functions may close over state — memoise it to keep this.
+  // As a record's form: with no `edit` nothing can save, and nothing is offered.
+  const stored = listing.entity.operations.edit !== undefined;
+  const editing = useMemo(
+    () => (stored && !choosing ? editorsOf(editable) : undefined),
+    // Names are compared by content, as `columns`; an object by identity, as `cells`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stored, choosing, isNames(editable) ? editable.join("\u0000") : editable],
+  );
   const names = columns?.join("\u0000");
   const where = elsewhere.join();
   const shown = useMemo(
@@ -104,11 +131,35 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
         ...(linked ? { cells: linked } : {}),
         ...(look.tones === undefined ? {} : { tones: look.tones }),
         ...(yesNo === undefined ? {} : { yesNo }),
-      }).map((column) =>
-        // A person takes off any column of a list but the one that names its rows. Inside a
-        // record a list is its rows: what it shows is the record's to say.
-        embedded || column.id === named ? column : { ...column, optional: true },
-      ),
+      })
+        .map((column) =>
+          // A person takes off any column of a list but the one that names its rows. Inside a
+          // record a list is its rows: what it shows is the record's to say.
+          embedded || column.id === named ? column : { ...column, optional: true },
+        )
+        .map((column) => {
+          // The column that names the row is its link: a link inside a button is neither.
+          const how = editing?.[column.id];
+          if (how === undefined || column.id === named) return column;
+          return {
+            ...column,
+            edit: {
+              when: (row: T) => {
+                const state = fieldStateOf(meta, column.id, row);
+                return state.visible && !state.readonly;
+              },
+              render: (row: T, done: () => void) => (
+                <CellEdit
+                  entity={listing.entity}
+                  id={idOf(row)}
+                  name={column.id}
+                  as={how === true ? undefined : how}
+                  done={done}
+                />
+              ),
+            },
+          };
+        }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       meta,
@@ -123,6 +174,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
       look.tones,
       embedded,
       named,
+      editing,
     ],
   );
 
