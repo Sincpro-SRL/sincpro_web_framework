@@ -32,6 +32,8 @@ import {
 } from "@sincpro/web-framework/web/record/conversation";
 import { type DockedAction, isDocked } from "@sincpro/web-framework/web/record/dock";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+import { factsOf } from "@sincpro/web-framework/web/record/record";
 import {
   LifecycleButtons,
   useRecordLifecycleActions,
@@ -47,9 +49,11 @@ import {
   type DockMoment,
   FormSection,
   Record,
+  RecordCard,
   RecordSkeleton,
   Skeleton,
   type SmartLink,
+  Tag,
   useFormStyle,
 } from "@sincpro/web-ui";
 import {
@@ -268,22 +272,48 @@ const Activity = screenPart<NoProps>("Activity", (_props, { screen, talk }) =>
   ),
 );
 
-/** The one2many as pages of a notebook — `names` chooses and orders them. Not on a new record:
- *  it has no lines on the server yet. */
-const Pages = screenPart<{ names?: readonly string[] }>("Pages", ({ names }, state) => {
-  const { reading, page, setPage } = state;
-  const tabs = names ?? state.pages;
-  if (tabs.length === 0 || reading.isNew) return null;
-  return (
-    <Record.Pages current={page ?? tabs[0]} onChange={setPage}>
-      {tabs.map((name) => (
-        <Record.Page key={name} id={name} label={labelOf(reading.meta, name, reading.locale)}>
-          <RecordField record={reading} name={name} bare />
-        </Record.Page>
-      ))}
-    </Record.Pages>
-  );
-});
+/**
+ * The one2many as pages of a notebook — `names` chooses and orders them. Not on a new record:
+ * it has no lines on the server yet.
+ *
+ * Or the application's own pages, web-ui's `Record.Page`s written in it: only the open one is
+ * drawn, so what each reads is asked for when it is opened.
+ *
+ *     <RecordScreen.Pages>
+ *       <Record.Page id="account" label="Account"><AccountBlock /></Record.Page>
+ *       <Record.Page id="payments" label="Payments"><Payments /></Record.Page>
+ *     </RecordScreen.Pages>
+ */
+const Pages = screenPart<{ names?: readonly string[]; children?: ReactNode }>(
+  "Pages",
+  (props, state) => {
+    const { names, children } = props;
+    const { reading, page, setPage } = state;
+    if (children !== undefined) {
+      const first = topOf(children)[0]?.props as { id?: string } | undefined;
+      return (
+        <Record.Pages current={page ?? first?.id} onChange={setPage}>
+          {children}
+        </Record.Pages>
+      );
+    }
+    const tabs = names ?? state.pages;
+    if (tabs.length === 0 || reading.isNew) return null;
+    return (
+      <Record.Pages current={page ?? tabs[0]} onChange={setPage}>
+        {tabs.map((name) => (
+          <Record.Page
+            key={name}
+            id={name}
+            label={labelOf(reading.meta, name, reading.locale)}
+          >
+            <RecordField record={reading} name={name} bare />
+          </Record.Page>
+        ))}
+      </Record.Pages>
+    );
+  },
+);
 
 /**
  * What happened to the edit itself, as web-ui's notices of the record — never among the fields:
@@ -433,6 +463,38 @@ function Fields({
 }
 
 /**
+ * Two things read together, side by side: what a payment covers and its proof, a member and the
+ * account they sign in with.
+ *
+ *     <RecordScreen.Columns side={<ProofOfThePayment />}>
+ *       <DuesOfThePayment />
+ *     </RecordScreen.Columns>
+ *
+ * The side is a third of the width, its fields in one column. Where the screen is mounted narrow
+ * — a phone, a panel, a peek — it follows the main one, in the order written.
+ */
+function Columns({ side, children }: { side: ReactNode; children: ReactNode }) {
+  const state = useScreenState("Columns");
+  if (state.columns === 1)
+    return (
+      <>
+        {children}
+        {side}
+      </>
+    );
+  return (
+    <div className="grid grid-cols-3 items-start gap-8">
+      <div className="col-span-2 flex min-w-0 flex-col gap-5">{children}</div>
+      <aside className="flex min-w-0 flex-col gap-5 border-l border-line pl-8">
+        <RecordScreenContext.Provider value={{ ...state, columns: 1 }}>
+          {side}
+        </RecordScreenContext.Provider>
+      </aside>
+    </div>
+  );
+}
+
+/**
  * What a record has and few people need every day: a section folded to its name.
  *
  *     <RecordScreen.Disclosure id="education" title="Education" names={["diploma", "degree"]}
@@ -502,6 +564,116 @@ function Disclosure<T extends AnyRecord = AnyRecord>({
       {names === undefined ? null : <Fields names={names} />}
       {asked || expanded ? children : null}
     </FoldedSection>
+  );
+}
+
+/**
+ * Another record, summed up in a card: what it is, its state, two to four facts, and a press
+ * opens it.
+ *
+ *     <RecordScreen.Summary entity={accounts} id={(member) => member.id} title="Account"
+ *       facts={["username", "last_access"]} />
+ *
+ * It is `Aggregate`'s light sibling, between a smart button (a name and a count) and the whole
+ * record: for a screen that holds five or six, where each answers one question and is worked on
+ * somewhere else. A card, with its state's colour on the edge, so that it reads as a record of
+ * its own and never as more fields of this one. It is not edited and offers no actions.
+ */
+function Summary<T extends AnyRecord>({
+  id: which,
+  absent,
+  ...card
+}: {
+  entity: Entity<T>;
+  /** Which one: its key, or the key read off the screen's record. `null`: there is none. */
+  id: string | null | ((record: never) => string | null | undefined);
+  /** What it is to this record: «Account», «Last payment». Without it, its model's name. */
+  title?: string | undefined;
+  /** The fields that answer the usual question about it. More than four is the record. */
+  facts?: readonly (keyof T & string)[] | undefined;
+  /** What is drawn when there is none; without it, nothing. */
+  absent?: ReactNode;
+}) {
+  const { reading } = useScreenState("Summary");
+  const id = typeof which === "function" ? which(reading.record as never) : which;
+  if (reading.isNew || id === null || id === undefined || id === "") return absent ?? null;
+  return <SummaryCard key={id} {...card} id={id} />;
+}
+
+function SummaryCard<T extends AnyRecord>({
+  entity,
+  id,
+  title,
+  facts = [],
+}: {
+  entity: Entity<T>;
+  id: string;
+  title?: string | undefined;
+  facts?: readonly (keyof T & string)[] | undefined;
+}) {
+  const reading = useRecord(entity, id);
+  const summarize = useSummaryOf(entity);
+  const opening = useRecordOpening();
+  if (reading.status === "loading")
+    return <Skeleton rows={2} label={frameworkCopy().record.loading} />;
+  if (reading.status === "failed")
+    return <Refused error={reading.error} onRetry={reading.reload} />;
+  const { record, meta, locale } = reading;
+  const summary = summarize(record, meta);
+  const field = summaryFieldsOf(meta, record, entity.summary).state;
+  const tone =
+    field === undefined
+      ? undefined
+      : presentationOf(entity).tones?.[field as keyof T & string]?.[String(record[field])];
+  return (
+    <RecordCard
+      title={title ?? nameOf(meta, locale)}
+      subtitle={summary.name}
+      tags={summary.state == null ? undefined : <Tag tone={tone}>{summary.state}</Tag>}
+      tone={tone}
+      fields={factsOf(record, meta, facts, { locale }).map((fact) => ({
+        label: fact.label,
+        value: fact.value,
+      }))}
+      onOpen={
+        opening === null
+          ? undefined
+          : () => opening.open(entity.ref(id), opening.targets[0] ?? "page")
+      }
+    />
+  );
+}
+
+/**
+ * Blocks drawn when they are scrolled to — so what they read is asked for then, once.
+ *
+ *     <RecordScreen.WhenVisible>
+ *       <SalesOfTheYear />
+ *     </RecordScreen.WhenVisible>
+ *
+ * For a screen read from top to bottom, where nothing is folded and the last blocks are heavy.
+ * Its place is held by a skeleton; a browser that cannot tell draws them at once.
+ */
+function WhenVisible({ children }: { children: ReactNode }) {
+  const [seen, setSeen] = useState(false);
+  const place = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (seen || place.current === null) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setSeen(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((one) => one.isIntersecting)) setSeen(true);
+    });
+    observer.observe(place.current);
+    return () => observer.disconnect();
+  }, [seen]);
+  if (seen) return <>{children}</>;
+  return (
+    <div ref={place}>
+      <Skeleton rows={4} label={frameworkCopy().record.loading} />
+    </div>
   );
 }
 
@@ -1215,7 +1387,10 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Sections,
   Aggregate,
   BlockActions,
+  Columns,
   Disclosure,
+  Summary,
+  WhenVisible,
   Advice,
   Pages,
   Audit,

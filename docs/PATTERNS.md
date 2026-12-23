@@ -352,19 +352,66 @@ function PersonRecord({ entity }: { entity: Entity }) {
 
 **Where a button goes** says what it is. Four places, and never the same thing in two:
 
-| Place                                                        | What goes there                                                                                                             | Written as                  |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| The dock — the bar, or the floating pill in the modern style | The workflow: what moves the record on. ONE call to action; the daily ones in sight; the rare and the destructive in «More» | `RecordScreen.Actions`      |
-| Smart buttons                                                | Somewhere else to go, with its count: «Payments (12)»                                                                       | `links`                     |
-| A block's heading                                            | What is done to that data beside the workflow: «Reset the password», «Edit»                                                 | `RecordScreen.BlockActions` |
-| A row                                                        | What is done to that one                                                                                                    | `EntityList.RowActions`     |
+| Place                                                        | What goes there                                                                                                                              | Written as                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| The dock — the bar, or the floating pill in the modern style | What is done to a record of the screen, whichever it is. ONE call to action; the daily ones in sight; the rare and the destructive in «More» | `RecordScreen.Actions`      |
+| Smart buttons                                                | Somewhere else to go, with its count: «Payments (12)»                                                                                        | `links`                     |
+| A block's heading                                            | What only touches that block's data: «Edit», «Add a contact»                                                                                 | `RecordScreen.BlockActions` |
+| A row                                                        | What is done to that one                                                                                                                     | `EntityList.RowActions`     |
 
-The test for the third: does the record's state move on? Then it is the dock's.
+The test for the third: is it a Command on a record — «Approve», «Reset the password»? Then it is
+the dock's, even when the record is another one of the screen.
+
+**Embedding does not replace the smart button.** A paid due shows its payment on the page AND keeps
+«Its payment», which opens it whole: the block answers the question, the link goes on from there.
+Two records that are one thing to a person (a member and their account) are one page from either
+side.
+
+**Side by side, or one under the other.** `RecordScreen.Columns side={…}` puts beside the main thing
+what it is read with — the proof a payment is judged by, a member's account —; on a narrow screen
+it follows. The side is short: a long one leaves the main column empty.
+
+**The form style is the screen's kind.** Rows that explain themselves (`settings`) are for
+configuring once in a while; a record of the daily work is a sheet (`dense`). An application with
+both sets one and writes `FormStyleProvider` around the other.
 
 **Simple and advanced are not two screens.** The day's fields in sight and the rest folded to its
 name, with what it holds said on the line (`RecordScreen.Disclosure`); each person finds open what
 they left open. A screen-wide switch makes two screens to learn, and support never knows which
 one the person on the phone is looking at.
+
+**Five or six views in one record.** The blocks are written once; the form only places them, so
+changing it is changing the screen's file and nothing else (story 107 draws the same record in
+the five):
+
+| Form                    | When                                                              | What is asked for, and when        | Against                                            |
+| ----------------------- | ----------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
+| Side column (`Columns`) | One thing is worked on; two or three others are looked at with it | All of it: keep the side light     | A long side leaves the main column empty           |
+| Summary cards on top    | The record is opened to know how everything is                    | The summaries                      | Not for typing: the form starts lower              |
+| Folded (`Disclosure`)   | A few fields every day, the rest now and then. The default        | On opening; remembered             | Two folded sections are not compared               |
+| Tabs (`Pages`)          | Views of equal weight, looked at one at a time                    | On opening the tab                 | What is behind a tab is forgotten: give it a count |
+| Index (`sections`)      | Long, read or filled from top to bottom                           | On scrolling to it (`WhenVisible`) | Takes a column; under four sections it is noise    |
+
+They combine — a side column and folded sections below is the usual one —, but never tabs inside
+tabs, nor tabs inside a folded section. Beyond six, it is more than one screen: a smart button.
+
+**How much of another record to show** — from least to most, and take the least that answers:
+
+| Weight                                | It answers                                | Written as                  |
+| ------------------------------------- | ----------------------------------------- | --------------------------- |
+| A link, with a card on hover          | who it is                                 | a many2one: `RelatedRecord` |
+| A smart button                        | how many there are, and takes you         | `links`                     |
+| A summary card                        | how it stands: its state and 2 to 4 facts | `RecordScreen.Summary`      |
+| A list inside                         | which ones                                | `RelatedList`               |
+| The whole record, edited in its place | everything, without leaving               | `RecordScreen.Aggregate`    |
+
+Another record always looks like one: a card with its state's colour on the edge, or a block
+headed by its name and its state. Its fields are never mixed with the screen's.
+
+**The context is what makes a block movable.** `Aggregate` gives its record to what is written in
+it (§6: a root shares with its parts), and a block reads it with `useScreenRecord(entity)`. So the
+same block goes in a tab, in the side column or in another record's screen, with no props to hand
+down; the data stays in the framework's hooks and their cache, never in the context.
 
 **What makes a screen hard, and what answers it:**
 

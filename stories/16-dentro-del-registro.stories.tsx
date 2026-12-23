@@ -1,7 +1,17 @@
-import { EntityPicker, Refused, RelatedList, useRecord } from "@sincpro/web-framework";
+import { restOperations, type Transport } from "@sincpro/client-framework";
+import {
+  EntityPicker,
+  entityView,
+  RecordScreen,
+  Refused,
+  RelatedList,
+  SincproApp,
+  useRecord,
+  useScreenRecord,
+} from "@sincpro/web-framework";
 import { Field, Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario, EscenarioRest } from "./support/escenario";
@@ -114,5 +124,61 @@ export const ElegirEntreDoscientosMil: Story = {
     );
     await userEvent.click(await within(chooser).findByText("M-0123455"));
     await waitFor(() => expect(canvas.getByText("elegido: M-0123455")).toBeVisible());
+  },
+};
+
+/* The list written by the screen, not by the model's field: its rows open all the same. */
+function SusFacturas() {
+  const cliente = useScreenRecord(clientes);
+  return (
+    <RelatedList
+      record={cliente}
+      name="invoices"
+      entity={facturas}
+      columns={["number", "state", "amount_total"]}
+    />
+  );
+}
+
+function FichaDelCliente() {
+  return (
+    <RecordScreen entity={clientes}>
+      <RecordScreen.Paper>
+        <SusFacturas />
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+
+function EnElEspacio({ transport }: { transport: Transport }) {
+  const operations = useMemo(() => restOperations(transport), [transport]);
+  const views = useMemo(
+    () => [
+      entityView(clientes, { operations, name: "Clientes", record: FichaDelCliente }),
+      entityView(facturas, { operations, name: "Facturas" }),
+    ],
+    [operations],
+  );
+  return (
+    <div className="flex h-dvh min-h-0 flex-col">
+      <SincproApp
+        operations={operations}
+        views={views}
+        entities={[clientes, facturas]}
+        start={clientes.ref(GLOBEX)}
+      />
+    </div>
+  );
+}
+
+export const UnaFilaAbreSuRegistro: Story = {
+  render: () => (
+    <EscenarioRest>{({ transport }) => <EnElEspacio transport={transport} />}</EscenarioRest>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click((await canvas.findAllByText(/^F-2026-/))[0]!);
+    await waitFor(() => expect(page.getByRole("dialog")).toBeVisible());
   },
 };
