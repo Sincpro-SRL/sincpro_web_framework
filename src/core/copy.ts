@@ -83,6 +83,10 @@ export type FrameworkCopy = {
     general: string;
     /** A record shown beside the screen's: edited, stored and let go in its own block. */
     editAggregate: string;
+    /** Every record related to this one, in their own list. */
+    seeAll: string;
+    openRelated: string;
+    noneRelated: string;
     saveAggregate: string;
     discardAggregate: string;
   };
@@ -259,6 +263,9 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     restore: "Restore",
     general: "General",
     editAggregate: "Edit",
+    seeAll: "See all",
+    openRelated: "Open",
+    noneRelated: "None yet.",
     saveAggregate: "Save",
     discardAggregate: "Discard",
   },
@@ -388,6 +395,9 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     restore: "Restaurar",
     general: "Datos generales",
     editAggregate: "Editar",
+    seeAll: "Ver todo",
+    openRelated: "Abrir",
+    noneRelated: "Todavía no hay.",
     saveAggregate: "Guardar",
     discardAggregate: "Descartar",
   },

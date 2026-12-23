@@ -1,0 +1,90 @@
+"use client";
+
+import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
+import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/parts";
+import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
+import { type DockMore, Record } from "@sincpro/web-ui";
+import { type ReactNode } from "react";
+
+/** The crumbs that lead back, when the workspace opened it from somewhere. */
+export const Crumbs = screenPart<NoProps>("Crumbs", (_props, { screen }) =>
+  screen.crumbs.length === 0 ? null : <Record.Crumbs crumbs={screen.crumbs} />,
+);
+
+/** «3 / 64» and the neighbours, when it was opened from a list and nothing is typed. */
+export const Pager = screenPart<NoProps>("Pager", (_props, { screen }) =>
+  screen.pager === undefined ? null : <Record.Pager {...screen.pager} />,
+);
+
+/**
+ * The screen's actions and the record's lifecycle — floating in the dock, or in the rail when
+ * the screen draws them by hand. The application's word on the record's moment goes with them.
+ *
+ * The `<Action>`s written inside it act on the record — offered once it is stored —, beside the
+ * `actions` prop's and before the lifecycle's. Written alone in the screen, it keeps the
+ * default screen:
+ *
+ *     <RecordScreen entity={colegiados} {...props}>
+ *       <RecordScreen.Actions>
+ *         <AccionesDeSituacion />
+ *       </RecordScreen.Actions>
+ *     </RecordScreen>
+ */
+export const Actions = screenPart<{
+  visible?: number | undefined;
+  /** How «More» says whose each action is, when several records are on the screen: `sections` (the
+   *  default), `columns`, `note`, `submenus` — or a function that draws the application's own from
+   *  the same sections (web-ui's `DockMenu`). */
+  grouping?: DockMore | undefined;
+  children?: ReactNode;
+}>("Actions", ({ visible, grouping }, state) => {
+  const { docked, drawn, screen } = state;
+  const moment = screen.moment;
+  return [
+    drawn === null ? null : <Record.Actions key="actions">{drawn}</Record.Actions>,
+    docked.length === 0 && moment === undefined ? null : (
+      <Record.Dock
+        key="dock"
+        actions={docked}
+        moment={moment}
+        visible={visible}
+        grouping={grouping}
+      />
+    ),
+  ];
+});
+
+/** What hangs off the record — its payments, its members —, as web-ui's smart buttons. */
+export const Smart = screenPart<NoProps>("Smart", (_props, { links }) =>
+  links.length === 0 ? null : <Record.Smart links={links} />,
+);
+
+/** The band in front of the record. Empty, it draws crumbs, pager, links and actions — and no band at
+ *  all when none of them has anything to say (an empty one is a blank strip in a modal). */
+export const Rail = screenPart<{ children?: ReactNode }>("Rail", ({ children }, state) => {
+  const inside = written(
+    resolveParts(
+      children ?? [
+        <Crumbs key="crumbs" />,
+        <Pager key="pager" />,
+        <Smart key="smart" />,
+        <Actions key="actions" />,
+      ],
+      state,
+    ),
+  );
+  return inside.length === 0 ? null : <Record.Rail>{inside}</Record.Rail>;
+});
+
+/** Who made it and who changed it last, when the record says so. */
+export const Audit = screenPart<NoProps>("Audit", (_props, { screen }) =>
+  screen.audit === undefined ? null : <Record.Audit {...screen.audit} />,
+);
+
+/** The record's history beside the paper, and its conversation when the screen declares one —
+ *  one column, by time. A fact that IS a message is drawn once, as the message. */
+export const Activity = screenPart<NoProps>("Activity", (_props, { screen, talk }) =>
+  screen.history === undefined && talk === undefined ? null : (
+    <Record.Activity {...talk} events={withoutEchoes(screen.history, talk?.messages)} />
+  ),
+);

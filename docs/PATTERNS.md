@@ -342,7 +342,7 @@ function PersonRecord({ entity }: { entity: Entity }) {
 
 | Question                            | Answer                                                                                                                                                                                              |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What changes with the way in?       | Whose call to action the dock gives: the opened record's. The other's steps wait in «More», each saying whose it is                                                                                 |
+| What changes with the way in?       | Whose call to action the dock gives: the opened record's. The other's steps wait in «More», under its name                                                                                          |
 | Who is edited?                      | Both, each saved by itself: one record, one version, one transaction                                                                                                                                |
 | Who tells the blocks to read again? | The write: its Command declares every entity it changes (`entity_tags` on the server)                                                                                                               |
 | How does a block know its record?   | `useScreenRecord(entity)` — the same block in either screen                                                                                                                                         |
@@ -352,15 +352,29 @@ function PersonRecord({ entity }: { entity: Entity }) {
 
 **Where a button goes** says what it is. Four places, and never the same thing in two:
 
-| Place                                                        | What goes there                                                                                                                              | Written as                  |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| The dock — the bar, or the floating pill in the modern style | What is done to a record of the screen, whichever it is. ONE call to action; the daily ones in sight; the rare and the destructive in «More» | `RecordScreen.Actions`      |
-| Smart buttons                                                | Somewhere else to go, with its count: «Payments (12)»                                                                                        | `links`                     |
-| A block's heading                                            | What only touches that block's data: «Edit», «Add a contact»                                                                                 | `RecordScreen.BlockActions` |
-| A row                                                        | What is done to that one                                                                                                                     | `EntityList.RowActions`     |
+| Place                                                        | What goes there                                                                                                                              | Written as                                          |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| The dock — the bar, or the floating pill in the modern style | What is done to a record of the screen, whichever it is. ONE call to action; the daily ones in sight; the rare and the destructive in «More» | `RecordScreen.Actions`                              |
+| Smart buttons                                                | Somewhere else to go, with its count: «Payments (12)»                                                                                        | `links`                                             |
+| A block's heading                                            | What only touches that block's data: «Edit», «Add a contact»                                                                                 | `RecordScreen.BlockActions`                         |
+| A card about others                                          | What starts from what the card says: «Register a payment» on the dues, «Reset the password» on the account's summary                         | `RecordScreen.Actions` inside `Summary` / `Related` |
+| A row                                                        | What is done to that one                                                                                                                     | `EntityList.RowActions`                             |
 
-The test for the third: is it a Command on a record — «Approve», «Reset the password»? Then it is
-the dock's, even when the record is another one of the screen.
+**«More» shows whose each action is**, and how that one stands: the opened record first, what undoes
+last in its group. `RecordScreen.Actions grouping` picks how:
+
+| `grouping`           | It reads                                               | When                                             |
+| -------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| `sections` (default) | The record's name and state, its actions a step in     | Nearly always                                    |
+| `columns`            | The same, side by side; one under the other on a phone | Two or three records with several actions each   |
+| `note`               | «Reset the password (Account)», one flat list          | Two or three actions: a heading each is too much |
+| `submenus`           | The record's name, a row that opens its actions        | Many actions of each: a click more, a short menu |
+
+None of them fits: `grouping` takes a function, given the same sections and `run` (web-ui's `DockMenu`).
+
+The test for a block's heading: is it a Command on a record — «Approve», «Reset the password»? Then it is
+the dock's, even when the record is another one of the screen. A card is the exception, because
+the record behind it is not on the screen: its buttons are drawn in it and only there.
 
 **Embedding does not replace the smart button.** A paid due shows its payment on the page AND keeps
 «Its payment», which opens it whole: the block answers the question, the link goes on from there.
@@ -402,8 +416,48 @@ tabs, nor tabs inside a folded section. Beyond six, it is more than one screen: 
 | A link, with a card on hover          | who it is                                 | a many2one: `RelatedRecord` |
 | A smart button                        | how many there are, and takes you         | `links`                     |
 | A summary card                        | how it stands: its state and 2 to 4 facts | `RecordScreen.Summary`      |
+| A relation's card                     | how many, the latest, and what to do next | `RecordScreen.Related`      |
 | A list inside                         | which ones                                | `RelatedList`               |
 | The whole record, edited in its place | everything, without leaving               | `RecordScreen.Aggregate`    |
+
+**Close things whole, many things summed up.** A member and their account are one page: each an
+`Aggregate`, and `grouped` when its blocks have names of their own («Personal data», «Contact») —
+the index then shows the name with its sections under it. Their dues and payments are a
+`Related` each: how many, the latest, «See all» and its own buttons. A whole list in the form asks
+to be searched and paged there, and pushes down what the record is about.
+
+```tsx
+<RecordScreen.Paper>
+  <RecordScreen.Aggregate entity={members} title="Member" grouped>
+    <PersonalData />
+    <Contact />
+  </RecordScreen.Aggregate>
+  <RecordScreen.Aggregate entity={accounts} title="Account" id={(member) => member.id} />
+  <FormGroup title="Dues and payments" columns={2}>
+    <RecordScreen.Related entity={dues} where={ofTheMember} />
+    <RecordScreen.Related entity={payments} where={ofTheMember} />
+  </FormGroup>
+</RecordScreen.Paper>
+```
+
+**Ready forms, and your own in the same place.** Each piece comes with the usual forms; where it
+takes one, it takes a component of the application's, which READS what the piece already read —
+no second request, no props handed down —, and the heading, the state, the buttons and the errors
+stay the framework's:
+
+| Piece                  | Ready                                    | Your own                                                                 |
+| ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------ |
+| `Related`              | rows; `row` says how each one reads here | what is written in it, by `useRelatedRecords(dues)`: `{ listing, open }` |
+| `Summary`              | `facts`                                  | what is written in it, by `useScreenRecord(accounts)`: the card's record |
+| `Aggregate`            | its model's fields                       | the same: `useScreenRecord` gives the record of the block around it      |
+| `Actions`              | `grouping`: four forms                   | `grouping={({ sections, run }) => …}`                                    |
+| The index (`sections`) | every titled section                     | `useFormIndexEntry(title)`: the id for a block that draws itself         |
+
+A new form goes into the framework when a second application needs it; until then it is a component
+there.
+
+**The activity stays in sight** in every one of these forms: what happened and what was said is
+half of what a record answers. When width is short, the fields go one per line before it goes.
 
 A record with no page of its own opens whoever holds it: `Summary opens={(variant) =>
 products.ref(variant.product_id)}`.
