@@ -57,6 +57,9 @@ export type RecordScreenOptions<T extends AnyRecord> = {
   moment?: ((record: T) => DockMoment | undefined) | undefined;
   /** `false`: the screen draws its own history — it is not read here. */
   history?: boolean | undefined;
+  /** Something else on the screen holds unsaved work: leaving, or stepping to a neighbour, would
+   *  lose it as it would the record's own. */
+  unsaved?: boolean | undefined;
   /** The record and its model already read on the server that renders the screen
    *  (`readRecordOnServer`): it starts from it, filled in the HTML (`useRecord`). */
   initial?: RecordRead<T> | undefined;
@@ -177,7 +180,7 @@ export function useRecordScreen<T extends AnyRecord>(
   const updated = stamp(summary?.updated);
   // Moving away with something typed would lose it: «save / discard» comes first.
   const place =
-    trail === undefined || reading.isNew || reading.edit.dirty
+    trail === undefined || reading.isNew || reading.edit.dirty || options.unsaved === true
       ? null
       : placeOf(trail, reading.id);
   return {

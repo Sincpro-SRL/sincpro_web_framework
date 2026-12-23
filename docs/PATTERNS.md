@@ -309,8 +309,49 @@ The rule: **a context injects, or a root gives its parts what they share.** It i
 
 ## 7. Views that mix aggregates or bounded contexts
 
-- **N aggregates of one context**: that context's screen — one root (the main aggregate's) and
-  organisms of the others.
+**Two aggregates a person reads as one** — a member and the account they sign in with, a payment
+and the dues it covers — are one template with one block per aggregate, opened by any of them:
+
+```tsx
+function PersonRecord({ entity }: { entity: Entity }) {
+  return (
+    <RecordScreen entity={entity}>
+      <RecordScreen.Rail />
+      <RecordScreen.Paper>
+        <RecordScreen.Aggregate entity={members} title="Member">
+          <RecordScreen.Actions>
+            <MemberActions />
+          </RecordScreen.Actions>
+          <MemberData />
+        </RecordScreen.Aggregate>
+        <RecordScreen.Aggregate
+          entity={accounts}
+          title="Account"
+          id={(one: Member) => one.id}
+        >
+          <RecordScreen.Actions>
+            <AccountActions />
+          </RecordScreen.Actions>
+          <AccountData />
+        </RecordScreen.Aggregate>
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+```
+
+| Question                            | Answer                                                                                                                                                                                              |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What changes with the way in?       | Whose actions are the dock's: the opened record's. The other's are in its block                                                                                                                     |
+| Who is edited?                      | Both, each saved by itself: one record, one version, one transaction                                                                                                                                |
+| Who tells the blocks to read again? | The write: its Command declares every entity it changes (`entity_tags` on the server)                                                                                                               |
+| How does a block know its record?   | `useScreenRecord(entity)` — the same block in either screen                                                                                                                                         |
+| N of the other?                     | A list inside the block (`EntityList embedded`), its `RowActions` on each                                                                                                                           |
+| One list to search both?            | A read model on the server: one entity over both, its own `Search`; a row opens the record it is about (`onOpen`). Never two searches joined on the page: neither could be paged, sorted or counted |
+| When is a smart button enough?      | When the other is somewhere to go, not part of the answer: «Payments (12)»                                                                                                                          |
+
+- **N aggregates of one context**: that context's screen — one root (the main aggregate's) and a
+  block for each other.
 - **Another context's data on a record** (an order's customer credit, each line's stock): a host
   of that record (`RecordAside`, a region of the paper) the owning context contributes, keyed by
   reference; data per line is **one reading per page** by the lines' keys, as a name is

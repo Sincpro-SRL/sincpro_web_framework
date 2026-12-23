@@ -25,7 +25,9 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
  * to `entity()` as a generated entity does. `{id}` in a path names the record (`targets`); a
  * Command's other key is said with `{ route, target }`.
  */
-export type Route = string | { route: string; target: string };
+export type Route =
+  | string
+  | { route: string; target?: string; /** Every entity it changes. */ changes?: string[] };
 
 export type Routes<C extends string> = {
   /** `"/facturas"`: its search (`GET`). */
@@ -102,8 +104,8 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
   LISTED.set(routes.list, key);
   const model = modelOf(key, routes.aggregate);
   const of = (role: string, name: string, written: Route): Operation => {
-    const { route, target } =
-      typeof written === "string" ? { route: written, target: undefined } : written;
+    const { route, target, changes } =
+      typeof written === "string" ? { route: written } : { ...written };
     const rest = bound(route);
     const keys = [...rest.path.matchAll(PLACEHOLDER)].map((one) => one[1]!);
     // `{id}` — or the target said — is the record; any other key is the input's own, and a
@@ -118,7 +120,7 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
       identity: `${domain}.${name}`,
       role,
       query: rest.method === "GET",
-      entities: [model],
+      entities: changes ?? [model],
       targets,
       ...(role === "export" ? { streamed: true } : {}),
       rest,

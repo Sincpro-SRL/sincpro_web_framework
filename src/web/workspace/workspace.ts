@@ -47,6 +47,8 @@ export function useRecordInWorkspace<T extends AnyRecord>(
     title?: ((record: T, standard: string | undefined) => string | null) | undefined;
     /** How a new one is named in its tab: «Nueva noticia». Without it, «Noticia · nuevo». */
     creating?: string | undefined;
+    /** Something else on its screen holds unsaved work. */
+    unsaved?: boolean | undefined;
   } = {},
 ): void {
   const display = record.meta?.display || record.meta?.identity || "";
@@ -62,7 +64,7 @@ export function useRecordInWorkspace<T extends AnyRecord>(
   const title = record.isNew
     ? (options.creating ?? newTitle(record.meta, record.locale))
     : (named ?? standard ?? null);
-  const dirty = record.edit.dirty;
+  const dirty = record.edit.dirty || options.unsaved === true;
   const opened = api.self.id ?? "";
   const { entity, id } = record;
 
