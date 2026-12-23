@@ -609,7 +609,7 @@ type AggregateProps<T extends AnyRecord> = {
  * The workflow has ONE place, whoever's step it is: every record's `Actions` go to the dock, with
  * one call to action. The screen's record gives it; when it has none to give, another's takes it
  * (a due opened while its payment waits for review: «Approve»). The rest of another's are in
- * «More», each saying whose it is. A button in the form is for what is beside the workflow
+ * «More», each saying whose it is — in sight when the opened record has no step of its own. A button in the form is for what is beside the workflow
  * (`BlockActions`).
  *
  * Each reads again when a write names its entity (`Change.entities`): a Command that changes two
@@ -689,19 +689,26 @@ function OwnAggregate<T extends AnyRecord>({ title, hint, children }: AggregateP
   const state = useScreenState("Aggregate");
   const { actions, beside, blocks } = aggregateParts(children);
   const { scope, buttons } = useBlockActions(state.reading);
+  const drawn = blocks.length === 0 ? <Fields /> : blocks;
+  // Nothing to head them with: its blocks are the screen's own, not one more section.
+  const headed = title !== undefined || hint !== undefined || buttons.length > 0;
   return (
     <>
       {state.hostActions(actions)}
       {scope.host(beside)}
       {scope.window}
-      <FormSection
-        title={title}
-        hint={hint}
-        columns={1}
-        actions={buttons.length === 0 ? undefined : <>{buttons}</>}
-      >
-        {blocks.length === 0 ? <Fields /> : blocks}
-      </FormSection>
+      {headed ? (
+        <FormSection
+          title={title}
+          hint={hint}
+          columns={1}
+          actions={buttons.length === 0 ? undefined : <>{buttons}</>}
+        >
+          {drawn}
+        </FormSection>
+      ) : (
+        drawn
+      )}
     </>
   );
 }
@@ -843,10 +850,13 @@ function OtherAggregate<T extends AnyRecord>({
         )
       }
     >
-      {scope.host(actions)}
-      {scope.window}
-      {block.scope.host(beside)}
-      {block.scope.window}
+      {/* Under its own record: an action's component reads it as its blocks do. */}
+      <RecordScreenContext.Provider value={inside}>
+        {scope.host(actions)}
+        {scope.window}
+        {block.scope.host(beside)}
+        {block.scope.window}
+      </RecordScreenContext.Provider>
       {edit.conflict ? (
         <Callout tone="bad" title={copy.conflict}>
           <Button size="sm" role="secondary" onClick={read.reload}>
@@ -1094,7 +1104,7 @@ function RecordScreenRoot<T extends AnyRecord>({
     ...(calling === undefined ? [] : [calling]),
     ...theirs
       .filter((one) => one !== calling)
-      .map((one) => ({ ...one, primary: undefined, tucked: true })),
+      .map((one) => ({ ...one, primary: undefined, tucked: mine.length > 0 || one.tucked })),
   ];
   const state: RecordScreenState = {
     screen: screen as unknown as Screen,
