@@ -228,10 +228,10 @@ test("a record among many that say its name is found, and never by a word that i
     ...Array.from({ length: 40 }, (_, at) => row(`A-${String(at)}`, `Cemento ${String(at)}`)),
     row("CEM", "Cemento"),
     row("YES", "Yeso", "Escayola"),
+    row("CAL", "Cal Viva"),
     ...Array.from({ length: 40 }, (_, at) =>
       row(`B-${String(at)}`, `CAL viva ${String(at)}`),
     ),
-    row("CAL", "Cal Viva"),
   ];
   const meta = { ...productoMeta, search: undefined } as typeof productoMeta;
   const operations = restOperations(memoryTransport({ "/productos": { meta, rows } }));

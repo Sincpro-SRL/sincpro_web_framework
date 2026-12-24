@@ -1,9 +1,11 @@
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { Criteria, Problem } from "@sincpro/criteria";
 import {
   Action,
   defineList,
   EntityList,
   EntityPicker,
+  FrameworkProvider,
   type ListScope,
   ListScopeProvider,
   useCount,
@@ -17,6 +19,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { type Cuenta, cuentas, servidorCuentas } from "./support/cuentas";
+import { metasOfTables } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -485,5 +488,46 @@ export const DespuesDeSuAccionSeLeeLaRama: Story = {
     const proveedores = () => within(fila(canvasElement, "2.1")!);
     await userEvent.click(proveedores().getByRole("button", { name: /Cerrar/ }));
     await waitFor(() => expect(proveedores().getByText("Inactiva")).toBeVisible());
+  },
+};
+
+/** Lo que se le pidió exportar al servicio. */
+const exportado: string[] = [];
+function PlanQueSeExporta() {
+  const { operations, metas } = useMemo(() => {
+    const { tables } = servidorCuentas();
+    const base = memoryTransport(tables, { latency: 20 });
+    const transport = Object.assign(Object.create(Object.getPrototypeOf(base)), base, {
+      download: (route: string) => {
+        exportado.push(decodeURIComponent(route));
+        return Promise.reject(new Error("Hasta acá llega la prueba."));
+      },
+    }) as typeof base;
+    return { operations: restOperations(transport), metas: metasOfTables(tables) };
+  }, []);
+  return (
+    <FrameworkProvider operations={operations} metas={metas} entities={[cuentas]}>
+      <Plan />
+    </FrameworkProvider>
+  );
+}
+
+/** Se exporta el plan entero, no las tres cuentas con que se abre. */
+export const SeExportaEntero: Story = {
+  beforeEach: () => {
+    exportado.length = 0;
+  },
+  render: () => <PlanQueSeExporta />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(await canvas.findByRole("button", { name: /más/i }));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
+        name: "Exportar",
+      }),
+    );
+    await waitFor(() => expect(exportado).toHaveLength(1));
+    await expect(exportado[0]).not.toContain("padre_id");
   },
 };
