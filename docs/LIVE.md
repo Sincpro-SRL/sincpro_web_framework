@@ -53,6 +53,8 @@ it. One prop, the same on the three, draws a reload button and beside it how oft
 <Dashboard title="Sales" autoReload={{ seconds: 60, choices: [] }}>…</Dashboard> {/* fixed */}
 ```
 
+- **It is the screen's choice**: without the prop nothing is drawn. `autoReload` draws it switched
+  off, and `autoReload={{ choices: [] }}` draws the button alone, with no interval to choose.
 - **What it reads**: everything drawn inside — the record, its related lists, its history, the
   application's own readings (`useListing`, `useRecord`, `useCount`…) —, without naming it.
 - **Never from the cache**: it says on the process's change feed that those entities may have
