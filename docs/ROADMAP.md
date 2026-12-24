@@ -32,7 +32,7 @@ so that no screen writes a rule.
 - **Tried on a real service** (story 117, `stories/support/imports-contract/`): that is what found it.
   The stories in memory typed before the reading or after it, never during.
 - **Next, in a refusal:** one whose `errors` point at a field that is not on screen says «correct the
-  fields marked» and marks none. `explain` reads no `errors`; it needs the model's labels and which
+  fields named» and names none. `explain` reads no `errors`; it needs the model's labels and which
   fields are drawn.
 - **Asked of sincpro_framework:** a contract publishes a model's fields by their name, not as they
   were written, so what a stage asks for comes in alphabetical order («Invoice», «Invoice number»).
