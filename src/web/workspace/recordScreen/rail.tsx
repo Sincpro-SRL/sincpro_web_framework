@@ -16,6 +16,11 @@ export const Pager = screenPart<NoProps>("Pager", (_props, { screen }) =>
   screen.pager === undefined ? null : <Record.Pager {...screen.pager} />,
 );
 
+/** Reading the screen again, by hand or every so often, when it asks for it (`autoReload`). */
+export const Reload = screenPart<NoProps>("Reload", (_props, { autoReload }) =>
+  autoReload === undefined ? null : <Record.Reload {...autoReload} />,
+);
+
 /**
  * The screen's actions and the record's lifecycle — floating in the dock, or in the rail when
  * the screen draws them by hand. The application's word on the record's moment goes with them.
@@ -66,6 +71,7 @@ export const Rail = screenPart<{ children?: ReactNode }>("Rail", ({ children }, 
     resolveParts(
       children ?? [
         <Crumbs key="crumbs" />,
+        <Reload key="reload" />,
         <Pager key="pager" />,
         <Smart key="smart" />,
         <Actions key="actions" />,

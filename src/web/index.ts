@@ -1,6 +1,7 @@
 /**
  * The web bindings: what draws a `Listing` and a record with `@sincpro/web-ui`.
  */
+export { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 export * from "@sincpro/web-framework/web/board";
 export { attachmentOf } from "@sincpro/web-framework/web/files";
 export * from "@sincpro/web-framework/web/interaction";
@@ -171,6 +172,11 @@ export {
 } from "@sincpro/web-framework/web/record/Wizard";
 export { Refused } from "@sincpro/web-framework/web/Refused";
 export { RouteError, type RouteErrorProps } from "@sincpro/web-framework/web/RouteError";
+export {
+  type AutoReload,
+  type AutoReloadState,
+  useAutoReload,
+} from "@sincpro/web-framework/web/useAutoReload";
 export {
   entityView,
   type EntityViewOptions,

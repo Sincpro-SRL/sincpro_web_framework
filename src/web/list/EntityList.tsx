@@ -4,9 +4,11 @@ import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { textOf } from "@sincpro/web-framework/core/present";
+import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
 import type {
   EntityCalendar,
@@ -218,7 +220,22 @@ const Actions = listPart<{ children?: ReactNode }>("Actions", (_props, { bar }) 
 /** The way through the set: the pager, «more», the groups counted. Written only when it says
  *  something — web-ui draws an embedded list's bar for any slot written, an empty one too. */
 const Pager = listPart<NoProps>("Pager", (_props, { bar }) =>
-  bar.paging === null ? null : <List.Pagination>{bar.paging}</List.Pagination>,
+  bar.paging === null && bar.autoReload === undefined ? null : (
+    <List.Pagination>
+      {bar.autoReload === undefined ? (
+        bar.paging
+      ) : (
+        <span className="flex items-center gap-3">
+          <AutoReloadControl
+            options={bar.autoReload}
+            state={bar.reloading}
+            busy={bar.refreshing}
+          />
+          {bar.paging}
+        </span>
+      )}
+    </List.Pagination>
+  ),
 );
 
 /** The bar over the set. Empty, it draws crumbs, name, search, actions and the pager. */
@@ -797,26 +814,28 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
       <Rows key="rows" />
     );
   return (
-    <ListContext.Provider value={state}>
-      <List<AnyRecord> {...state.root}>
-        {resolveParts(
-          <>
-            {tree}
-            {rows}
-          </>,
-          state,
-        )}
-      </List>
-      {/* What the tree wrote as actions — drawn by the list with its own, from here. */}
-      {screenScope.host(contributed(Actions as unknown as typeof RowActions))}
-      {rowScope.host(contributed(RowActions))}
-      {selectionScope.host(contributed(SelectionActions))}
-      {screenScope.window}
-      {rowScope.window}
-      {selectionScope.window}
-      {state.bar.dialogs}
-      {state.bar.window}
-    </ListContext.Provider>
+    <ReadingsBoundary readings={state.readings}>
+      <ListContext.Provider value={state}>
+        <List<AnyRecord> {...state.root}>
+          {resolveParts(
+            <>
+              {tree}
+              {rows}
+            </>,
+            state,
+          )}
+        </List>
+        {/* What the tree wrote as actions — drawn by the list with its own, from here. */}
+        {screenScope.host(contributed(Actions as unknown as typeof RowActions))}
+        {rowScope.host(contributed(RowActions))}
+        {selectionScope.host(contributed(SelectionActions))}
+        {screenScope.window}
+        {rowScope.window}
+        {selectionScope.window}
+        {state.bar.dialogs}
+        {state.bar.window}
+      </ListContext.Provider>
+    </ReadingsBoundary>
   );
 }
 

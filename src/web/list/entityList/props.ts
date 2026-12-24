@@ -11,6 +11,7 @@ import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
 import type { AskField } from "@sincpro/web-framework/web/record/ask";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
+import type { AutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type {
   CompareBest,
   CompareField,
@@ -187,6 +188,13 @@ export type EntityListProps<
    *     changeMany={["due_date", { name: "salesperson_id", hint: "Se le avisa por correo" }]}
    */
   changeMany?: readonly AskField[] | undefined;
+  /**
+   * A button that reads the list again.
+   * Beside it, how often it does so alone: `true` lets the person choose, starting off;
+   * `{ seconds: 30 }` starts on; `{ seconds: 30, choices: [] }` fixes it.
+   * It waits while nobody looks at the tab (`useAutoReload`).
+   */
+  autoReload?: AutoReload | undefined;
   /**
    * What a record holds, opened under its row in the table by an arrow — an invoice's lines —,
    * to compare several without leaving the list. The application's component, mounted when the

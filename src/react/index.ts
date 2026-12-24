@@ -11,6 +11,7 @@ export {
   useFramework,
 } from "@sincpro/web-framework/react/context";
 export { HydrationBoundary } from "@sincpro/web-framework/react/hydration";
+export { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 export {
   type ListScope,
   ListScopeProvider,

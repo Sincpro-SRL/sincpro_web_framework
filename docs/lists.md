@@ -267,6 +267,17 @@ opens, so what it reads is asked for the rows a person opened and never for the 
 It says why and offers «Try again» when asking again can help (`Problem.retryable`): a refusal for
 lack of access has no button. Grouped, it asks the groups again (`useGroups().reload`).
 
+### Reading it again every so often
+
+```tsx
+<EntityList listing={listing} autoReload={{ seconds: 30 }} />
+```
+
+A button beside the page reads again now, and its menu says how often to do it alone; `true` starts
+off. The filter, the page and the open groups stay. A record and a board take the same prop: what
+is read, when it waits and the hook for a screen of its own are in
+[Live](LIVE.md#reading-again-every-so-often).
+
 ### Inspecting failed records in a batch
 
 Stopping a batch lets in-flight commands finish. The action names the records
