@@ -346,6 +346,9 @@ Nothing has to be written, and people will notice:
 - **Where a person's views are kept, they arrange the columns** too. `arrangeable={false}` takes it
   off.
 - **A field that takes a picture offers the camera** where there is one.
+- **A tab of a record stays as it was left**: the default pages are mounted once opened and hidden,
+  not drawn again. A list in one is no longer read again only because its tab was opened twice — it is
+  after a write, as any other.
 - **A field of several files is drawn as files**, and appears in the screens that name no fields, as a
   page of its own. An application that drew it with `as` keeps its own.
 - **A key pressed in a view is that view's**, and under a modal nothing answers. A view that is not an

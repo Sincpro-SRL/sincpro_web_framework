@@ -67,7 +67,9 @@ export function FilesControl({
   );
   const [open, setOpen] = useState<AttachmentFile | null>(null);
   const removed = useRef(new Map<string, unknown>());
+  // The place each was given in, until it is taken out.
   const orders = useRef(new Map<string, number>());
+  const turn = useRef(0);
 
   /** A file of this machine, seen from here until the record brings the stored one. */
   const localOf = (id: string, file: File): AttachmentFile => {
@@ -124,7 +126,8 @@ export function FilesControl({
   const take = (id: string, file: File, sending: Promise<Published | undefined>) => {
     const order = orders.current.get(id) ?? 0;
     const work = sending.then((published) => {
-      if (published === undefined) return false;
+      // Taken out by the person: nothing a save has to wait for, or stop at.
+      if (published === undefined) return !orders.current.has(id);
       if (published.value === undefined) {
         onKept?.(published);
         return false;
@@ -139,7 +142,7 @@ export function FilesControl({
   const add = (given: readonly File[]) => {
     for (const file of given) {
       const { id, published } = uploads.send(file);
-      orders.current.set(id, orders.current.size);
+      orders.current.set(id, (turn.current += 1));
       take(id, file, published);
     }
   };
@@ -149,7 +152,10 @@ export function FilesControl({
   };
   const remove = (file: AttachmentFile) => {
     const at = stored.findIndex(({ id }) => id === file.id);
-    if (at < 0) return uploads.remove(file.id);
+    if (at < 0) {
+      orders.current.delete(file.id);
+      return uploads.remove(file.id);
+    }
     removed.current.set(file.id, held.current[at]);
     write(held.current.toSpliced(at, 1));
   };

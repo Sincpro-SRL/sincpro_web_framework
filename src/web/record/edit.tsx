@@ -299,13 +299,14 @@ export function RecordField<T extends Record<string, unknown>>({
   const readKept = (published: Published) => {
     if (published.value === undefined && !record.edit.conflict) record.reload();
   };
+  // Another record, or another field, drawn in the same place starts with nothing on its way.
+  const sending = `${control.about?.id} ${name}`;
   // Several — the photos of a delivery — are a block, as any list inside a record is.
   if (isFile && field?.many === true)
     return inSection(
       <div className="flex min-w-0 flex-col gap-1">
         <FilesControl
-          // Another record in the same screen starts with nothing on its way.
-          key={control.about?.id}
+          key={sending}
           {...given}
           control={nested ? { ...control, readonly: true } : control}
           image={field.widget === "image"}
@@ -327,6 +328,7 @@ export function RecordField<T extends Record<string, unknown>>({
     if (!state.readonly && uploads !== undefined && !nested)
       return (
         <FileControl
+          key={sending}
           {...given}
           control={control}
           image={field?.widget === "image"}

@@ -2955,6 +2955,9 @@ used for every day and web-ui could already draw or draws now:
 - **A voice note where a file goes** (76): `RecordField file={{ microphone }}`.
 - **Several files in one field** (126). The model already published `list[StoredFile]`; it was drawn as
   lines with the storage key to type in, and left out of a screen that names no fields.
+- **The pages a `RecordScreen` draws by itself are kept once opened** (126), as the ones an application
+  writes already were. React reused one field for the next tab: photos on their way showed under
+  «Papers», and what was searched in a related list was gone on coming back.
 - **A key is the view's where it was pressed** (124). With two records on screen the last one opened
   answered both keyboards, and with an untouched record in a modal, Mod+S saved the half written one
   under it. web-ui's `ShortcutScope`, put around each `entityView` and the workspace's modal.

@@ -341,7 +341,8 @@ with the camera:
   arrives first.
 - **Saved with the record**: the field holds the whole list — the ones it had and, for each new one,
   what the application answered (`Published.value`) —, so its Command receives both. A save pressed
-  while they travel waits for them.
+  while they travel waits for them, except the ones the person takes out.
+- **On a new record too**, and another tab of the record does not stop them.
 - **Taken away with a way back**, until the record is saved; «Discard» brings them back too.
 - **Looked at one after another** without closing the window. In a list, the first and how many more.
 

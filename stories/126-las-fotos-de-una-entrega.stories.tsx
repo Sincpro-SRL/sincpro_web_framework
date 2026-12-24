@@ -125,7 +125,10 @@ function servicio(llegada: Llegada = () => undefined) {
   const handle = (_method: string, route: string, body: unknown) => {
     const { values } = body as { values: AnyRecord };
     guardados.push(structuredClone(values));
-    const row = tables["/entregas"].rows.find(({ id }) => route.endsWith(String(id)))!;
+    const { rows } = tables["/entregas"];
+    // Una nueva nace con el id que le dio la pantalla.
+    const nueva = { id: route.split("/").at(-1), guia: "", fotos: [], papeles: [] };
+    const row = rows.find(({ id }) => id === nueva.id) ?? rows[rows.push(nueva) - 1]!;
     const listas = Object.entries(values).map(([name, value]) => [
       name,
       Array.isArray(value)
@@ -168,6 +171,7 @@ function App({ de, abre }: { de: Servicio; abre: ResourceRef }) {
 const CON_FOTOS = entregas.ref("e1");
 const SIN_FOTOS = entregas.ref("e2");
 const LISTA = entregas.ref();
+const NUEVA = entregas.newRef();
 
 /** Una tanda de la cámara: `IMG_1.png`, `IMG_2.png`… */
 const tanda = (cuantas: number) =>
@@ -350,5 +354,64 @@ export const EnLaLista: Story = {
     await waitFor(() => expect(pagina.queryByRole("dialog")).toBeNull());
     // Mirar una foto no abrió el registro.
     await expect(canvas.getByRole("row", { name: /GR-0419/ })).toBeVisible();
+  },
+};
+
+const queEsperan = new Map<string, () => void>();
+const deEsperar = servicio(
+  (link) => new Promise<void>((llegar) => queEsperan.set(link.split("/").at(-1)!, llegar)),
+);
+
+/** Mirar los papeles no corta las fotos que están subiendo, y guardar las espera a todas. */
+export const OtraPestanaNoLasCorta: Story = {
+  render: () => <App de={deEsperar} abre={SIN_FOTOS} />,
+  play: async ({ canvasElement, step }) => {
+    queEsperan.clear();
+    const canvas = within(canvasElement);
+    await canvas.findByRole("tab", { name: /Fotos/ });
+    await userEvent.upload(input(canvasElement), tanda(3));
+    await waitFor(() => expect(queEsperan.size).toBe(3));
+    await step("en otra pestaña siguen subiendo", async () => {
+      await userEvent.click(canvas.getByRole("tab", { name: /Papeles/ }));
+      // Lo que sube es de las fotos: no aparece entre los papeles.
+      await expect(canvas.queryAllByRole("progressbar")).toEqual([]);
+      queEsperan.get("up-1")!();
+      await userEvent.click(await canvas.findByRole("tab", { name: /Fotos/ }));
+      await waitFor(() => expect(canvas.getAllByRole("progressbar")).toHaveLength(2));
+      await expect(nombres(canvas)).toEqual(["IMG_1.png", "IMG_2.png", "IMG_3.png"]);
+    });
+    await step("el guardado espera, y la que se quita ya no se espera", async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+      await canvas.findByRole("button", { name: "Guardando…" });
+      await userEvent.click(
+        filaDe(canvas, "IMG_2.png").getByRole("button", { name: /Quitar|Cancelar/ }),
+      );
+      queEsperan.get("up-3")!();
+      queEsperan.get("up-2")!();
+      await waitFor(() => expect(deEsperar.guardados).toEqual([{ fotos: ["up-1", "up-3"] }]));
+    });
+  },
+};
+
+const deNacer = servicio();
+
+/** Se da de alta con las fotos en la mano: no hay que guardarla vacía para poder ponerlas. */
+export const UnaEntregaNueva: Story = {
+  render: () => <App de={deNacer} abre={NUEVA} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByRole("textbox", { name: "Guía" }), "GR-0420");
+    await expect(canvas.getByRole("tab", { name: /Fotos/ })).toBeVisible();
+    await userEvent.upload(input(canvasElement), tanda(2));
+    await waitFor(() => expect(nombres(canvas)).toEqual(["IMG_1.png", "IMG_2.png"]));
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() =>
+      expect(deNacer.guardados.at(-1)).toMatchObject({
+        guia: "GR-0420",
+        fotos: ["up-1", "up-2"],
+      }),
+    );
+    await canvas.findByRole("heading", { level: 1, name: "GR-0420" });
+    await waitFor(() => expect(nombres(canvas)).toEqual(["IMG_1.png", "IMG_2.png"]));
   },
 };
