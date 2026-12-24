@@ -112,17 +112,20 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
     [course],
   );
 
+  const available = uploads !== undefined && transport !== undefined;
   const send = useCallback(
     (file: File) => {
       given += 1;
       const id = `sending-${given}`;
+      // Nowhere to send it: as `useUpload`, nothing is kept.
+      if (!available) return { id, published: Promise.resolve(undefined) };
       setFiles((was) => [
         ...was,
         { id, file, progress: null, error: null, retryable: false },
       ]);
       return { id, published: transfer(id, file) };
     },
-    [transfer],
+    [transfer, available],
   );
   const shown = useRef(files);
   shown.current = files;
@@ -149,7 +152,7 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
   );
 
   return {
-    available: uploads !== undefined && transport !== undefined,
+    available,
     files,
     send,
     retry,

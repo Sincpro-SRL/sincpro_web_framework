@@ -130,6 +130,9 @@ function SuMensaje() {
       <p className="text-meta text-muted">
         mensaje: {JSON.stringify(organo.edit.values["mensaje"] ?? null)}
       </p>
+      <p className="text-meta text-muted">
+        {organo.edit.unsaved ? "Falta algo por guardar" : "Nada pendiente"}
+      </p>
     </div>
   );
 }
@@ -449,5 +452,31 @@ export const SeCortoLaConexion: Story = {
       "Organo/o1/foto: Directorio 2026.png",
       "Organo/o1/foto: Directorio 2026.png",
     ]);
+  },
+};
+
+/** En un campo vacío, el que no llegó se ve por su nombre: se manda de nuevo o se quita. */
+export const ElQueNoLlegoSeQuita: Story = {
+  render: () => (
+    <Directorio upload={elAnioEstaCerrado}>
+      <SuMensaje />
+    </Directorio>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Nada pendiente");
+    await userEvent.upload(
+      input(canvasElement),
+      new File(["OggS"], "Saludo.ogg", { type: "audio/ogg" }),
+    );
+    await expect(await canvas.findByText(/La gestión 2024 está cerrada/)).toBeVisible();
+    await expect(canvas.getByText("Saludo.ogg")).toBeVisible();
+    // No está en el registro, y tampoco se deja atrás sin decirlo.
+    await expect(canvas.getByText("mensaje: null")).toBeVisible();
+    await expect(await canvas.findByText("Falta algo por guardar")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Quitar" }));
+    await expect(await canvas.findByText("Nada pendiente")).toBeVisible();
+    await expect(canvas.queryByText("Saludo.ogg")).toBeNull();
+    await expect(canvas.queryByText(/está cerrada/)).toBeNull();
   },
 };

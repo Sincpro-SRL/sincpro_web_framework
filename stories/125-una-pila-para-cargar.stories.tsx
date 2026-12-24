@@ -5,6 +5,7 @@ import {
   type Transport,
   TransportError,
 } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import { useWorkspace, type ViewProps } from "@sincpro/web-composer";
 import {
   EntityList,
@@ -15,7 +16,7 @@ import {
 } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useMemo } from "react";
+import { type ComponentType, useEffect, useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { compuerta } from "./support/compuerta";
@@ -29,7 +30,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Treinta comprobantes sobre el escritorio, y para cada uno había que guardar, volver a la lista y apretar «Nuevo». **`saveAndNew`** pone «Guardar y nuevo» al lado de «Guardar» mientras el registro no existe: guarda éste, dice cuál fue —con «Abrir» por si había algo más que hacerle— y deja el siguiente en su lugar, con el cursor en lo primero que falta escribir. Una función dice con qué empieza el siguiente a partir del que se guardó: `(factura) => ({ customer_id: factura.customer_id })`. Lo que el servidor rechaza se queda como estaba, y un registro que otro campo pidió no lo ofrece: ahí se espera ése, no una pila.",
+          "Treinta comprobantes sobre el escritorio, y para cada uno había que guardar, volver a la lista y apretar «Nuevo». **`saveAndNew`** pone «Guardar y nuevo» al lado de «Guardar» mientras el registro no existe: guarda éste, dice cuál fue —con «Abrir» por si había algo más que hacerle— y deja el siguiente en su lugar, con el cursor en lo primero que falta escribir. Una función dice con qué empieza el siguiente a partir del que se guardó: `(factura) => ({ customer_id: factura.customer_id })`. Lo que trae de la anterior nunca es cuál era: ni su número ni su versión, aunque la función los devuelva; y si la función falla, la que se guardó ya está guardada y se dice. Con la tecla, el monto en el que quedó el cursor entra como si se hubiera salido de él. Lo que el servidor rechaza se queda como estaba, y un registro que otro campo pidió no lo ofrece: ahí se espera ése, no una pila.",
       },
     },
   },
@@ -37,7 +38,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const CAMPOS = ["customer_id", "payment", "notes"];
+const CAMPOS = ["customer_id", "payment", "discount", "notes"];
 
 /** Del mismo cliente suele haber varias seguidas: la siguiente ya lo trae. */
 const delMismoCliente = ({ customer_id }: Factura) => ({ customer_id });
@@ -47,6 +48,16 @@ function Ficha(props: ViewProps) {
     <EntityRecord {...props} entity={facturas} fields={CAMPOS} saveAndNew={delMismoCliente} />
   );
 }
+
+/** La función de la aplicación lee algo que la respuesta no trae. */
+const ConUnaFuncionQueFalla = (props: ViewProps) => (
+  <EntityRecord
+    {...props}
+    entity={facturas}
+    fields={CAMPOS}
+    saveAndNew={(una) => ({ notes: una.lines!.items[0]!.product })}
+  />
+);
 
 /** La lista de clientes con un botón que pide una factura, como lo hace un campo. */
 function Clientes({ api }: ViewProps) {
@@ -61,6 +72,8 @@ function Clientes({ api }: ViewProps) {
 }
 
 const escrituras = compuerta();
+/** Lo que se mandó a crear, una por factura. */
+const creadas: AnyRecord[] = [];
 
 const SIN_CREDITO = {
   status: 422,
@@ -73,7 +86,15 @@ const SIN_CREDITO = {
   next_step: "fix_request" as const,
 };
 
-function App({ abre, rechaza = false }: { abre: ResourceRef; rechaza?: boolean }) {
+function App({
+  abre,
+  rechaza = false,
+  ficha = Ficha,
+}: {
+  abre: ResourceRef;
+  rechaza?: boolean;
+  ficha?: ComponentType<ViewProps>;
+}) {
   const servidor = useMemo(servidorVentas, []);
   const operations = useMemo(() => {
     const memoria = memoryTransport(servidor.tables, { handle: servidor.handle });
@@ -81,6 +102,7 @@ function App({ abre, rechaza = false }: { abre: ResourceRef; rechaza?: boolean }
       if (method === "POST" && path === "/facturas") {
         await escrituras.pasar();
         if (rechaza) throw new TransportError(path, 422, SIN_CREDITO);
+        creadas.push(rest[0] as AnyRecord);
       }
       return memoria.send(method, path, ...rest);
     };
@@ -88,10 +110,10 @@ function App({ abre, rechaza = false }: { abre: ResourceRef; rechaza?: boolean }
   }, [servidor, rechaza]);
   const views = useMemo(
     () => [
-      entityView(facturas, { operations, name: "Facturas", record: Ficha }),
+      entityView(facturas, { operations, name: "Facturas", record: ficha }),
       entityView(clientes, { operations, name: "Clientes", list: Clientes }),
     ],
-    [operations],
+    [operations, ficha],
   );
   const workspace = useWorkspace();
   useEffect(() => {
@@ -120,6 +142,20 @@ const cliente = (canvas: ReturnType<typeof within>) =>
   canvas.findByRole("combobox", { name: /Cliente/ });
 const notas = (canvas: ReturnType<typeof within>) =>
   canvas.findByRole("textbox", { name: /^Nota/ });
+
+/** «Guardar y nuevo» con su tecla, donde esté el cursor. */
+async function conLaTecla(canvas: ReturnType<typeof within>) {
+  const teclas = visible(canvas, "Guardar y nuevo")!.getAttribute("aria-keyshortcuts")!;
+  const [mando] = teclas.split("+");
+  await userEvent.keyboard(`{${mando!}>}{Shift>}s{/Shift}{/${mando!}}`);
+}
+
+/** La siguiente empieza en «Cliente», que abre su lista: se la cierra para ver el resto. */
+async function cerrarLaLista(canvas: ReturnType<typeof within>) {
+  await waitFor(async () => expect(await cliente(canvas)).toHaveFocus());
+  await userEvent.keyboard("{Escape}");
+  await canvas.findByRole("heading", { level: 1 });
+}
 
 async function elegir(canvasElement: HTMLElement, nombre: RegExp) {
   await userEvent.click(await cliente(within(canvasElement)));
@@ -150,11 +186,7 @@ export const UnaTrasOtra: Story = {
     });
     await step("y se guarda sin soltar el teclado", async () => {
       await userEvent.type(await notas(canvas), "La segunda");
-      await userEvent.tab();
-      const [mando] = visible(canvas, "Guardar y nuevo")!
-        .getAttribute("aria-keyshortcuts")!
-        .split("+");
-      await userEvent.keyboard(`{${mando!}>}{Shift>}s{/Shift}{/${mando!}}`);
+      await conLaTecla(canvas);
       await expect(await pagina.findByText("Guardado · F-2026-0066")).toBeVisible();
       // El aviso es uno: el de la anterior dejó su lugar.
       await waitFor(() => expect(pagina.queryByText("Guardado · F-2026-0065")).toBeNull());
@@ -224,5 +256,56 @@ export const LaQuePidioUnCampo: Story = {
     await userEvent.type(await notas(ventana), "Una sola");
     await waitFor(() => expect(visible(ventana, "Guardar")).toBeVisible());
     await expect(visible(ventana, "Guardar y nuevo")).toBeUndefined();
+  },
+};
+
+/** Un número se da cuando se sale de él, y la tecla no sale de ningún lado: entra igual. */
+export const ElMontoEscritoAlFinal: Story = {
+  render: () => <App abre={NUEVA} />,
+  beforeEach: () => void (creadas.length = 0),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const descuento = () => canvas.findByRole("textbox", { name: /^Descuento/ });
+    await elegir(canvasElement, /Globex Bolivia/);
+    await userEvent.type(await notas(canvas), "Con descuento");
+    await userEvent.clear(await descuento());
+    await userEvent.type(await descuento(), "15");
+    await conLaTecla(canvas);
+    await waitFor(() => expect(creadas).toHaveLength(1));
+    await expect(creadas[0]).toMatchObject({ notes: "Con descuento", discount: "15" });
+    // Y no queda escrito en la caja de la siguiente.
+    await waitFor(async () => expect(await notas(canvas)).toHaveValue(""));
+    await expect(await descuento()).not.toHaveValue("15");
+  },
+};
+
+/** La factura se guardó: que la función falle es de la aplicación, y no invita a guardar otra vez. */
+export const SiLaFuncionFalla: Story = {
+  render: () => <App abre={NUEVA} ficha={ConUnaFuncionQueFalla} />,
+  play: async ({ canvasElement }) => {
+    creadas.length = 0;
+    // El error llega a quien los reporta, y acá se lo atiende: es el que se espera.
+    const llegados: unknown[] = [];
+    const atender = (evento: PromiseRejectionEvent) => {
+      evento.preventDefault();
+      evento.stopImmediatePropagation();
+      llegados.push(evento.reason);
+    };
+    window.addEventListener("unhandledrejection", atender, { capture: true });
+    try {
+      const canvas = within(canvasElement);
+      const pagina = within(canvasElement.ownerDocument.body);
+      await elegir(canvasElement, /Globex Bolivia/);
+      await userEvent.type(await notas(canvas), "Una sola vez");
+      await userEvent.click(visible(canvas, "Guardar y nuevo")!);
+      await expect(await pagina.findByText("Guardado · F-2026-0065")).toBeVisible();
+      await cerrarLaLista(canvas);
+      await waitFor(async () => expect(await notas(canvas)).toHaveValue(""));
+      await expect(visible(canvas, "Guardar")).toBeUndefined();
+      await expect(creadas).toHaveLength(1);
+      await waitFor(() => expect(llegados).toHaveLength(1));
+    } finally {
+      window.removeEventListener("unhandledrejection", atender, { capture: true });
+    }
   },
 };

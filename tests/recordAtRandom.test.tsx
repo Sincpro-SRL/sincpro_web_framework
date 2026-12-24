@@ -30,6 +30,7 @@ import { numbersOf } from "./support/random";
  *   3. At rest nothing is still saving, the form says what the service holds, and what is left to
  *      save is saved or is a conflict — never neither.
  *   4. A person alone never meets a conflict: it would be with themselves.
+ *   5. A file given travels on its own: it is in the record, or still there to be sent again.
  *
  * To see one that fails, run it alone with its number.
  */
@@ -87,9 +88,10 @@ function serviceOf(random: () => number) {
       drafts.delete(id);
       return { person: { ...row }, draft: null };
     }
+    // As sincpro_framework's `Edits.save`: a record that is not there is at version 0.
+    const origin = input["origin_version"] ?? (row === undefined ? 0 : undefined);
     const isStale =
-      (kept?.version ?? 0) !== input["version"] ||
-      (row !== undefined && input["origin_version"] !== row.version);
+      (kept?.version ?? 0) !== input["version"] || origin !== (row?.version ?? 0);
     if (isStale) throw conflict();
     for (const value of Object.values(values)) stored.add(`${id} ${String(value)}`);
     if (input["action"] === "save_draft") {
@@ -146,6 +148,7 @@ function serviceOf(random: () => number) {
     broken,
     shownAs,
     setDown: (down: boolean) => void (isDown = down),
+    isAsked: () => waiting.length > 0,
     letGo: (every: boolean) => {
       const from = every ? 0 : Math.floor(random() * waiting.length);
       for (const go of waiting.splice(from, every ? waiting.length : 1)) go();
@@ -201,6 +204,8 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
   let opened = "A";
   let written = 0;
   let isDown = false;
+  /** Files on their way, each by the field it is for. */
+  const flying: { name: string; land: (value: string | null) => void }[] = [];
   const isReady = () => reading.status === "ready";
   const gestures: Record<string, () => void> = {
     type: () => {
@@ -229,7 +234,9 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
       if (!isReady() || edit.saving || !edit.dirty || edit.conflict) return;
       if (edit.saveAndNew === undefined) return;
       told.push("save and new");
-      void edit.saveAndNew().then((one) => {
+      // The application may hand the whole record on: the next one is another all the same.
+      const next = oneOf([undefined, (stored: AnyRecord) => stored]);
+      void edit.saveAndNew(next).then((one) => {
         if (one === null) return;
         if (one.id === null || pile.has(one.id)) rules.push("the next one is the one before");
         pile.add(one.id);
@@ -256,6 +263,40 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
       const value = `theirs${++written}`;
       told.push(`somebody ${id}.${name}=${value}`);
       service.somebodyWrites(id, name, value);
+    },
+    sendFile: () => {
+      if (!isReady()) return;
+      const name = oneOf(FIELDS);
+      const { edit } = reading;
+      const work = new Promise<boolean>((answer) => {
+        flying.push({
+          name,
+          land: (value) => {
+            // What a control does when its file lands: it is still of the edit it was given to.
+            if (value !== null && reading.edit.key === edit.key) {
+              typed.set(name, value);
+              reading.edit.set(name, value);
+            }
+            answer(value !== null);
+          },
+        });
+      });
+      told.push(`send a file for ${name}`);
+      edit.hold(work, name);
+    },
+    fileLands: () => {
+      const [file] = flying.splice(Math.floor(random() * flying.length), 1);
+      if (file === undefined) return;
+      const value = random() < 0.75 ? `file${++written}` : null;
+      told.push(
+        value === null ? `${file.name}'s file is lost` : `${file.name}=${value} lands`,
+      );
+      file.land(value);
+    },
+    readByTheScreen: () => {
+      if (!isReady()) return;
+      told.push("the screen reads again");
+      reading.refresh();
     },
     openAnother: () => {
       const id = oneOf(["A", "B", ""]);
@@ -295,10 +336,12 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
   const saves = [save, save, saveAndNew, saveAndNew];
   const common = [type, type, type, type, erase, ...saves, reload, readTheirs];
   const answered = [openAnother, answer, answer, answer, answers];
+  const files = [gestures["sendFile"], gestures["fileLands"], gestures["fileLands"]];
   const own = isAlone
     ? [gestures["keep"], gestures["keep"], gestures["discard"]]
     : [gestures["somebody"], gestures["network"]];
-  const possible = [...common, ...answered, ...own] as (() => void)[];
+  const read = gestures["readByTheScreen"];
+  const possible = [...common, ...answered, ...files, read, ...own] as (() => void)[];
 
   const look = () => {
     if (!isReady()) return;
@@ -311,13 +354,16 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
   };
   /** Every answer lands, and what they bring about. */
   const atRest = async () => {
-    for (let round = 0; round < 6; round += 1) await after(() => service.letGo(true));
+    while (flying.length > 0) await after(gestures["fileLands"]!);
+    // Each draft kept waits for the one before: as many rounds as were pressed, and no more.
+    for (let round = 0; round < 40 && (round < 6 || service.isAsked()); round += 1)
+      await after(() => service.letGo(true));
     look();
   };
 
   await after(() => open("A"));
   await atRest();
-  for (let step = 0; step < 45 && rules.length === 0; step += 1) {
+  for (let step = 0; step < 55 && rules.length === 0; step += 1) {
     await after(oneOf(possible));
     look();
   }

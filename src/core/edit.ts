@@ -7,6 +7,7 @@ import {
   type Meta,
   valueOf,
 } from "@sincpro/criteria";
+import { isReference } from "@sincpro/web-framework/core/lines";
 
 /**
  * What an edit is, as plain functions: the state of each field and what changed.
@@ -375,6 +376,29 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
     sent[name] = value;
   }
   return sent;
+}
+
+/**
+ * What a new record may start with, taken from another: never what says which one that is, nor
+ * what only the server writes — its id, its version, its stamps —, in it or in its lines.
+ *
+ *     carriedOf(expense, { id: "7", version: 3, supplier_id: "s1", lines: [{ id: "l1", qty: 2 }] })
+ *       -> { supplier_id: "s1", lines: [{ qty: 2 }] }
+ */
+export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): AnyRecord {
+  const identity = meta?.get_id || meta?.identity || "id";
+  const carried = Object.entries(values).filter(
+    ([name]) =>
+      name !== identity && name !== "version" && meta?.fields[name]?.readonly !== true,
+  );
+  return Object.fromEntries(
+    carried.map(([name, value]) => {
+      const field = meta?.fields[name];
+      return field?.type === "one2many" && !isReference(field) && Array.isArray(value)
+        ? [name, value.map((line: AnyRecord) => carriedOf(field.definition, line))]
+        : [name, value];
+    }),
+  );
 }
 
 /**

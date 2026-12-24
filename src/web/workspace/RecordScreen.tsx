@@ -44,7 +44,7 @@ import {
   Notice,
   Notices,
 } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
-import { Pages } from "@sincpro/web-framework/web/workspace/recordScreen/pages";
+import { isPageOf, Pages } from "@sincpro/web-framework/web/workspace/recordScreen/pages";
 import { Problems } from "@sincpro/web-framework/web/workspace/recordScreen/problems";
 import {
   Actions,
@@ -297,7 +297,8 @@ function RecordScreenRoot<T extends AnyRecord>({
       : undefined;
   const screen = refused === undefined ? fresh : settled.current;
   const { reading } = screen;
-  const hasUnsaved = (reading.status === "ready" && reading.edit.dirty) || unsaved.size > 0;
+  const hasUnsaved =
+    (reading.status === "ready" && reading.edit.unsaved) || unsaved.size > 0;
   const reloading = useAutoReload(autoReload, { entity, paused: hasUnsaved });
   const talk = useConversationActivity(conversation, reading.isNew ? "" : reading.id);
   // The page of the record on screen: the next one of a pile starts on its first.
@@ -332,10 +333,7 @@ function RecordScreenRoot<T extends AnyRecord>({
     meta: reading.status === "ready" ? reading.meta : null,
     entity,
     record: true,
-    // In a conflict, reading it again is the person's to ask: it drops what they typed.
-    afterRun: () => {
-      if (!reading.edit.conflict) reading.reload();
-    },
+    afterRun: () => reading.refresh(),
   });
   const status = useStatus(reading);
   const top = children === undefined ? [] : topOf(children);
@@ -426,7 +424,9 @@ function RecordScreenRoot<T extends AnyRecord>({
     staged,
     // Chosen fields are the whole form: the embedded sections come only with the model's.
     sections: fields === undefined ? layout.sections.filter(notByItsWay) : [],
-    pages: (pages ?? layout.pages).filter(notByItsWay),
+    pages: (pages ?? layout.pages).filter(
+      (name) => notByItsWay(name) && isPageOf(reading, name),
+    ),
     page,
     setPage,
     cursorFor,

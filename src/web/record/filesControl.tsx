@@ -6,6 +6,7 @@ import { useUploads } from "@sincpro/web-framework/react/useUploads";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import type { FileLook } from "@sincpro/web-framework/web/record/fileControl";
+import { useNotSent } from "@sincpro/web-framework/web/record/notSent";
 import { type AttachmentFile, Attachments, FilePreviewDialog } from "@sincpro/web-ui";
 import { useEffect, useRef, useState } from "react";
 
@@ -37,18 +38,21 @@ export function FilesControl({
   accept = image ? "image/*" : undefined,
   layout = image ? "grid" : "list",
   max,
-  onKept,
+  onStored,
   onSending,
+  onNotSent,
 }: FilesLook & {
   control: FieldControl;
   /** Pictures: their dialog offers images only, and they are drawn as a grid. */
   image?: boolean;
-  /** What to do when the application answered no value: the backend already put the file in the
-   *  record. */
-  onKept?: (published: Published) => void;
-  /** Told of each file as it leaves: it answers whether the field took it (`Editing.hold`: a
-   *  save pressed meanwhile waits for it). */
+  /** The application answered no value for one: the backend already put it in the record, which
+   *  is to be read again (`RecordReading.refresh`). */
+  onStored?: () => void;
+  /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
+   *  pressed meanwhile waits for it). */
   onSending?: (work: Promise<boolean>) => void;
+  /** Whether it shows one that did not get there (`Editing.notSent`). */
+  onNotSent?: (is: boolean) => void;
 }) {
   const uploads = useUploads(control.about ?? { entity: "", id: null, field: control.label });
   const { items, partial } = relatedOf<unknown>(control.value);
@@ -58,12 +62,18 @@ export function FilesControl({
   // The ones sent from here, by what the field holds of each: how it is drawn, and its place.
   const [sent] = useState(() => new Map<unknown, { shown: AttachmentFile; order: number }>());
   const [pictures] = useState(() => new Map<File, string>());
-  useEffect(
-    () => () => {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       for (const address of pictures.values()) URL.revokeObjectURL(address);
       pictures.clear();
-    },
-    [pictures],
+    };
+  }, [pictures]);
+  useNotSent(
+    uploads.files.some(({ error }) => error !== null),
+    onNotSent,
   );
   const [open, setOpen] = useState<AttachmentFile | null>(null);
   const removed = useRef(new Map<string, unknown>());
@@ -85,7 +95,14 @@ export function FilesControl({
     attachmentOf(value) ??
     // Sent before this screen was open — a draft's —: the field knows only its id.
     sent.get(value)?.shown ?? { id: String(value), name: control.label };
-  const stored = items.map(shownOf);
+  // The same value twice — an application that names a file by its content — is two files.
+  const seen = new Map<string, number>();
+  const stored = items.map((value) => {
+    const shown = shownOf(value);
+    const times = (seen.get(shown.id) ?? 0) + 1;
+    seen.set(shown.id, times);
+    return times === 1 ? shown : { ...shown, id: `${shown.id} ${times}` };
+  });
   const files: AttachmentFile[] = [
     ...stored,
     ...uploads.files.map(({ id, file, progress, error }): AttachmentFile => {
@@ -129,8 +146,8 @@ export function FilesControl({
       // Taken out by the person: nothing a save has to wait for, or stop at.
       if (published === undefined) return !orders.current.has(id);
       if (published.value === undefined) {
-        onKept?.(published);
-        return false;
+        onStored?.();
+        return true;
       }
       sent.set(published.value, { shown: localOf(id, file), order });
       const at = held.current.findLastIndex((one) => (sent.get(one)?.order ?? -1) < order);
@@ -160,8 +177,8 @@ export function FilesControl({
     write(held.current.toSpliced(at, 1));
   };
   const restore = (file: AttachmentFile, at: number) => {
-    // Its notice outlives a «Discard», which already brought it back.
-    if (held.current.some((one) => shownOf(one).id === file.id)) return;
+    // Its notice outlives a «Discard», which already brought it back with another edit.
+    if (!mounted.current) return;
     write(held.current.toSpliced(at, 0, removed.current.get(file.id)));
   };
 
@@ -172,7 +189,8 @@ export function FilesControl({
         onAdd={add}
         onRemove={remove}
         onRestore={restore}
-        onRetry={again}
+        // One nobody takes is not taken the second time either: with nothing else, no retry.
+        onRetry={uploads.files.some(({ retryable }) => retryable) ? again : undefined}
         onOpen={setOpen}
         accept={accept}
         max={max}

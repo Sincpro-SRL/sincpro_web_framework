@@ -2964,6 +2964,16 @@ used for every day and web-ui could already draw or draws now:
 - **A draft that was dropped came back** with a reading asked before it, and the save pressed next met
   a conflict of the person with themselves: once in thousands of random sequences
   (`tests/recordAtRandom.test.tsx`), pinned in `tests/recordOpening.test.tsx`.
+- **A file half way to its record** (127), read by two people who had not written it: a photo given
+  while the record was being saved went out again with the ids of the save before; one that failed
+  was dropped when a new record was stored, or by «Save and new»; «Discard» left the ones on their
+  way to land in a clean record; a refusal that pointed at a photo just given broke the list of what
+  to correct; and leaving with three on their way asked nothing. What a control holds beside its
+  value is unsaved work now (`edit.unsaved`, `edit.notSent`), of one edit (`edit.key`). The random
+  sequences send files too, and found one more: a save pressed while the screen read the record
+  again went twice, or against its own draft.
+- **«Save and new» from the keyboard left the last amount out** (125): a number says its value when
+  the cursor leaves it, and a key takes the cursor nowhere.
 - **A branch in any order** (`tests/treeAtRandom.test.tsx`): a branch open on another page stayed
   «reading» for ever after a write, one that failed to be read again kept rows that were no longer
   so, and the spreadsheet of a tree carried its first level alone. Back from another face, the rows
@@ -2981,6 +2991,15 @@ Not done, and why:
 - **Going from panel to panel is not in the list of keys.** composer binds it to the place of the
   brackets (`BracketLeft`), where a Spanish keyboard has other signs: what would be written is not
   what the key says. It enters when composer says its keys (`useKeyboard` binds them and lists none).
+- **With the cursor nowhere, the last view mounted answers a key**, not the one with the focus, and a
+  modal drawn but not on top still takes them. web-ui's `ShortcutScope` needs to be told which one is
+  current; composer knows it. It enters with the web-ui that says it.
+- **A photo refused for good still offers «Retry» in a list of several.** The single field already
+  tells them apart (`retryable`); web-ui's `Attachments` has one `onRetry` for all.
+- **composer's palette (⌘K) is outside every scope**: a key pressed in it may reach the page. To be
+  put in one by composer.
+- **A voice note recorded and not accepted yet goes with the control** that holds it: it is nobody's
+  value, and nothing says so when the record is left.
 - **Moving a record to another branch by dragging it.** It is an edit of its parent, with its version
   and its refusals; from its record it already is.
 - **Search inside one branch**: the criteria has no «hangs from, at any depth»; a server that keeps

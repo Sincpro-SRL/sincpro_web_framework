@@ -203,10 +203,10 @@ function OtherAggregate<T extends AnyRecord>({
   const { holdUnsaved } = state;
   const block = useId();
   useEffect(() => {
-    holdUnsaved(block, edit.dirty);
+    holdUnsaved(block, edit.unsaved);
     onTyped(edit.dirty ? id : null);
     return () => holdUnsaved(block, false);
-  }, [holdUnsaved, onTyped, block, id, edit.dirty]);
+  }, [holdUnsaved, onTyped, block, id, edit.dirty, edit.unsaved]);
   const ready = reading.status === "ready";
   const scope = useActionScope<T>({
     name: `RecordScreen.Aggregate(${entity.key})`,

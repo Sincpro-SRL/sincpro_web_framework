@@ -1,25 +1,22 @@
-import {
-  defineMeta,
-  field,
-  memoryTransport,
-  type ResourceRef,
-  restOperations,
-  TransportError,
-  type Uploaded,
-} from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
-import { useWorkspace } from "@sincpro/web-composer";
-import {
-  entityView,
-  SincproApp,
-  type StoredFileValue,
-  type Uploads,
-} from "@sincpro/web-framework";
+import { TransportError } from "@sincpro/client-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { metasOfTables, restEntity } from "./support/entidad";
+import {
+  App,
+  CAJA,
+  CON_FOTOS,
+  filaDe,
+  input,
+  LISTA,
+  nombres,
+  NUEVA,
+  PORTON,
+  SELLO,
+  servicio,
+  SIN_FOTOS,
+  tanda,
+} from "./support/entregas";
 
 const meta: Meta = {
   title: "Casos de uso/126 · Las fotos de una entrega",
@@ -35,169 +32,10 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const archivoMeta = defineMeta({
-  aggregate: "StoredFile",
-  identity: "key",
-  fields: {
-    key: field.text({ label: "Clave" }),
-    name: field.text({ label: "Nombre" }),
-    content_type: field.text({ label: "Tipo" }),
-    size: field.integer({ label: "Tamaño" }),
-  },
-});
-
-const entregaMeta = defineMeta({
-  aggregate: "Entrega",
-  identity: "id",
-  display: "guia",
-  fields: {
-    id: field.text({ label: "ID", readonly: true }),
-    guia: field.text({ label: "Guía" }),
-    fotos: {
-      ...field.embedded(archivoMeta, { label: "Fotos", many: true }),
-      widget: "image",
-    },
-    papeles: {
-      ...field.embedded(archivoMeta, { label: "Papeles", many: true }),
-      widget: "file",
-    },
-  },
-});
-
-const dibujo = (name: string, color: string) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><rect width="640" height="480" fill="${color}"/><text x="40" y="250" font-size="44" fill="white">${name}</text></svg>`,
-  )}`;
-
-const guardado = (name: string, color: string): StoredFileValue => ({
-  key: `entregas/${name}`,
-  name,
-  content_type: "image/svg+xml",
-  size: 180_000,
-  url: dibujo(name, color),
-});
-
-const PORTON = guardado("Portón.svg", "steelblue");
-const CAJA = guardado("Caja golpeada.svg", "indianred");
-const SELLO = guardado("Sello.svg", "seagreen");
-
-const TABLES = {
-  "/entregas": {
-    meta: entregaMeta,
-    rows: [
-      { id: "e1", guia: "GR-0418", fotos: [PORTON, CAJA, SELLO], papeles: [] },
-      { id: "e2", guia: "GR-0419", fotos: [], papeles: [] },
-    ] as AnyRecord[],
-  },
-};
-
-const entregas = restEntity("almacen:entrega", {
-  list: "/entregas",
-  edit: "PUT /entregas/{id}",
-});
-
-/** Lo que el servicio hace con cada subida: esperar, rechazarla, cortarse. */
-type Llegada = (link: string, file: Blob) => Promise<void> | void;
-
-/** El servicio, y lo que se le pidió: qué se subió y qué quedó guardado en cada registro. */
-function servicio(llegada: Llegada = () => undefined) {
-  const tables = structuredClone(TABLES);
-  const subidos = new Map<string, StoredFileValue>();
-  const guardados: AnyRecord[] = [];
-  const uploads: Uploads = {
-    publish: async (file) => {
-      const id = `up-${subidos.size + 1}`;
-      subidos.set(id, {
-        key: `entregas/${id}`,
-        name: file.name,
-        content_type: file.type,
-        size: file.size,
-        url: dibujo(file.name, "slategray"),
-      });
-      return { link: `/files/uploads/${id}`, value: id };
-    },
-  };
-  const upload = async (link: string, file: Blob): Promise<Uploaded> => {
-    await llegada(link, file);
-    return { key: link, size: file.size, content_type: file.type };
-  };
-  // El Command del guardado nombra las que ya estaban y el id de cada una nueva.
-  const handle = (_method: string, route: string, body: unknown) => {
-    const { values } = body as { values: AnyRecord };
-    guardados.push(structuredClone(values));
-    const { rows } = tables["/entregas"];
-    // Una nueva nace con el id que le dio la pantalla.
-    const nueva = { id: route.split("/").at(-1), guia: "", fotos: [], papeles: [] };
-    const row = rows.find(({ id }) => id === nueva.id) ?? rows[rows.push(nueva) - 1]!;
-    const listas = Object.entries(values).map(([name, value]) => [
-      name,
-      Array.isArray(value)
-        ? value.map((one) => (typeof one === "string" ? subidos.get(one) : one))
-        : value,
-    ]);
-    return { entrega: Object.assign(row, Object.fromEntries(listas)) };
-  };
-  return { tables, uploads, upload, handle, guardados };
-}
-
-type Servicio = ReturnType<typeof servicio>;
-
-function App({ de, abre }: { de: Servicio; abre: ResourceRef }) {
-  const { operations, transport } = useMemo(() => {
-    const memoria = memoryTransport(de.tables, { handle: de.handle, upload: de.upload });
-    return { transport: memoria, operations: restOperations(memoria) };
-  }, [de]);
-  const views = useMemo(
-    () => [entityView(entregas, { operations, name: "Entregas" })],
-    [operations],
-  );
-  const workspace = useWorkspace();
-  useEffect(() => {
-    workspace.push(abre);
-  }, [workspace, abre]);
-  return (
-    <SincproApp
-      workspace={workspace}
-      operations={operations}
-      transport={transport}
-      uploads={de.uploads}
-      views={views}
-      entities={[entregas]}
-      metas={metasOfTables(de.tables)}
-    />
-  );
-}
-
-const CON_FOTOS = entregas.ref("e1");
-const SIN_FOTOS = entregas.ref("e2");
-const LISTA = entregas.ref();
-const NUEVA = entregas.newRef();
-
-/** Una tanda de la cámara: `IMG_1.png`, `IMG_2.png`… */
-const tanda = (cuantas: number) =>
-  Array.from(
-    { length: cuantas },
-    (_, at) => new File(["\x89PNG"], `IMG_${at + 1}.png`, { type: "image/png" }),
-  );
-
-const input = (root: HTMLElement) => {
-  const found = root.querySelector<HTMLInputElement>('input[type="file"]');
-  if (found === null) throw new Error("no hay dónde dar un archivo");
-  return found;
-};
-type Canvas = ReturnType<typeof within>;
-const filas = (canvas: Canvas) =>
-  within(canvas.getByRole("list", { name: "Fotos" })).getAllByRole("listitem");
-/** Los nombres, en el orden en que se ven. */
-const nombres = (canvas: Canvas) =>
-  filas(canvas).map((una) => within(una).getByText(/\.(svg|png|pdf)$/).textContent);
-const filaDe = (canvas: Canvas, name: string) =>
-  within(filas(canvas).find((una) => within(una).queryByText(name) !== null)!);
-
 const enCamino = new Map<string, () => void>();
 const enOrden = (link: string) =>
   new Promise<void>((llegar) => enCamino.set(link.split("/").at(-1)!, llegar));
-const deTanda = servicio(enOrden);
+const deTanda = servicio({ llegada: enOrden });
 
 /** Cinco de una vez, y la última llega primero: quedan como se dieron. */
 export const LaTandaEntera: Story = {
@@ -244,20 +82,22 @@ export const LaTandaEntera: Story = {
 };
 
 let cortada = true;
-const conFallas = servicio((link, file) => {
-  if (file.type === "application/pdf")
-    throw new TransportError(link, 422, {
-      kind: "invalid",
-      reason: "FILE_TYPE_NOT_ALLOWED",
-      next_step: "fix_request",
-      retryable: false,
-      errors: [],
-      extensions: { allowed: ["image/png", "image/jpeg"], found: file.type },
-    });
-  if (link.endsWith("up-1") && cortada) {
-    cortada = false;
-    throw new TypeError("Failed to fetch");
-  }
+const conFallas = servicio({
+  llegada: (link, file) => {
+    if (file.type === "application/pdf")
+      throw new TransportError(link, 422, {
+        kind: "invalid",
+        reason: "FILE_TYPE_NOT_ALLOWED",
+        next_step: "fix_request",
+        retryable: false,
+        errors: [],
+        extensions: { allowed: ["image/png", "image/jpeg"], found: file.type },
+      });
+    if (link.endsWith("up-1") && cortada) {
+      cortada = false;
+      throw new TypeError("Failed to fetch");
+    }
+  },
 });
 
 /** Una que no se acepta y una que se cortó no frenan a la tercera, y cada una dice lo suyo. */
@@ -288,6 +128,8 @@ export const UnaNoSeAceptaYOtraSeCorta: Story = {
       await waitFor(() =>
         expect(nombres(canvas)).toEqual(["IMG_1.png", "IMG_2.png", "Factura.pdf"]),
       );
+      // A la que no se acepta, mandarla otra vez no la cambia: no se ofrece.
+      await expect(canvas.queryByRole("button", { name: /Reintentar/ })).toBeNull();
     });
     await step("la que no se acepta se saca, y no va en el guardado", async () => {
       await userEvent.click(
@@ -358,9 +200,10 @@ export const EnLaLista: Story = {
 };
 
 const queEsperan = new Map<string, () => void>();
-const deEsperar = servicio(
-  (link) => new Promise<void>((llegar) => queEsperan.set(link.split("/").at(-1)!, llegar)),
-);
+const deEsperar = servicio({
+  llegada: (link) =>
+    new Promise<void>((llegar) => queEsperan.set(link.split("/").at(-1)!, llegar)),
+});
 
 /** Mirar los papeles no corta las fotos que están subiendo, y guardar las espera a todas. */
 export const OtraPestanaNoLasCorta: Story = {

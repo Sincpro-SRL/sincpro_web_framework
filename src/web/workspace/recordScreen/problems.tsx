@@ -61,7 +61,8 @@ export function Problems() {
     const identity = lineIdentityOf(meta?.fields[head]);
     const { items } = relatedOf<AnyRecord>(edit.values[head]);
     const line = items.find((one) => String(one[identity]) === at) ?? items[Number(at)];
-    return line === undefined ? undefined : lineKey(line, identity);
+    // One of a list of values — a file just given, by the id its upload answered — has no row.
+    return typeof line === "object" && line !== null ? lineKey(line, identity) : undefined;
   }
 
   /** What there is to see of a path: its line, when it is one's; a table of hundreds draws only

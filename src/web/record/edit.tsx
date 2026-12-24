@@ -4,11 +4,7 @@ import { type Entity } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { errorAt } from "@sincpro/web-framework/core/edit";
-import {
-  holdsFile,
-  type Published,
-  type UploadAbout,
-} from "@sincpro/web-framework/core/files";
+import { holdsFile, type UploadAbout } from "@sincpro/web-framework/core/files";
 import { editableLines } from "@sincpro/web-framework/core/lines";
 import {
   fieldAt,
@@ -33,6 +29,7 @@ import {
 } from "@sincpro/web-framework/web/record/control";
 import { FileControl } from "@sincpro/web-framework/web/record/fileControl";
 import { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
+import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import { type LinesLook, RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
 import {
   type RecordOpening,
@@ -180,7 +177,7 @@ export function RecordField<T extends Record<string, unknown>>({
   const relation = nested ? undefined : relationFieldOf(meta, name);
   const target = useEntityFor(relation?.target);
   const opening = useRecordOpening();
-  const { uploads } = useFramework();
+  const { uploads, changes } = useFramework();
   const settings = useFormStyle() === "settings";
   // Bare, its refusal is said under the control — and tied to it by this id.
   const refusalId = useId();
@@ -294,24 +291,35 @@ export function RecordField<T extends Record<string, unknown>>({
   };
   const field = fieldMetaOf(meta, name);
   const isFile = as === undefined && holdsFile(field);
-  // Answered no value: the backend already put the file in the record — read it again. Not over a
-  // conflict: reading it is the person's to ask, and drops what they typed.
-  const readKept = (published: Published) => {
-    if (published.value === undefined && !record.edit.conflict) record.reload();
+  // Another edit — another record, a discarded one —, or another field drawn in the same place,
+  // starts with nothing on its way.
+  const sitting = `${edit.key} ${name}`;
+  const sending = {
+    onSending: (work: Promise<boolean>) => edit.hold(work, name),
+    onNotSent: (is: boolean) => edit.notSent(name, is),
   };
-  // Another record, or another field, drawn in the same place starts with nothing on its way.
-  const sending = `${control.about?.id} ${name}`;
+  // The backend put the file in the record by itself: a write no operation announced. Said, what
+  // was remembered of the record is forgotten, and its list reads it again as this form does.
+  const storedApart = () => {
+    const { entity, id } = record;
+    changes.announce({
+      operation: `${entity.key}.upload`,
+      entities: [entity.model],
+      keys: id === "" ? {} : { [entity.model]: [id] },
+    });
+    record.refresh();
+  };
   // Several — the photos of a delivery — are a block, as any list inside a record is.
   if (isFile && field?.many === true)
     return inSection(
       <div className="flex min-w-0 flex-col gap-1">
         <FilesControl
-          key={sending}
+          key={sitting}
+          {...sending}
           {...given}
           control={nested ? { ...control, readonly: true } : control}
           image={field.widget === "image"}
-          onKept={readKept}
-          onSending={record.edit.hold}
+          onStored={storedApart}
         />
         {error === undefined ? null : (
           <p role="alert" className="text-meta text-bad">
@@ -328,16 +336,16 @@ export function RecordField<T extends Record<string, unknown>>({
     if (!state.readonly && uploads !== undefined && !nested)
       return (
         <FileControl
-          key={sending}
+          key={sitting}
+          {...sending}
           {...given}
           control={control}
           image={field?.widget === "image"}
           stored={record.record?.[name]}
-          onKept={(published) => {
-            if (published.value !== undefined) control.set(published.value);
-            readKept(published);
+          onKept={({ value: kept }) => {
+            if (kept !== undefined) control.set(kept);
+            else storedApart();
           }}
-          onSending={record.edit.hold}
         />
       );
     const file = attachmentOf(value);
@@ -489,7 +497,10 @@ export function dirtyOf<T extends Record<string, unknown>>(
   // the fields themselves may be far up the form, out of sight.
   const changes = Object.keys(edit.changed).length;
   return {
-    onSave: () => void edit.save(),
+    onSave: () => {
+      handInTyped();
+      void edit.save();
+    },
     onDiscard: edit.discard,
     saving: edit.saving,
     ...(changes === 0 ? {} : { changes }),

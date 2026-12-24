@@ -366,6 +366,11 @@ RECORD_SEQUENCES=1`.
 - **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
   `reload()` the record stays until the answer; only another id starts as «loading». A record
   that blinked through a skeleton lost its focus and the click that landed then.
+- **A file half way is unsaved work, of one edit.** A control says it with `edit.hold(work, name)`
+  (on its way) and `edit.notSent(name, is)` (did not get there); leaving, paging and «save and new»
+  read `edit.unsaved`, never `edit.dirty` alone; and what a control keeps beside its value is keyed
+  by `edit.key`, never by the record's id — a person may be typing it. After the screen did
+  something, `reading.refresh()`; `reload()` in a conflict drops what was typed (story 127).
 - **A timer calls the LATEST function, never the one of its render** (`useListing`'s typing
   pause reads a ref). The pause armed before the model arrived used to ask with a refine that
   had no model — unfiltered — after the right question had gone out: on a slow network the list

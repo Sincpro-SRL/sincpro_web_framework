@@ -1,6 +1,6 @@
 "use client";
 
-import { labelOf } from "@sincpro/criteria";
+import { labelOf, type Meta } from "@sincpro/criteria";
 import { holdsFile } from "@sincpro/web-framework/core/files";
 import { fieldMetaOf } from "@sincpro/web-framework/core/present";
 import { topOf } from "@sincpro/web-framework/web/parts";
@@ -11,7 +11,7 @@ import {
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Record } from "@sincpro/web-ui";
-import { cloneElement, type ReactElement, type ReactNode, useState } from "react";
+import { cloneElement, type ReactElement, type ReactNode, useEffect, useState } from "react";
 
 /**
  * The one2many and the fields of several files as pages of a notebook — `names` chooses and orders
@@ -32,9 +32,7 @@ export const Pages = screenPart<{ names?: readonly string[]; children?: ReactNod
   "Pages",
   ({ names, children }, state) => {
     const { reading, page, setPage } = state;
-    const tabs = (names ?? state.pages).filter(
-      (name) => !reading.isNew || holdsFile(fieldMetaOf(reading.meta, name)),
-    );
+    const tabs = (names ?? state.pages).filter((name) => isPageOf(reading, name));
     const pages =
       children === undefined
         ? tabs.map((name) => (
@@ -48,7 +46,9 @@ export const Pages = screenPart<{ names?: readonly string[]; children?: ReactNod
           ))
         : (topOf(children) as ReactElement<WrittenPage>[]);
     if (children === undefined && pages.length === 0) return null;
-    const current = page ?? pages[0]?.props.id ?? "";
+    // One this notebook does not draw is not opened: it would be left blank, with no tab chosen.
+    const ids = pages.map(({ props }) => props.id);
+    const current = (page !== undefined && ids.includes(page) ? page : ids[0]) ?? "";
     return (
       <Record.Pages current={current} onChange={setPage}>
         {state.sectioned
@@ -67,6 +67,14 @@ export const Pages = screenPart<{ names?: readonly string[]; children?: ReactNod
   },
 );
 
+/** Whether a record has `name` as a page now: a new one, only the files that travel with it. */
+export function isPageOf(
+  reading: { isNew: boolean; meta: Meta | null },
+  name: string,
+): boolean {
+  return !reading.isNew || holdsFile(fieldMetaOf(reading.meta, name));
+}
+
 type WrittenPage = { id: string; children?: ReactNode };
 
 /** The pages opened so far —every one, once a save was refused—, the current one in sight. */
@@ -82,6 +90,14 @@ function OpenedPages({
   const isRefused = Object.keys(state.reading.edit.errors).length > 0;
   const due = isRefused ? pages.map(({ props }) => props.id) : [current];
   if (due.some((id) => !opened.has(id))) setOpened(new Set([...opened, ...due]));
+  // The one a new record was being written in is the one it is left on when it is stored: the
+  // pages it gains then — its lines — may go before it.
+  const { page, setPage, reading } = state;
+  useEffect(() => {
+    if (reading.isNew && page === undefined) setPage(current);
+    // Which page a new record shows is said once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reading.isNew, page]);
   return pages
     .filter(({ props }) => opened.has(props.id))
     .map(({ props }) => (

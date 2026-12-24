@@ -1,6 +1,7 @@
 import { failureOf, TransportError } from "@sincpro/client-framework";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { frameworkCopy, notStoredCopy } from "@sincpro/web-framework/core/copy";
 import { NotChangeable } from "@sincpro/web-framework/core/edit";
+import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { NotGrouped } from "@sincpro/web-framework/core/groups";
 import { isRepeatable } from "@sincpro/web-framework/core/repeatable";
 
@@ -45,6 +46,8 @@ export function explain(error: unknown): {
   // It answered, and not what was asked: retrying asks the same thing again.
   if (error instanceof NotGrouped)
     return { heading: copy.unexpected, sentence: error.message, retryable: false };
+  if (error instanceof FileNotSent)
+    return { heading: notStoredCopy().heading, sentence: error.message, retryable: false };
   if (error instanceof NotChangeable)
     return { heading: copy.kind.domain, sentence: error.message, retryable: false };
   // Whatever the wire: a Problem, a status, or a kind the error declares (a circuit open, a

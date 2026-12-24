@@ -36,12 +36,15 @@ function App({
   abre = LISTA,
   alLado,
   encima,
+  vistazo,
   shortcuts,
 }: {
   abre?: ResourceRef;
   alLado?: ResourceRef;
   /** Se abre en una ventana sobre lo que se está mirando, con el botón de arriba. */
   encima?: ResourceRef;
+  /** Se mira en un vistazo, sin dejar la página, con el botón de arriba. */
+  vistazo?: ResourceRef;
   shortcuts?: readonly ShortcutGroup[] | false;
 }) {
   const servidor = useMemo(servidorVentas, []);
@@ -73,6 +76,9 @@ function App({
     <>
       {encima === undefined ? null : (
         <Button onClick={() => workspace.openModal(PAGE, encima)}>Mirar la otra</Button>
+      )}
+      {vistazo === undefined ? null : (
+        <Button onClick={() => workspace.peek(vistazo)}>Darle un vistazo</Button>
       )}
       <SincproApp
         workspace={workspace}
@@ -192,5 +198,24 @@ export const ElDeAbajoNoResponde: Story = {
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
     await guardar();
     await waitFor(() => expect(guardados).toEqual(["F-2026-0001"]));
+  },
+};
+
+/** Lo mismo con un vistazo: sus teclas son suyas, no de la página que quedó a medio escribir. */
+export const ElVistazoNoGuardaLaPagina: Story = {
+  render: () => <App abre={FACTURA} vistazo={OTRA} />,
+  play: async ({ canvasElement }) => {
+    guardados.length = 0;
+    const canvas = within(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    await userEvent.type(await canvas.findByRole("textbox", { name: /^Nota/ }), "a medias");
+    await userEvent.click(canvas.getByRole("button", { name: "Darle un vistazo" }));
+    const vistazo = await pagina.findByRole("complementary", { name: "Vista previa" });
+    await within(vistazo).findByRole("heading", { name: "F-2026-0004" });
+    // En su marco, sin nada escrito en él.
+    within(vistazo).getByRole("button", { name: "Abrir como página" }).focus();
+    await guardar();
+    await new Promise((listo) => setTimeout(listo, 300));
+    await expect(guardados).toEqual([]);
   },
 };

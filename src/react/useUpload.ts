@@ -26,7 +26,7 @@ export type Upload = {
   name: string | null;
   /** Sends it; the answer once its bytes are there, `undefined` when it failed or was cancelled. */
   send: (file: File) => Promise<Published | undefined>;
-  /** Stops the one on its way: nothing is said, nothing is kept. */
+  /** Stops the one on its way, or forgets the one that failed: nothing is said, nothing is kept. */
   cancel: () => void;
   /** Sends the last file again — a new link is asked for, the old one may have ended. */
   retry: () => Promise<Published | undefined>;
@@ -101,7 +101,10 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
     }
   }, []);
 
-  const cancel = useCallback(() => running.current?.abort(), []);
+  const cancel = useCallback(() => {
+    if (running.current === null) setState(IDLE);
+    else running.current.abort();
+  }, []);
   const retry = useCallback(
     () => (last.current === null ? Promise.resolve(undefined) : send(last.current)),
     [send],

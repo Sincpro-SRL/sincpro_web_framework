@@ -43,7 +43,8 @@ requires another; a computed total is recomputed differently on screen than on t
 - **Nobody waits for a save.** What is typed while it travels, or while the record is read back,
   stays over the answer; «Save» is busy until then, so the next one starts from the new version.
   A reading that fails gives the form back, as it was, when it is tried again. A save pressed while
-  a file is still being sent, or a draft kept, goes after it (`edit.hold`).
+  a file is still being sent, or a draft kept, goes after it (`edit.hold`); one that does not
+  arrive stops it, and the screen says which field it was for.
 - **An answer belongs to the record it was asked for.** One that arrives when another record is open
   — a save, a refusal, a draft, a preview — changes nothing there; and what was typed in one record
   never reaches another, not even one of another entity with the same id (story 118).
@@ -343,7 +344,14 @@ with the camera:
   what the application answered (`Published.value`) —, so its Command receives both. A save pressed
   while they travel waits for them, except the ones the person takes out.
 - **On a new record too**, and another tab of the record does not stop them.
-- **Taken away with a way back**, until the record is saved; «Discard» brings them back too.
+- **One that did not arrive is not lost in silence.** It stays in sight, with its «Retry», after the
+  record is saved — a new one too, and «Save and new» waits for it —; a record nobody could edit
+  afterwards is not created without it. Leaving with one half way asks, as with something typed
+  (`edit.unsaved`).
+- **Taken away with a way back**, until the record is saved; «Discard» brings them back too, and
+  stops the ones on their way.
+- **Two lists are put together**: a photo given here and one somebody else put, or one given while
+  the record was being saved, are all there after the next save.
 - **Looked at one after another** without closing the window. In a list, the first and how many more.
 
 Pictures are a grid and the rest a list, unless `layout` says otherwise. In a screen that names no
@@ -370,7 +378,11 @@ there is nothing to save until something is.
 
 - **Refused, nothing starts over**: what was typed stays, with the reason in its field.
 - **Something typed while it was being stored** belongs to the one stored: the screen stays on it,
-  with that still to save.
+  with that still to save. So does a file that did not arrive.
+- **The next one is another**: its identity, its version and what only the server writes are never
+  carried, whatever the function answers.
+- **A function that breaks does not store it twice**: this one is stored, and said so; the error goes
+  to whoever reports them.
 - **A record another field asked for** (`api.pick`) does not offer it: it is that one that is awaited.
 
 A screen of its own asks `useRecordScreen(expenses, { saveAndNew })` and gives its tree

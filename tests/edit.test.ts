@@ -27,7 +27,12 @@ import {
   needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
-import { outOfReach, proposedOf, typedToAsk } from "@sincpro/web-framework/core/edit";
+import {
+  carriedOf,
+  outOfReach,
+  proposedOf,
+  typedToAsk,
+} from "@sincpro/web-framework/core/edit";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
@@ -481,4 +486,38 @@ test("what a preview does not speak of stays: a note does not move the total", (
   // The price was typed over the product's: asked with it, the product would propose again.
   assert.deepEqual(typedToAsk(order, { product: "Toner", price: "8" }), ["price"]);
   assert.deepEqual(typedToAsk(order, { product: "Toner", note: "x" }), ["product", "note"]);
+});
+
+test("the next one of a pile carries what was asked for, never which one the last is", () => {
+  const lineMeta = defineMeta({
+    aggregate: "ExpenseLine",
+    identity: "id",
+    fields: { id: field.text({ readonly: true }), concept: field.text() },
+  });
+  const expenseMeta = defineMeta({
+    aggregate: "Expense",
+    identity: "code",
+    fields: {
+      code: field.text(),
+      supplier_id: field.text(),
+      total: field.number({ readonly: true }),
+      version: field.integer(),
+      lines: field.one2many("ExpenseLine", {
+        identifiedBy: "expense_id",
+        definition: lineMeta,
+      }),
+    },
+  });
+  // The application hands the whole record on: `(expense) => expense`.
+  assert.deepEqual(
+    carriedOf(expenseMeta, {
+      code: "E-7",
+      supplier_id: "s1",
+      total: "120.00",
+      version: 3,
+      lines: [{ id: "l1", concept: "Peaje" }],
+    }),
+    { supplier_id: "s1", lines: [{ concept: "Peaje" }] },
+  );
+  assert.deepEqual(carriedOf(null, { id: "7", supplier_id: "s1" }), { supplier_id: "s1" });
 });

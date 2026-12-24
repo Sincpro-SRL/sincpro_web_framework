@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { defineMeta, field } from "@sincpro/client-framework";
 import { lineKey, sameLine } from "@sincpro/web-framework/core/lines";
 import {
+  filesTyped,
   isWrittenOver,
   sinceOwn,
   storedOf,
@@ -30,6 +31,25 @@ const saleMeta = defineMeta({
     lines: field.one2many("SaleLine", { identifiedBy: "sale_id", definition: lineMeta }),
   },
 });
+
+const storedFileMeta = defineMeta({
+  aggregate: "StoredFile",
+  identity: "key",
+  fields: { key: field.text(), name: field.text() },
+});
+const deliveryMeta = defineMeta({
+  aggregate: "Delivery",
+  identity: "id",
+  fields: {
+    id: field.text({ readonly: true }),
+    guide: field.text(),
+    photos: { ...field.embedded(storedFileMeta, { many: true }), widget: "image" },
+  },
+});
+const [GATE, BOX] = [
+  { key: "gate", name: "Gate.png" },
+  { key: "box", name: "Box.png" },
+];
 
 test("after the caller's own save, only what was typed since stays", () => {
   const sent = { customer: "Ana ", phone: "" };
@@ -141,4 +161,27 @@ test("somebody who writes right after a save is met by the next one, on the fiel
   // Nothing of what is typed moved, or the write answered no record: the answer, as it is.
   assert.equal(sinceOwn({}, left, theirs), theirs);
   assert.equal(sinceOwn({ customer: "Eva" }, null, theirs), theirs);
+});
+
+test("a photo given while a save travelled is over the ones it stored, never their ids again", () => {
+  const sent = { guide: "GR-1", photos: ["up-1"] };
+  const typed = { guide: "GR-1", photos: ["up-1", "up-2"] };
+  const answered = { id: "d1", guide: "GR-1", photos: [GATE] };
+  assert.deepEqual(typedOver(deliveryMeta, sent, typed, answered), {
+    photos: [GATE, "up-2"],
+  });
+});
+
+test("a photo somebody else put is no conflict with one given here: both are there", () => {
+  const shown = { guide: "GR-1", photos: [GATE] };
+  const typed = { photos: [GATE, "up-1"] };
+  const answered = { guide: "GR-1", photos: [GATE, BOX] };
+  assert.equal(isWrittenOver(typed, shown, answered, deliveryMeta), false);
+  assert.deepEqual(filesTyped(deliveryMeta, shown, typed, answered), {
+    photos: [GATE, "up-1", BOX],
+  });
+  // What is not a list of files is still theirs to be told about.
+  const words = { ...typed, guide: "GR-1 bis" };
+  const both = { ...answered, guide: "GR-9" };
+  assert.equal(isWrittenOver(words, shown, both, deliveryMeta), true);
 });

@@ -16,6 +16,7 @@ import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import { dirtyOf } from "@sincpro/web-framework/web/record/edit";
+import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import { placementIn, useViewOf } from "@sincpro/web-framework/web/workspace/view";
 import { useRecordInWorkspace } from "@sincpro/web-framework/web/workspace/workspace";
 import { type DockMoment, useToastIfAny } from "@sincpro/web-ui";
@@ -164,27 +165,44 @@ export function useRecordScreen<T extends AnyRecord>(
     store: NonNullable<typeof byThePile>,
     meta: Meta | null,
   ): Promise<void> => {
-    const one = await store(
-      typeof saveAndNew === "function" ? (values) => saveAndNew(values as T) : undefined,
-    );
+    handInTyped();
+    const broken: unknown[] = [];
+    const one = await store((values) => {
+      if (typeof saveAndNew !== "function") return {};
+      try {
+        return saveAndNew(values as T);
+      } catch (error) {
+        broken.push(error);
+        return {};
+      }
+    });
     if (one === null) return;
     setStored((now) => now + 1);
     const { id } = one;
     const { name } = summarize(one.values as T, meta);
+    // The screen's own title reads the record as it is READ: what a write answers may lack what
+    // it reads — a customer expanded —, and the name is said all the same.
+    const titled = (): string | null | undefined => {
+      try {
+        return options.title?.(one.values as T, name ?? undefined);
+      } catch {
+        return null;
+      }
+    };
     // The one before gives its place: thirty invoices are not thirty notices.
     if (told.current !== null) toast?.dismiss(told.current);
     told.current =
       toast?.show({
         tone: "good",
-        message: copy.stored(
-          options.title?.(one.values as T, name ?? undefined) ?? name ?? "",
-        ),
+        message: copy.stored(titled() ?? name ?? ""),
         ...(id === null
           ? {}
           : {
               action: { label: copy.openStored, onSelect: () => api.open(entity.ref(id)) },
             }),
       }) ?? null;
+    // It is stored, and said so: what broke is the application's, for whoever reports it.
+    if (broken.length > 0) throw broken[0];
   };
   const unsavedWork = ready ? dirtyOf(reading) : undefined;
   const dirty =
@@ -229,7 +247,7 @@ export function useRecordScreen<T extends AnyRecord>(
   const updated = stamp(summary?.updated);
   // Moving away with something typed would lose it: «save / discard» comes first.
   const place =
-    trail === undefined || reading.isNew || reading.edit.dirty || options.unsaved === true
+    trail === undefined || reading.isNew || reading.edit.unsaved || options.unsaved === true
       ? null
       : placeOf(trail, reading.id);
   return {

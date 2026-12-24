@@ -1,10 +1,12 @@
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { changesOf } from "@sincpro/web-framework/core/edit";
+import { filesOver, holdsFile } from "@sincpro/web-framework/core/files";
 import {
   editableLines,
   lineIdentityOf,
   linesStored,
 } from "@sincpro/web-framework/core/lines";
+import { relatedOf } from "@sincpro/web-framework/core/related";
 
 /**
  * What stays typed when a record is read again with a person writing on it.
@@ -20,10 +22,40 @@ import {
 const isLines = (value: unknown): value is AnyRecord[] =>
   Array.isArray(value) && value.every((one) => typeof one === "object" && one !== null);
 
+const itemsOf = (value: unknown): readonly unknown[] => relatedOf<unknown>(value).items;
+
+/** Whether a field holds several files: a list where one given and one taken out never collide. */
+const holdsFiles = (meta: Meta | null | undefined, name: string): boolean =>
+  meta?.fields[name]?.many === true && holdsFile(meta.fields[name]);
+
+/**
+ * What is typed, with the fields of several files over what was answered of them (`filesOver`):
+ * a photo given here and one put there by somebody else are both there, whoever was first.
+ *
+ *     filesTyped(meta, { photos: [a] }, { photos: ["up-1"] }, { photos: [a, b] })
+ *       -> { photos: ["up-1", b] }
+ */
+export function filesTyped(
+  meta: Meta | null | undefined,
+  shown: AnyRecord,
+  typed: AnyRecord,
+  answered: AnyRecord,
+): AnyRecord {
+  return Object.fromEntries(
+    Object.entries(typed).map(([name, value]) => [
+      name,
+      holdsFiles(meta, name)
+        ? filesOver(itemsOf(shown[name]), itemsOf(value), itemsOf(answered[name]))
+        : value,
+    ]),
+  );
+}
+
 /**
  * What was typed since the caller's own write was sent, over what the server answered: a field
  * left as it was sent is the answer's — the server may have trimmed it —; a list of records takes
- * the ids and the totals the server gave each line, and keeps what was typed in it.
+ * the ids and the totals the server gave each line, and keeps what was typed in it; a list of
+ * files, the ones it stored in place of the ids they were sent by.
  *
  * `sent`: every value on screen when the write went out.
  *
@@ -39,6 +71,10 @@ export function typedOver(
   const stays: AnyRecord = {};
   for (const [name, value] of Object.entries(typed)) {
     if (value === sent[name]) continue;
+    if (holdsFiles(meta, name)) {
+      stays[name] = filesOver(itemsOf(sent[name]), itemsOf(value), itemsOf(answered[name]));
+      continue;
+    }
     const field = meta?.fields[name];
     const before = editableLines(sent[name], field);
     if (!isLines(value) || !isLines(before)) {
@@ -57,7 +93,8 @@ export function typedOver(
 
 /**
  * Whether an answer moved a field that is being typed: somebody else wrote it, which is for the
- * save to say (a 409), never settled here in silence.
+ * save to say (a 409), never settled here in silence. Several files are the exception: two lists
+ * of them are put together with nothing lost (`filesTyped`).
  *
  *     isWrittenOver({ name: "Ana" }, { name: "" }, { name: "María" })  -> true
  *     isWrittenOver({ name: "Ana" }, { name: "" }, { name: "", phone: "9" })  -> false
@@ -66,9 +103,12 @@ export function isWrittenOver(
   typed: AnyRecord,
   shown: AnyRecord,
   answered: AnyRecord,
+  meta?: Meta | null,
 ): boolean {
   const moved = changesOf(shown, answered);
-  return Object.keys(changesOf(answered, typed)).some((name) => name in moved);
+  return Object.keys(changesOf(answered, typed)).some(
+    (name) => name in moved && !holdsFiles(meta, name),
+  );
 }
 
 /**

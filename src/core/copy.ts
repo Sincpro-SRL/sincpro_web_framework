@@ -236,6 +236,9 @@ export type FrameworkCopy = {
     expired: string;
     /** Anything else: it did not arrive. */
     failed: string;
+    /** A save that waited for a file that did not arrive: nothing was stored (`FileNotSent`).
+     *  Optional: English without it. */
+    notStored?: { heading: string; sentence: string };
   };
   /**
    * The workspace's own keys, as «?» lists them (`WorkspaceShortcuts`). Optional, as `route`:
@@ -297,7 +300,7 @@ const ENGLISH_STAGES: StagesCopy = {
   later: "Further on",
 };
 
-const ENGLISH_UPLOAD: UploadCopy = {
+const ENGLISH_UPLOAD: Required<UploadCopy> = {
   tooLarge: (max) =>
     max === null ? "The file is too large." : `The file is larger than ${max}.`,
   typeNotAllowed: (allowed) =>
@@ -306,6 +309,11 @@ const ENGLISH_UPLOAD: UploadCopy = {
       : `This kind of file is not taken (it takes ${allowed.join(", ")}).`,
   empty: "The file is empty.",
   expired: "The upload took too long. Choose the file again.",
+  notStored: {
+    heading: "It was not saved",
+    sentence:
+      "A file did not arrive, and nothing was saved. Send it again or take it out, and save.",
+  },
   failed: "The file could not be sent.",
 };
 
@@ -652,6 +660,11 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     empty: "El archivo está vacío.",
     expired: "La subida tardó demasiado. Elegí el archivo de nuevo.",
     failed: "No se pudo enviar el archivo.",
+    notStored: {
+      heading: "No se guardó",
+      sentence:
+        "Un archivo no llegó y no se guardó nada. Reintentalo o quitalo, y guardá de nuevo.",
+    },
   },
   workspace: {
     title: "En el espacio de trabajo",
@@ -695,6 +708,10 @@ export const routeCopy = (): RouteCopy => installed.route ?? ENGLISH_ROUTE;
 
 /** The words of a file not taken: the installed table's, or English when it has none. */
 export const uploadCopy = (): UploadCopy => installed.upload ?? ENGLISH_UPLOAD;
+
+/** The words of a save stopped by a file, the installed table's or the English ones. */
+export const notStoredCopy = (): { heading: string; sentence: string } =>
+  installed.upload?.notStored ?? ENGLISH_UPLOAD.notStored;
 
 /** The words of a record's way: the installed table's, or English when it has none. */
 export const stagesCopy = (): StagesCopy => installed.stages ?? ENGLISH_STAGES;
@@ -752,6 +769,11 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
   upload: {
     ...(SPANISH_FRAMEWORK_COPY.upload ?? ENGLISH_UPLOAD),
     expired: "La subida tardó demasiado. Elige el archivo de nuevo.",
+    notStored: {
+      heading: "No se guardó",
+      sentence:
+        "Un archivo no llegó y no se guardó nada. Reinténtalo o quítalo, y guarda de nuevo.",
+    },
   },
   route: {
     ...(SPANISH_FRAMEWORK_COPY.route ?? ENGLISH_ROUTE),
