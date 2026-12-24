@@ -78,6 +78,7 @@ export {
 } from "@sincpro/web-framework/web/list/rowCommands";
 export { browserSavedViews } from "@sincpro/web-framework/web/list/savedViews";
 export { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
+export type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 export {
   type EntityListState,
   type ListContributions,
