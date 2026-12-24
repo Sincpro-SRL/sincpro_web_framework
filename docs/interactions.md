@@ -38,6 +38,8 @@ code: open the process, wait for it, say the refusal, beat so the others see it,
   be wrong about a label, never about what may be done.
 - **It opens and joins with one word.** `start` with the same `id` is the same process on another
   device; the person does not choose between «new» and «continue».
+- **Another `id` is another screen.** The process before leaves at once: no button of it can be
+  pressed while the next one opens.
 - **Its blocks never ask whether there is a state yet.** The root waits, and says the refusal.
 - **Nobody is overwritten unseen.** A late write is refused, the screen is already on the new state,
   and it says so.

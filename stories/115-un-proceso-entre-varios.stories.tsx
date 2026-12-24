@@ -1,9 +1,10 @@
+import type { OperationTransport } from "@sincpro/client-framework";
 import {
   FrameworkProvider,
   InteractionScreen,
   useScreenInteraction,
 } from "@sincpro/web-framework";
-import { Block, Callout, Field, TextInput } from "@sincpro/web-ui";
+import { Block, Button, Callout, Field, TextInput } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -15,7 +16,7 @@ import {
 } from "./support/interaccion";
 
 const meta: Meta = {
-  title: "Casos de uso/114 · Un proceso entre varios",
+  title: "Casos de uso/115 · Un proceso entre varios",
   parameters: {
     docs: {
       description: {
@@ -42,13 +43,13 @@ function Notas() {
   );
 }
 
-function Revision({ quien }: { quien: string }) {
+function Revision({ quien, pago = "PAY-7" }: { quien: string; pago?: string }) {
   const [nota, setNota] = useState("");
   const [motivo, setMotivo] = useState("");
   return (
     <InteractionScreen<typeof revisionInteraction, RevisionState>
       interaction={revisionInteraction}
-      id="PAY-7"
+      id={pago}
       activity="revisando"
     >
       <InteractionScreen.Presence />
@@ -149,5 +150,50 @@ export const AlguienContestoAntes: Story = {
     await expect(await ana.findByText(/Alguien contestó antes/)).toBeVisible();
     await waitFor(() => expect(ana.getByText("El pago está aprobado.")).toBeVisible());
     await expect(ana.queryByText("Ana: Tarde")).toBeNull();
+  },
+};
+
+function DosPagos() {
+  const [pago, setPago] = useState("PAY-7");
+  const operations = useMemo(() => {
+    const primero = servidorDeRevision().doorOf("Ana");
+    const segundo = servidorDeRevision().doorOf("Ana");
+    return {
+      async call(called: never, input: { id?: string }) {
+        if (input.id !== "PAY-8") return primero.call(called, input);
+        await new Promise((done) => setTimeout(done, 400));
+        return segundo.call(called, input);
+      },
+    } as unknown as OperationTransport;
+  }, []);
+  return (
+    <FrameworkProvider operations={operations} locale="es">
+      <Block
+        title={pago}
+        actions={
+          <Button size="sm" onClick={() => setPago("PAY-8")}>
+            Ver PAY-8
+          </Button>
+        }
+      >
+        <Revision quien="Ana" pago={pago} />
+      </Block>
+    </FrameworkProvider>
+  );
+}
+
+/** Al pasar a otro pago, el anterior se va en el acto: mientras el nuevo abre no queda ningún
+ *  botón que apruebe el equivocado. */
+export const PasarAOtroPago: Story = {
+  render: () => <DosPagos />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.type(await c.findByRole("textbox", { name: "Nota" }), "Del primero");
+    await userEvent.click(c.getByRole("button", { name: "Anotar" }));
+    await expect(await c.findByText("Ana: Del primero")).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Ver PAY-8" }));
+    await expect(c.queryByRole("button", { name: "Aprobar" })).toBeNull();
+    await expect(await c.findByRole("button", { name: "Aprobar" })).toBeVisible();
+    await expect(c.queryByText("Ana: Del primero")).toBeNull();
   },
 };

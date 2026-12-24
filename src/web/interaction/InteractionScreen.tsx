@@ -112,7 +112,16 @@ export type InteractionScreenProps<G extends InteractionGroup, S = AnyRecord> = 
  * What is written to a record stays the record's (`RecordScreen`); this is for what is decided
  * between calls. It imports no composer: a process works in a page, a modal or a kiosk.
  */
-export function InteractionScreen<G extends InteractionGroup, S = AnyRecord>({
+export function InteractionScreen<G extends InteractionGroup, S = AnyRecord>(
+  props: InteractionScreenProps<G, S>,
+) {
+  /* Another process is another screen: kept mounted, it would show the one before until the
+     server answers, and a gesture pressed meanwhile would move that one. */
+  const which = `${props.interaction["start"]?.identity} ${props.id ?? ""}`;
+  return <OpenInteraction key={which} {...props} />;
+}
+
+function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
   interaction: group,
   id,
   start,

@@ -7,7 +7,7 @@ What a case cannot do yet shows up there first, and enters this list.
 ## Work that takes several steps (from 2026-12-23)
 
 A record had a screen (`RecordScreen`) and N records had one (`ListScreen`); what is being DONE, an
-`Interaction` of the backend, had only its hook. **`InteractionScreen`** (story 114,
+`Interaction` of the backend, had only its hook. **`InteractionScreen`** (story 115,
 [interactions](interactions.md)) is the third, and with it the words are fixed: one, many, doing
 ([`prd/PRD_06_design.md`](prd/PRD_06_design.md)).
 
