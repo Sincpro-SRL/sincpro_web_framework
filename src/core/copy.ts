@@ -83,6 +83,11 @@ export type FrameworkCopy = {
     add: string;
     /** Under a record's lines: choose several records, one new line for each. */
     addMany: string;
+    /** A range of a spreadsheet pasted on the lines: how many it wrote, and what of it could not
+     *  be read — a few of the cells by name, and how many there are. */
+    pasted: (lines: number) => string;
+    undoPaste: string;
+    notRead: (cells: number, some: readonly string[]) => string;
     /** The record's own `Delete` (its dry run is shown before it runs). */
     delete: string;
     /** Into the entity's trash (`Archive`): out of every reading, nothing lost. */
@@ -329,6 +334,10 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     create: "New",
     add: "Add",
     addMany: "Add several…",
+    pasted: (lines) => (lines === 1 ? "1 line pasted" : `${String(lines)} lines pasted`),
+    undoPaste: "Undo",
+    notRead: (cells, some) =>
+      `${cells === 1 ? "1 cell was" : `${String(cells)} cells were`} not understood: ${some.join(", ")}${cells > some.length ? "…" : ""}`,
     delete: "Delete",
     archive: "Move to the trash",
     restore: "Restore",
@@ -486,6 +495,11 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     create: "Nuevo",
     add: "Agregar",
     addMany: "Agregar varios…",
+    pasted: (lines) =>
+      lines === 1 ? "Se pegó 1 línea" : `Se pegaron ${String(lines)} líneas`,
+    undoPaste: "Deshacer",
+    notRead: (cells, some) =>
+      `${cells === 1 ? "1 celda no se entendió" : `${String(cells)} celdas no se entendieron`}: ${some.join(", ")}${cells > some.length ? "…" : ""}`,
     delete: "Eliminar",
     archive: "Mover a la papelera",
     restore: "Restaurar",

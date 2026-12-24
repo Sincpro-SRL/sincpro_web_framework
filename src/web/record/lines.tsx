@@ -42,12 +42,18 @@ import {
   RelationPicker,
 } from "@sincpro/web-framework/web/record/control";
 import { OwnChooser, useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+import {
+  type ReadLine,
+  readPastedLines,
+  recordNamed,
+} from "@sincpro/web-framework/web/record/pastedLines";
 import { usePartLook } from "@sincpro/web-framework/web/record/record";
 import {
   Field,
   type LineEditorState,
   type LineItemColumn,
   LineItems,
+  type PastedLine,
   ReadValue,
   Tag,
   useToastIfAny,
@@ -131,6 +137,48 @@ function textIn(
  */
 function LineKeyName({ target, id }: { target: string; id: string }) {
   return <>{useNameOf(useEntityFor(target), id) ?? id}</>;
+}
+
+/** The lines with what a pasted range wrote: over the ones it fell on, and new ones at the end.
+ *  A line that went meanwhile is not brought back. */
+function withPasted(
+  lines: readonly AnyRecord[],
+  read: readonly ReadLine[],
+  keyOf: (line: AnyRecord) => string,
+): AnyRecord[] {
+  const changed = new Map(
+    read.filter((one) => one.kind === "change").map((one) => [keyOf(one.line), one.changes]),
+  );
+  return [
+    ...lines.map((line) => {
+      const changes = changed.get(keyOf(line));
+      return changes === undefined ? line : sameLine(line, { ...line, ...changes });
+    }),
+    ...read
+      .filter((one) => one.kind === "add")
+      .map((one) => sameLine(one.line, { ...one.line, ...one.changes })),
+  ];
+}
+
+/** …and without it: each cell it wrote as it was, its new lines out. What was written since in
+ *  other cells stays. */
+function withoutPasted(
+  lines: readonly AnyRecord[],
+  read: readonly ReadLine[],
+  before: ReadonlyMap<string, AnyRecord>,
+  keyOf: (line: AnyRecord) => string,
+): AnyRecord[] {
+  const pasted = new Map(read.map((one) => [keyOf(one.line), one]));
+  return lines.flatMap((line) => {
+    const one = pasted.get(keyOf(line));
+    if (one === undefined) return [line];
+    if (one.kind === "add") return [];
+    const was = before.get(keyOf(line)) ?? one.line;
+    const back = Object.fromEntries(
+      Object.keys(one.changes).map((field) => [field, was[field]]),
+    );
+    return [sameLine(line, { ...line, ...back })];
+  });
 }
 
 /** The key of `line`'s many2one when its record is not beside it — what `LineKeyName` names. */
@@ -361,6 +409,55 @@ export function RecordLinesEditor<T extends AnyRecord>({
             "",
           );
 
+  // A range copied from a spreadsheet: each cell read by its field's type, a relation by the
+  // name of its record (`readPastedLines`). The server may take a moment to find them, so the
+  // answer is written over the lines there are THEN, and a save pressed meanwhile waits.
+  const paste = (pasted: readonly PastedLine<AnyRecord>[]) => {
+    const work = readPastedLines(pasted, {
+      definition,
+      locale: locale ?? "en",
+      writable: (line, field) =>
+        definition?.fields[field]?.readonly !== true &&
+        !edit.cell(name, indexOf(line), field).readonly,
+      relationOf: (field) => relations.get(field),
+      find: async (relation, text) => {
+        const target = entityFor(entities, relation.target, metas.get);
+        if (target === undefined) return null;
+        const meta = knownModelOf(metas, target) ?? null;
+        return recordNamed(operations, target, meta, text);
+      },
+    }).then(
+      ({ lines: read, unread }) => {
+        const copy = frameworkCopy().record;
+        if (read.length > 0) {
+          const before = new Map(now.current.map((line) => [keyOf(line), line]));
+          write((all) => withPasted(all, read, keyOf));
+          toast?.show({
+            message: copy.pasted(read.length),
+            action: {
+              label: copy.undoPaste,
+              onSelect: () => write((all) => withoutPasted(all, read, before, keyOf)),
+            },
+          });
+        }
+        if (unread.length > 0)
+          toast?.show({
+            tone: "warn",
+            message: copy.notRead(
+              unread.length,
+              unread.slice(0, 3).map((one) => `${one.label} «${one.text}»`),
+            ),
+          });
+        return true;
+      },
+      (failure: unknown) => {
+        toast?.show(refusalNotice(failure));
+        return false;
+      },
+    );
+    edit.hold(work);
+  };
+
   const drawn = new Set(shown);
   const fieldColumns: LineItemColumn<AnyRecord>[] = shown.map((field) => {
     const view = viewOf(definition, field, locale);
@@ -406,6 +503,15 @@ export function RecordLinesEditor<T extends AnyRecord>({
       numeric: view.type === "number" || view.type === "integer",
       ...(inCell
         ? {
+            // Ctrl/⌘ + D: the same as the line above, its record beside the key too.
+            fill: (line: AnyRecord, above: AnyRecord) =>
+              sameLine(line, {
+                ...line,
+                [field]: above[field],
+                ...(relation?.held === true
+                  ? { [relation.relation]: above[relation.relation] }
+                  : {}),
+              }),
             edit: (line: AnyRecord, set: (next: AnyRecord) => void) => (
               <LineValue
                 definition={definition}
@@ -457,6 +563,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
       onRestore={(line, index) =>
         write((all) => [...all.slice(0, index), line, ...all.slice(index)])
       }
+      onPasteLines={paste}
       onReorder={(key, before) => write((all) => moved(all, identity, key, before))}
       // A cell says its own (web-ui 1.6 `cellState`): the line model's hints refined by the
       // server's `items[i]`, the error pointing at it (under its value) and its warning.
