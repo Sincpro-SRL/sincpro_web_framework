@@ -63,6 +63,10 @@ export function askedFields({ next, later }: StillAsked): ReadonlySet<string> {
  * says where it is and the block what it takes to go on. A record off the path — cancelled —
  * draws no bar: its tag says it, and a way it left would say it is still on it.
  *
+ * In a screen written by parts it goes at the top too, as `Actions` does: the root takes the bar to
+ * the rail. The paper asks for the next stage when it draws its default content; one written by
+ * hand says where, with `NextStage`.
+ *
  * Context: every application declared the list of stages again beside the model to draw web-ui's
  * bar (forge's `ISSUE_STAGES`). Which values are stages is said once with the entity
  * (`presented(entity, { stages })`); their names and their order are the model's.

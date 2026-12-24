@@ -146,7 +146,7 @@ say as their second argument, to complete it — `subtitle={(c, rol) => [rol, "u
 decided on the record (web-ui's `Record.Notice` is a slot: a component of the application cannot
 decide it). Written alone, notices and `RecordScreen.Actions` with actions in it ADD to the default
 screen; `RecordScreen.Actions` at the top of a tree written by hand goes where the rail draws its
-actions.
+actions, and `RecordScreen.Stages` puts its bar in the rail — with or without one written.
 
 ## 2. Three levels, each usable without the one above
 

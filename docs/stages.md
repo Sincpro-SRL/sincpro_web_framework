@@ -180,6 +180,7 @@ function ShipmentRecord() {
 | `EntityList.Stages` / `ListScreen.Stages`   | A figure per stage, in `Metrics`; pressed, the list narrowed to it. `sums` adds up its fields |
 | `NextStageTag entity record`                | «Missing: …» or «Ready for …», in a cell, a row or a card                                     |
 | `RecordScreen.Stages`                       | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper  |
+| — in a screen written by parts              | At the top, as `Actions`: the bar goes to the rail, and a `Paper` left empty asks the same    |
 | `RecordScreen.NextStage`                    | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own       |
 | `useStages(listing, field, { only, sums })` | `{ stages: [{ id, value, label, count, measures }], loading }`, to draw them another way      |
 | `stagesOf`, `stagesAhead`                   | The logic with no React: the way, and what each stage ahead asks for                          |
