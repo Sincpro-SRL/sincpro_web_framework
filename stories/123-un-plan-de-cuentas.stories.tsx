@@ -1,11 +1,13 @@
 import type { Criteria, Problem } from "@sincpro/criteria";
 import { Action, defineList, EntityList, useListing } from "@sincpro/web-framework";
+import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { SlidersHorizontal } from "lucide-react";
 import { Ban } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { cuentas, servidorCuentas } from "./support/cuentas";
+import { type Cuenta, cuentas, servidorCuentas } from "./support/cuentas";
 import { Escenario } from "./support/escenario";
 
 const meta: Meta = {
@@ -60,7 +62,7 @@ function Plan({ porPagina }: { porPagina?: number }) {
   );
 }
 
-function Escena({ porPagina }: { porPagina?: number }) {
+function Escena({ porPagina, children }: { porPagina?: number; children?: ReactNode }) {
   const servidor = useMemo(servidorCuentas, []);
   return (
     <Escenario
@@ -73,7 +75,7 @@ function Escena({ porPagina }: { porPagina?: number }) {
         servicio.preguntas.push(JSON.stringify(criteria.selection ?? null))
       }
     >
-      <Plan porPagina={porPagina} />
+      {children ?? <Plan porPagina={porPagina} />}
     </Escenario>
   );
 }
@@ -203,6 +205,51 @@ export const LoDeAdentroEsUnaFila: Story = {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("elegidos")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /coinciden/ })).toBeNull();
+  },
+};
+
+/** Una acción que depende de algo de la pantalla: con la gestión cerrada, las cuentas de adentro
+ *  no se ajustan. */
+function PlanConGestion() {
+  const [cerrada, setCerrada] = useState(false);
+  const listing = useListing(plan);
+  return (
+    <>
+      <Button size="sm" role="ghost" onClick={() => setCerrada(true)}>
+        Cerrar la gestión
+      </Button>
+      <EntityList listing={listing} selectable>
+        <EntityList.RowActions>
+          <Action
+            id="ajustar"
+            label="Ajustar"
+            icon={SlidersHorizontal}
+            run={() => undefined}
+            when={(cuenta: Cuenta) => !(cerrada && cuenta.padre_id !== null)}
+          />
+        </EntityList.RowActions>
+      </EntityList>
+    </>
+  );
+}
+
+export const SusAccionesSiguenALaPantalla: Story = {
+  beforeEach: empezar,
+  render: () => (
+    <Escena>
+      <PlanConGestion />
+    </Escena>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(flecha(canvasElement, "2")!);
+    await veCodigos(canvasElement, ["1", "2", "2.1", "3"]);
+    await expect(canvas.getAllByRole("button", { name: /Ajustar/ })).toHaveLength(4);
+    await userEvent.click(canvas.getByRole("button", { name: "Cerrar la gestión" }));
+    await waitFor(() =>
+      expect(canvas.getAllByRole("button", { name: /Ajustar/ })).toHaveLength(3),
+    );
   },
 };
 
