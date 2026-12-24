@@ -246,6 +246,8 @@ export {
 } from "@sincpro/web-framework/core/richText";
 export {
   type SavedFilter,
+  type SavedLayout,
+  type SavedLook,
   type SavedView,
   type SavedViews,
   viewsFrom,

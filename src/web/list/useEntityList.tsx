@@ -5,7 +5,8 @@ import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
-import type { SavedView } from "@sincpro/web-framework/core/savedViews";
+import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
+import { useFramework } from "@sincpro/web-framework/react/context";
 import {
   type ListSelection,
   useChosenGroups,
@@ -30,6 +31,7 @@ import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/ro
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
+import type { ColumnLayout } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export type {
@@ -148,6 +150,7 @@ export function useEntityList<
     search = "bar",
     recent: askedRecent = false,
     savedViews: keepsViews = true,
+    arrangeable,
     sums,
     filters,
     facets,
@@ -214,6 +217,8 @@ export function useEntityList<
   const [present, setPresent] = useState<string>(views[0] ?? "table");
   /** The columns the person chose; `undefined`: the list's own. */
   const [columnsChosen, setColumnsChosen] = useState<readonly string[] | undefined>();
+  /** How they arranged them; `undefined`: as the list says. */
+  const [columnsLayout, setColumnsLayout] = useState<ColumnLayout | undefined>();
 
   // 2. The box search: opened to choose on what was typed in a picker (`chooserRef(query)`), it
   // starts searched; then its text is a draft until Enter — typing asks the server nothing.
@@ -227,6 +232,9 @@ export function useEntityList<
 
   // 3. Why it is open, and what is chosen.
   const { choosing, choosingMany } = purposeOf(api);
+  // Not where it is a part of something else — inside a record, or opened to choose.
+  const own = !embedded && !choosing && !choosingMany;
+  const { savedViews } = useFramework();
   const chosen = useListChoosing({
     listing,
     api,
@@ -286,6 +294,7 @@ export function useEntityList<
     views,
     pivot,
     columnsChosen,
+    columnsLayout,
     embedded,
     editable,
   });
@@ -433,18 +442,17 @@ export function useEntityList<
       facets: facets ?? definition?.facets,
       asked,
       recent,
-      // Not where it is a part of something else — inside a record, or opened to choose.
-      saved:
-        !keepsViews || embedded || choosing || choosingMany
-          ? undefined
-          : {
-              list: definition?.key ?? listing.entity.kind,
-              look: { face: present, columns: columnsChosen },
-              onLook: ({ face, columns }: Pick<SavedView, "face" | "columns">) => {
-                if (views.includes(face)) setPresent(face);
-                setColumnsChosen(columns);
-              },
+      saved: !(keepsViews && own)
+        ? undefined
+        : {
+            list: definition?.key ?? listing.entity.kind,
+            look: { face: present, columns: columnsChosen, layout: columnsLayout },
+            onLook: (look: SavedLook) => {
+              if (views.includes(look.face)) setPresent(look.face);
+              setColumnsChosen(look.columns);
+              setColumnsLayout(look.layout);
             },
+          },
       draft,
       setDraft,
       drawn: opening.started.drawn,
@@ -462,6 +470,9 @@ export function useEntityList<
       columns: face.columns,
       columnsChosen,
       chooseColumns: setColumnsChosen,
+      arrangeable: arrangeable ?? (keepsViews && own && savedViews !== undefined),
+      columnsLayout,
+      arrangeColumns: setColumnsLayout,
       totalled,
       rowActions: rows.rowActions,
       reorder: rows.reorder.move,

@@ -288,5 +288,9 @@ export const UnoLejosSiSeDice: Story = {
       const box = linea(canvasElement, "L-34").getBoundingClientRect();
       return expect(box.top > 0 && box.bottom < window.innerHeight).toBe(true);
     });
+    // El cursor quedó en la línea: Intro la abre, con su motivo en el campo.
+    await userEvent.keyboard("{Enter}");
+    const ventana = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await expect(within(ventana).getByText("No hay tantas.")).toBeInTheDocument();
   },
 };

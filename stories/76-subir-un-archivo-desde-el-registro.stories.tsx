@@ -197,6 +197,8 @@ export const SeCambiaEnElRegistro: Story = {
     const canvas = within(canvasElement);
     // What it holds now, by the name it was sent with.
     await expect(await canvas.findByText("Directorio 2024.jpg")).toBeVisible();
+    // A picture may be taken here: the phone's camera, or this machine's.
+    await expect(canvas.getByRole("button", { name: /Tomar foto/ })).toBeVisible();
     const foto = new File(["\x89PNG"], "Directorio 2026.png", { type: "image/png" });
     await userEvent.upload(input(canvasElement), foto);
     // Asked for THIS record and field; the field holds the id the save names, and shows the

@@ -3,8 +3,9 @@
 import type { Published } from "@sincpro/web-framework/core/files";
 import { useUpload } from "@sincpro/web-framework/react/useUpload";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
+import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
-import { type AttachmentFile, DropZone, FileValue } from "@sincpro/web-ui";
+import { type AttachmentFile, type CameraMode, DropZone } from "@sincpro/web-ui";
 import { useRef, useState } from "react";
 
 /**
@@ -24,6 +25,7 @@ import { useRef, useState } from "react";
 export function FileControl({
   control,
   image = false,
+  camera = image,
   stored: saved,
   onKept,
   onSending,
@@ -31,6 +33,9 @@ export function FileControl({
   control: FieldControl;
   /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
   image?: boolean;
+  /** Offers the device's camera beside the file dialog — «Take a photo» — where there is one. By
+   *  default, for a picture; `"video"` or `"both"` for a field that keeps a recording. */
+  camera?: boolean | CameraMode;
   /** What the record holds as saved: what a file sent and not saved yet gives way to when it is
    *  taken back. Absent, what the field held before it. */
   stored?: unknown;
@@ -76,7 +81,7 @@ export function FileControl({
     const work = send(file);
     onSending?.(work);
   };
-  const held = shown === null ? undefined : <FileValue file={shown} size="md" />;
+  const held = shown === null ? undefined : <FileShown file={shown} size="md" />;
   if (control.readonly || !upload.available) return held ?? null;
   const takeBack = () => {
     if (sent === null) return;
@@ -88,6 +93,7 @@ export function FileControl({
       size="sm"
       onFile={take}
       accept={image ? "image/*" : undefined}
+      camera={camera}
       busy={upload.busy}
       progress={Math.round((upload.progress ?? 0) * 100)}
       fileName={upload.busy ? (upload.name ?? undefined) : undefined}

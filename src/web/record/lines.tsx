@@ -616,7 +616,10 @@ export function RecordLinesEditor<T extends AnyRecord>({
               const state = edit.cell(name, index, field);
               if (!state.visible) return null;
               const view = viewOf(definition, field, locale);
-              const error = edit.errors[`${name}/${index}/${field}`];
+              // By either name the server gives a line, as the cells of the table read it.
+              const error = linePlacesOf(name, draft, index, identity)
+                .map((at) => errorAt(edit.errors, `${at}/${field}`))
+                .find((one) => one !== undefined);
               return (
                 <Field
                   key={field}

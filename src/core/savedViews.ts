@@ -5,6 +5,15 @@ import type { GroupLevel } from "@sincpro/web-framework/core/list";
  *  reads and what it asks. Plain data, kept and put back whole. */
 export type SavedFilter = { id: string; label: string } & Readonly<Record<string, unknown>>;
 
+/** How a person arranged a table's columns, by field: their order, their widths in pixels, and
+ *  which ones stay at the left while the rest scrolls. Only what was changed: a column added
+ *  since appears where the code puts it. */
+export type SavedLayout = {
+  readonly order?: readonly string[];
+  readonly widths?: Readonly<Record<string, number>>;
+  readonly pinned?: readonly string[];
+};
+
 /**
  * A list as a person left it, under a name: what narrows it, how it is grouped and ordered, and
  * the face it is looked at in, with its columns. It holds the QUESTION, never its records: opened tomorrow, it
@@ -20,9 +29,14 @@ export type SavedView = {
   face: string;
   /** The table's columns, by field, when the person chose them; without it, the list's own. */
   columns?: readonly string[] | undefined;
+  /** How they arranged them, when they did. */
+  layout?: SavedLayout | undefined;
   /** The one the list opens on. One per list, at most. */
   initial?: boolean;
 };
+
+/** What a view keeps of how the list is looked at, beside what it asks. */
+export type SavedLook = Pick<SavedView, "face" | "columns" | "layout">;
 
 /**
  * Where a person's views are kept — the application's to answer: its backend, so that they

@@ -20,6 +20,7 @@ import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
+import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import type { EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
 import {
   controlFor,
@@ -41,7 +42,6 @@ import {
   Checkbox,
   type DirtyState,
   Field,
-  FileValue,
   FormSection,
   type OpenTarget,
   ReadValue,
@@ -300,7 +300,7 @@ export function RecordField<T extends Record<string, unknown>>({
         ) : file === null ? (
           <ReadValue value="—" />
         ) : (
-          <FileValue file={file} size="md" />
+          <FileShown file={file} size="md" />
         )}
       </Field>
     );

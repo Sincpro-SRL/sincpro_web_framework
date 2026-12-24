@@ -16,11 +16,11 @@ import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { useEntityFor } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
+import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
 import {
   type Aggregate,
   type DataColumn,
-  FileValue,
   Tag,
   type YesNoColumn,
 } from "@sincpro/web-ui";
@@ -129,7 +129,7 @@ function columnOf<T extends AnyRecord>(
       own ??
       named ??
       (file
-        ? (row: T) => <FileValue file={attachmentOf(raw(row))} />
+        ? (row: T) => <FileShown file={attachmentOf(raw(row))} />
         : choice
           ? // A state reads at a glance: its word in a tag, in the tone the application gave it.
             (row: T) => {

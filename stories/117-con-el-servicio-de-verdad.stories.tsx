@@ -218,7 +218,9 @@ export const SubirElPdfYSeguir: Story = {
 
     await userEvent.click(canvas.getByRole("button", { name: "Pasar a la siguiente" }));
     await canvas.findByText("Antes de «Packing list»");
-    const enlace = canvas.getByRole("link", { name: /factura\.pdf/ });
+    await expect(canvas.getByRole("button", { name: "factura.pdf" })).toBeVisible();
+    const enlace = canvas.getByRole("link", { name: "Descargar" });
+    await expect(enlace).toHaveAttribute("download", "factura.pdf");
     const bajado = await fetch(new URL(enlace.getAttribute("href") ?? "", SERVICIO));
     await expect(await bajado.text()).toBe("%PDF-1.7 factura");
   },

@@ -190,7 +190,7 @@ export const LasColumnasQueEligio: Story = {
     const page = within(canvasElement.ownerDocument.body);
     const elegir = async () => {
       await userEvent.click(canvas.getByRole("button", { name: /columnas/i }));
-      await userEvent.click(await page.findByRole("menuitem", { name: "Vence" }));
+      await userEvent.click(await page.findByRole("checkbox", { name: "Mostrar Vence" }));
       await userEvent.keyboard("{Escape}");
     };
     await elegir();
@@ -206,6 +206,58 @@ export const LasColumnasQueEligio: Story = {
     await abrirCortes(canvasElement);
     await userEvent.click(await page.findByText("Sin vencimiento"));
     await waitFor(() => expect(columna()).toBeNull());
+  },
+};
+
+/** El cierre del mes se lee todos los días: el total al lado del número, y ése siempre a la
+ *  vista. */
+export const LasColumnasComoLasOrdeno: Story = {
+  beforeEach: olvidar,
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText("Borrador");
+    const page = within(canvasElement.ownerDocument.body);
+    const titulos = () =>
+      canvas
+        .getAllByRole("columnheader")
+        .map((una) => una.textContent?.trim() ?? "")
+        .filter((una) => una !== "");
+    const comoVenia = titulos();
+    await userEvent.click(canvas.getByRole("button", { name: /columnas/i }));
+    await userEvent.click(
+      await page.findByRole("button", { name: "Dejar Total a la vista, a la izquierda" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(titulos()[0]).toMatch(/^Total/));
+    // La planilla es la misma lista: el mismo orden.
+    await userEvent.click(canvas.getByLabelText("Planilla"));
+    await canvas.findByRole("grid");
+    await waitFor(() =>
+      expect(titulos().find((una) => /[a-z]{3}/.test(una))).toMatch(/^Total/),
+    );
+    await userEvent.click(canvas.getByLabelText("Tabla"));
+    await waitFor(() => expect(canvas.queryByRole("grid")).toBeNull());
+
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "El cierre");
+    await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    await expect(guardada?.layout?.pinned).toEqual(["amount_total"]);
+
+    // Vuelve a como venía, y la vista la pone otra vez.
+    await userEvent.click(canvas.getByRole("button", { name: /columnas/i }));
+    await userEvent.click(
+      await page.findByRole("button", { name: "Volver a las columnas originales" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(titulos()).toEqual(comoVenia));
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("El cierre"));
+    await waitFor(() => expect(titulos()[0]).toMatch(/^Total/));
   },
 };
 
