@@ -307,11 +307,50 @@ asks for it by reference — `<RecordField record={notice} name="body" as={richT
 a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
 value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a use case answered.
 
-The control offers the device's camera beside the file dialog when what it takes is a picture —
-«Take a photo» —; `<FileControl camera="video" />` records instead — `"both"` lets the
-person choose — and `camera={false}` takes it off. What a field holds is looked at where it is: its name opens the document, the photo or the
+How it is given is the screen's (`RecordField file`):
+
+```tsx
+<RecordField record={visit} name="photo" />                              {/* «Take a photo» */}
+<RecordField record={visit} name="tour" file={{ camera: "video" }} />    {/* or "both" */}
+<RecordField record={visit} name="note" file={{ microphone: { maxSeconds: 90 }, accept: "audio/*" }} />
+```
+
+The device's camera is offered beside the file dialog when what the field takes is a picture;
+`camera: false` takes it off. The microphone is offered where the screen asks for it: a voice note is
+heard before it is given, and from there it is a file like any other — its link, its progress, its
+refusal. Neither is drawn where the device has none. `accept` is what the dialog offers first; what
+the file may be is still the backend's.
+
+What a field holds is looked at where it is: its name opens the document, the photo or the
 recording over the record, and what was typed stays (`FileShown`, web-ui's `FilePreviewDialog`).
 Stories 68 and 76.
+
+### A pile of them, one after another
+
+Thirty receipts on the desk are thirty times «Save», back to the list, «New». `saveAndNew` puts
+«Save and new» beside «Save» while the record does not exist yet:
+
+```tsx
+<EntityRecord {...props} entity={expenses} saveAndNew />
+<EntityRecord {...props} entity={expenses}
+  saveAndNew={(stored) => ({ supplier_id: stored.supplier_id, date: stored.date })} />
+```
+
+It stores this one, says which it was —«Saved · F-2026-0065», with the way to open it— and leaves the
+next in its place: the model's defaults, what its reference carried (`newRef(values)`) and what the
+function takes from the one stored. The cursor is in the first field left to fill, and ⌘⇧S (Ctrl+Shift+S)
+does it without leaving the keyboard. What it brings from the one before was typed by nobody, so
+there is nothing to save until something is.
+
+- **Refused, nothing starts over**: what was typed stays, with the reason in its field.
+- **Something typed while it was being stored** belongs to the one stored: the screen stays on it,
+  with that still to save.
+- **A record another field asked for** (`api.pick`) does not offer it: it is that one that is awaited.
+
+A screen of its own asks `useRecordScreen(expenses, { saveAndNew })` and gives its tree
+`key={screen.stored}`, so nothing half written in a control passes to the next; below it,
+`record.edit.saveAndNew(next?)` answers what was stored (`StoredRecord`), or `null` when it did not
+go on. Story 125.
 
 ### What a refused save has to correct, together
 

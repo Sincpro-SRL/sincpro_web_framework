@@ -1,14 +1,15 @@
 "use client";
 
 import { type AnyRecord, labelOf } from "@sincpro/criteria";
+import { isEmptyValue } from "@sincpro/web-framework/core/edit";
 import { type FieldControl } from "@sincpro/web-framework/web/record/control";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
 import {
   type ReadyRecord,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import { FormSection } from "@sincpro/web-ui";
-import { type ReactNode } from "react";
+import { FormSection, goToField } from "@sincpro/web-ui";
+import { type ReactNode, useEffect, useRef } from "react";
 
 /** A field drawn the screen's way inside `RecordScreen.Fields`: its control, and the record. */
 export type FieldDrawn = (control: FieldControl, record: ReadyRecord<AnyRecord>) => ReactNode;
@@ -34,24 +35,42 @@ export function Fields({
 }) {
   const state = useScreenState("Fields");
   const shown = names ?? state.fields;
-  const { meta, locale } = state.reading;
+  const { cursorFor, screen, reading } = state;
+  const mark = useRef<HTMLSpanElement>(null);
+  const writable = shown.filter((name) => {
+    const { visible, readonly } = reading.edit.state(name);
+    return visible && !readonly;
+  });
+  const first =
+    writable.find((name) => isEmptyValue(reading.edit.values[name])) ?? writable[0];
+  // The next one of a pile is written without the hand leaving the keyboard: the cursor goes to
+  // the first field left to fill — what it took from the one before is filled already.
+  useEffect(() => {
+    if (first === undefined || cursorFor.current === screen.stored) return;
+    cursorFor.current = screen.stored;
+    goToField(mark.current?.closest("article") ?? null, first);
+  }, [cursorFor, screen.stored, first]);
+  const { meta, locale } = reading;
   const named =
     title !== undefined && shown.length === 1 && labelOf(meta, shown[0]!, locale) === title;
   return (
-    <FormSection columns={state.columns} title={title} hint={hint}>
-      {shown.map((name) => {
-        const own = controls?.[name];
-        return (
-          <RecordField
-            key={name}
-            record={state.reading}
-            name={name}
-            bare={named ? true : undefined}
-            as={own === undefined ? undefined : (control) => own(control, state.reading)}
-          />
-        );
-      })}
-    </FormSection>
+    <>
+      {screen.stored === 0 ? null : <span ref={mark} hidden />}
+      <FormSection columns={state.columns} title={title} hint={hint}>
+        {shown.map((name) => {
+          const own = controls?.[name];
+          return (
+            <RecordField
+              key={name}
+              record={reading}
+              name={name}
+              bare={named ? true : undefined}
+              as={own === undefined ? undefined : (control) => own(control, reading)}
+            />
+          );
+        })}
+      </FormSection>
+    </>
   );
 }
 

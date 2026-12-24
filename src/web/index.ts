@@ -131,7 +131,7 @@ export {
 } from "@sincpro/web-framework/web/record/edit";
 export { EntityPicker } from "@sincpro/web-framework/web/record/EntityPicker";
 export { EntityTags } from "@sincpro/web-framework/web/record/EntityTags";
-export { FileControl } from "@sincpro/web-framework/web/record/fileControl";
+export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
 export {
   type LineColumn,
   type LineControl,

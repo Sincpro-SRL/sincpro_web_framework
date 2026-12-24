@@ -9,6 +9,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { compuerta } from "./support/compuerta";
 import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
+import { microfonoDePrueba } from "./support/microfono";
 
 const meta: Meta = {
   title: "Casos de uso/76 · Subir un archivo desde el registro",
@@ -45,6 +46,10 @@ const organoMeta = defineMeta({
     foto: {
       ...field.embedded(archivoMeta, { label: "Foto general", nullable: true }),
       widget: "image",
+    },
+    mensaje: {
+      ...field.embedded(archivoMeta, { label: "Mensaje a los socios", nullable: true }),
+      widget: "file",
     },
   },
 });
@@ -106,6 +111,24 @@ function Organo() {
       <p className="text-meta text-muted">
         foto: {JSON.stringify(organo.edit.values["foto"])} ·{" "}
         {organo.edit.dirty ? "modificado" : "sin cambios"}
+      </p>
+    </div>
+  );
+}
+
+/** A file the screen asks for its way: a voice note, up to a minute and a half. */
+function SuMensaje() {
+  const organo = useRecord(organos, "o1");
+  if (organo.record === null) return <p className="text-meta text-muted">…</p>;
+  return (
+    <div className="flex max-w-xl flex-col gap-3 p-6">
+      <RecordField
+        record={organo}
+        name="mensaje"
+        file={{ microphone: { maxSeconds: 90 }, accept: "audio/*" }}
+      />
+      <p className="text-meta text-muted">
+        mensaje: {JSON.stringify(organo.edit.values["mensaje"] ?? null)}
       </p>
     </div>
   );
@@ -208,6 +231,41 @@ export const SeCambiaEnElRegistro: Story = {
     ).toBeVisible();
     await expect(pedidos).toEqual(["Organo/o1/foto: Directorio 2026.png"]);
     await expect(canvas.getByText("Directorio 2026.png")).toBeVisible();
+  },
+};
+
+/** Lo que se cuenta hablando: se graba en el campo, se escucha y se sube como cualquier archivo
+ *  (`RecordField file={{ microphone }}`). */
+export const GrabarUnaNotaDeVoz: Story = {
+  render: () => (
+    <Directorio
+      upload={(link, file) => ({ key: link, size: file.size, content_type: file.type })}
+    >
+      <SuMensaje />
+    </Directorio>
+  ),
+  beforeEach: () => {
+    pedidos.length = 0;
+    const microfono = microfonoDePrueba();
+    return microfono.devolver;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boton = (name: string) => canvas.findByRole("button", { name });
+    const grabar = await boton("Grabar una nota de voz");
+    await expect(input(canvasElement).accept).toBe("audio/*");
+    await userEvent.click(grabar);
+    await expect(await canvas.findByText(/^0:0\d de 1:30$/)).toBeVisible();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await userEvent.click(await boton("Detener"));
+    // Nada se subió todavía: primero se escucha.
+    await expect(await canvas.findByLabelText("Lo que se grabó")).toBeVisible();
+    await expect(pedidos).toEqual([]);
+    await userEvent.click(await boton("Usar la grabación"));
+    await expect(await canvas.findByText('mensaje: "up-1"')).toBeVisible();
+    await expect(pedidos).toEqual([
+      expect.stringMatching(/^Organo\/o1\/mensaje: Nota de voz .*\.(webm|m4a)$/),
+    ]);
   },
 };
 

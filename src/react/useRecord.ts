@@ -129,6 +129,11 @@ export type Editing = {
   /** The draft this caller keeps on the server, when there is one. */
   draft: Draft | null;
   save: () => Promise<boolean>;
+  /** Stores the new record and starts another in its place — a pile of expenses to load —: with
+   *  the model's defaults, what the reference carries and what `next` takes from the one stored
+   *  (its supplier, its date). `null` when it did not: refused, or something was typed while it
+   *  travelled — that is of the one stored, which stays open with it. Only while it is new. */
+  saveAndNew?: (next?: (stored: AnyRecord) => AnyRecord) => Promise<StoredRecord | null>;
   discard: () => void;
   /** Store the current edit as a draft — only when the entity declares where (`draft` or
    *  `edit`), and the record exists or is born by `Edit` under the key minted for it. */
@@ -139,6 +144,10 @@ export type Editing = {
    *  on. Pressed meanwhile, «Save» stores the record with it. */
   hold: (work: Promise<boolean>) => void;
 };
+
+/** What `saveAndNew` stored: its identity, when the server said it, and what it was stored with
+ *  — the form's values and what the server answered over them. */
+export type StoredRecord = { id: string | null; values: AnyRecord };
 
 export type RecordReading<T> = RecordState<T> & {
   entity: Entity<T & AnyRecord>;
@@ -170,6 +179,8 @@ type Opening = {
   entity: string;
   given: string;
   start: unknown;
+  /** What a new one starts with besides, taken from the one stored before it (`saveAndNew`). */
+  carried: AnyRecord;
   /** The id a new one took when it was stored. */
   born: string | null;
   /** The key a new one is born under when it is created by `Edit`: minted on the first gesture
@@ -193,10 +204,12 @@ const openingOf = (
   given: string,
   start: unknown,
   readFor: string | null = null,
+  carried: AnyRecord = {},
 ): Opening => ({
   entity,
   given,
   start,
+  carried,
   born: null,
   minted: null,
   readFor,
@@ -204,6 +217,18 @@ const openingOf = (
   sent: null,
   held: new Set(),
   unasked: [],
+});
+
+/** What a new record holds before anything is typed: its model's defaults, what its reference
+ *  carries, and what it takes from the one stored before it. */
+const newRecordOf = (
+  meta: Meta | null,
+  start: string | undefined,
+  carried: AnyRecord = {},
+): AnyRecord => ({
+  ...defaultsOf(meta),
+  ...(start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } })),
+  ...carried,
 });
 
 /** Whether the screen still asks for the record that is open: the same reference, or the id the
@@ -247,12 +272,9 @@ export function useRecord<T extends AnyRecord>(
   const startedFrom = (read: RecordRead<T>): RecordState<T> => {
     if (read.meta) metas.set(entity.key, read.meta);
     const meta = read.meta ?? knownModelOf(metas, entity) ?? null;
-    const starting =
-      start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } });
     return {
       status: "ready",
-      record:
-        read.id === "" ? ({ ...defaultsOf(meta), ...starting } as T) : (read.record as T),
+      record: read.id === "" ? (newRecordOf(meta, start) as T) : (read.record as T),
       meta,
       error: null,
     };
@@ -400,11 +422,9 @@ export function useRecord<T extends AnyRecord>(
           reading.current = null;
           settle();
           opening.readFor = id;
-          const starting =
-            start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } });
           setState({
             status: "ready",
-            record: { ...defaultsOf(meta), ...starting } as T,
+            record: newRecordOf(meta ?? null, start, opening.carried) as T,
             meta: meta ?? null,
             error: null,
           });
@@ -658,11 +678,12 @@ export function useRecord<T extends AnyRecord>(
     refused(error, since);
     if (since.length > 0) ask(typedNow.current, since);
   };
+  /** What was typed after a write left with `own`. */
+  const typedSince = (own: { values: AnyRecord }) =>
+    Object.entries(typedNow.current).filter(([name, value]) => value !== own.values[name]);
   /** The new record was stored under `key`: the hook becomes it, with what was typed since. */
   const become = (own: { stored: boolean; values: AnyRecord }, key: string) => {
-    const since = Object.entries(typedNow.current).filter(
-      ([name, value]) => value !== own.values[name],
-    );
+    const since = typedSince(own);
     own.stored = true;
     forget();
     if (since.length > 0) write(Object.fromEntries(since));
@@ -670,6 +691,23 @@ export function useRecord<T extends AnyRecord>(
     reading.current?.abort();
     setState((now) => ({ status: "loading", record: null, meta: now.meta, error: null }));
     setBorn(key);
+  };
+
+  /** The new record was stored and another takes its place: nothing of it stays but `carried`. */
+  const startOver = (carried: AnyRecord) => {
+    forget();
+    reading.current?.abort();
+    setOpening(openingOf(entity.key, given, start, "", carried));
+    setRewritten(new Set());
+    setDraft(null);
+    setCreated(null);
+    setSaving(false);
+    setState((now) => ({
+      status: "ready",
+      record: newRecordOf(now.meta, start, carried) as T,
+      meta: now.meta,
+      error: null,
+    }));
   };
 
   // What a write carries is what the form holds when it leaves — not what it held in the render
@@ -763,18 +801,24 @@ export function useRecord<T extends AnyRecord>(
       draft !== null && (draft.values === undefined || Object.keys(changed).length > 0),
     draft,
     hold,
-    save: async () => {
-      if (opening.held.size > 0) {
-        setSaving(true);
-        const answers = await Promise.all(opening.held);
-        if (!isOpen()) return false;
-        if (answers.includes(false)) {
-          setSaving(false);
-          return false;
+    save: () => storeForm(land),
+    ...(isNew
+      ? {
+          saveAndNew: async (next) => {
+            let stored: StoredRecord | null = null;
+            const another: Landing = (own, key, answer) => {
+              if (typedSince(own).length > 0) return land(own, key, answer);
+              stored = {
+                id: key,
+                values: { ...own.values, ...(answer as AnyRecord | null) },
+              };
+              startOver(next?.(stored.values) ?? {});
+            };
+            await storeForm(another);
+            return stored;
+          },
         }
-      }
-      return isNew && !byEdit ? create() : store();
-    },
+      : {}),
     discard: () => {
       forget();
       // The draft lives on the server: discarding only here would bring it back on the next read.
@@ -838,7 +882,11 @@ export function useRecord<T extends AnyRecord>(
     try {
       await operations.call(route, withTargetsOf(route, opening.shown, body));
       own.stored = true;
-      if (isOpen()) readAgain();
+      if (!isOpen()) return true;
+      // A reading asked before it was dropped may have brought it back meanwhile: the save that
+      // waited for this would go against a draft the server no longer has.
+      putDraft(null);
+      readAgain();
     } catch (error) {
       if (isOpen()) {
         // Still kept there: it can be discarded again.
@@ -849,7 +897,35 @@ export function useRecord<T extends AnyRecord>(
     return true;
   }
 
-  async function store(): Promise<boolean> {
+  /** Where the screen goes once a new record is stored: `key` is its identity, when it is known. */
+  type Landing = (own: ReturnType<typeof send>, key: string | null, answer: unknown) => void;
+
+  /** It becomes the record stored; one whose identity nobody said leaves an empty form. */
+  function land(...[own, key, answer]: Parameters<Landing>): void {
+    if (key !== null) return become(own, key);
+    opening.sent = null;
+    forget();
+    setCreated(answer);
+    setSaving(false);
+  }
+
+  /** Stores what is on the form, after what the save waits for — a file on its way. The wait is
+   *  written here and not in a function of its own: one step later, a draft kept after the save
+   *  was pressed would go before it. */
+  async function storeForm(landing: Landing): Promise<boolean> {
+    if (opening.held.size > 0) {
+      setSaving(true);
+      const answers = await Promise.all(opening.held);
+      if (!isOpen()) return false;
+      if (answers.includes(false)) {
+        setSaving(false);
+        return false;
+      }
+    }
+    return isNew && !byEdit ? create(landing) : store(landing);
+  }
+
+  async function store(landing: Landing): Promise<boolean> {
     if (editing === undefined) throw new Error(`${entity.key} has no edit`);
     const values = valuesNow();
     const own = send(values);
@@ -864,7 +940,7 @@ export function useRecord<T extends AnyRecord>(
       if (!isOpen()) return true;
       setDraft(null);
       // Stored under the key it was born with: the hook becomes that record and reads it.
-      if (isNew) become(own, key);
+      if (isNew) landing(own, key, own.answer);
       else {
         own.stored = true;
         readAgain();
@@ -880,7 +956,7 @@ export function useRecord<T extends AnyRecord>(
     }
   }
 
-  async function create(): Promise<boolean> {
+  async function create(landing: Landing): Promise<boolean> {
     const creator = entity.operations.commands?.create;
     if (creator === undefined) throw new Error(`${entity.key} has no create`);
     const values = valuesNow();
@@ -895,17 +971,11 @@ export function useRecord<T extends AnyRecord>(
       creating.current.settle(null);
       if (!isOpen()) return true;
       const key = state.meta?.get_id || state.meta?.identity || "id";
-      const made =
-        typeof answer === "object" && answer !== null
-          ? (answer as AnyRecord)[key]
-          : undefined;
-      if (typeof made === "string" || typeof made === "number") become(own, String(made));
-      else {
-        opening.sent = null;
-        forget();
-        setCreated(answer);
-        setSaving(false);
-      }
+      const said =
+        typeof answer === "object" && answer !== null ? (answer as AnyRecord) : null;
+      const made = said?.[key];
+      const known = typeof made === "string" || typeof made === "number";
+      landing(own, known ? String(made) : null, answer);
       return true;
     } catch (error) {
       creating.current.settle(error);

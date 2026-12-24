@@ -5,6 +5,7 @@ import {
   defineMeta,
   field,
   memoryTransport,
+  type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
@@ -24,6 +25,12 @@ const parcelMeta = defineMeta({
 const parcels = restEntity<Parcel>("warehouse:parcel", {
   list: "/parcels",
   edit: "PUT /parcels/{id}",
+});
+
+const drafted = restEntity<Parcel>("warehouse:drafted", {
+  list: "/parcels",
+  edit: "PUT /parcels/{id}",
+  drafts: true,
 });
 
 test("what a screen writes late, for the record of before, touches no other one", async () => {
@@ -62,5 +69,70 @@ test("what a screen writes late, for the record of before, touches no other one"
   assert.equal(reading.edit.dirty, false);
   await act(async () => reading.edit.set("note", "its own"));
   assert.equal(reading.edit.values["note"], "its own");
+  await act(() => root.unmount());
+});
+
+test("a draft that was dropped does not come back with a reading asked before", async () => {
+  configureProcess({ logger: { engine: memoryLogger() } });
+  let draft: { version: number; values: { note: string } } | null = null;
+  const parcel = () => ({ id: "P-1", note: "first", version: 1, ...draft?.values });
+  const saved: unknown[] = [];
+  let reads = 0;
+  let letGo = () => undefined as void;
+  /** sincpro_framework's `Edit` with drafts; the second reading waits to be let go. */
+  const operations = {
+    async call({ role }: { role: string }, input: Record<string, unknown>) {
+      if (role !== "edit") {
+        const answer = {
+          parcel: parcel(),
+          draft: draft && { version: draft.version, origin_version: 1 },
+        };
+        reads += 1;
+        if (reads === 2) await new Promise<void>((go) => (letGo = go));
+        return answer;
+      }
+      const { action, values, version } = input;
+      if (action === "save") saved.push(version);
+      draft =
+        action === "save_draft"
+          ? { version: Number(version) + 1, values: values as { note: string } }
+          : null;
+      // The drop is answered once the reading asked before it has landed.
+      if (action === "discard") await new Promise((go) => setTimeout(go, 20));
+      return {
+        parcel: parcel(),
+        draft: draft && { version: draft.version, origin_version: 1 },
+      };
+    },
+  } as unknown as OperationTransport;
+  const { container } = installDocument();
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(container());
+  let reading!: RecordReading<Parcel>;
+  function Screen() {
+    reading = useRecord(drafted, "P-1");
+    return null;
+  }
+  const rest = (milliseconds = 5) =>
+    act(() => new Promise((done) => setTimeout(done, milliseconds)));
+  await act(async () =>
+    root.render(
+      <FrameworkProvider operations={operations} metas={{ [drafted.key]: parcelMeta }}>
+        <Screen />
+      </FrameworkProvider>,
+    ),
+  );
+  await rest();
+  await act(async () => reading.edit.set("note", "half written"));
+  await act(async () => void reading.edit.keep?.());
+  await act(async () => reading.reload());
+  await act(async () => reading.edit.discard());
+  await act(async () => letGo());
+  await act(async () => reading.edit.set("note", "the good one"));
+  await act(async () => void reading.edit.save());
+  await rest(60);
+  // Against the record, not against the draft the server no longer has: that was a conflict of
+  // the person with themselves.
+  assert.deepEqual(saved, [0]);
   await act(() => root.unmount());
 });

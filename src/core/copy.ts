@@ -79,6 +79,10 @@ export type FrameworkCopy = {
     partial: (shown: number, total: number, exact?: boolean) => string;
     /** The title of a record that does not exist yet, after the model's name. */
     creating: (name: string) => string;
+    /** A new record was stored and the form is already the next one's: which it was. */
+    stored: (name: string) => string;
+    /** Opens the one just stored. */
+    openStored: string;
     /** The list's button that opens the form of a new record. */
     create: string;
     /** A record's one2many: the button that opens the form of a new related record. */
@@ -363,6 +367,8 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     partial: (shown, total, exact = true) =>
       `Showing ${shown} of ${exact ? "" : "at least "}${total}.`,
     creating: (name) => (name ? `${name} · new` : "New"),
+    stored: (name) => (name ? `Saved · ${name}` : "Saved"),
+    openStored: "Open",
     create: "New",
     add: "Add",
     addMany: "Add several…",
@@ -528,6 +534,8 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     partial: (shown, total, exact = true) =>
       `Se muestran ${shown} de ${exact ? "" : "al menos "}${total}.`,
     creating: (name) => (name ? `${name} · nuevo` : "Nuevo"),
+    stored: (name) => (name ? `Guardado · ${name}` : "Guardado"),
+    openStored: "Abrir",
     create: "Nuevo",
     add: "Agregar",
     addMany: "Agregar varios…",

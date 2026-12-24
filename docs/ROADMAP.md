@@ -2948,6 +2948,14 @@ used for every day and web-ui could already draw or draws now:
 - **The keys that work here, one press away** (124). Nobody finds out that Alt+← goes back or that
   a table answers to the arrows; «?» says it, reading what is bound so it never says one that does
   nothing.
+- **A pile of new records** (125): «Save and new», the button SAP Business One puts on its own
+  documents («Add & New»). Opt-in: beside every «Save» it would be a button nobody presses on a
+  company's settings. The remembered choice of the last one used is left out — the shortcut costs
+  nothing to learn and a button that changes what it does is read every time.
+- **A voice note where a file goes** (76): `RecordField file={{ microphone }}`.
+- **A draft that was dropped came back** with a reading asked before it, and the save pressed next met
+  a conflict of the person with themselves: once in thousands of random sequences
+  (`tests/recordAtRandom.test.tsx`), pinned in `tests/recordOpening.test.tsx`.
 - **A branch in any order** (`tests/treeAtRandom.test.tsx`): a branch open on another page stayed
   «reading» for ever after a write, one that failed to be read again kept rows that were no longer
   so, and the spreadsheet of a tree carried its first level alone. Back from another face, the rows

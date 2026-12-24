@@ -5,8 +5,26 @@ import { useUpload } from "@sincpro/web-framework/react/useUpload";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
 import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
-import { type AttachmentFile, type CameraMode, DropZone } from "@sincpro/web-ui";
+import {
+  type AttachmentFile,
+  type CameraMode,
+  DropZone,
+  type MicrophoneOptions,
+} from "@sincpro/web-ui";
 import { useRef, useState } from "react";
+
+/** How a file is given, the screen's way (`RecordField file`). */
+export type FileLook = {
+  /** Offers the device's camera beside the file dialog — «Take a photo» — where there is one. By
+   *  default, for a picture; `"video"` or `"both"` for a field that keeps a recording. */
+  camera?: boolean | CameraMode;
+  /** Offers to record a voice note — heard before it is given — where there is a microphone:
+   *  what a visit found, said on the way out. `{ maxSeconds }` for how long it may be. */
+  microphone?: boolean | MicrophoneOptions;
+  /** What the file dialog offers first, as an input's `accept`. By default pictures for a
+   *  picture, anything for a file. What it may be is still the backend's. */
+  accept?: string;
+};
 
 /**
  * A record's file or picture, given by a person: what it holds now — its picture or its kind,
@@ -26,16 +44,15 @@ export function FileControl({
   control,
   image = false,
   camera = image,
+  microphone,
+  accept = image ? "image/*" : undefined,
   stored: saved,
   onKept,
   onSending,
-}: {
+}: FileLook & {
   control: FieldControl;
   /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
   image?: boolean;
-  /** Offers the device's camera beside the file dialog — «Take a photo» — where there is one. By
-   *  default, for a picture; `"video"` or `"both"` for a field that keeps a recording. */
-  camera?: boolean | CameraMode;
   /** What the record holds as saved: what a file sent and not saved yet gives way to when it is
    *  taken back. Absent, what the field held before it. */
   stored?: unknown;
@@ -92,8 +109,9 @@ export function FileControl({
     <DropZone
       size="sm"
       onFile={take}
-      accept={image ? "image/*" : undefined}
+      accept={accept}
       camera={camera}
+      microphone={microphone}
       busy={upload.busy}
       progress={Math.round((upload.progress ?? 0) * 100)}
       fileName={upload.busy ? (upload.name ?? undefined) : undefined}

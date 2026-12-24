@@ -193,8 +193,11 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
       </FrameworkProvider>,
     );
 
+  const { broken: rules } = service;
   const told: string[] = [];
   let typed = new Map<string, string>();
+  /** Every one stored by «save and new». */
+  const pile = new Set<string | null>();
   let opened = "A";
   let written = 0;
   let isDown = false;
@@ -220,6 +223,21 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
       if (!isReady() || edit.saving || !edit.dirty || edit.conflict) return;
       told.push("save");
       void edit.save();
+    },
+    saveAndNew: () => {
+      const { edit } = reading;
+      if (!isReady() || edit.saving || !edit.dirty || edit.conflict) return;
+      if (edit.saveAndNew === undefined) return;
+      told.push("save and new");
+      void edit.saveAndNew().then((one) => {
+        if (one === null) return;
+        if (one.id === null || pile.has(one.id)) rules.push("the next one is the one before");
+        pile.add(one.id);
+        for (const [name, value] of typed)
+          if (!service.stored.has(`${one.id} ${value}`))
+            rules.push(`${name}=${value} was typed and is in neither`);
+        typed = new Map();
+      });
     },
     reload: () => {
       if (isReady() && reading.edit.conflict) return;
@@ -272,15 +290,16 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
       reading.edit.discard();
     },
   };
-  const { type, erase, save, reload, readTheirs, openAnother, answer, answers } = gestures;
-  const common = [type, type, type, type, erase, save, save, save, reload, readTheirs];
+  const { type, erase, save, saveAndNew, reload, readTheirs, openAnother, answer, answers } =
+    gestures;
+  const saves = [save, save, saveAndNew, saveAndNew];
+  const common = [type, type, type, type, erase, ...saves, reload, readTheirs];
   const answered = [openAnother, answer, answer, answer, answers];
   const own = isAlone
     ? [gestures["keep"], gestures["keep"], gestures["discard"]]
     : [gestures["somebody"], gestures["network"]];
   const possible = [...common, ...answered, ...own] as (() => void)[];
 
-  const { broken: rules } = service;
   const look = () => {
     if (!isReady()) return;
     const { id, edit } = reading;

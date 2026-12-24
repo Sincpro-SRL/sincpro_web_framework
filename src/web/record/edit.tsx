@@ -27,7 +27,7 @@ import {
   type FieldControl,
   RelationPicker,
 } from "@sincpro/web-framework/web/record/control";
-import { FileControl } from "@sincpro/web-framework/web/record/fileControl";
+import { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
 import { type LinesLook, RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
 import {
   type RecordOpening,
@@ -129,6 +129,7 @@ function KeyPerson({
  *     <RecordField record={invoice} name="customer_id" />
  *     <RecordField record={invoice} name="lines" lines={{ controls: { qty: Stepper } }} />
  *     <RecordField record={pago} name="recibo.numero" />
+ *     <RecordField record={visit} name="note" file={{ microphone: true, accept: "audio/*" }} />
  */
 
 export function RecordField<T extends Record<string, unknown>>({
@@ -138,6 +139,7 @@ export function RecordField<T extends Record<string, unknown>>({
   bare = false,
   lines: look,
   list: listed,
+  file: given,
 }: {
   record: RecordReading<T>;
   name: string;
@@ -150,6 +152,9 @@ export function RecordField<T extends Record<string, unknown>>({
   /** A one2many of a declared entity, the screen's way: anything `EntityList` takes — its
    *  cells, row actions, commands, faces of its own. What it passes wins over the defaults. */
   list?: Omit<EntityListProps<AnyRecord>, "listing" | "embedded">;
+  /** A file, the screen's way: whether the camera or the microphone is offered beside the file
+   *  dialog, and what the dialog offers first. */
+  file?: FileLook;
 }) {
   const { meta, locale, edit } = record;
   const view = viewOf(meta, name, locale);
@@ -276,34 +281,30 @@ export function RecordField<T extends Record<string, unknown>>({
       : {}),
   };
   const field = fieldMetaOf(meta, name);
-  if (as === undefined && holdsFile(field)) {
-    // A file is ONE value — its picture or its kind, the name it was sent with, its type and
-    // size —, never a section of its parts. Another one is given through the application's
-    // uploads (`FrameworkProvider uploads`); without them, it is only read.
+  const isFile = as === undefined && holdsFile(field);
+
+  /** A file is ONE value — its picture or its kind, the name it was sent with, its type and
+   *  size —, never a section of its parts. Another one is given through the application's
+   *  uploads (`FrameworkProvider uploads`); without them, it is only read. */
+  function fileOf(): ReactNode {
+    if (!state.readonly && uploads !== undefined && !nested)
+      return (
+        <FileControl
+          {...given}
+          control={control}
+          image={field?.widget === "image"}
+          stored={record.record?.[name]}
+          // Answered no value: the backend already put the file in the record — read it again.
+          // Not over a conflict: reading it is the person's to ask, and drops what they typed.
+          onKept={(published) => {
+            if (published.value !== undefined) control.set(published.value);
+            else if (!record.edit.conflict) record.reload();
+          }}
+          onSending={record.edit.hold}
+        />
+      );
     const file = attachmentOf(value);
-    const editable = !state.readonly && uploads !== undefined && !nested;
-    return (
-      <Field name={at} label={view.label} hint={view.help} error={error}>
-        {editable ? (
-          <FileControl
-            control={control}
-            image={field?.widget === "image"}
-            stored={record.record?.[name]}
-            // Answered no value: the backend already put the file in the record — read it again.
-            // Not over a conflict: reading it is the person's to ask, and drops what they typed.
-            onKept={(published) => {
-              if (published.value !== undefined) control.set(published.value);
-              else if (!record.edit.conflict) record.reload();
-            }}
-            onSending={record.edit.hold}
-          />
-        ) : file === null ? (
-          <ReadValue value="—" />
-        ) : (
-          <FileShown file={file} size="md" />
-        )}
-      </Field>
-    );
+    return file === null ? <ReadValue value="—" /> : <FileShown file={file} size="md" />;
   }
 
   /** A many2one of a declared entity: chosen by the server's literal search, opened where the
@@ -368,6 +369,7 @@ export function RecordField<T extends Record<string, unknown>>({
   const choices = choicesOf(place.meta, place.name, locale);
   if (
     as === undefined &&
+    !isFile &&
     !state.readonly &&
     view.type.endsWith("[]") &&
     choices.length > 0 &&
@@ -388,6 +390,8 @@ export function RecordField<T extends Record<string, unknown>>({
   const input =
     as !== undefined ? (
       as(control)
+    ) : isFile ? (
+      fileOf()
     ) : relation !== undefined && !relation.many && target !== undefined ? (
       manyToOne()
     ) : holdsRichText(field) ? (

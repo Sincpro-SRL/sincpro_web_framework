@@ -63,6 +63,7 @@ export { useQueryCache } from "@sincpro/web-framework/react/useQueryCache";
 export {
   type Editing,
   type RecordReading,
+  type StoredRecord,
   type RecordState,
   useRecord,
 } from "@sincpro/web-framework/react/useRecord";

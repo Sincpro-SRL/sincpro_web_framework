@@ -179,6 +179,10 @@ export type RecordScreenProps<T extends AnyRecord> = {
     | undefined;
   /** How a new one is named: «Nueva noticia». Without it, the model's name and «nuevo». */
   creating?: string | undefined;
+  /** «Save and new» beside Save while it is new: this one is stored and the next takes its
+   *  place, the cursor in the first field to fill. A function says what the next one starts with, from
+   *  the one stored. See `RecordScreenOptions`. */
+  saveAndNew?: boolean | ((stored: T) => Partial<T>) | undefined;
   /** The dock's word on its moment, the screen's way — one that depends on who looks. Without
    *  it, the entity's (`presented(entity, { moment })`). */
   moment?: ((record: T) => DockMoment | undefined) | undefined;
@@ -229,6 +233,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   subtitle,
   tag,
   creating,
+  saveAndNew,
   moment,
   links,
   fields,
@@ -272,6 +277,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       subtitle,
       tag,
       creating,
+      saveAndNew,
       moment,
       initial,
       history,
@@ -294,7 +300,11 @@ function RecordScreenRoot<T extends AnyRecord>({
   const hasUnsaved = (reading.status === "ready" && reading.edit.dirty) || unsaved.size > 0;
   const reloading = useAutoReload(autoReload, { entity, paused: hasUnsaved });
   const talk = useConversationActivity(conversation, reading.isNew ? "" : reading.id);
-  const [page, setPage] = useState<string | undefined>(undefined);
+  // The page of the record on screen: the next one of a pile starts on its first.
+  const [opened, setOpened] = useState<{ of: number; page: string } | undefined>(undefined);
+  const page = opened?.of === screen.stored ? opened.page : undefined;
+  const setPage = (next: string) => setOpened({ of: screen.stored, page: next });
+  const cursorFor = useRef(screen.stored);
   const [restoredAway, setRestoredAway] = useState(false);
   // The related lists it links to, counted together — before anything returns early: the hook
   // asks nothing while the record is not read.
@@ -419,6 +429,7 @@ function RecordScreenRoot<T extends AnyRecord>({
     pages: (pages ?? layout.pages).filter(notByItsWay),
     page,
     setPage,
+    cursorFor,
     // On a phone a form is one column: two side by side at 400 px squeezed a text area beside
     // its word (web-ui's grid does not narrow by itself).
     columns: phone || (api.surface !== "page" && api.surface !== "modal") ? 1 : 2,
@@ -492,7 +503,10 @@ function RecordScreenRoot<T extends AnyRecord>({
         {refused === undefined ? null : (
           <Refused error={refused.error} onRetry={refused.reload} />
         )}
-        <Record {...screen.record}>{resolveParts(tree, state)}</Record>
+        {/* The next one of a pile starts clean: nothing half written in a control stays. */}
+        <Record key={screen.stored} {...screen.record}>
+          {resolveParts(tree, state)}
+        </Record>
         {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
         {lifecycle.dialog}
         {docked.map((one) => (

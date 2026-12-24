@@ -280,6 +280,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   visible.** It is in the document before it is shown, and on a loaded runner a single
   `expect(…).toBeVisible()` lands on its first frame (opacity 0) and fails at once — stories 09,
   29 and 30 did, in full runs only. Wait for it: `await waitFor(() => expect(…).toBeVisible())`.
+- **A play leaves the field (`userEvent.tab()`) before what it typed in goes away.** user-event
+  dispatches a `change` when a field it typed in loses the focus; removed by React with the focus in
+  it, that lands inside the commit («Should not already be working») and React stops for good: every
+  later play of the file fails on an empty screen. No browser does it: a save by the keyboard from
+  inside the field is right (story 125).
 - **A long play runs out of time before it fails an assertion.** A story is one scenario; a play
   that walks ten (search, open, edit, save, a modal, its rows…) passes alone and times out under
   load. Split it.
