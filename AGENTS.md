@@ -496,6 +496,22 @@ transport`, `uploadTo`): the operations — and their cache — carry no bytes. 
   called on the client itself (`sentryReporter`): what depends on the error (its `digest`) is
   added where the error is in hand — a wrapper of the client's `captureException`.
 
+- **`listing.question` is what the rows on screen answer; `listing.searched` is the set.** Of a tree
+  the first is one level of it, and a figure, a stage or an export of it speaks of every level:
+  they read `searched`. A new piece that counts or adds up over a listing does the same.
+- **A branch is read by its own question and its answer may come late**: another order, another
+  scope, a write. `useTree` drops an answer nobody waits for and closes what is no longer on screen;
+  a branch left open with nothing in hand is «reading» for ever. `tests/treeAtRandom.test.tsx` is
+  where that shows, not a story.
+- **A record's collection may be `{ items, … }` in `edit.values`** until somebody edits it: read it
+  with `relatedOf`, never as an array.
+- **A window drawn by a cell bubbles to its row through React**, though the page holds it elsewhere:
+  a press inside it opened the record. Whoever opens one from a cell stops the event (`FileShown`).
+- **A field is found on the page by `data-field-name`** (web-ui's `Field name`), which `RecordField`
+  writes: a control drawn without it is one «take me to it» cannot reach (`RecordScreen.Problems`).
+- **A play never changes the page inside `waitFor`**: Testing Library runs it again on every change
+  of the page, so one that marks an element never ends, and the whole run hangs with it.
+
 ## Before you hand it back
 
 ```bash

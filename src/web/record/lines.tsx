@@ -415,6 +415,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
   const paste = (pasted: readonly PastedLine<AnyRecord>[]) => {
     const work = readPastedLines(pasted, {
       definition,
+      columns: shown,
       locale: locale ?? "en",
       writable: (line, field) =>
         definition?.fields[field]?.readonly !== true &&
@@ -427,7 +428,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
         return recordNamed(operations, target, meta, text);
       },
     }).then(
-      ({ lines: read, unread }) => {
+      ({ lines: read, unread, strange }) => {
         const copy = frameworkCopy().record;
         if (read.length > 0) {
           const before = new Map(now.current.map((line) => [keyOf(line), line]));
@@ -440,14 +441,18 @@ export function RecordLinesEditor<T extends AnyRecord>({
             },
           });
         }
-        if (unread.length > 0)
-          toast?.show({
-            tone: "warn",
-            message: copy.notRead(
-              unread.length,
-              unread.slice(0, 3).map((one) => `${one.label} «${one.text}»`),
-            ),
-          });
+        const left = [
+          ...(strange.length > 0 ? [copy.noColumnFor(strange)] : []),
+          ...(unread.length > 0
+            ? [
+                copy.notRead(
+                  unread.length,
+                  unread.slice(0, 3).map((one) => `${one.label} «${one.text}»`.trim()),
+                ),
+              ]
+            : []),
+        ];
+        if (left.length > 0) toast?.show({ tone: "warn", message: left.join(" · ") });
         return true;
       },
       (failure: unknown) => {

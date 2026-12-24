@@ -90,6 +90,8 @@ export type FrameworkCopy = {
     pasted: (lines: number) => string;
     undoPaste: string;
     notRead: (cells: number, some: readonly string[]) => string;
+    /** Titles of the range that name no column of the lines: theirs was left out. */
+    noColumnFor: (titles: readonly string[]) => string;
     /** The record's own `Delete` (its dry run is shown before it runs). */
     delete: string;
     /** Into the entity's trash (`Archive`): out of every reading, nothing lost. */
@@ -341,6 +343,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     undoPaste: "Undo",
     notRead: (cells, some) =>
       `${cells === 1 ? "1 cell was" : `${String(cells)} cells were`} not understood: ${some.join(", ")}${cells > some.length ? "…" : ""}`,
+    noColumnFor: (titles) => `No column here for: ${titles.join(", ")}`,
     delete: "Delete",
     archive: "Move to the trash",
     restore: "Restore",
@@ -505,6 +508,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     undoPaste: "Deshacer",
     notRead: (cells, some) =>
       `${cells === 1 ? "1 celda no se entendió" : `${String(cells)} celdas no se entendieron`}: ${some.join(", ")}${cells > some.length ? "…" : ""}`,
+    noColumnFor: (titles) => `Acá no hay columna para: ${titles.join(", ")}`,
     delete: "Eliminar",
     archive: "Mover a la papelera",
     restore: "Restaurar",

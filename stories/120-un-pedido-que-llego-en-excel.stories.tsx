@@ -21,7 +21,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Un cliente manda cuarenta líneas en una planilla y se escribían de a una. Se copia el rango y **se pega sobre las líneas**: cae desde la línea en la mano hacia abajo y lo que sobra son líneas nuevas. Cada celda se lee por **el tipo de su campo**: un número como se escribe en el idioma («1.450,50»), una opción por su nombre, una fecha, y **un producto por su nombre o su código**, que se le pregunta al servidor una vez por cada texto distinto. Lo que no se entiende **no se adivina**: queda sin escribir y se dice cuál fue. Los títulos copiados con el rango no son una línea, una celda vacía no borra nada, y «Deshacer» devuelve lo que había. **Ctrl+D** en una celda trae lo mismo que la línea de arriba.",
+          "Un cliente manda cuarenta líneas en una planilla y se escribían de a una. Se copia el rango y **se pega sobre las líneas**: cae desde la línea en la mano hacia abajo y lo que sobra son líneas nuevas. Cada celda se lee por **el tipo de su campo**: un número como se escribe en el idioma («1.450,50»), una opción por su nombre, una fecha, y **un producto por su nombre o su código**, que se le pregunta al servidor una vez por cada texto distinto. Lo que no se entiende **no se adivina**: queda sin escribir y se dice cuál fue. Los títulos copiados con el rango **dicen qué columna es cuál**, en el orden que las tenga el proveedor, y la que acá no existe se nombra; una celda vacía no borra nada, y «Deshacer» devuelve lo que había. **Ctrl+D** en una celda trae lo mismo que la línea de arriba.",
       },
     },
   },
@@ -129,6 +129,25 @@ export const PegarElRango: Story = {
     await waitFor(() =>
       expect(canvas.getByLabelText("Lo que se guardó")).toHaveTextContent(
         /^CEM-50×12, FIE-12×1200\*, PIN-LX×3\*, .*×7\*, FIE-12×1\*$/,
+      ),
+    );
+  },
+};
+
+/** La planilla del proveedor trae sus columnas en otro orden, y una que acá no existe. */
+export const ConSusTitulosEnOtroOrden: Story = {
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    const canvas = await abrirLaPrimera(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    await userEvent.paste("N°\tCantidad\tProducto\n1\t12\tCEM-50\n2\t30\tPintura látex\n");
+    await expect(await pagina.findByText("Se pegaron 2 líneas")).toBeVisible();
+    await expect(pagina.getByText("Acá no hay columna para: N°")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await canvas.findByRole("button", { name: "Guardar" }));
+    await waitFor(() =>
+      expect(canvas.getByLabelText("Lo que se guardó")).toHaveTextContent(
+        /^CEM-50×12, PIN-LX×30\*$/,
       ),
     );
   },

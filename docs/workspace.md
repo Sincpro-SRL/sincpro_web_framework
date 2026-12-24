@@ -225,6 +225,12 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 An application with its own shell mounts the same pieces itself: `FrameworkProvider`, composer's
 `Composer` with `webUiSkin`, and the three copy tables.
 
+**Ctrl+P prints what the person is working on**: the view with the focus — the record in the panel
+they touched last, not the list behind it —, whole, however far it scrolls, without the bars and the
+buttons. A dialog over it prints itself. What a view leaves out of paper says so with web-ui's
+`data-print="none"`. An application that mounts `Composer` itself marks its own box with web-ui's
+`usePrintTarget`. Story 122.
+
 ### Where state lives
 
 There is no store of ours to learn: each kind of state already has its owner.

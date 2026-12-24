@@ -333,6 +333,19 @@ The generator made them; the team can change them before the refactor:
 - **What is generated lives in `src/domains/<alias>/generated/`** — a layer of its bounded
   context, as `sincpro-client check` reads it —, outside the formatters and the linter.
 
+## What changes on screen without touching the application (5.20)
+
+Nothing has to be written, and people will notice:
+
+- **The name of a file opens it over the page**, in lists and records; it used to download it. The
+  download is beside the name in a record, and in the window everywhere.
+- **Ctrl+P prints the view with the focus**, whole; it used to print the frame of the workspace.
+- **A refused save lists what has to be corrected** above the fields, when there is more than one or
+  the one there is cannot be seen.
+- **Where a person's views are kept, they arrange the columns** too. `arrangeable={false}` takes it
+  off.
+- **A field that takes a picture offers the camera** where there is one.
+
 ## Traps
 
 - What is generated is neither formatted nor edited: a formatter that touches it makes

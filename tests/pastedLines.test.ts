@@ -84,10 +84,16 @@ test("a money keeps its currency", () => {
 });
 
 const range = (rows: Record<string, string>[]): PastedLine<AnyRecord>[] =>
-  rows.map((cells, at) => ({ kind: "change", line: { id: String(at) }, cells }));
+  rows.map((cells, at) => ({
+    kind: "change",
+    line: { id: String(at) },
+    cells,
+    texts: Object.values(cells),
+  }));
 
 const options = {
   definition: line,
+  columns: ["note", "quantity", "price", "unit"],
   locale: "es-BO",
   writable: (_line: AnyRecord, name: string) => name !== "id",
   relationOf: () => undefined,
@@ -111,6 +117,30 @@ test("the copied titles are no line, and the rows keep their place", async () =>
     ],
   );
   assert.deepEqual(unread, []);
+});
+
+test("titles in another order, among others, say which column is which", async () => {
+  const { lines, unread, strange } = await readPastedLines(
+    range([
+      { note: "N°", quantity: "Precio", price: "Cantidad", unit: "Total" },
+      { note: "1", quantity: "4,50", price: "12", unit: "54" },
+    ]),
+    options,
+  );
+  assert.deepEqual(lines[0]?.changes, { price: 4.5, quantity: 12 });
+  assert.deepEqual(strange, ["N°", "Total"]);
+  assert.deepEqual(unread, []);
+});
+
+test("a line that says one title is a line, and what falls past the last column is said", async () => {
+  const [first] = range([{ note: "Precio", quantity: "3" }]);
+  const { lines, unread, strange } = await readPastedLines(
+    [{ ...first!, texts: ["Precio", "3", "de más"] }],
+    options,
+  );
+  assert.deepEqual(lines[0]?.changes, { note: "Precio", quantity: 3 });
+  assert.deepEqual(unread, [{ label: "", text: "de más" }]);
+  assert.deepEqual(strange, []);
 });
 
 test("a blank cell writes nothing; one that may not be written is said", async () => {

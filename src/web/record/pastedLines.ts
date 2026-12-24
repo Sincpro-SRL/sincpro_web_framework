@@ -24,6 +24,9 @@ import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
  * many2one by what its record is called — asked of the server, once per different text, and
  * taken only when ONE record says exactly that: a near miss is somebody else's product. What
  * cannot be read is left out and said, never guessed. A blank cell leaves its field as it is.
+ *
+ * The titles, when they were copied too, say which column is which: a supplier's come in another
+ * order than the screen's, and a price read as a quantity is a wrong order nobody notices.
  */
 
 /** A record found for the text of a cell, or `null`: none, or more than one. */
@@ -32,8 +35,32 @@ export type Found = { id: string; record: AnyRecord };
 /** What a pasted row writes on its line. */
 export type ReadLine = { kind: "change" | "add"; line: AnyRecord; changes: AnyRecord };
 
-/** A cell that was not written: the field's label and what it said. */
+/** A cell that was not written: the field's label — none, past the last column — and what it
+ *  said. */
 export type Unread = { label: string; text: string };
+
+/**
+ * The field each column of the range names, when its first row is the titles; `null` when it is a
+ * line. Two columns called as ours are titles even among others — no line says both —; a single
+ * one is, when it is all the row says.
+ */
+function titlesOf(
+  first: PastedLine<AnyRecord> | undefined,
+  columns: readonly string[],
+  labelOf: (field: string) => string,
+): readonly (string | undefined)[] | null {
+  if (first === undefined) return null;
+  const free = new Map(columns.map((field) => [folded(labelOf(field)), field]));
+  const named = first.texts.map((text) => {
+    const field = free.get(folded(text));
+    // The second column of the same name is not known which one it is.
+    free.delete(folded(text));
+    return field;
+  });
+  const said = first.texts.filter((text) => text !== "").length;
+  const known = named.filter((field) => field !== undefined).length;
+  return known >= 2 || (known > 0 && known === said) ? named : null;
+}
 
 /** Without case, accents or spare spaces: «  Cemento  GRIS » is «cemento gris». */
 function folded(text: string): string {
@@ -135,12 +162,15 @@ export async function readPastedLines(
   pasted: readonly PastedLine<AnyRecord>[],
   {
     definition,
+    columns,
     locale,
     writable,
     relationOf,
     find,
   }: {
     definition: Meta | null;
+    /** The fields on screen, one per column: what a title may name. */
+    columns: readonly string[];
     locale: string;
     /** Whether a person may write `field` on that line: the model's word and the server's. */
     writable: (line: AnyRecord, field: string) => boolean;
@@ -148,25 +178,33 @@ export async function readPastedLines(
     /** The record a text names in the entity of `relation`. */
     find: (relation: RelationField, text: string) => Promise<Found | null>;
   },
-): Promise<{ lines: ReadLine[]; unread: Unread[] }> {
+): Promise<{ lines: ReadLine[]; unread: Unread[]; strange: string[] }> {
   const labelOf = (field: string) => viewOf(definition, field, locale).label;
   const known = (field: string) => definition?.fields[field] !== undefined;
-  // People copy the titles too: a first row that says the columns' names is no line.
-  const [first] = pasted;
-  const titled =
-    first !== undefined &&
-    Object.entries(first.cells).every(
-      ([field, text]) => text.trim() === "" || folded(text) === folded(labelOf(field)),
-    );
-  const rows = titled ? pasted.slice(1) : pasted;
+  const titles = titlesOf(pasted[0], columns, labelOf);
+  /** The titles of the range that name no column here. */
+  const strange = (pasted[0]?.texts ?? []).filter(
+    (text, at) => titles !== null && titles[at] === undefined && text !== "",
+  );
+  const rows = (titles === null ? pasted : pasted.slice(1)).map(
+    ({ cells, texts }): readonly (readonly [string | undefined, string])[] => {
+      if (titles !== null)
+        return texts.flatMap((text, at) =>
+          titles[at] === undefined ? [] : [[titles[at], text] as const],
+        );
+      const own = Object.entries(cells);
+      return [...own, ...texts.slice(own.length).map((text) => [undefined, text] as const)];
+    },
+  );
 
   // Each different name is asked once, a few at a time.
   const asked = new Map<string, { relation: RelationField; text: string }>();
   const keyOf = (field: string, text: string) => `${field}\u0000${folded(text)}`;
-  for (const { cells } of rows)
-    for (const [field, text] of Object.entries(cells)) {
-      const relation = known(field) ? relationOf(field) : undefined;
-      if (relation !== undefined && text.trim() !== "")
+  for (const cells of rows)
+    for (const [field, text] of cells) {
+      if (field === undefined || !known(field) || text.trim() === "") continue;
+      const relation = relationOf(field);
+      if (relation !== undefined)
         asked.set(keyOf(field, text), { relation, text: text.trim() });
     }
   const found = new Map<string, Found | null>();
@@ -183,11 +221,16 @@ export async function readPastedLines(
   // With the titles in the range, each row falls one line higher than web-ui counted: the first
   // line keeps what it had and the rest would be off by one, so they are shifted back.
   const places = pasted.slice(0, rows.length);
-  rows.forEach(({ cells }, index) => {
+  rows.forEach((cells, index) => {
     const place = places[index]!;
     const changes: AnyRecord = {};
-    for (const [field, text] of Object.entries(cells)) {
-      if (!known(field) || text.trim() === "") continue;
+    for (const [field, text] of cells) {
+      if (text.trim() === "") continue;
+      if (field === undefined) {
+        unread.push({ label: "", text: text.trim() });
+        continue;
+      }
+      if (!known(field)) continue;
       const refuse = () => unread.push({ label: labelOf(field), text: text.trim() });
       if (place.kind === "refused" || !writable(place.line, field)) {
         refuse();
@@ -211,5 +254,5 @@ export async function readPastedLines(
     if (place.kind !== "refused" && Object.keys(changes).length > 0)
       lines.push({ kind: place.kind, line: place.line, changes });
   });
-  return { lines, unread };
+  return { lines, unread, strange };
 }

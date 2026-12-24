@@ -307,6 +307,37 @@ asks for it by reference — `<RecordField record={notice} name="body" as={richT
 a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
 value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a use case answered.
 
+The control offers the device's camera beside the file dialog when what it takes is a picture —
+«Take a photo» —; `<FileControl camera="video" />` records instead — `"both"` lets the
+person choose — and `camera={false}` takes it off. What a field holds is looked at where it is: its name opens the document, the photo or the
+recording over the record, and what was typed stays (`FileShown`, web-ui's `FilePreviewDialog`).
+Stories 68 and 76.
+
+### What a refused save has to correct, together
+
+A long record refused for its date, its line 34 and a field in another tab is marked in three places
+nobody is looking at. The screen says them together, at the top, by the name the person reads —
+«Lines 34 · Quantity» —, and each one leads to its field: it opens the tab, unfolds the section and
+leaves the cursor there. One field alone and in sight is not said twice; one the screen does not draw
+is said without promising a way to it.
+
+It is in the framework's screen. In a tree written by hand it is `<RecordScreen.Problems />`, inside
+the paper. A control of the application's own is found by its name: web-ui's `Field name="due_date"`.
+Story 121.
+
+### Lines pasted from a spreadsheet
+
+A supplier's order of forty lines is copied in the spreadsheet and pasted on the lines: from the one
+in hand down, and new ones after the last. With the titles copied too, each column goes to its field
+whatever their order, and a title that names no column here is said and left out; without them, they
+fall on the ones on screen from the cell they were pasted on.
+
+Each cell is read by what the model says it is: a number as the person's language writes it, a choice
+by its label, a product by its name or its code — asked once per different text, and taken only when
+ONE record says exactly that. What could not be read is left out and **said**, with its value; nothing
+is guessed. «Undo» takes back the whole paste. Ctrl+D fills a cell with the one above. The server
+decides about each line, as if it had been typed. Story 120.
+
 ## What it does not do
 
 - It does not enforce business rules: hints guide, the server decides. `needsToReach` says what the

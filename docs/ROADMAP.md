@@ -60,9 +60,8 @@ so that no screen writes a rule.
   The stories in memory typed before the reading or after it, never during.
 - **A refused upload says the application's reason** (story 76): anything but the three reasons of a
   file read as a connection that dropped, and offered the same file again for ever.
-- **Next, in a refusal:** one whose `errors` point at a field that is not on screen says «correct the
-  fields named» and names none. `explain` reads no `errors`; it needs the model's labels and which
-  fields are drawn.
+- **What a refusal asks to correct is named, together** (done, `RecordScreen.Problems`, story 121):
+  one whose `errors` pointed at a field in another tab said «correct the fields named» and named none.
 - **Asked of sincpro_framework:** a contract publishes a model's fields by their name, not as they
   were written, so what a stage asks for comes in alphabetical order («Invoice», «Invoice number»).
 - **In client-framework**: `field.embedded` takes `requiredWhen`, `visibleWhen` and `readonlyWhen`
@@ -2934,3 +2933,31 @@ belong to the service. Group paging within a lane is a separate interaction.
 - **web-ui: the copy table cannot be read in Node.** Its entry loads stylesheets, so the words of
   «Save», «Discard» and «Close» are written again in `src/testing/words.ts`. An entry with the copy
   alone would remove them.
+
+## What a person does with N records and with one (2026-12-24, needs web-ui 2.34)
+
+Read against the controls of OpenUI5, Ant Design, Element Plus and Kingdee, keeping what an ERP is
+used for every day and web-ui could already draw or draws now:
+
+- **Records that hang from one another** (story 123): `defineList({ tree })` and `useTree`. The
+  expensive way — read the whole tree, draw the open part — is the one this package exists to
+  avoid, so a level is a question and a branch is another.
+- **Lines pasted from a spreadsheet** (story 120), **what a refused save has to correct** (121),
+  **files looked at in place** and the camera (68, 76), **columns each person arranges** (110) and
+  **Ctrl+P prints the view with the focus** (122).
+- **A branch in any order** (`tests/treeAtRandom.test.tsx`): a branch open on another page stayed
+  «reading» for ever after a write, one that failed to be read again kept rows that were no longer
+  so, and the spreadsheet of a tree carried its first level alone. Found before anyone used it.
+
+Not done, and why:
+
+- **A relation to a record of a tree is still chosen from a flat list.** web-ui has `TreePicker`; the
+  form needs to know that the OTHER entity is a tree, which today only a list says. It enters when
+  the entity can say it.
+- **A month typed as a month** (a period, a card's expiry): web-ui has `MonthPicker` and
+  `MonthRangePicker`, used today with `as`. The model has no type for a month, and a text that
+  happens to look like one is not told apart: asked of sincpro_framework.
+- **Moving a record to another branch by dragging it.** It is an edit of its parent, with its version
+  and its refusals; from its record it already is.
+- **Search inside one branch**: the criteria has no «hangs from, at any depth»; a server that keeps
+  the path of each record can be asked with its own filter.
