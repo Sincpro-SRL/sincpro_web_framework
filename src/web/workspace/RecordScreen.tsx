@@ -297,8 +297,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       : undefined;
   const screen = refused === undefined ? fresh : settled.current;
   const { reading } = screen;
-  const hasUnsaved =
-    (reading.status === "ready" && reading.edit.unsaved) || unsaved.size > 0;
+  const hasUnsaved = (reading.status === "ready" && reading.edit.unsaved) || unsaved.size > 0;
   const reloading = useAutoReload(autoReload, { entity, paused: hasUnsaved });
   const talk = useConversationActivity(conversation, reading.isNew ? "" : reading.id);
   // The page of the record on screen: the next one of a pile starts on its first.

@@ -613,7 +613,6 @@ export function useRecord<T extends AnyRecord>(
     }
     readAgain();
     // It only resets this hook's own state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opening]);
   // Another company (the process's context changed), or a write to it — anyone's: a use case, a
   // panel beside —: a record with nothing typed reads again; one being edited keeps what was
