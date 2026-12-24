@@ -10,7 +10,7 @@ patches.
 
 **Question: how do I take the framework's default and change one thing?**
 
-A screen piece (`RecordScreen`, `ListScreen`, `EntityList`) is a **compound component**: a root that
+A screen piece (`RecordScreen`, `ListScreen`, `EntityList`, `InteractionScreen`) is a **compound component**: a root that
 reads and holds the state, and parts that each draw one region from it.
 
 ```tsx
@@ -53,10 +53,10 @@ DRAWN is web-ui's: `Notices` and `Advice` are the record's notices (`Record.Noti
 the top or in the paper — the blocking one stays in view between the rail and the paper, the rest
 gather in the rail's indicator; none goes among the fields.
 
-| Root           | At its top                                       | Inside                                                                                                               |
-| -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Actions` · `Paper`: `Notices`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                            |
+| Root           | At its top                                       | Inside                                                                                                                           |
+| -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Actions` · `Paper`: `Notices`, `Problems`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
+| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                        |
 
 **What a tree CONTRIBUTES adds; what it lays out replaces.** `EntityList.RowActions`,
 `.SelectionActions`, `.Metrics`, `.Column` — and `.Actions` / `RecordScreen.Actions` with
@@ -136,7 +136,8 @@ with a window, a dry run, a condition, my own hooks?**
 **Figures and cells.** `EntityList.Metric` counts on the SERVER the list's search AND its `where`,
 and pressed, pins that `where` under the search (`listing.pin`) — the bar's chips untouched. A
 figure of the application's own is any component inside `EntityList.Metrics` reading
-`useScreenListing`. `EntityList.Column name cell={Component}` draws a cell with a component written
+`useScreenListing`. `EntityList.Stages` is a figure per stage of the state, all counted in one
+question ([stages](stages.md)). `EntityList.Column name cell={Component}` draws a cell with a component written
 at module level — no memo; `cells` needs none either now.
 
 **A record extended, not rewritten.** `title`, `subtitle` and `tag` receive what the framework would

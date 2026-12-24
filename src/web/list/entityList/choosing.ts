@@ -94,7 +94,12 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   }, [api, ticking, published, listing.entity]);
 
   // «Elegir los 187 que coinciden» only past the page, and only with the server's exact count.
-  const total = listing.count?.exact === true ? listing.count.value : null;
+  // Not over a tree: what the list's question matches there is its first level, never the rows
+  // open under it.
+  const total =
+    listing.count?.exact === true && listing.tree?.isShown !== true
+      ? listing.count.value
+      : null;
   const onChosen: ScreenActions = choosingMany
     ? [
         {

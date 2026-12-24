@@ -1,6 +1,7 @@
-import { type Transport, uploadTo } from "@sincpro/client-framework";
+import { failureOf, type Transport, uploadTo } from "@sincpro/client-framework";
 import type { Problem } from "@sincpro/criteria";
-import { uploadCopy } from "@sincpro/web-framework/core/copy";
+import { notStoredCopy, uploadCopy } from "@sincpro/web-framework/core/copy";
+import { relatedOf } from "@sincpro/web-framework/core/related";
 
 /**
  * A file a record holds — sincpro_framework's `StoredFile`, as a read answers it: its name as it
@@ -58,6 +59,64 @@ export function storedFileOf(value: unknown): StoredFileValue | null {
   return typeof held.key === "string" && typeof held.name === "string"
     ? (held as StoredFileValue)
     : null;
+}
+
+/** The stored files a value holds: a list of them (`list[StoredFile]`), or a page of one. */
+export function storedFilesOf(value: unknown): StoredFileValue[] {
+  return relatedOf<unknown>(value).items.flatMap((one) => storedFileOf(one) ?? []);
+}
+
+/** Which file a value is, to find it in another answer: a stored one by its key, what an upload
+ *  answered by itself. */
+const fileIdentityOf = (value: unknown): unknown => storedFileOf(value)?.key ?? value;
+
+/**
+ * The files of a field as a person left them, over what the server answered of it since: the ones
+ * it holds now, without the ones taken out, with the ones given since — each in its place.
+ *
+ *     filesOver([a, "up-1"], [a, "up-1", "up-2"], [a, b])   -> [a, b, "up-2"]    (b is up-1, stored)
+ *     filesOver([a, b], [b], [a, b, c])                     -> [b, c]            (c, somebody else's)
+ *
+ * Context: the field holds the list whole, and a file sent travels as the id its upload answered.
+ * What was given while a save travelled went out next with the ids of the save before — a photo
+ * stored twice, or refused as used —, and a file the backend put by itself in a list with one
+ * taken out was nowhere to be seen.
+ *
+ * `before`: the list the answer is of, `given` the one on the form now.
+ */
+export function filesOver(
+  before: readonly unknown[],
+  given: readonly unknown[],
+  answered: readonly unknown[],
+): unknown[] {
+  const places = new Map(answered.map((one, at) => [fileIdentityOf(one), at]));
+  const found = before.map((one) => places.get(fileIdentityOf(one)));
+  // What was sent as an id comes back as a file: the same ones, in the same order.
+  const known = new Set(found);
+  const born = answered.flatMap((_, at) => (known.has(at) ? [] : [at]));
+  const unknown = before.flatMap((_, at) => (found[at] === undefined ? [at] : []));
+  if (born.length === unknown.length)
+    for (const [turn, at] of unknown.entries()) found[at] = born[turn];
+  const left = new Map(before.map((one, at) => [fileIdentityOf(one), at]));
+  const kept = given.flatMap((one) => {
+    const at = left.get(fileIdentityOf(one));
+    if (at === undefined) return [one];
+    const now = found[at];
+    return now === undefined ? [] : [answered[now]];
+  });
+  const theirs = new Set(found);
+  return [...kept, ...answered.filter((_, at) => !theirs.has(at))];
+}
+
+/** A save that waited for a file, and the file did not get there: nothing was stored. */
+export class FileNotSent extends Error {
+  constructor(
+    /** The fields it was for. */
+    readonly fields: readonly string[],
+  ) {
+    super(notStoredCopy().sentence);
+    this.name = "FileNotSent";
+  }
 }
 
 /** Where to see the rendition `name` of a stored picture — the original's link when it has
@@ -142,6 +201,27 @@ function sizeText(bytes: number): string {
   return `${bytes} B`;
 }
 
+const problemIn = (error: unknown): Problem | null =>
+  typeof error === "object" && error !== null && "problem" in error
+    ? (error as { problem: Problem | null }).problem
+    : null;
+
+/** The link a file was sent to had ended: another one is asked for each time it is sent. */
+const LINK_ENDED: ReadonlySet<string> = new Set([
+  "PUBLICATION_EXPIRED",
+  "PUBLICATION_USED_UP",
+]);
+
+/** Whether the SAME file is worth sending again. Yes when nobody answered — the network —, when
+ *  the link had ended, and when the server says it may be tried again; not when it was refused:
+ *  too large, of a type not taken, or not allowed there. */
+export function isWorthSendingAgain(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  const problem = problemIn(error);
+  if (problem === null && typeof status !== "number") return true;
+  return LINK_ENDED.has(problem?.reason ?? "") || failureOf(error).retryable;
+}
+
 /**
  * Why a file was not taken, in the copy table's words — by the problem's `reason`, with what it
  * disclosed (`max_bytes`, `allowed`), never what a screen believes a file may be.
@@ -150,10 +230,7 @@ function sizeText(bytes: number): string {
  */
 export function uploadRefusalOf(error: unknown): string {
   const copy = uploadCopy();
-  const problem =
-    typeof error === "object" && error !== null && "problem" in error
-      ? (error as { problem: Problem | null }).problem
-      : null;
+  const problem = problemIn(error);
   const said = problem?.extensions ?? {};
   switch (problem?.reason) {
     case "FILE_TOO_LARGE":
@@ -170,6 +247,7 @@ export function uploadRefusalOf(error: unknown): string {
     case "PUBLICATION_USED_UP":
       return copy.expired;
     default:
-      return copy.failed;
+      // Refused by the application's own Command: its sentence says why better than ours.
+      return isWorthSendingAgain(error) ? copy.failed : problem?.detail || copy.failed;
   }
 }

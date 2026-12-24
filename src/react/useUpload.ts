@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  isWorthSendingAgain,
   type Published,
   sendFile,
   type UploadAbout,
@@ -19,15 +20,19 @@ export type Upload = {
   progress: number | null;
   /** Why the last one was not taken, in the copy's words; `null` when nothing failed. */
   error: string | null;
+  /** Whether the same file is worth sending again: nobody refused it (`isWorthSendingAgain`). */
+  retryable: boolean;
   /** The name of the file being sent, or the last one that failed. */
   name: string | null;
   /** Sends it; the answer once its bytes are there, `undefined` when it failed or was cancelled. */
   send: (file: File) => Promise<Published | undefined>;
-  /** Stops the one on its way: nothing is said, nothing is kept. */
+  /** Stops the one on its way, or forgets the one that failed: nothing is said, nothing is kept. */
   cancel: () => void;
   /** Sends the last file again — a new link is asked for, the old one may have ended. */
   retry: () => Promise<Published | undefined>;
 };
+
+const IDLE = { busy: false, progress: null, error: null, retryable: false, name: null };
 
 /**
  * A file sent to where the application says (`FrameworkProvider uploads`, or `own`): its
@@ -36,7 +41,8 @@ export type Upload = {
  *
  *     const upload = useUpload({ entity: "Organo", id, field: "foto" });
  *     <DropZone onFile={(file) => void upload.send(file)} busy={upload.busy}
- *       progress={(upload.progress ?? 0) * 100} error={upload.error} onCancel={upload.cancel} />
+ *       progress={(upload.progress ?? 0) * 100} error={upload.error} onCancel={upload.cancel}
+ *       onSendAgain={upload.retryable ? () => void upload.retry() : undefined} />
  *
  * Context: the state, never the drawing — `RecordField` of a file and a rich text's pictures draw
  * it with web-ui, a screen of its own with whatever it likes. Leaving the screen cancels what is
@@ -49,8 +55,9 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
     busy: boolean;
     progress: number | null;
     error: string | null;
+    retryable: boolean;
     name: string | null;
-  }>({ busy: false, progress: null, error: null, name: null });
+  }>(IDLE);
   const running = useRef<AbortController | null>(null);
   const last = useRef<File | null>(null);
   // The latest of what it is for: a send that starts later reads the record's id now.
@@ -66,7 +73,7 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
     const control = new AbortController();
     running.current = control;
     last.current = file;
-    setState({ busy: true, progress: 0, error: null, name: file.name });
+    setState({ ...IDLE, busy: true, progress: 0, name: file.name });
     try {
       const published = await sendFile(wire, where, file, target, {
         signal: control.signal,
@@ -75,26 +82,29 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
           setState((was) => ({ ...was, progress: Math.min(1, Math.max(0, fraction)) })),
       });
       if (control.signal.aborted) return undefined;
-      setState({ busy: false, progress: null, error: null, name: null });
+      setState(IDLE);
       return published;
     } catch (error) {
-      // Cancelled is not a failure: nothing is said.
-      if (control.signal.aborted)
-        setState({ busy: false, progress: null, error: null, name: null });
-      else
+      if (!control.signal.aborted)
         setState({
-          busy: false,
-          progress: null,
+          ...IDLE,
           error: uploadRefusalOf(error),
+          retryable: isWorthSendingAgain(error),
           name: file.name,
         });
+      // Cancelled is not a failure: nothing is said. Another file in its place already says its
+      // own progress.
+      else if (running.current === control) setState(IDLE);
       return undefined;
     } finally {
       if (running.current === control) running.current = null;
     }
   }, []);
 
-  const cancel = useCallback(() => running.current?.abort(), []);
+  const cancel = useCallback(() => {
+    if (running.current === null) setState(IDLE);
+    else running.current.abort();
+  }, []);
   const retry = useCallback(
     () => (last.current === null ? Promise.resolve(undefined) : send(last.current)),
     [send],

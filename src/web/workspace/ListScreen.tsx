@@ -44,6 +44,7 @@ export const ListScreen = Object.assign(ListScreenRoot, {
   SelectionActions: EntityList.SelectionActions,
   Metrics: EntityList.Metrics,
   Metric: EntityList.Metric,
+  Stages: EntityList.Stages,
   Column: EntityList.Column,
   Bar: EntityList.Bar,
   Crumbs: EntityList.Crumbs,

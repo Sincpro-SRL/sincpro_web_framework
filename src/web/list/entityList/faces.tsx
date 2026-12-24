@@ -21,7 +21,14 @@ import {
   presentationOf,
   type TileLook,
 } from "@sincpro/web-framework/web/list/presentation";
-import { type CardWays, RecordCard, type RowOf, Tag } from "@sincpro/web-ui";
+import {
+  arrangeColumns,
+  type CardWays,
+  type ColumnLayout,
+  RecordCard,
+  type RowOf,
+  Tag,
+} from "@sincpro/web-ui";
 import { type ReactNode, useMemo, useRef } from "react";
 
 type Editors = Exclude<EditableColumns, readonly string[]>;
@@ -62,6 +69,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   cells,
   yesNo,
   columnsChosen,
+  columnsLayout,
   embedded,
   editable,
   choosing,
@@ -81,6 +89,8 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   yesNo: EntityListProps<T, O>["yesNo"];
   /** The columns the person chose; `undefined`: the list's own. */
   columnsChosen: readonly string[] | undefined;
+  /** How they arranged them: the sheet reads the same order as the table. */
+  columnsLayout: ColumnLayout | undefined;
   embedded: boolean;
   editable: EntityListProps<T, O>["editable"];
   choosing: boolean;
@@ -192,7 +202,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   // The sheet's columns are the table's on screen: one set of fields, two ways to read them.
   const sheetColumns = useMemo(
     () =>
-      shown
+      arrangeColumns(shown, columnsLayout)
         .filter((column) =>
           columnsChosen === undefined
             ? !column.defaultHidden
@@ -208,7 +218,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
             ? {}
             : { look: "tag" as const }),
         })),
-    [shown, look.tones, columnsChosen],
+    [shown, look.tones, columnsChosen, columnsLayout],
   );
   const sortStates = useMemo(
     () =>

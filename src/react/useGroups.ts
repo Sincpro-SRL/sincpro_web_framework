@@ -112,6 +112,9 @@ export type Groups<T> = {
 
 /** A level read below an open group: its groups so far and how many it makes in all. */
 type Level<T> = {
+  /** The group it was read of. The groups arrived anew since, and this could not be read again:
+   *  there is nothing to add to it, it is read whole. */
+  of: Bucket<T>;
   path: readonly string[];
   buckets: readonly Bucket<T>[];
   count: number | null;
@@ -121,6 +124,8 @@ type Level<T> = {
 
 /** What was read of a group of the deepest level: its rows, and the cursor after them. */
 type Read<T> = {
+  /** The group it was read of, as `Level.of`: a cursor belongs to one question. */
+  of: Bucket<T>;
   path: readonly string[];
   rows: readonly T[];
   after: string | null;
@@ -225,6 +230,14 @@ export function useGroups<T extends AnyRecord>(
   const waiting = options.sums === undefined && listing.meta === null;
   const grouped = levels.length > 0;
 
+  // A tree's groups hold every level of it: grouped, the set is asked flat.
+  const treeNow = useRef(listing.tree);
+  treeNow.current = listing.tree;
+  const group = useCallback((next: readonly GroupLevel[]) => {
+    treeNow.current?.show(next.length === 0);
+    setLevels(next);
+  }, []);
+
   // Grouped, the list's own page is nobody's: it waits until the grouping ends.
   const hold = listing.hold;
   const [askedAgain, setAskedAgain] = useState(0);
@@ -232,6 +245,11 @@ export function useGroups<T extends AnyRecord>(
     hold(grouped);
     return () => hold(false);
   }, [hold, grouped]);
+  // What it counted is what the list says it holds.
+  const counted = root.records;
+  useEffect(() => {
+    if (grouped) hold(true, counted === null ? null : { value: counted, exact: true });
+  }, [hold, grouped, counted]);
 
   // What a reading answering later needs NOW — a callback made in an older render would page
   // from groups no longer on screen.
@@ -241,7 +259,19 @@ export function useGroups<T extends AnyRecord>(
   const paths = useRef(new WeakMap<object, readonly string[]>());
   // A reading of an older question answers into nothing; each question has its own signal.
   const generation = useRef({ id: 0, signal: new AbortController().signal });
-  const inFlight = useRef(new Set<string>());
+  /* What is being read, by what it is of. Asked «again», it takes the place of the one on its way:
+     a group opened while another search was arriving was read with the question of before, and
+     the one that would have read it anew found it «being read» and left it so. */
+  const inFlight = useRef(new Map<string, object>());
+  /** Takes the place of `tag`; answers whether its answer is still the one awaited, and frees it. */
+  const reads = (tag: string): (() => boolean) => {
+    const own = {};
+    inFlight.current.set(tag, own);
+    return () => {
+      if (inFlight.current.get(tag) !== own) return false;
+      return inFlight.current.delete(tag);
+    };
+  };
 
   const pathOf = (bucket: Bucket<T>): readonly string[] =>
     paths.current.get(bucket) ?? [groupKeyOf(bucket)];
@@ -250,45 +280,59 @@ export function useGroups<T extends AnyRecord>(
       ? undefined
       : (JSON.parse(now.current.measured) as Record<string, Measure>);
 
-  /** Reads the rows of a group of the deepest level: its first page, the next, or again. */
+  /** Reads the rows of a group of the deepest level: its first page, the next, or again — on
+   *  the page it was turned to, unless that page is gone (`isFromStart`). */
   const readRows = useCallback(
-    (bucket: Bucket<T>, path: readonly string[], mode: Mode) => {
+    (bucket: Bucket<T>, path: readonly string[], step: Mode, isFromStart = false) => {
       const key = keyOf(path);
       const tag = `rows:${key}`;
-      if (inFlight.current.has(tag)) return;
+      if (step !== "again" && inFlight.current.has(tag)) return;
       const had = now.current.rows.get(key);
+      const mode = had !== undefined && had.of !== bucket ? "again" : step;
       if ((mode === "more" || mode === "next") && (had === undefined || had.after === null))
         return;
       if (mode === "prev" && (had === undefined || had.back.length === 0)) return;
-      inFlight.current.add(tag);
-      const { id, signal } = generation.current;
+      const isAwaited = reads(tag);
+      const { signal } = generation.current;
       // Read again, as many as were on screen: a search does not undo the person's «more».
       const limit =
         mode === "again"
           ? Math.min(maxRows, Math.max(pageSize, had?.rows.length ?? 0))
           : pageSize;
       const first = rowsQuestion(bucket, limit);
+      // A write reads the groups again, and whoever confirms a row on the third page of one stays
+      // there; another question has other pages.
+      const stays =
+        mode === "again" &&
+        !isFromStart &&
+        had !== undefined &&
+        had.at !== null &&
+        JSON.stringify(had.of.criteria) === JSON.stringify(bucket.criteria);
       // The page turned back to: where it started, as it was read then.
       const before = mode === "prev" ? had?.back.at(-1) : undefined;
-      // Where this reading starts: after the rows in hand («more», «next»), where the page
-      // stepped back to started, or the group's first row.
+      // Where this reading starts: after the rows in hand («more», «next»), where the page on
+      // screen or the one stepped back to started, or the group's first row.
       const at =
         (mode === "more" || mode === "next") && had !== undefined
           ? had.after
-          : (before?.at ?? null);
+          : stays
+            ? had.at
+            : (before?.at ?? null);
       const criteria = at === null ? first : resumingFrom(first, at);
       if (had !== undefined)
         setRows((map) => new Map(map).set(key, { ...had, reading: true, error: null }));
       read<T>(criteria, signal).then(
         (page) => {
-          inFlight.current.delete(tag);
-          if (generation.current.id !== id) return;
+          if (!isAwaited()) return;
+          // The page it was on emptied: its records moved to another group.
+          if (stays && page.rows.length === 0) return again.current(bucket, path);
           setRows((map) => {
             const held = map.get(key);
             const kept = mode === "more" ? (held?.rows ?? []) : [];
-            // «more» adds to the page on screen; «next» and «prev» turn it; the rest start over.
+            // «more» adds to the page on screen, which «again» reads anew; «next» and «prev» turn
+            // it; the rest start over.
             const place =
-              mode === "more" && held !== undefined
+              (mode === "more" || stays) && held !== undefined
                 ? { from: held.from, at: held.at, back: held.back }
                 : mode === "next" && held !== undefined
                   ? {
@@ -300,6 +344,7 @@ export function useGroups<T extends AnyRecord>(
                     ? { from: before.from, at: before.at, back: held.back.slice(0, -1) }
                     : { from: 0, at: null, back: [] };
             return new Map(map).set(key, {
+              of: bucket,
               path,
               rows: [...kept, ...page.rows],
               after: page.cursor,
@@ -310,11 +355,11 @@ export function useGroups<T extends AnyRecord>(
           });
         },
         (error: unknown) => {
-          inFlight.current.delete(tag);
-          if (generation.current.id !== id) return;
+          if (!isAwaited()) return;
           setRows((map) =>
             new Map(map).set(key, {
               ...(map.get(key) ?? {
+                of: bucket,
                 path,
                 rows: [],
                 after: null,
@@ -332,6 +377,9 @@ export function useGroups<T extends AnyRecord>(
     [read, pageSize, maxRows],
   );
 
+  const again = useRef((_bucket: Bucket<T>, _path: readonly string[]) => {});
+  again.current = (bucket, path) => readRows(bucket, path, "again", true);
+
   /**
    * What arrived at a level, under `above`: each bucket learns its path, an open one reads what
    * it holds again, and a closed one forgets it — reopened later, it reads it fresh.
@@ -342,15 +390,17 @@ export function useGroups<T extends AnyRecord>(
 
   /** Reads a level below an open group: its first page of groups, the next, or again. */
   const readLevel = useCallback(
-    (bucket: Bucket<T>, path: readonly string[], mode: Mode) => {
+    (bucket: Bucket<T>, path: readonly string[], step: Mode) => {
       const key = keyOf(path);
       const tag = `level:${key}`;
       const level = now.current.levels[path.length];
-      if (level === undefined || inFlight.current.has(tag)) return;
+      if (level === undefined) return;
+      if (step !== "again" && inFlight.current.has(tag)) return;
       const had = now.current.below.get(key);
+      const mode = had !== undefined && had.of !== bucket ? "again" : step;
       if (mode === "more" && had === undefined) return;
-      inFlight.current.add(tag);
-      const { id, signal } = generation.current;
+      const isAwaited = reads(tag);
+      const { signal } = generation.current;
       const limit =
         mode === "again" ? Math.max(groupPageSize, had?.buckets.length ?? 0) : groupPageSize;
       const offset = mode === "more" ? (had?.buckets.length ?? 0) : 0;
@@ -363,20 +413,19 @@ export function useGroups<T extends AnyRecord>(
       );
       setBelow((map) =>
         new Map(map).set(key, {
-          ...(had ?? { path, buckets: [], count: null }),
+          ...(had ?? { of: bucket, path, buckets: [], count: null }),
           reading: true,
           error: null,
         }),
       );
       read<Bucket<T>>(criteria as never, signal).then(
         (page) => {
-          inFlight.current.delete(tag);
-          if (generation.current.id !== id) return;
+          if (!isAwaited()) return;
           if (!areGroups(page.rows)) {
             const error = new NotGrouped(entityKey);
             setBelow((map) =>
               new Map(map).set(key, {
-                ...(map.get(key) ?? { path, buckets: [], count: null }),
+                ...(map.get(key) ?? { of: bucket, path, buckets: [], count: null }),
                 reading: false,
                 error,
               }),
@@ -387,6 +436,7 @@ export function useGroups<T extends AnyRecord>(
           setBelow((map) => {
             const before = mode === "more" ? (map.get(key)?.buckets ?? []) : [];
             return new Map(map).set(key, {
+              of: bucket,
               path,
               buckets: [...before, ...arriving],
               count: page.groupsCount ?? null,
@@ -397,11 +447,10 @@ export function useGroups<T extends AnyRecord>(
           arrived.current(arriving, path);
         },
         (error: unknown) => {
-          inFlight.current.delete(tag);
-          if (generation.current.id !== id) return;
+          if (!isAwaited()) return;
           setBelow((map) =>
             new Map(map).set(key, {
-              ...(map.get(key) ?? { path, buckets: [], count: null }),
+              ...(map.get(key) ?? { of: bucket, path, buckets: [], count: null }),
               reading: false,
               error,
             }),
@@ -539,8 +588,8 @@ export function useGroups<T extends AnyRecord>(
     const tag = "level:[]";
     if (first === undefined || root.status !== "ready" || inFlight.current.has(tag)) return;
     if (!nextGroups(root.buckets.length, root.groupsCount, groupPageSize)) return;
-    inFlight.current.add(tag);
-    const { id, signal } = generation.current;
+    const isAwaited = reads(tag);
+    const { signal } = generation.current;
     const measures = measuresNow();
     const criteria = levelQuestion(
       JSON.parse(question) as typeof listing.question,
@@ -551,8 +600,7 @@ export function useGroups<T extends AnyRecord>(
     setRoot((was) => ({ ...was, status: "loading" }));
     read<Bucket<T>>(criteria as never, signal).then(
       (page) => {
-        inFlight.current.delete(tag);
-        if (generation.current.id !== id) return;
+        if (!isAwaited()) return;
         if (!areGroups(page.rows)) {
           setRoot((was) => ({ ...was, status: "failed", error: new NotGrouped(entityKey) }));
           return;
@@ -567,9 +615,7 @@ export function useGroups<T extends AnyRecord>(
         arrived.current(arriving, []);
       },
       (error: unknown) => {
-        inFlight.current.delete(tag);
-        if (generation.current.id === id)
-          setRoot((was) => ({ ...was, status: "ready", error }));
+        if (isAwaited()) setRoot((was) => ({ ...was, status: "ready", error }));
       },
     );
   };
@@ -604,7 +650,7 @@ export function useGroups<T extends AnyRecord>(
 
   return {
     levels,
-    group: setLevels,
+    group,
     reload: () => setAskedAgain((times) => times + 1),
     status: root.status,
     buckets: root.buckets,

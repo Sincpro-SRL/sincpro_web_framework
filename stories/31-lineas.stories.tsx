@@ -12,6 +12,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { compuerta } from "./support/compuerta";
 import { Escenario, EscenarioRest } from "./support/escenario";
 import {
   type LineaPedido,
@@ -98,11 +99,14 @@ function Formulario({
   );
 }
 
+const lecturas = compuerta();
+const alLeer = (method: string) => (method === "GET" ? lecturas.pasar() : Promise.resolve());
+
 function Escena({ numero, adding }: { numero: string; adding?: LineAdding }) {
   // The toasts («Se quitó… Deshacer») are the application's, as in `SincproApp`.
   return (
     <ToastProvider>
-      <EscenarioRest>
+      <EscenarioRest espera={alLeer}>
         {({ calls }) => (
           <>
             <Conectado numero={numero} adding={adding} />
@@ -320,6 +324,52 @@ export const AgregarEnElDialogoCambiarYGuardar: Story = {
     await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
     await expect((await canvas.findAllByText("Tóner")).length).toBeGreaterThan(0);
     await expect(canvas.getByText(`${LINEAS + 1} líneas`)).toBeVisible();
+  },
+};
+
+/** Una línea nueva se guarda y, antes de que la factura vuelva del servidor, se le corrige la
+ *  cantidad: al guardar otra vez viaja con el id que el servidor le puso, no como otra línea. */
+export const CorregirLaLineaRecienGuardada: Story = {
+  name: "Corregir la línea recién guardada",
+  beforeEach: () => () => lecturas.abrir(),
+  render: () => <Escena numero={EDITABLE.number} adding="editor" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await canvas.findByText(`${LINEAS} líneas`);
+    await userEvent.click(canvas.getByRole("button", { name: "Agregar una línea" }));
+    let dialogo = within(await page.findByRole("dialog"));
+    await escribir(dialogo, "Producto", "Tóner");
+    await escribir(dialogo, "Cantidad", "1");
+    await escribir(dialogo, "Precio", "10");
+    await userEvent.click(dialogo.getByRole("button", { name: "Listo" }));
+    lecturas.cerrar();
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    const ids = EDITABLE.lines.items.map((line) => line.id).join(", ");
+    const guardado = canvas.getByLabelText("Lo que se guardó");
+    await waitFor(() =>
+      expect(guardado).toHaveTextContent(`versión ${EDITABLE.version} · ${ids}, nueva`),
+    );
+    await waitFor(() => expect(lecturas.esperando()).toBeGreaterThan(0));
+    // Stored, and not read back yet: on this screen the line has no id.
+    dialogo = await abrir(canvasElement, LINEAS);
+    await escribir(dialogo, "Cantidad", "4");
+    await userEvent.click(dialogo.getByRole("button", { name: "Listo" }));
+    lecturas.abrir();
+    // Busy until the record is read back: pressed before, it would write over the old version.
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Guardar" })).not.toHaveAttribute(
+        "aria-busy",
+      ),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() =>
+      expect(guardado).toHaveTextContent(`versión ${EDITABLE.version + 1} · ${ids}, `),
+    );
+    await expect(guardado).not.toHaveTextContent("nueva");
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
+    await expect(canvas.getByText(`${LINEAS + 1} líneas`)).toBeVisible();
+    await expect(canvas.getByRole("cell", { name: "4" })).toBeVisible();
   },
 };
 

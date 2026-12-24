@@ -24,8 +24,15 @@ import {
   lineStatesOf,
   missingOf,
   needsPreview,
+  needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
+import {
+  carriedOf,
+  outOfReach,
+  proposedOf,
+  typedToAsk,
+} from "@sincpro/web-framework/core/edit";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
@@ -416,4 +423,101 @@ test("a new record can be stored by create, or by Edit under the key the client 
   // …one keyed by another field (the server's to give) does not.
   assert.equal(canCreate(edit, byNumber), false);
   assert.equal(canCreate(neither, byId), false);
+});
+
+test("what the next stage asks for is read from the hints, filled or not", () => {
+  const delivered = { field: "state", operator: "=", value: "delivered" } as const;
+  const sale = defineMeta({
+    aggregate: "Sale",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      customer: field.text({ required: true }),
+      state: field.text({ required: true }),
+      // Locked once delivered: that is why it has to be there BEFORE.
+      delivery_date: field.date({ requiredWhen: delivered, readonlyWhen: delivered }),
+      received_by: field.text({ requiredWhen: delivered }),
+      // Asked for there, and not shown there: nobody could fill it.
+      reason: field.text({
+        requiredWhen: delivered,
+        visibleWhen: { field: "state", operator: "=", value: "refused" },
+      }),
+    },
+  });
+  const now = { id: "1", customer: "Globex", state: "sent", delivery_date: "2026-11-02" };
+  assert.deepEqual(needsToReach(sale, now, { state: "delivered" }), [
+    { name: "delivery_date", done: true },
+    { name: "received_by", done: false },
+  ]);
+  // Already there, or going somewhere that asks for nothing.
+  assert.deepEqual(
+    needsToReach(sale, { ...now, state: "delivered" }, { state: "delivered" }),
+    [],
+  );
+  assert.deepEqual(needsToReach(sale, now, { state: "cancelled" }), []);
+  assert.deepEqual(needsToReach(undefined, now, { state: "delivered" }), []);
+});
+
+test("what a preview does not speak of stays: a note does not move the total", () => {
+  const order = defineMeta({
+    aggregate: "Order",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      product: { ...field.text(), affects: ["price", "total"] },
+      price: { ...field.text(), affects: ["total"] },
+      total: field.text({ readonly: true }),
+      note: { ...field.text(), judged_by: ["short"] },
+    },
+  });
+  const computed = { price: "10", total: "20" };
+  assert.deepEqual(outOfReach(order, ["note"], computed), computed);
+  assert.deepEqual(outOfReach(order, ["price"], computed), { price: "10" });
+  assert.deepEqual(outOfReach(order, ["product"], computed), {});
+  // A model that does not say what its fields reach: the answer is the whole form's.
+  const silent = defineMeta({
+    aggregate: "Note",
+    identity: "id",
+    fields: { id: field.text() },
+  });
+  assert.deepEqual(outOfReach(silent, ["id"], computed), {});
+  // The form shows the proposed price; the total is the server's alone.
+  assert.deepEqual(proposedOf(order, computed), { price: "10" });
+  // The price was typed over the product's: asked with it, the product would propose again.
+  assert.deepEqual(typedToAsk(order, { product: "Toner", price: "8" }), ["price"]);
+  assert.deepEqual(typedToAsk(order, { product: "Toner", note: "x" }), ["product", "note"]);
+});
+
+test("the next one of a pile carries what was asked for, never which one the last is", () => {
+  const lineMeta = defineMeta({
+    aggregate: "ExpenseLine",
+    identity: "id",
+    fields: { id: field.text({ readonly: true }), concept: field.text() },
+  });
+  const expenseMeta = defineMeta({
+    aggregate: "Expense",
+    identity: "code",
+    fields: {
+      code: field.text(),
+      supplier_id: field.text(),
+      total: field.number({ readonly: true }),
+      version: field.integer(),
+      lines: field.one2many("ExpenseLine", {
+        identifiedBy: "expense_id",
+        definition: lineMeta,
+      }),
+    },
+  });
+  // The application hands the whole record on: `(expense) => expense`.
+  assert.deepEqual(
+    carriedOf(expenseMeta, {
+      code: "E-7",
+      supplier_id: "s1",
+      total: "120.00",
+      version: 3,
+      lines: [{ id: "l1", concept: "Peaje" }],
+    }),
+    { supplier_id: "s1", lines: [{ concept: "Peaje" }] },
+  );
+  assert.deepEqual(carriedOf(null, { id: "7", supplier_id: "s1" }), { supplier_id: "s1" });
 });

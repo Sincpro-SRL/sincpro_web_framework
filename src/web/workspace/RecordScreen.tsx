@@ -13,6 +13,7 @@ import { useCounts } from "@sincpro/web-framework/react/useCounts";
 import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
 import {
@@ -43,7 +44,8 @@ import {
   Notice,
   Notices,
 } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
-import { Pages } from "@sincpro/web-framework/web/workspace/recordScreen/pages";
+import { isPageOf, Pages } from "@sincpro/web-framework/web/workspace/recordScreen/pages";
+import { Problems } from "@sincpro/web-framework/web/workspace/recordScreen/problems";
 import {
   Actions,
   Activity,
@@ -55,6 +57,12 @@ import {
   Smart,
 } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import { Related } from "@sincpro/web-framework/web/workspace/recordScreen/Related";
+import {
+  askedFields,
+  NextStage,
+  Stages,
+  stillAskedOf,
+} from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import {
   activityOf,
   type ReadyRecord,
@@ -116,10 +124,12 @@ import {
 
 /** The paper's default content, in the order every record screen draws it — as elements, never
  *  a component: web-ui finds `Pages` and `Audit` among the paper's own children. */
-function paperContent(titled: boolean): ReactNode {
+function paperContent(titled: boolean, staged: StagesProps | undefined): ReactNode {
   return (
     <>
       <Notices />
+      <Problems />
+      {staged === undefined ? null : <NextStage {...staged} />}
       <Fields title={titled ? frameworkCopy().record.general : undefined} />
       <Sections />
       <Advice />
@@ -143,7 +153,7 @@ const Paper = screenPart<{
     index={index}
   >
     {resolveParts(
-      children ?? paperContent(state.settings && state.sections.length > 0),
+      children ?? paperContent(state.settings && state.sections.length > 0, state.staged),
       state,
     )}
   </Record.Paper>
@@ -169,6 +179,10 @@ export type RecordScreenProps<T extends AnyRecord> = {
     | undefined;
   /** How a new one is named: «Nueva noticia». Without it, the model's name and «nuevo». */
   creating?: string | undefined;
+  /** «Save and new» beside Save while it is new: this one is stored and the next takes its
+   *  place, the cursor in the first field to fill. A function says what the next one starts with, from
+   *  the one stored. See `RecordScreenOptions`. */
+  saveAndNew?: boolean | ((stored: T) => Partial<T>) | undefined;
   /** The dock's word on its moment, the screen's way — one that depends on who looks. Without
    *  it, the entity's (`presented(entity, { moment })`). */
   moment?: ((record: T) => DockMoment | undefined) | undefined;
@@ -219,6 +233,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   subtitle,
   tag,
   creating,
+  saveAndNew,
   moment,
   links,
   fields,
@@ -262,6 +277,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       subtitle,
       tag,
       creating,
+      saveAndNew,
       moment,
       initial,
       history,
@@ -281,10 +297,14 @@ function RecordScreenRoot<T extends AnyRecord>({
       : undefined;
   const screen = refused === undefined ? fresh : settled.current;
   const { reading } = screen;
-  const hasUnsaved = (reading.status === "ready" && reading.edit.dirty) || unsaved.size > 0;
+  const hasUnsaved = (reading.status === "ready" && reading.edit.unsaved) || unsaved.size > 0;
   const reloading = useAutoReload(autoReload, { entity, paused: hasUnsaved });
   const talk = useConversationActivity(conversation, reading.isNew ? "" : reading.id);
-  const [page, setPage] = useState<string | undefined>(undefined);
+  // The page of the record on screen: the next one of a pile starts on its first.
+  const [opened, setOpened] = useState<{ of: number; page: string } | undefined>(undefined);
+  const page = opened?.of === screen.stored ? opened.page : undefined;
+  const setPage = (next: string) => setOpened({ of: screen.stored, page: next });
+  const cursorFor = useRef(screen.stored);
   const [restoredAway, setRestoredAway] = useState(false);
   // The related lists it links to, counted together — before anything returns early: the hook
   // asks nothing while the record is not read.
@@ -312,15 +332,25 @@ function RecordScreenRoot<T extends AnyRecord>({
     meta: reading.status === "ready" ? reading.meta : null,
     entity,
     record: true,
-    afterRun: reading.reload,
+    afterRun: () => reading.refresh(),
   });
   const status = useStatus(reading);
   const top = children === undefined ? [] : topOf(children);
-  // What adds to the default screen instead of replacing it: actions written in `Actions`, and
-  // the screen's own notices.
+  // What adds to the default screen instead of replacing it: actions written in `Actions`, the
+  // way it goes (`Stages`), and the screen's own notices.
   const adds = (one: ReactElement) =>
     one.type === Actions && (one.props as { children?: ReactNode }).children !== undefined;
-  const contributing = top.length > 0 && top.every((one) => one.type === Notice || adds(one));
+  const contributing =
+    top.length > 0 &&
+    top.every((one) => one.type === Notice || one.type === Stages || adds(one));
+  // Its way, added to the default screen: the bar in the rail and what its next stage asks.
+  const staged = contributing ? partsIn(children, Stages)[0] : undefined;
+  const asksNext =
+    staged ??
+    // An ordinary component, found as it was written: by its type, like a part.
+    (children === undefined
+      ? undefined
+      : partsIn<StagesProps>(children, NextStage as never)[0]);
   const writtenActions =
     children === undefined ? [] : partsIn(children, Actions, [Aggregate, Summary, Related]);
 
@@ -375,19 +405,30 @@ function RecordScreenRoot<T extends AnyRecord>({
       .filter((one) => one !== calling)
       .map((one) => ({ ...one, primary: undefined, tucked: mine.length > 0 || one.tucked })),
   ];
+  const byItsWay =
+    asksNext === undefined
+      ? undefined
+      : askedFields(stillAskedOf(reading as unknown as ReadyRecord<AnyRecord>, asksNext));
+  const notByItsWay = (name: string) => byItsWay?.has(name) !== true;
   const state: RecordScreenState = {
     screen: screen as unknown as Screen,
     reading: reading as unknown as ReadyRecord<AnyRecord>,
-    fields:
+    // What its way asks for is drawn there (`NextStage`), not twice.
+    fields: (
       fields ??
       layout.fields.filter(
         (name) => reading.isNew || !said.has(name) || !edit.state(name).readonly,
-      ),
+      )
+    ).filter(notByItsWay),
+    staged,
     // Chosen fields are the whole form: the embedded sections come only with the model's.
-    sections: fields === undefined ? layout.sections : [],
-    pages: pages ?? layout.pages,
+    sections: fields === undefined ? layout.sections.filter(notByItsWay) : [],
+    pages: (pages ?? layout.pages).filter(
+      (name) => notByItsWay(name) && isPageOf(reading, name),
+    ),
     page,
     setPage,
+    cursorFor,
     // On a phone a form is one column: two side by side at 400 px squeezed a text area beside
     // its word (web-ui's grid does not narrow by itself).
     columns: phone || (api.surface !== "page" && api.surface !== "modal") ? 1 : 2,
@@ -461,7 +502,10 @@ function RecordScreenRoot<T extends AnyRecord>({
         {refused === undefined ? null : (
           <Refused error={refused.error} onRetry={refused.reload} />
         )}
-        <Record {...screen.record}>{resolveParts(tree, state)}</Record>
+        {/* The next one of a pile starts clean: nothing half written in a control stays. */}
+        <Record key={screen.stored} {...screen.record}>
+          {resolveParts(tree, state)}
+        </Record>
         {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
         {lifecycle.dialog}
         {docked.map((one) => (
@@ -488,10 +532,13 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Pager,
   Reload,
   Smart,
+  Stages,
+  NextStage,
   Actions,
   Paper,
   Notice,
   Notices,
+  Problems,
   Fields,
   Sections,
   Aggregate,

@@ -2,6 +2,7 @@
 
 import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
 import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/parts";
+import { Stages } from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { type DockMore, Record } from "@sincpro/web-ui";
 import { type ReactNode } from "react";
@@ -74,6 +75,7 @@ export const Rail = screenPart<{ children?: ReactNode }>("Rail", ({ children }, 
         <Reload key="reload" />,
         <Pager key="pager" />,
         <Smart key="smart" />,
+        state.staged === undefined ? null : <Stages key="stages" {...state.staged} />,
         <Actions key="actions" />,
       ],
       state,

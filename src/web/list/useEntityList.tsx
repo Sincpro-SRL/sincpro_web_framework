@@ -5,8 +5,14 @@ import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
-import type { SavedView } from "@sincpro/web-framework/core/savedViews";
-import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { explain } from "@sincpro/web-framework/core/explain";
+import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import {
+  type ListSelection,
+  useChosenGroups,
+} from "@sincpro/web-framework/react/useSelection";
+import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
 import {
   purposeOf,
   useListChoosing,
@@ -27,6 +33,7 @@ import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/ro
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
+import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export type {
@@ -52,6 +59,8 @@ export type {
  * `.Actions` with actions in it, `.Column` —, as the root collected it.
  */
 export type ListContributions<T extends AnyRecord> = {
+  /** What hangs from its records, when they hang from one another (`useTree`). */
+  branches?: TreeBranches<T> | undefined;
   /** What each row offers of the `<Action>`s written in `EntityList.RowActions`. */
   rows?: { any: boolean; offered: (row: T) => readonly OfferedAction[] } | undefined;
   /** …in `EntityList.SelectionActions`, on what is chosen. */
@@ -91,6 +100,19 @@ function useStableCells<T>(
           ),
     [names],
   );
+}
+
+/** The branches of the listing as web-ui's table opens them. */
+function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
+  return {
+    childrenOf: branches.childrenOf,
+    hasChildren: branches.hasChildren,
+    // At its ceiling a branch offers no next page: the list says to search (`capped`).
+    countOf: (row) => (branches.hasMore(row) ? branches.countOf(row) : undefined),
+    onMore: branches.more,
+    open: branches.open,
+    onOpenChange: (_open, { row }) => branches.toggle(row),
+  };
 }
 
 /** What `useCrumbs` reads when the list is not in a workspace: no trail, and nothing to follow. */
@@ -145,6 +167,7 @@ export function useEntityList<
     search = "bar",
     recent: askedRecent = false,
     savedViews: keepsViews = true,
+    arrangeable,
     sums,
     filters,
     facets,
@@ -211,6 +234,8 @@ export function useEntityList<
   const [present, setPresent] = useState<string>(views[0] ?? "table");
   /** The columns the person chose; `undefined`: the list's own. */
   const [columnsChosen, setColumnsChosen] = useState<readonly string[] | undefined>();
+  /** How they arranged them; `undefined`: as the list says. */
+  const [columnsLayout, setColumnsLayout] = useState<ColumnLayout | undefined>();
 
   // 2. The box search: opened to choose on what was typed in a picker (`chooserRef(query)`), it
   // starts searched; then its text is a draft until Enter — typing asks the server nothing.
@@ -224,6 +249,9 @@ export function useEntityList<
 
   // 3. Why it is open, and what is chosen.
   const { choosing, choosingMany } = purposeOf(api);
+  // Not where it is a part of something else — inside a record, or opened to choose.
+  const own = !embedded && !choosing && !choosingMany;
+  const { savedViews } = useFramework();
   const chosen = useListChoosing({
     listing,
     api,
@@ -283,6 +311,7 @@ export function useEntityList<
     views,
     pivot,
     columnsChosen,
+    columnsLayout,
     embedded,
     editable,
   });
@@ -292,6 +321,17 @@ export function useEntityList<
     columns: face.columns,
     present,
     idOf,
+  });
+  useChosenGroups(chosen.chosen, grouping.groups);
+  // Records that hang from one another open in the table; every other face — and a grouping —
+  // reads the whole set, or it would show the first level as if it were all there is.
+  const { branches } = contributed;
+  const { tree } = listing;
+  const showsTree = present === "table" && !grouping.grouped;
+  // After every render: another hand shows it too — a grouping undone in another face —, and
+  // `show` changes nothing when it already is so.
+  useEffect(() => {
+    tree?.show(showsTree);
   });
   // A grouped list chooses a group whole from its band, and answers for a row by the group it
   // is drawn in — a row of a group chosen whole is chosen without its key ever being ticked.
@@ -429,18 +469,17 @@ export function useEntityList<
       facets: facets ?? definition?.facets,
       asked,
       recent,
-      // Not where it is a part of something else — inside a record, or opened to choose.
-      saved:
-        !keepsViews || embedded || choosing || choosingMany
-          ? undefined
-          : {
-              list: definition?.key ?? listing.entity.kind,
-              look: { face: present, columns: columnsChosen },
-              onLook: ({ face, columns }: Pick<SavedView, "face" | "columns">) => {
-                if (views.includes(face)) setPresent(face);
-                setColumnsChosen(columns);
-              },
+      saved: !(keepsViews && own)
+        ? undefined
+        : {
+            list: definition?.key ?? listing.entity.kind,
+            look: { face: present, columns: columnsChosen, layout: columnsLayout },
+            onLook: (look: SavedLook) => {
+              if (views.includes(look.face)) setPresent(look.face);
+              setColumnsChosen(look.columns);
+              setColumnsLayout(look.layout);
             },
+          },
       draft,
       setDraft,
       drawn: opening.started.drawn,
@@ -458,9 +497,15 @@ export function useEntityList<
       columns: face.columns,
       columnsChosen,
       chooseColumns: setColumnsChosen,
+      arrangeable: arrangeable ?? (keepsViews && own && savedViews !== undefined),
+      columnsLayout,
+      arrangeColumns: setColumnsLayout,
       totalled,
       rowActions: rows.rowActions,
-      reorder: rows.reorder.move,
+      // A record of a tree is moved to another place by its field, never dragged among the rest.
+      reorder: tree?.isShown === true ? undefined : rows.reorder.move,
+      tree:
+        tree?.isShown === true && branches !== undefined ? tableTreeOf(branches) : undefined,
       detail,
       rowOf: face.rowOf,
       sheetColumns: face.sheetColumns,
@@ -477,6 +522,9 @@ export function useEntityList<
       movedElsewhere: rows.reorder.elsewhere,
       dismissMoved: rows.reorder.dismiss,
       refused: rows.refused,
+      /** A branch of the tree could not be read, or holds more than the list grows to. */
+      branch: branches?.error == null ? null : explain(branches.error),
+      branchCapped: branches?.capped === true,
     },
   };
 }

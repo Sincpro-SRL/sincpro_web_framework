@@ -4,6 +4,74 @@ How this package is built: **every use case is a Storybook story with its `play`
 runs them with vitest in a real Chrome), and every piece of `core/` has its test in `tests/`.
 What a case cannot do yet shows up there first, and enters this list.
 
+## Work that takes several steps (from 2026-12-23)
+
+A record had a screen (`RecordScreen`) and N records had one (`ListScreen`); what is being DONE, an
+`Interaction` of the backend, had only its hook. **`InteractionScreen`** (story 115,
+[interactions](interactions.md)) is the third, and with it the words are fixed: one, many, doing
+([`prd/PRD_06_design.md`](prd/PRD_06_design.md)).
+
+web-ui already drew what these screens need. What this package adds is where the answer comes from,
+so that no screen writes a rule.
+
+- **The way of N records** (done, story 116, [stages](stages.md)): `EntityList.Stages` counts how
+  many stand in each stage in ONE grouped question, `NextStageTag` says what each lacks,
+  `RecordScreen.Stages` draws the bar and what the next stage asks for with its controls. One
+  application in production bent a pivot into a single column to count its states in one question;
+  another declared the record's stages beside the model ([research](prd/PRD_06_research.md)).
+- **Not done, on purpose: `bulkFieldsOf` / `EntityBulkLoad`.** Two applications in production were
+  read before writing it: none loads many records from a screen but one, once, when it starts, and
+  that load does more than create rows. It enters when an application asks for it.
+- **A file was four text boxes in the default form** (its key, its name, its type and its size):
+  `formOf` read it as an embedded value. It is a field with its own control now.
+- **The drop zone offered «Cancel» with nothing on its way.** It does while a file is being sent;
+  sent and not saved, «Quitar» gives the field back what it held.
+- **What was typed while a record was read again was lost** (2026-12-24): a Command on the record —
+  asking for an upload is one — reads it again, and the answer erased what had been typed since; so
+  did the reading after one's own save. It stays now (`core/typed.ts`, stories 31 and 108), a line
+  just stored keeps its id, and «Save» waits until the record is read back. A field somebody else
+  wrote meanwhile is left to the save. **Limits:** a list the server answers in another shape than it
+  was sent (a line merged, another order) is the server's: what was typed in it that second is lost;
+  a `set` kept from before a new record was stored («Undo» in a toast) writes the lines of then,
+  without the ids they have now; and two `save()` called by code without waiting are two writes, the
+  second one refused — the buttons wait.
+- **An answer landed on whatever record was open** (2026-12-24): the hook goes from one record to
+  another, and a save, a refusal, a draft or a preview of the first changed the second. What a
+  record holds is one `Opening` now, and an answer of another one is dropped (story 118, eleven
+  scenes over a service whose answers wait until the play lets them go).
+- **The order nobody wrote a scene for** (`tests/recordAtRandom.test.tsx`): gestures and answers in
+  any order, by number, so what fails is played again. It found what two reviews had not: a value of
+  somebody else's written over when the record was read twice after a save; a conflict that kept a
+  failed reading from being tried again; and a draft kept, dropped or read back in another order,
+  which ended in a conflict of one person with themselves.
+- **The same for the lists, and eleven errors with it** (2026-12-24, `tests/listingAtRandom.test.tsx`,
+  `tests/groupsAtRandom.test.tsx`, story 119). All were in the released version. Another scope or a
+  renewed session dropped the search, the filter, the order and the page while the bar still showed
+  them; «load more» went back to its first page after any write, and after a reading that failed it added a page under rows that were gone; an emptied page said there was
+  nothing; the groups and the stages were asked once per letter typed; a group opened while another
+  search arrived kept the rows of the search before; «more» in a group asked with the cursor of
+  another question; an open group went back to its first page after a write; «all that match» and a
+  group chosen whole kept the count of when they were chosen, while the action ran over the ones of
+  now; and a group let go around a subgroup already let go was subtracted with it, as a row ticked before its group was counted twice. **Limit:** a group chosen whole that falls
+  past the pages of groups read keeps its last count.
+- **With the network down a reading had no «Retry»**: a request nobody answered was read as a write
+  that may have run, in every list and record. The provider says which calls only read.
+- **Tried on a real service** (story 117, `stories/support/imports-contract/`): that is what found it.
+  The stories in memory typed before the reading or after it, never during.
+- **A refused upload says the application's reason** (story 76): anything but the three reasons of a
+  file read as a connection that dropped, and offered the same file again for ever.
+- **What a refusal asks to correct is named, together** (done, `RecordScreen.Problems`, story 121):
+  one whose `errors` pointed at a field in another tab said «correct the fields named» and named none.
+- **Asked of sincpro_framework:** a contract publishes a model's fields by their name, not as they
+  were written, so what a stage asks for comes in alphabetical order («Invoice», «Invoice number»).
+- **In client-framework**: `field.embedded` takes `requiredWhen`, `visibleWhen` and `readonlyWhen`
+  and drops them, so a hand-written model cannot ask for a file from a stage on; a generated one
+  can. Story 116 writes the hint on the field.
+- **Needs web-ui 2.34**: `Metrics ordered`, `DropZone value` and `onSendAgain`, and the status bar
+  that folds on a phone. `clashes` on the timeline face goes through `EntityTimeline` as it is.
+- **Waits for the backend**: whose turn an approval is, the documents a record came from and
+  produced, and a batch the server runs in one request (sincpro_framework#185).
+
 ## Several aggregates in one view (2026-12-23)
 
 A member and their account were two screens joined by a smart button, each with half of the
@@ -2865,3 +2933,72 @@ belong to the service. Group paging within a lane is a separate interaction.
 - **web-ui: the copy table cannot be read in Node.** Its entry loads stylesheets, so the words of
   «Save», «Discard» and «Close» are written again in `src/testing/words.ts`. An entry with the copy
   alone would remove them.
+
+## What a person does with N records and with one (2026-12-24, needs web-ui 2.34.1)
+
+Read against the controls of OpenUI5, Ant Design, Element Plus and Kingdee, keeping what an ERP is
+used for every day and web-ui could already draw or draws now:
+
+- **Records that hang from one another** (story 123): `defineList({ tree })` and `useTree`. The
+  expensive way — read the whole tree, draw the open part — is the one this package exists to
+  avoid, so a level is a question and a branch is another.
+- **Lines pasted from a spreadsheet** (story 120), **what a refused save has to correct** (121),
+  **files looked at in place** and the camera (68, 76), **columns each person arranges** (110) and
+  **Ctrl+P prints the view with the focus** (122).
+- **The keys that work here, one press away** (124). Nobody finds out that Alt+← goes back or that
+  a table answers to the arrows; «?» says it, reading what is bound so it never says one that does
+  nothing.
+- **A pile of new records** (125): «Save and new», the button SAP Business One puts on its own
+  documents («Add & New»). Opt-in: beside every «Save» it would be a button nobody presses on a
+  company's settings. The remembered choice of the last one used is left out — the shortcut costs
+  nothing to learn and a button that changes what it does is read every time.
+- **A voice note where a file goes** (76): `RecordField file={{ microphone }}`.
+- **Several files in one field** (126). The model already published `list[StoredFile]`; it was drawn as
+  lines with the storage key to type in, and left out of a screen that names no fields.
+- **The pages a `RecordScreen` draws by itself are kept once opened** (126), as the ones an application
+  writes already were. React reused one field for the next tab: photos on their way showed under
+  «Papers», and what was searched in a related list was gone on coming back.
+- **A key is the view's where it was pressed** (124). With two records on screen the last one opened
+  answered both keyboards, and with an untouched record in a modal, Mod+S saved the half written one
+  under it. web-ui's `ShortcutScope`, put around each `entityView` and the workspace's modal. With the
+  cursor nowhere it is the view the workspace has the focus on (`current`, web-ui 2.34.1).
+- **A draft that was dropped came back** with a reading asked before it, and the save pressed next met
+  a conflict of the person with themselves: once in thousands of random sequences
+  (`tests/recordAtRandom.test.tsx`), pinned in `tests/recordOpening.test.tsx`.
+- **A file half way to its record** (127), read by two people who had not written it: a photo given
+  while the record was being saved went out again with the ids of the save before; one that failed
+  was dropped when a new record was stored, or by «Save and new»; «Discard» left the ones on their
+  way to land in a clean record; a refusal that pointed at a photo just given broke the list of what
+  to correct; and leaving with three on their way asked nothing. What a control holds beside its
+  value is unsaved work now (`edit.unsaved`, `edit.notSent`), of one edit (`edit.key`). The random
+  sequences send files too, and found one more: a save pressed while the screen read the record
+  again went twice, or against its own draft.
+- **«Save and new» from the keyboard left the last amount out** (125): a number says its value when
+  the cursor leaves it, and a key takes the cursor nowhere.
+- **A branch in any order** (`tests/treeAtRandom.test.tsx`): a branch open on another page stayed
+  «reading» for ever after a write, one that failed to be read again kept rows that were no longer
+  so, and the spreadsheet of a tree carried its first level alone. Back from another face, the rows
+  of every level were drawn as the first one until the answer came, and the branches repeated them.
+  Found before anyone used it.
+
+Not done, and why:
+
+- **A relation to a record of a tree is still chosen from a flat list.** web-ui has `TreePicker`; the
+  form needs to know that the OTHER entity is a tree, which today only a list says. It enters when
+  the entity can say it.
+- **A month typed as a month** (a period, a card's expiry): web-ui has `MonthPicker` and
+  `MonthRangePicker`, used today with `as`. The model has no type for a month, and a text that
+  happens to look like one is not told apart: asked of sincpro_framework.
+- **Going from panel to panel is not in the list of keys.** composer binds it to the place of the
+  brackets (`BracketLeft`), where a Spanish keyboard has other signs: what would be written is not
+  what the key says. It enters when composer says its keys (`useKeyboard` binds them and lists none).
+- **With the cursor nowhere, a modal over ANOTHER surface takes the key** from the view with the focus:
+  a window comes first in web-ui's `ShortcutScope`, and nothing there says which surface it covers.
+- **composer's palette (⌘K) is outside every scope**: a key pressed in it may reach the page. To be
+  put in one by composer.
+- **A voice note recorded and not accepted yet goes with the control** that holds it: it is nobody's
+  value, and nothing says so when the record is left.
+- **Moving a record to another branch by dragging it.** It is an edit of its parent, with its version
+  and its refusals; from its record it already is.
+- **Search inside one branch**: the criteria has no «hangs from, at any depth»; a server that keeps
+  the path of each record can be asked with its own filter.

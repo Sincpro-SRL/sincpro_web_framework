@@ -1,7 +1,9 @@
 import { failureOf, TransportError } from "@sincpro/client-framework";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { frameworkCopy, notStoredCopy } from "@sincpro/web-framework/core/copy";
 import { NotChangeable } from "@sincpro/web-framework/core/edit";
+import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { NotGrouped } from "@sincpro/web-framework/core/groups";
+import { isRepeatable } from "@sincpro/web-framework/core/repeatable";
 
 /**
  * What a person reads about a failure: a heading, and a sentence with what happened and what
@@ -23,7 +25,8 @@ import { NotGrouped } from "@sincpro/web-framework/core/groups";
  *
  * A request that got no answer (client-framework fails it as a `TransportError` with no status:
  * `unknown_outcome`) is said in the copy's words for its kind — it may have run, so the next step
- * is to read again before repeating it —, never with the transport's own message.
+ * is to read again before repeating it —, never with the transport's own message. A reading
+ * changes nothing (`isRepeatable`): it is said to be out of reach, and offers its retry.
  *
  * `unauthenticated` has a fixed next step too: the server's default guidance for it is English,
  * and appended it mixed two languages in one sentence. Its heading does not assume an expired
@@ -43,6 +46,8 @@ export function explain(error: unknown): {
   // It answered, and not what was asked: retrying asks the same thing again.
   if (error instanceof NotGrouped)
     return { heading: copy.unexpected, sentence: error.message, retryable: false };
+  if (error instanceof FileNotSent)
+    return { heading: notStoredCopy().heading, sentence: error.message, retryable: false };
   if (error instanceof NotChangeable)
     return { heading: copy.kind.domain, sentence: error.message, retryable: false };
   // Whatever the wire: a Problem, a status, or a kind the error declares (a circuit open, a
@@ -58,6 +63,13 @@ export function explain(error: unknown): {
   }
   // No answer at all — the network down, the server unreachable: it may have run. Said in the
   // copy's words, never the transport's («/v1/facturas got no answer»).
+  // What may be asked again whatever came of it, a reading, has nothing to check first.
+  if (error instanceof TransportError && error.status === null && isRepeatable(error))
+    return {
+      heading: copy.unreachable,
+      sentence: copy.next.unavailable ?? "",
+      retryable: true,
+    };
   if (error instanceof TransportError && error.status === null)
     return {
       heading: copy.unreachable,

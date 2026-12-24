@@ -152,6 +152,13 @@ export type EntityListProps<
   /** Whether it offers the person's saved views, where the application keeps them
    *  (`FrameworkProvider savedViews`). `true` by default; never inside a record or a chooser. */
   savedViews?: boolean | undefined;
+  /**
+   * The person arranges the table's columns: their order and which ones stay at the left, in
+   * the columns panel; their widths, by the edge of a header. By default, where their views are
+   * kept — the arrangement is kept with the view, as the columns they chose. `true` lets them
+   * anywhere, remembered while the list is on screen; `false` never.
+   */
+  arrangeable?: boolean | undefined;
   /** What each group adds up when the list is grouped — «Total 1.204.933,00» in its header,
    *  summed by the server over every row of it. Without it, the figures the model computes
    *  (read-only exact numbers, `sumsOf`); `false` adds nothing up. */

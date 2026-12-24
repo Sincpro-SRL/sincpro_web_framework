@@ -90,6 +90,7 @@ export {
   lineStatesOf,
   missingOf,
   needsPreview,
+  needsToReach,
   pathOf,
   type ServerFieldState,
 } from "@sincpro/web-framework/core/edit";
@@ -110,12 +111,15 @@ export {
 } from "@sincpro/web-framework/core/export";
 export {
   FILE_WIDGETS,
+  FileNotSent,
   holdsFile,
+  isWorthSendingAgain,
   type Published,
   renditionUrl,
   type RenditionValue,
   sendFile,
   storedFileOf,
+  storedFilesOf,
   type StoredFileValue,
   type UploadAbout,
   uploadRefusalOf,
@@ -168,6 +172,7 @@ export {
   listingAsk,
   type ListingQuestion,
   type ListSpec,
+  type ListTree,
   type NamedFilter,
   namedListOf,
   readListing,
@@ -200,6 +205,7 @@ export {
   instantTextOf,
   moneyTextOf,
   numberTextOf,
+  placeLabelOf,
   regionNow,
   shortTextOf,
   sortKeyOf,
@@ -243,6 +249,8 @@ export {
 } from "@sincpro/web-framework/core/richText";
 export {
   type SavedFilter,
+  type SavedLayout,
+  type SavedLook,
   type SavedView,
   type SavedViews,
   viewsFrom,
@@ -252,6 +260,13 @@ export {
   readRecordOnServer,
   type RecordRead,
 } from "@sincpro/web-framework/core/server";
+export {
+  type RecordStage,
+  type StageAhead,
+  stagesAhead,
+  type StagesAsked,
+  stagesOf,
+} from "@sincpro/web-framework/core/stages";
 export {
   type RecordSummary,
   summaryFieldsOf,

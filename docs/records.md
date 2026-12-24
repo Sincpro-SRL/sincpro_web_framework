@@ -40,7 +40,21 @@ requires another; a computed total is recomputed differently on screen than on t
   `Preview`. The save is judged by the server, and its refusal lands on the field it names.
 - **Nothing is lost.** With `Edit` and drafts, what was typed is kept on the server per user and
   restored when the record opens again; «Save / Discard» show while something is unsaved.
-- **Nothing is overwritten.** The save carries the version it read; a `409` shows the conflict.
+- **Nobody waits for a save.** What is typed while it travels, or while the record is read back,
+  stays over the answer; «Save» is busy until then, so the next one starts from the new version.
+  A reading that fails gives the form back, as it was, when it is tried again. A save pressed while
+  a file is still being sent, or a draft kept, goes after it (`edit.hold`); one that does not
+  arrive stops it, and the screen says which field it was for.
+- **An answer belongs to the record it was asked for.** One that arrives when another record is open
+  — a save, a refusal, a draft, a preview — changes nothing there; and what was typed in one record
+  never reaches another, not even one of another entity with the same id (story 118).
+- **Nothing is overwritten.** The save carries the version it read; a `409` shows the conflict, and
+  «Read it again», pressed there, is the one reading that drops what was typed: a Command or an
+  upload that would read the record again waits for it. Somebody who writes between a save and its
+  reading is met by the next save, not written over.
+- **Without network, a reading is offered again and a write is not.** A request nobody answered may
+  have run: a save says so and asks to read before repeating; a reading changes nothing, so it has
+  its «Retry».
 - **A record screen without writing it.** `EntityRecord` and `formOf(meta)` lay out the fields in
   the model's order — a many2one as a picker of its entity, each one2many in a tab, an embedded
   value object as a section. `RecordScreen` parts keep only what you name.
@@ -85,7 +99,7 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import { FrameworkProvider, useRecord } from "@sincpro/web-framework";
-import { formOf, readRecordOnServer } from "@sincpro/web-framework/core";
+import { formOf, needsToReach, readRecordOnServer } from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 
 const invoiceMeta = defineMeta({
@@ -147,6 +161,33 @@ const html = renderToString(
 );
 assert.equal(html, "<h1>Globex</h1>", "ready from the server's read: no skeleton");
 ```
+
+<a id="next-stage"></a>
+
+What the next stage asks for is read from the same hints, over the record as it WOULD be, so a
+screen says it before the person presses and is refused:
+
+```tsx runnable
+const isDelivered = { field: "state", operator: "=", value: "delivered" } as const;
+const saleMeta = defineMeta({
+  aggregate: "Sale",
+  identity: "id",
+  fields: {
+    id: field.text({ readonly: true }),
+    state: field.text({ required: true }),
+    delivery_date: field.date({ requiredWhen: isDelivered, readonlyWhen: isDelivered }),
+    received_by: field.text({ requiredWhen: isDelivered }),
+  },
+});
+const sale = { id: "S-1", state: "sent", delivery_date: "2026-11-02" };
+assert.deepEqual(needsToReach(saleMeta, sale, { state: "delivered" }), [
+  { name: "delivery_date", done: true },
+  { name: "received_by", done: false },
+]);
+```
+
+`RecordScreen.Stages` draws it on the record, and `EntityList.Stages` says how many stand in each
+stage: [stages](stages.md).
 
 ## Reference
 
@@ -258,14 +299,134 @@ application says. What is the application's is said once, on the provider:
 ```
 
 A refusal is said by its reason in the copy's words (`FILE_TOO_LARGE` and its limit,
-`FILE_TYPE_NOT_ALLOWED` and what it takes); `src` is where a picture inside a rich text is seen.
+`FILE_TYPE_NOT_ALLOWED` and what it takes), or in the sentence of the application's Command, and
+asks for another file; when what failed was the connection, or the server says to try again, the same
+one is offered (`useUpload().retryable`), in a field of several too: the photo that was cut short is
+sent again, the one nobody takes is not. A file sent and not saved yet may be taken back: the field
+returns to what the record holds. `src` is where a picture inside a rich text is seen.
 Without `uploads` a file field is only read. A field the model does not mark as formatted text
 asks for it by reference — `<RecordField record={notice} name="body" as={richTextControl} />` —,
 a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
 value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a use case answered.
 
+How it is given is the screen's (`RecordField file`):
+
+```tsx
+<RecordField record={visit} name="photo" />                              {/* «Take a photo» */}
+<RecordField record={visit} name="tour" file={{ camera: "video" }} />    {/* or "both" */}
+<RecordField record={visit} name="note" file={{ microphone: { maxSeconds: 90 }, accept: "audio/*" }} />
+```
+
+The device's camera is offered beside the file dialog when what the field takes is a picture;
+`camera: false` takes it off. The microphone is offered where the screen asks for it: a voice note is
+heard before it is given, and from there it is a file like any other — its link, its progress, its
+refusal. Neither is drawn where the device has none. `accept` is what the dialog offers first; what
+the file may be is still the backend's.
+
+What a field holds is looked at where it is: its name opens the document, the photo or the
+recording over the record, and what was typed stays (`FileShown`, web-ui's `FilePreviewDialog`).
+Stories 68 and 76.
+
+### Several files in one field
+
+The photos of a delivery, the papers of an import: sincpro_framework publishes `list[StoredFile]` as
+the same field of a file, `many`, and it is given as one thing — a batch dropped, chosen or taken
+with the camera:
+
+```tsx
+<RecordField record={delivery} name="photos" />
+<RecordField record={delivery} name="papers" file={{ layout: "list", accept: ".pdf", max: 20 }} />
+```
+
+- **Three travel at a time**, each with its progress. One that is refused says why and does not stop
+  the others; one that was cut is sent again. They stay in the order they were given, whichever
+  arrives first.
+- **Saved with the record**: the field holds the whole list — the ones it had and, for each new one,
+  what the application answered (`Published.value`) —, so its Command receives both. A save pressed
+  while they travel waits for them, except the ones the person takes out.
+- **On a new record too**, and another tab of the record does not stop them.
+- **One that did not arrive is not lost in silence.** It stays in sight, with its «Retry», after the
+  record is saved — a new one too, and «Save and new» waits for it —; a record nobody could edit
+  afterwards is not created without it. Leaving with one half way asks, as with something typed
+  (`edit.unsaved`).
+- **Taken away with a way back**, until the record is saved; «Discard» brings them back too, and
+  stops the ones on their way.
+- **Two lists are put together**: a photo given here and one somebody else put, or one given while
+  the record was being saved, are all there after the next save.
+- **Looked at one after another** without closing the window. In a list, the first and how many more.
+
+Pictures are a grid and the rest a list, unless `layout` says otherwise. In a screen that names no
+fields each is a page of its own, as any list inside a record. A page of a longer list is only read:
+written back whole it would delete what it did not bring. `useUploads` is the same with a drawing of
+your own. Story 126.
+
+### A pile of them, one after another
+
+Thirty receipts on the desk are thirty times «Save», back to the list, «New». `saveAndNew` puts
+«Save and new» beside «Save» while the record does not exist yet:
+
+```tsx
+<EntityRecord {...props} entity={expenses} saveAndNew />
+<EntityRecord {...props} entity={expenses}
+  saveAndNew={(stored) => ({ supplier_id: stored.supplier_id, date: stored.date })} />
+```
+
+It stores this one, says which it was —«Saved · F-2026-0065», with the way to open it— and leaves the
+next in its place: the model's defaults, what its reference carried (`newRef(values)`) and what the
+function takes from the one stored. The cursor is in the first field left to fill, and ⌘⇧S (Ctrl+Shift+S)
+does it without leaving the keyboard. What it brings from the one before was typed by nobody, so
+there is nothing to save until something is.
+
+- **Refused, nothing starts over**: what was typed stays, with the reason in its field.
+- **Something typed while it was being stored** belongs to the one stored: the screen stays on it,
+  with that still to save. So does a file that did not arrive.
+- **The next one is another**: its identity, its version and what only the server writes are never
+  carried, whatever the function answers.
+- **A function that breaks does not store it twice**: this one is stored, and said so; the error goes
+  to whoever reports them.
+- **A record another field asked for** (`api.pick`) does not offer it: it is that one that is awaited.
+
+A screen of its own asks `useRecordScreen(expenses, { saveAndNew })` and gives its tree
+`key={screen.stored}`, so nothing half written in a control passes to the next; below it,
+`record.edit.saveAndNew(next?)` answers what was stored (`StoredRecord`), or `null` when it did not
+go on. Story 125.
+
+### What a refused save has to correct, together
+
+A long record refused for its date, its line 34 and a field in another tab is marked in three places
+nobody is looking at. The screen says them together, at the top, by the name the person reads —
+«Lines 34 · Quantity» —, and each one leads to its field: it opens the tab, unfolds the section and
+leaves the cursor there. A tab nobody had opened is drawn for it, and a line far down a table of
+hundreds, which draws only the ones in view, is brought to them. One field alone and in sight is not
+said twice; one the screen does not draw is said without promising a way to it.
+
+It is in the framework's screen. In a tree written by hand it is `<RecordScreen.Problems />`, inside
+the paper. A control of the application's own is found by its name: web-ui's `Field name="due_date"`.
+Story 121.
+
+### Lines pasted from a spreadsheet
+
+A supplier's order of forty lines is copied in the spreadsheet and pasted on the lines: from the one
+in hand down, and new ones after the last. With the titles copied too, each column goes to its field
+whatever their order, and a title that names no column here is said and left out; without them, they
+fall on the ones on screen from the cell they were pasted on.
+
+Each cell is read by what the model says it is: a number as the person's language writes it, an
+instant with the hour of its AM or PM, a choice by its label, a product by its name or its code —
+asked once per different text, and taken only when ONE record says exactly that, however many say
+something like it. What could not be read is left out and **said**, with its value; nothing is
+guessed. So is a column the screen adds (`LinesLook.extra`) and a relation to several records, which a
+cell of text cannot write. A blank row between others leaves its line as it was.
+
+«Undo» takes back the whole paste, and goes away with the edit it was made in: once saved or
+discarded there is nothing to take back, and a paste still being read then is dropped. Ctrl+D fills a
+cell with the one above. The server decides about each line, as if it had been typed. Story 120.
+
 ## What it does not do
 
-- It does not enforce business rules: hints guide, the server decides.
+- It does not enforce business rules: hints guide, the server decides. `needsToReach` says what the
+  hints say; a rule the server only checks when it saves is said by its preview (`Advice`).
+- What a preview proposes for a field a person writes — a product's price — stays on the form and
+  goes with the next question; a value typed over it is the person's.
 - It does not keep drafts in the browser: drafts are the server's (`Edit`), so an entity without
   `edit` is drawn read only.

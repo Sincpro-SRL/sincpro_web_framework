@@ -1,0 +1,2830 @@
+{
+  "$defs": {
+    "All": {
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Condition"
+              },
+              {
+                "$ref": "#/$defs/All"
+              },
+              {
+                "$ref": "#/$defs/Any_"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              },
+              {
+                "$ref": "#/$defs/Through"
+              }
+            ]
+          },
+          "title": "All",
+          "type": "array"
+        }
+      },
+      "required": [
+        "all"
+      ],
+      "title": "All",
+      "type": "object"
+    },
+    "Any_": {
+      "additionalProperties": false,
+      "properties": {
+        "any": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Condition"
+              },
+              {
+                "$ref": "#/$defs/All"
+              },
+              {
+                "$ref": "#/$defs/Any_"
+              },
+              {
+                "$ref": "#/$defs/Not"
+              },
+              {
+                "$ref": "#/$defs/Through"
+              }
+            ]
+          },
+          "title": "Any",
+          "type": "array"
+        }
+      },
+      "required": [
+        "any"
+      ],
+      "title": "Any_",
+      "type": "object"
+    },
+    "Archived": {
+      "description": "Which records of an archivable entity a reading brings: the live ones by default.\n\nEXCLUDED    the live records only — what a reading brings unless asked otherwise\nONLY        the archived records only\nINCLUDED    live and archived together",
+      "enum": [
+        "excluded",
+        "only",
+        "included"
+      ],
+      "title": "Archived",
+      "type": "string"
+    },
+    "Bucket": {
+      "description": "One group: what its rows share, how many there are, and how to see them.\n\n    out     Bucket(field='produced_by', value=None, count=187,\n                   measures={'filas': 4012933}, criteria=Criteria(selection=…))\n\n`criteria` is the whole point. It is this reading plus «and this bucket's value», so\nopening the group is `self.repository.search(Dataset, bucket.criteria)` and nothing else — no client\nrebuilds a filter it did not write.\n\n**A page of ids, when the criteria asked for a page.** `grouping` together with an explicit\n`pagination` means «a page per group»: every group of the deepest level answered carries the\nidentities of its first `limit` rows in the criteria's order, an exact `count`, and a\n`cursor` to go on inside it. Ids and not records, the way Odoo's `search` answers before\n`browse` does: light enough for four thousand groups, stable enough to select, compare and\nopen later.\n\n    repository.browse(Line, bucket.ids)                            the first page, in order\n    repository.search(Lines, bucket.criteria.resuming_from(bucket.cursor))   the rest",
+      "properties": {
+        "count": {
+          "title": "Count",
+          "type": "integer"
+        },
+        "criteria": {
+          "$ref": "#/$defs/Criteria"
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the next page inside this group starts; `None` when there is none, or none asked.",
+          "title": "Cursor"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What a screen shows for `value` when the level splits by a relation — `customer`,\n`customer.country`: the display of the record the value refers to, read in the call's\nlanguage. `None` when the value refers to nothing (a value of the record's own, the empty\ngroup) and when the caller may not read that record or its display: the group is still\nthere, counted and openable; its name is what is withheld.",
+          "title": "Display"
+        },
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "groups": {
+          "default": [],
+          "description": "The level below, when the grouping named one. Empty on the deepest level.",
+          "items": {
+            "$ref": "#/$defs/Bucket"
+          },
+          "title": "Groups",
+          "type": "array"
+        },
+        "ids": {
+          "default": [],
+          "description": "The identities of this group's first page, in the criteria's order; empty unless the\ncriteria asked for a page, and on a group with a level below it — that one shows groups.",
+          "items": {},
+          "title": "Ids",
+          "type": "array"
+        },
+        "measures": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Measures",
+          "type": "object"
+        },
+        "openable": {
+          "default": true,
+          "description": "Whether `criteria` selects this group's rows. False for a group of a date **part** («every\nMarch»), which no filter on the date can express: `criteria` is then its parent's, and a\nconsumer that opens it would see rows that are not the group's.",
+          "title": "Openable",
+          "type": "boolean"
+        },
+        "value": {
+          "title": "Value"
+        }
+      },
+      "required": [
+        "field",
+        "value",
+        "count",
+        "criteria"
+      ],
+      "title": "Bucket",
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "description": "One question about one field.\n\n`value` is required: a condition without a value is not a condition, and a `None` default\nlet `Condition(field=\"name\")` build happily, meaning \"name equals nothing\".\n\nIt is `JsonValue` and not `Any`: what a condition compares is a value that travelled in a\nJSON — a number, a text, a boolean, a list of them — and `Any` let any Python object\nthrough until the SQL translator tripped over it, far from here.\n\n`operator` does have a default, and that is a different case: omitting it means equality.\n\nBeside JSON it takes `datetime`, `date` and `Decimal`, because a Feature also builds\nconditions from Python and forcing it to serialise a date to text for the model to read\nback was a detour. In `model_dump(mode=\"json\")` they come out as text all the same.",
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "operator": {
+          "$ref": "#/$defs/Operator",
+          "default": "="
+        },
+        "value": {
+          "$ref": "#/$defs/Value"
+        }
+      },
+      "required": [
+        "field",
+        "value"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "Count": {
+      "description": "How many exist in total.\n\n`exact=False` means *at least* `value`: counting stops at a ceiling so its cost does not\ngrow with the table. A client renders that as `10000+`, and a collection reads it as\n\"you are holding a fragment\".",
+      "properties": {
+        "exact": {
+          "title": "Exact",
+          "type": "boolean"
+        },
+        "value": {
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "exact"
+      ],
+      "title": "Count",
+      "type": "object"
+    },
+    "CountMode": {
+      "enum": [
+        "none",
+        "capped",
+        "exact"
+      ],
+      "title": "CountMode",
+      "type": "string"
+    },
+    "Criteria": {
+      "additionalProperties": false,
+      "properties": {
+        "archived": {
+          "$ref": "#/$defs/Archived",
+          "default": "excluded",
+          "description": "Which records of an archivable entity this reading brings: the live ones (`excluded`), the\narchived ones (`only`) or both (`included`). Left unset, a selection that names `archived_at`\ndecides instead — an explicit filter wins. Nothing for an entity that cannot be archived."
+        },
+        "count": {
+          "$ref": "#/$defs/CountMode",
+          "default": "capped"
+        },
+        "grouping": {
+          "$ref": "#/$defs/Grouping",
+          "description": "How to split the result set into groups, as many levels deep as it names. A search\nanswers them in `groups`, beside its records: each group's value, how many records it holds\nover the whole set, its measures, the criteria that opens it and, with a page asked, the ids\nof its first page and the cursor to go on inside it."
+        },
+        "order": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Sort"
+          },
+          "title": "Order",
+          "type": "array"
+        },
+        "pagination": {
+          "$ref": "#/$defs/Pagination",
+          "description": "How many, and from where. Always the object: `{\"limit\": 80, \"strategy\": {\"token\": \"eyJ…\"}}`."
+        },
+        "selection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "$ref": "#/$defs/All"
+            },
+            {
+              "$ref": "#/$defs/Any_"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            },
+            {
+              "$ref": "#/$defs/Through"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The filter: a `Condition`, or an `All`/`Any`/`Not` grouping more of them.\n\n**The declared type is exactly what is accepted.** No abbreviated spelling and no\nconversion, so pydantic and the type checker see the same thing and `criteria.selection` reads\nwith an exhaustive `match`. All the validator does is build the nodes when the tree\narrives serialised from JSON — which is the same tree, not another form.",
+          "title": "Selection"
+        },
+        "specification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Specification"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What to bring back of each record: field name → how to bring it, the value being a\ncriteria exactly like this one. `None` and `{}` are NOT the same thing:\n\n    None    nothing was asked          →  every scalar, no relation expanded\n    {}      asked, nothing survived    →  the identity alone\n\nRead as one, a mask whose every field was dropped hands back the whole record, which is\nexactly what it existed to prevent."
+        }
+      },
+      "title": "Criteria",
+      "type": "object"
+    },
+    "Cursor": {
+      "additionalProperties": false,
+      "description": "Locating a page by where the previous one ended. **The strategy this engine implements.**\n\n    in      Cursor()                          the first page; nothing came before it\n    in      Cursor(token=\"eyJrIjo…\")          the next one, resumed from that row\n    out     the rows past that row, in the criteria's own order\n\nA row inserted or deleted mid-walk changes nothing, because the cursor names a ROW and not\na position. The token is minted from the last row of the page before; `keys_for` turns it\nback into the keys it holds, checked against the ordering in play.",
+      "properties": {
+        "token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        }
+      },
+      "title": "Cursor",
+      "type": "object"
+    },
+    "DraftState": {
+      "description": "The record was answered from its owner's draft — what a form saved as a draft and\nnobody stored yet.\n\n`version` is what the next edit names as `version`; `stale` says the stored record moved on\nsince the draft started, so saving it would be refused.",
+      "properties": {
+        "kept_at": {
+          "format": "date-time",
+          "title": "Kept At",
+          "type": "string"
+        },
+        "origin_version": {
+          "title": "Origin Version",
+          "type": "integer"
+        },
+        "stale": {
+          "default": false,
+          "title": "Stale",
+          "type": "boolean"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "origin_version",
+        "kept_at"
+      ],
+      "title": "DraftState",
+      "type": "object"
+    },
+    "Dropped": {
+      "description": "A condition that was asked for and could not be honoured.\n\nReported rather than raised: a shared link outlives the schema it was written against, and\na dropped filter always *widens* the result — so it is dropped and said out loud.",
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "reason"
+      ],
+      "title": "Dropped",
+      "type": "object"
+    },
+    "EditAction": {
+      "description": "What an `Edit` does with the record the form holds — save it as a draft, store it, or\ndrop it.",
+      "enum": [
+        "save_draft",
+        "save",
+        "discard"
+      ],
+      "title": "EditAction",
+      "type": "string"
+    },
+    "FieldState": {
+      "description": "How a form shows one field for the record a preview built: its hints, evaluated.",
+      "properties": {
+        "items": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldState"
+            },
+            "type": "object"
+          },
+          "default": {},
+          "description": "For a list of records — an invoice's lines —, how a form shows each one's fields, by the\nrecord: its identity, or its position for a record that has none (`\"2\"`). Empty for any\nother field, for a relation nobody read and for the records a many-to-many references.",
+          "title": "Items",
+          "type": "object"
+        },
+        "readonly": {
+          "default": false,
+          "title": "Readonly",
+          "type": "boolean"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "visible": {
+          "default": true,
+          "title": "Visible",
+          "type": "boolean"
+        }
+      },
+      "title": "FieldState",
+      "type": "object"
+    },
+    "FormWarning": {
+      "description": "A warning to a form about the values it holds; it refuses nothing.\n\nFormWarning(message=\"a discount above 10% needs approval\", field=\"discount\", path=(\"discount\",))\nFormWarning(message=\"price below cost\", field=\"lines\", path=(\"lines\", 2, \"price\"))\n\n`path` is where it points inside the record — a line's cell included, by its position in the\nlist the form sent — and `field` the record's own field it is under (`path[0]`); both empty\nwhen the warning is about the record as a whole.",
+      "properties": {
+        "blocks_save": {
+          "default": false,
+          "description": "Whether saving the record as it is would be refused: an `@check` that fails here fails the\nsave; `warn_form` only advises.",
+          "title": "Blocks Save",
+          "type": "boolean"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "path": {
+          "default": [],
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "title": "Path",
+          "type": "array"
+        },
+        "rule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The rule that warned (`Sale.delivery_when_confirmed`), when an `@check` did; `None` for\nadvice the domain gave with `warn_form`.",
+          "title": "Rule"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "title": "FormWarning",
+      "type": "object"
+    },
+    "FromContext": {
+      "additionalProperties": false,
+      "description": "A value of the server's own context — the user, the tenant, a date it holds — never one the\nclient sends.",
+      "properties": {
+        "$": {
+          "const": "context",
+          "default": "context",
+          "title": "$",
+          "type": "string"
+        },
+        "key": {
+          "description": "The key it reads, as the context holds it.",
+          "title": "Key",
+          "type": "string"
+        },
+        "plus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How far to move it, signed: `{\"days\": -30}` is thirty days ago."
+        },
+        "start_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The start of the calendar unit it falls in once moved: `month` is the first of the month."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "FromContext",
+      "type": "object"
+    },
+    "FromField": {
+      "additionalProperties": false,
+      "description": "Another field of the same row: a column compared with a column.\n\n    {\"field\": \"total\", \"operator\": \">\", \"value\": {\"$\": \"field\", \"name\": \"credit_limit\"}}\n\nIt is not read before the row: it is the other side of the comparison, and it takes only the\noperators that compare (`=`, `!=`, `<`, `<=`, `>`, `>=`) and a field of the same type.",
+      "properties": {
+        "$": {
+          "const": "field",
+          "default": "field",
+          "title": "$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The field it reads, of the same entity.",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "FromField",
+      "type": "object"
+    },
+    "Grain": {
+      "description": "A calendar unit a date snaps to the start of.",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ],
+      "title": "Grain",
+      "type": "string"
+    },
+    "Grouping": {
+      "additionalProperties": false,
+      "description": "How a result set is split: the levels, and the numbers folded out of every group.\n\n    in      {\"by\": [\"produced_by\", \"registered_at:month\"], \"measures\": {\"filas\": [\"sum\", \"row_count\"]}}\n    out     every level `by` names, each group counted and folded, carrying how to open it\n\nAll the levels named are answered, one statement each: grouping by three fields is three\nstatements whatever the number of rows. A screen that drills down one click at a time asks\nfor one level and, on the click, reads `bucket.criteria` with a grouping of its own; it never\nhas to know how deep the whole tree is.",
+      "properties": {
+        "group_by": {
+          "default": [],
+          "description": "The levels the set is split by, one statement each.",
+          "items": {
+            "$ref": "#/$defs/GroupingLevel"
+          },
+          "title": "Group By",
+          "type": "array"
+        },
+        "measures": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Measure"
+          },
+          "default": {},
+          "description": "The numbers every group answers, each under a name the caller chose.",
+          "title": "Measures",
+          "type": "object"
+        },
+        "order": {
+          "default": [],
+          "description": "How the groups of each level come back: by a level's field, by a name in `measures` or\nby `count`. A level's field orders that level's groups and leaves the levels above it as\nthey were. The groups' own value always breaks what is left tied — ascending — so a page of\ngroups is the same page every time it is asked. It orders the GROUPS; `Criteria.order`\norders the rows, and with a page asked for it decides which rows each group shows first.",
+          "items": {
+            "$ref": "#/$defs/Sort"
+          },
+          "title": "Order",
+          "type": "array"
+        },
+        "pagination": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pagination"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many groups of the FIRST level come back, and from where. `None`, the default, is\nevery group: a grouping is a set of counts and a client asked for all of them. When a page\nis asked, the deeper levels answer whole, and only for the groups that survived it.\n\nThe level below is paged by opening a group: `bucket.criteria` with that level as a grouping\nof its own, where it is the first level. A screen draws one level at a time, so that is the\npage it needs, and it is the same on every store.\n\nA page and not a keyset: ordering by an aggregate has no stable key to resume from, so\n`Offset` is the honest strategy here and a cursor is not minted."
+        },
+        "where_measures": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "$ref": "#/$defs/All"
+            },
+            {
+              "$ref": "#/$defs/Any_"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            },
+            {
+              "$ref": "#/$defs/Through"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A filter over what the groups measured, not over the rows: `count > 10`, `debit > 1000`.\n\nThe names it may use are the ones in `measures` plus `count`. `where` filters the rows that\nmake the groups; this filters the groups those rows made — which is why it is not called\n`where`: it reads measures, not fields.",
+          "title": "Where Measures"
+        }
+      },
+      "title": "Grouping",
+      "type": "object"
+    },
+    "GroupingLevel": {
+      "additionalProperties": false,
+      "description": "One level of grouping: the field it splits by, and how.\n\nin      \"produced_by\"           →  GroupingLevel(field='produced_by')\nin      \"registered_at:month\"   →  GroupingLevel(field='registered_at', grain=Grain.MONTH)\nin      {\"field\": \"registered_at\", \"part\": \"month\"}   →  every March, whatever the year\nin      {\"field\": \"customer.country\"}                 →  by the country of each customer\n\n**A field, or a path to one.** `customer.country` splits by a field of the record the\naggregate reaches through its to-one relations, one name per relation crossed. A path that\nends at a relation splits by the record it refers to — its key is the group's value, its\ndisplay the group's `display`. A record the path cannot reach — no customer, or a customer\nwith no country — is the empty group, whose value is `None`. Only a store that holds the\nrelations answers a path; a to-many relation is never crossed, because a record would fall in\nas many groups as it has related records.\n\nA **grain** cuts a date into ranges of time (`2026-03`); a **part** extracts a number from it\n(`3`). One level takes one or the other, never both. Both read an instant on the clock of the\ncall's `timezone`, so an order placed at 02:00 UTC on 1 December is November's in La Paz.\n\n`fill` lists every value the level can take, including the ones with no rows, as groups with\na count of 0: all the choices of an enum, both values of a boolean, every number a part can\nbe, every grain of a date range that `where` bounds. An axis that is complete is what a chart\nneeds, and what a group that happened to be empty would otherwise silently leave out.",
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "fill": {
+          "default": false,
+          "title": "Fill",
+          "type": "boolean"
+        },
+        "grain": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "part": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Part"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "field"
+      ],
+      "title": "GroupingLevel",
+      "type": "object"
+    },
+    "Item": {
+      "oneOf": [
+        {
+          "discriminator": {
+            "mapping": {
+              "context": "#/$defs/FromContext",
+              "field": "#/$defs/FromField",
+              "now": "#/$defs/Now",
+              "param": "#/$defs/Param",
+              "period": "#/$defs/Period",
+              "today": "#/$defs/Today"
+            },
+            "propertyName": "$"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Today"
+            },
+            {
+              "$ref": "#/$defs/Now"
+            },
+            {
+              "$ref": "#/$defs/FromContext"
+            },
+            {
+              "$ref": "#/$defs/Param"
+            },
+            {
+              "$ref": "#/$defs/Period"
+            },
+            {
+              "$ref": "#/$defs/FromField"
+            }
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonValue"
+            },
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "format": "decimal",
+              "type": "string"
+            }
+          ]
+        }
+      ]
+    },
+    "JsonValue": {},
+    "Measure": {
+      "additionalProperties": false,
+      "description": "One number a group answers: a function over a field, under a name the caller chose.\n\n    in      {\"function\": \"sum\", \"field\": \"row_count\"}\n    out     Measure(function='sum', field='row_count')       → sum(row_count) AS <name>\n\n**Named parts and not `\"sum:row_count\"`**, so nobody has to split a string in whatever\nlanguage is reading this — the same reason a condition travels as `{field, operator,\nvalue}`. The pair `[\"sum\", \"row_count\"]` is read as well, because writing one by hand in\nPython is a pair; what a caller sends over a wire is the object.\n\nIt is called a measure and not an aggregate on purpose: in this codebase an *aggregate* is\nthe DDD root — what `Meta.aggregate` names — and two meanings for one word in the same\nsentence is how a reader loses an afternoon.",
+      "properties": {
+        "argument": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the function needs besides a column, when it needs anything.\n\nOnly `percentile` does: the fraction it cuts at, `0.95` for a P95. `median` is the 0.5 one\nand takes none. Every other measure refuses one rather than ignoring it, because a number\nthat is quietly dropped is a report that is quietly wrong.",
+          "title": "Argument"
+        },
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "function": {
+          "enum": [
+            "sum",
+            "avg",
+            "min",
+            "max",
+            "count",
+            "count_distinct",
+            "percentile",
+            "median",
+            "bool_and",
+            "bool_or"
+          ],
+          "title": "Function",
+          "type": "string"
+        }
+      },
+      "required": [
+        "function",
+        "field"
+      ],
+      "title": "Measure",
+      "type": "object"
+    },
+    "Not": {
+      "additionalProperties": false,
+      "properties": {
+        "negate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "$ref": "#/$defs/All"
+            },
+            {
+              "$ref": "#/$defs/Any_"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            },
+            {
+              "$ref": "#/$defs/Through"
+            }
+          ],
+          "title": "Negate"
+        }
+      },
+      "required": [
+        "negate"
+      ],
+      "title": "Not",
+      "type": "object"
+    },
+    "Now": {
+      "additionalProperties": false,
+      "description": "The current instant, in UTC.",
+      "properties": {
+        "$": {
+          "const": "now",
+          "default": "now",
+          "title": "$",
+          "type": "string"
+        },
+        "plus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How far to move it, signed: `{\"days\": -30}` is thirty days ago."
+        },
+        "start_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The start of the calendar unit it falls in once moved: `month` is the first of the month."
+        }
+      },
+      "title": "Now",
+      "type": "object"
+    },
+    "Offset": {
+      "additionalProperties": false,
+      "description": "Locating a page by counting rows from the start. **What everybody else does.**\n\n    in      Offset(rows=160)                    the third page of eighty\n    out     the rows after skipping 160\n\nHere because an integration eventually counts pages, and because a strategy that exists is\nbetter than one that gets bolted on. Honest about its cost: the database still walks the\nskipped rows, and a row inserted mid-walk shifts everything after it — which is the bug\n`Cursor` does not have.",
+      "properties": {
+        "rows": {
+          "default": 0,
+          "title": "Rows",
+          "type": "integer"
+        }
+      },
+      "title": "Offset",
+      "type": "object"
+    },
+    "Operator": {
+      "description": "How a question is asked. **The enum's value is how it is written outside**, so the\ndefinition publishes these same symbols in `ops` and no translation table exists anywhere.",
+      "enum": [
+        "=",
+        "!=",
+        "in",
+        "not in",
+        "like",
+        "starts with",
+        ">",
+        ">=",
+        "<",
+        "<=",
+        "is null",
+        "contains",
+        "not contains",
+        "between"
+      ],
+      "title": "Operator",
+      "type": "string"
+    },
+    "PageFormat": {
+      "description": "How a search's page travels.",
+      "enum": [
+        "auto",
+        "json",
+        "parquet"
+      ],
+      "title": "PageFormat",
+      "type": "string"
+    },
+    "Pagination": {
+      "additionalProperties": false,
+      "description": "How many, and from where.\n\n    in      Pagination(limit=80)                              the first eighty\n    in      Pagination(limit=80, strategy=Cursor(token=\"eyJ…\"))   the next eighty\n    in      Pagination(limit=80, strategy=Offset(rows=160))     the third page of eighty\n\nTwo separate things, and that is the point: **how many belongs to the page, from where is a\nSTRATEGY.** Cursor is one strategy and not the object — a caller that switches to counting\nrows changes the strategy, not the way it asks for a page.\n\n`limit` has a default and no ceiling. A framework says what happens when nobody chooses;\nit does not decide for the application how much it may ask for.",
+      "properties": {
+        "limit": {
+          "default": 50,
+          "minimum": 0,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "strategy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cursor"
+            },
+            {
+              "$ref": "#/$defs/Offset"
+            }
+          ],
+          "title": "Strategy"
+        }
+      },
+      "title": "Pagination",
+      "type": "object"
+    },
+    "Param": {
+      "additionalProperties": false,
+      "description": "A value the caller supplied for this call: a typed text, a step's result.",
+      "properties": {
+        "$": {
+          "const": "param",
+          "default": "param",
+          "title": "$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The parameter, or a path into it with dots: `steps.order.total`.",
+          "title": "Name",
+          "type": "string"
+        },
+        "plus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How far to move it, signed: `{\"days\": -30}` is thirty days ago."
+        },
+        "start_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The start of the calendar unit it falls in once moved: `month` is the first of the month."
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Param",
+      "type": "object"
+    },
+    "Part": {
+      "description": "A number extracted from a date: the month of the year, whatever the year.\n\nA grain **cuts** (a bucket is a range of time) and a part **extracts** (a bucket is a number\nthat many dates share), so they answer different questions: sales by month `2026-03` is a\ngrain, sales by «March, in any year» is a part. Weekdays count from Monday as 1, as ISO does.",
+      "enum": [
+        "year",
+        "quarter",
+        "month",
+        "iso_week",
+        "day_of_week",
+        "day_of_month",
+        "hour"
+      ],
+      "title": "Part",
+      "type": "string"
+    },
+    "Period": {
+      "additionalProperties": false,
+      "description": "A span of the calendar as a range `[start, end)`: only with the operator `between`.\n\nEither a named one, or a window of whole units counted from the current one:\n\n    {\"$\": \"period\", \"name\": \"this_month\"}\n    {\"$\": \"period\", \"unit\": \"day\", \"last\": 30}                      the 30 days before today\n    {\"$\": \"period\", \"unit\": \"week\", \"next\": 2, \"include_current\": true}\n\n`last` and `next` leave the current unit out unless `include_current` is set.",
+      "properties": {
+        "$": {
+          "const": "period",
+          "default": "period",
+          "title": "$",
+          "type": "string"
+        },
+        "include_current": {
+          "default": false,
+          "title": "Include Current",
+          "type": "boolean"
+        },
+        "last": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Periods"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "next": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Period",
+      "type": "object"
+    },
+    "Periods": {
+      "description": "A calendar span, as a closed range `[start, end)`. Only with the operator `between`.",
+      "enum": [
+        "today",
+        "yesterday",
+        "tomorrow",
+        "this_week",
+        "last_week",
+        "next_week",
+        "this_month",
+        "last_month",
+        "next_month",
+        "this_quarter",
+        "last_quarter",
+        "next_quarter",
+        "this_year",
+        "last_year",
+        "next_year"
+      ],
+      "title": "Periods",
+      "type": "string"
+    },
+    "ShipmentState": {
+      "enum": [
+        "ordered",
+        "invoiced",
+        "packed",
+        "shipped",
+        "customs",
+        "received",
+        "cancelled"
+      ],
+      "title": "ShipmentState",
+      "type": "string"
+    },
+    "Sort": {
+      "additionalProperties": false,
+      "properties": {
+        "descending": {
+          "default": false,
+          "title": "Descending",
+          "type": "boolean"
+        },
+        "field": {
+          "title": "Field",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field"
+      ],
+      "title": "Sort",
+      "type": "object"
+    },
+    "Span": {
+      "additionalProperties": false,
+      "description": "A signed amount of time, by unit. Only the units asked for travel.\n\n{\"days\": -30}                       thirty days back\n{\"months\": 1, \"days\": -1}           a month ahead, a day back",
+      "properties": {
+        "days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Days"
+        },
+        "hours": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hours"
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes"
+        },
+        "months": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Months"
+        },
+        "weeks": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weeks"
+        },
+        "years": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Years"
+        }
+      },
+      "title": "Span",
+      "type": "object"
+    },
+    "Specification": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Criteria"
+      },
+      "default": {},
+      "description": "Field name → the criteria that says how to bring it.\n\n    in      {\"name\": {}, \"lines\": {\"pagination\": {\"limit\": 20}}}\n    out     Specification with two fields, the second carrying its own page\n\n**One type and no union**: every value is a `Criteria`, the same one as outside, so a\nconsumer deserialises `dict[str, Criteria]` in any language and never has to tell a string\nfrom an object. A scalar's is empty, because there is nothing to say about how to bring a\nnumber. A relation's carries selection, order, pagination and its own specification, so the\nvocabulary inside a node is the vocabulary outside it, at any depth.\n\nA `RootModel` and not an object with one field inside: in JSON it is the bare mapping,\nwithout a key that means nothing, and in here it has the methods that belong to it.",
+      "title": "Specification",
+      "type": "object"
+    },
+    "Through": {
+      "additionalProperties": false,
+      "properties": {
+        "selection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Condition"
+            },
+            {
+              "$ref": "#/$defs/All"
+            },
+            {
+              "$ref": "#/$defs/Any_"
+            },
+            {
+              "$ref": "#/$defs/Not"
+            },
+            {
+              "$ref": "#/$defs/Through"
+            }
+          ],
+          "title": "Selection"
+        },
+        "through": {
+          "title": "Through",
+          "type": "string"
+        }
+      },
+      "required": [
+        "through",
+        "selection"
+      ],
+      "title": "Through",
+      "type": "object"
+    },
+    "Today": {
+      "additionalProperties": false,
+      "description": "The current date, in the context's timezone.",
+      "properties": {
+        "$": {
+          "const": "today",
+          "default": "today",
+          "title": "$",
+          "type": "string"
+        },
+        "plus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How far to move it, signed: `{\"days\": -30}` is thirty days ago."
+        },
+        "start_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grain"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The start of the calendar unit it falls in once moved: `month` is the first of the month."
+        }
+      },
+      "title": "Today",
+      "type": "object"
+    },
+    "Value": {
+      "oneOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "type": "array"
+        },
+        {
+          "$ref": "#/$defs/Item"
+        }
+      ]
+    }
+  },
+  "alias": "imports",
+  "bindings": {
+    "rest": {
+      "imports.CommandAdvanceShipment": {
+        "method": "POST",
+        "path": "/imports/shipments/{shipment_id}/advance",
+        "path_fields": [
+          "shipment_id"
+        ]
+      },
+      "imports.CommandEditShipment": {
+        "method": "PATCH",
+        "path": "/imports/shipments/{id}",
+        "path_fields": [
+          "id"
+        ]
+      },
+      "imports.CommandStartUpload": {
+        "method": "POST",
+        "path": "/imports/shipments/{shipment_id}/uploads",
+        "path_fields": [
+          "shipment_id"
+        ]
+      },
+      "imports.QueryGetShipment": {
+        "method": "GET",
+        "path": "/imports/shipments/{id}",
+        "path_fields": [
+          "id"
+        ]
+      },
+      "imports.QueryShipments": {
+        "method": "GET",
+        "path": "/imports/shipments",
+        "path_fields": []
+      }
+    }
+  },
+  "bounded_context": "imports",
+  "format": "sincpro.client-contract/1",
+  "models": {
+    "Rendition": {
+      "properties": {
+        "content_type": {
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "height": {
+          "type": "integer",
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        },
+        "key": {
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "size": {
+          "type": "integer",
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in",
+              "is null"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "width": {
+          "type": "integer",
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        }
+      },
+      "required": [],
+      "title": "Rendition",
+      "type": "object",
+      "x-sincpro": {
+        "entity": "Rendition",
+        "title": {
+          "default": "Rendition"
+        }
+      }
+    },
+    "Shipment": {
+      "properties": {
+        "arrives_at": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Arrives",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Arrives",
+              "es": "Llega"
+            },
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "is null"
+            ],
+            "required_when": {
+              "field": "state",
+              "operator": "in",
+              "value": [
+                "shipped",
+                "customs",
+                "received"
+              ]
+            },
+            "sortable": true,
+            "type": "date",
+            "widget": "date"
+          }
+        },
+        "bill_of_lading": {
+          "title": "Bill of lading",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Bill of lading",
+              "es": "Conocimiento de embarque"
+            },
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "required_when": {
+              "field": "state",
+              "operator": "in",
+              "value": [
+                "shipped",
+                "customs",
+                "received"
+              ]
+            },
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "code": {
+          "title": "Import",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Import",
+              "es": "Importación"
+            },
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "readonly": true,
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "country": {
+          "title": "From",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "From",
+              "es": "Origen"
+            },
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created at",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Created at",
+              "es": "Creado el"
+            },
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between"
+            ],
+            "readonly": true,
+            "sortable": true,
+            "type": "datetime",
+            "widget": "datetime"
+          }
+        },
+        "customs_declaration": {
+          "anyOf": [
+            {
+              "$ref": "#/models/StoredFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Customs declaration",
+          "x-sincpro": {
+            "label": {
+              "default": "Customs declaration",
+              "es": "Declaración de aduana"
+            },
+            "required_when": {
+              "field": "state",
+              "operator": "in",
+              "value": [
+                "customs",
+                "received"
+              ]
+            },
+            "type": "embedded",
+            "widget": "file"
+          }
+        },
+        "id": {
+          "title": "ID",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "label": {
+              "default": "ID",
+              "es": "ID"
+            },
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "readonly": true,
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "invoice": {
+          "anyOf": [
+            {
+              "$ref": "#/models/StoredFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Invoice, in PDF",
+          "x-sincpro": {
+            "label": {
+              "default": "Invoice, in PDF",
+              "es": "Factura en PDF"
+            },
+            "required_when": {
+              "field": "state",
+              "operator": "in",
+              "value": [
+                "invoiced",
+                "packed",
+                "shipped",
+                "customs",
+                "received"
+              ]
+            },
+            "type": "embedded",
+            "widget": "file"
+          }
+        },
+        "invoice_number": {
+          "title": "Invoice number",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Invoice number",
+              "es": "N.º de factura"
+            },
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "required_when": {
+              "field": "state",
+              "operator": "in",
+              "value": [
+                "invoiced",
+                "packed",
+                "shipped",
+                "customs",
+                "received"
+              ]
+            },
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "packages": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Packages",
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Packages",
+              "es": "Bultos"
+            },
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in",
+              "is null"
+            ],
+            "required_when": {
+              "field": "state",
+              "operator": "in",
+              "value": [
+                "packed",
+                "shipped",
+                "customs",
+                "received"
+              ]
+            },
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        },
+        "packing_list": {
+          "anyOf": [
+            {
+              "$ref": "#/models/StoredFile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Packing list, in PDF",
+          "x-sincpro": {
+            "label": {
+              "default": "Packing list, in PDF",
+              "es": "Packing list en PDF"
+            },
+            "required_when": {
+              "field": "state",
+              "operator": "in",
+              "value": [
+                "packed",
+                "shipped",
+                "customs",
+                "received"
+              ]
+            },
+            "type": "embedded",
+            "widget": "file"
+          }
+        },
+        "state": {
+          "enum": [
+            "ordered",
+            "invoiced",
+            "packed",
+            "shipped",
+            "customs",
+            "received",
+            "cancelled"
+          ],
+          "title": "Stage",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "choice_labels": {
+              "cancelled": {
+                "default": "Cancelled",
+                "es": "Anulada"
+              },
+              "customs": {
+                "default": "Customs",
+                "es": "Aduana"
+              },
+              "invoiced": {
+                "default": "Invoice",
+                "es": "Factura"
+              },
+              "ordered": {
+                "default": "Order",
+                "es": "Pedido"
+              },
+              "packed": {
+                "default": "Packing list",
+                "es": "Packing list"
+              },
+              "received": {
+                "default": "Received",
+                "es": "Recibida"
+              },
+              "shipped": {
+                "default": "Shipment",
+                "es": "Embarque"
+              }
+            },
+            "default": "ordered",
+            "groupable": true,
+            "label": {
+              "default": "Stage",
+              "es": "Etapa"
+            },
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "readonly": true,
+            "sortable": true,
+            "type": "text",
+            "widget": "select"
+          }
+        },
+        "supplier": {
+          "title": "Supplier",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Supplier",
+              "es": "Proveedor"
+            },
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Updated at",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "label": {
+              "default": "Updated at",
+              "es": "Actualizado el"
+            },
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "is null"
+            ],
+            "readonly": true,
+            "sortable": true,
+            "type": "datetime",
+            "widget": "datetime"
+          }
+        },
+        "value": {
+          "format": "decimal",
+          "title": "Value",
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "default": "0",
+            "exact": true,
+            "groupable": true,
+            "label": {
+              "default": "Value",
+              "es": "Valor"
+            },
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between"
+            ],
+            "sortable": true,
+            "type": "number",
+            "widget": "decimal"
+          }
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer",
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "label": {
+              "default": "Version",
+              "es": "Versión"
+            },
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in"
+            ],
+            "readonly": true,
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "supplier"
+      ],
+      "title": "Import",
+      "type": "object",
+      "x-sincpro": {
+        "default_order": "-id",
+        "display": "code",
+        "entity": "Shipment",
+        "get_id": "id",
+        "identity": "id",
+        "search": {
+          "selection": {
+            "field": "code",
+            "operator": "like",
+            "value": {
+              "$": "param",
+              "name": "text"
+            }
+          }
+        },
+        "title": {
+          "default": "Import",
+          "es": "Importación"
+        },
+        "version": "9675ce241a703028aa070bcbac5c2cf6891c98dd30215b7040a2fcaa0953bbfc"
+      }
+    },
+    "StoredFile": {
+      "properties": {
+        "content_type": {
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in",
+              "is null"
+            ],
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        },
+        "key": {
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "renditions": {
+          "items": {
+            "$ref": "#/models/Rendition"
+          },
+          "type": "array",
+          "x-sincpro": {
+            "many": true,
+            "type": "embedded",
+            "widget": "lines"
+          }
+        },
+        "size": {
+          "type": "integer",
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in"
+            ],
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-sincpro": {
+            "aggregates": [
+              "min",
+              "max",
+              "count",
+              "count_distinct"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              "like",
+              "starts with",
+              "in",
+              "not in",
+              "is null"
+            ],
+            "sortable": true,
+            "type": "text",
+            "widget": "text"
+          }
+        },
+        "width": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-sincpro": {
+            "aggregates": [
+              "sum",
+              "avg",
+              "min",
+              "max",
+              "count",
+              "count_distinct",
+              "percentile",
+              "median"
+            ],
+            "groupable": true,
+            "ops": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "between",
+              "in",
+              "not in",
+              "is null"
+            ],
+            "sortable": true,
+            "type": "integer",
+            "widget": "number"
+          }
+        }
+      },
+      "required": [],
+      "title": "StoredFile",
+      "type": "object",
+      "x-sincpro": {
+        "entity": "StoredFile",
+        "title": {
+          "default": "StoredFile"
+        }
+      }
+    }
+  },
+  "operations": {
+    "imports.CommandAdvanceShipment": {
+      "deprecated": false,
+      "description": "CommandAdvanceShipment",
+      "dry_run": false,
+      "entities": [
+        "Shipment"
+      ],
+      "input": {
+        "properties": {
+          "shipment_id": {
+            "pattern": "^[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$",
+            "title": "Shipment Id",
+            "type": "string",
+            "x-sincpro": {
+              "relation": "Shipment"
+            }
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "title": "CommandAdvanceShipment",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "state": {
+            "$ref": "#/$defs/ShipmentState"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ResponseAdvanceShipment",
+        "type": "object"
+      },
+      "query": false,
+      "reaches": [
+        "Shipment"
+      ],
+      "replacement": null,
+      "role": "command",
+      "sunset": null,
+      "targets": {
+        "Shipment": "shipment_id"
+      }
+    },
+    "imports.CommandEditShipment": {
+      "deprecated": false,
+      "description": "CommandEditShipment",
+      "dry_run": false,
+      "entities": [
+        "Shipment"
+      ],
+      "input": {
+        "properties": {
+          "action": {
+            "$ref": "#/$defs/EditAction",
+            "default": "save_draft"
+          },
+          "changed": {
+            "default": [],
+            "description": "The fields the form changed, so only the computations they reach run; none runs them all.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "id": {
+            "description": "The record's key (`DEFAULT_GET_ID`): a stored record's, or the one a new record is created\nunder — named by the caller (a UUID v7 a client mints), or minted here when it names none.",
+            "title": "Id",
+            "type": "string"
+          },
+          "origin_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The stored record's version the caller read, for a save with no draft: refused when the\nrecord moved past it, or was deleted. The record's own `version`, sent back in `values`,\nsays it when this does not. A draft remembers its own.",
+            "title": "Origin Version"
+          },
+          "values": {
+            "$ref": "#/models/Shipment",
+            "description": "The record as the form holds it, whole, as JSON: each field read as its type. What the\nframework writes comes back as the form read it and is left out (`assignable`)."
+          },
+          "version": {
+            "default": 0,
+            "description": "The draft version the caller read; `0` when it holds no draft.",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "title": "CommandEditShipment",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DraftState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "`None`: the record as stored. Otherwise its owner's draft, asked for with `draft=True`\n(`Get`) or answered by an edit (`Edit`)."
+          },
+          "dropped": {
+            "default": [],
+            "description": "What the specification named and the model could not answer.",
+            "items": {
+              "$ref": "#/$defs/Dropped"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "model_version": {
+            "default": "",
+            "description": "The version of the model of the record, as a page answers it.",
+            "title": "Model Version",
+            "type": "string"
+          },
+          "shipment": {
+            "$ref": "#/models/Shipment"
+          },
+          "states": {
+            "additionalProperties": {
+              "$ref": "#/$defs/FieldState"
+            },
+            "default": {},
+            "title": "States",
+            "type": "object"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/FormWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shipment"
+        ],
+        "title": "ResponseEditShipment",
+        "type": "object"
+      },
+      "query": false,
+      "reaches": [
+        "Shipment"
+      ],
+      "replacement": null,
+      "role": "edit",
+      "sunset": null,
+      "targets": {
+        "Shipment": "id"
+      }
+    },
+    "imports.CommandStartUpload": {
+      "deprecated": false,
+      "description": "CommandStartUpload",
+      "dry_run": false,
+      "entities": [
+        "Shipment"
+      ],
+      "input": {
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^[0-9a-f]{12}7[0-9a-f]{3}[89ab][0-9a-f]{15}$",
+            "title": "Shipment Id",
+            "type": "string",
+            "x-sincpro": {
+              "relation": "Shipment"
+            }
+          }
+        },
+        "required": [
+          "shipment_id",
+          "field",
+          "name"
+        ],
+        "title": "CommandStartUpload",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "upload_id": {
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "key"
+        ],
+        "title": "ResponseStartUpload",
+        "type": "object"
+      },
+      "query": false,
+      "reaches": [
+        "Shipment"
+      ],
+      "replacement": null,
+      "role": "command",
+      "sunset": null,
+      "targets": {
+        "Shipment": "shipment_id"
+      }
+    },
+    "imports.QueryGetShipment": {
+      "deprecated": false,
+      "description": "QueryGetShipment",
+      "dry_run": false,
+      "entities": [
+        "Shipment"
+      ],
+      "input": {
+        "properties": {
+          "criteria": {
+            "$ref": "#/$defs/Criteria",
+            "default": {
+              "archived": "excluded",
+              "count": "capped",
+              "grouping": {
+                "group_by": [],
+                "measures": {},
+                "order": [],
+                "pagination": null,
+                "where_measures": null
+              },
+              "order": [],
+              "pagination": {
+                "limit": 50,
+                "strategy": {
+                  "token": null
+                }
+              },
+              "selection": null,
+              "specification": null
+            },
+            "description": "Over the entity's `DEFAULT_READING`: every part it names replaces the default."
+          },
+          "draft": {
+            "default": false,
+            "description": "The caller's own draft of the record when there is one (`ResponseRecord.draft` says so),\nthe stored record otherwise — a record only drafted so far is found too. Never someone\nelse's: whose a draft is, the context says.",
+            "title": "Draft",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "The value of the entity's `DEFAULT_GET_ID` field: its identity unless it names a key.",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "QueryGetShipment",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/DraftState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "`None`: the record as stored. Otherwise its owner's draft, asked for with `draft=True`\n(`Get`) or answered by an edit (`Edit`)."
+          },
+          "dropped": {
+            "default": [],
+            "description": "What the specification named and the model could not answer.",
+            "items": {
+              "$ref": "#/$defs/Dropped"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "model_version": {
+            "default": "",
+            "description": "The version of the model of the record, as a page answers it.",
+            "title": "Model Version",
+            "type": "string"
+          },
+          "shipment": {
+            "$ref": "#/models/Shipment"
+          }
+        },
+        "required": [
+          "shipment"
+        ],
+        "title": "ResponseShipment",
+        "type": "object"
+      },
+      "query": true,
+      "reaches": [
+        "Shipment"
+      ],
+      "replacement": null,
+      "role": "get",
+      "sunset": null,
+      "targets": {
+        "Shipment": "id"
+      }
+    },
+    "imports.QueryShipments": {
+      "deprecated": false,
+      "description": "QueryShipments",
+      "dry_run": false,
+      "entities": [
+        "Shipment"
+      ],
+      "formats": [
+        "json",
+        "parquet"
+      ],
+      "input": {
+        "properties": {
+          "criteria": {
+            "$ref": "#/$defs/Criteria",
+            "default": {
+              "archived": "excluded",
+              "count": "capped",
+              "grouping": {
+                "group_by": [],
+                "measures": {},
+                "order": [],
+                "pagination": null,
+                "where_measures": null
+              },
+              "order": [],
+              "pagination": {
+                "limit": 50,
+                "strategy": {
+                  "token": null
+                }
+              },
+              "selection": null,
+              "specification": null
+            },
+            "description": "Everything being asked: the filter, the ordering, the page and what to bring along.\n\nOne field rather than a parameter per filter, because a filter *is* a criteria — what the\ninterface calls a saved reading is the same object, merged."
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The `cursor` the previous answer came with, sent back as it is, to read the page after\nit — none for the first page.",
+            "title": "Cursor"
+          },
+          "drafts": {
+            "default": false,
+            "description": "The caller's drafts instead of the stored records: filtered and ordered by the same\ncriteria, the most recently saved first when it names no order — one page, an owner's\ndrafts being few. What a client asks after it lost its state: what was I editing?",
+            "title": "Drafts",
+            "type": "boolean"
+          },
+          "format": {
+            "$ref": "#/$defs/PageFormat",
+            "default": "auto",
+            "description": "How the page travels. `JSON`, or `PARQUET`: the same records, cursor and count, as a\nParquet file (the cursor and the count in its footer). `AUTO`, the default: JSON, unless more\nthan `parquet_above` records are asked for, over a wire whose caller reads Parquet, with\npyarrow installed — inside the process an answer is always objects."
+          }
+        },
+        "title": "QueryShipments",
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Count"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many match in total, capped unless the criteria asked for the exact number.\n`exact=False` means *at least* that many."
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Where the next page starts. `None` means there is no next one.",
+            "title": "Cursor"
+          },
+          "dropped": {
+            "default": [],
+            "description": "Conditions the model could not answer — an unknown field, an operator its type does not\ntake. Reported rather than raised: a shared link outlives the schema it was written\nagainst, and a dropped filter always widens the result.",
+            "items": {
+              "$ref": "#/$defs/Dropped"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "groups": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/Bucket"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The groups the criteria asked for (`grouping`), as many levels deep as it named — the\nfirst level paged when the grouping asked for a page, the levels below whole. Each with its\nvalue, how many records it holds — all of them, not the page's —, its measures and the\ncriteria that opens it; a group of the deepest level, when a page of rows was asked, also\nwith the ids of its first page and the cursor to go on inside it. `None`, and not written,\nwhen the criteria grouped nothing.",
+            "title": "Groups"
+          },
+          "groups_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "How many groups the first level makes — after `where_measures`, whatever page of them\n`groups` holds: what a screen shows as «1–80 of 800 groups» and offers «more groups» by.\n`None`, and not written, when the criteria grouped nothing.",
+            "title": "Groups Count"
+          },
+          "model_version": {
+            "default": "",
+            "description": "The version of the model of the records — the fingerprint its published contract carries\n(`x-sincpro.version`). What may be filtered, ordered and shown is described once, in the\ndiscovery document; a client that holds another version loads the document again.",
+            "title": "Model Version",
+            "type": "string"
+          },
+          "shipments": {
+            "items": {
+              "$ref": "#/models/Shipment"
+            },
+            "title": "Shipments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shipments"
+        ],
+        "title": "ResponseShipments",
+        "type": "object"
+      },
+      "parquet_above": 1000000,
+      "query": true,
+      "reaches": [
+        "Shipment"
+      ],
+      "replacement": null,
+      "role": "search",
+      "sunset": null,
+      "targets": {}
+    }
+  },
+  "version": "90506c81fac92f3822ca4042c0a91919623386381a069f5c1558d30961db529d"
+}

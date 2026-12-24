@@ -209,6 +209,21 @@ const savedViews: SavedViews = {
 savedViews={false}` offers none; a list inside a record, or opened to choose, never does. A screen
 with its own `List` hands `saved` to `EntitySearchBar`. Story 110.
 
+### The columns each person arranges
+
+Where views are kept, the table lets each person put its columns in their order, leave some in
+sight at the left while the rest scrolls, and widen one by the edge of its header. The arrangement
+is kept with the view — `SavedView.layout` —, so «mine, by due date» comes back as it was left.
+What the screen declares is where everyone starts, and one press returns to it. A column added
+later to the screen appears in its own place, not at the end.
+
+```tsx
+<EntityList listing={listing} arrangeable />          // also where no view is kept: while on screen
+<EntityList listing={listing} arrangeable={false} />  // never
+```
+
+Story 110.
+
 ### Changing a field from the list
 
 Ten due dates to correct are not ten records to open. `editable` names the columns changed in
@@ -234,6 +249,37 @@ server answers. A list holds ONE page by default and walks the server's keyset c
 count is the server's, capped; typing waits for a pause; a newer question cancels the older one;
 the model definition is asked once per entity; repeated reads come from a cache that a write
 clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 rows.
+
+### The person stays where they were
+
+A list reads again often: somebody wrote, the customer it is about changed, the session was
+renewed. None of it moves the person, and the screen asks for none of it:
+
+- **What was searched, filtered and ordered stays** when the scope changes (another customer, the
+  same search) and when the provider is given other operations. Another entity starts clean: it has
+  other fields.
+- **«Load more» keeps its rows**: read again, it asks for as many as were on screen.
+- **A page that emptied steps back** by itself. It never says there is nothing over a set that
+  holds something.
+- **An open group stays open, on its page.** Asked something else, it goes to its first page.
+- **What is typed is asked once**, when the typing pauses: the rows, the groups, the stages and the
+  pivot together.
+
+What is chosen is one thing: the number said, the boxes on screen and the records an action is done
+to. «All that match» and a group chosen whole are questions, so they say how many match **now**.
+Split the list another way and the groups chosen whole are let go, with no box left to show them.
+A list drawn by hand wires both with one line:
+
+```tsx
+const listing = useListing(invoices);
+const groups = useGroups(listing);
+const chosen = useSelection(listing);
+useChosenGroups(chosen, groups); // `EntityList` does it itself
+```
+
+A group chosen whole that ends up past the pages of groups read keeps the last count known of it.
+Story 119; the order in which answers land is proved by `tests/listingAtRandom.test.tsx` and
+`tests/groupsAtRandom.test.tsx`.
 
 ### Changing a field on many records
 
@@ -261,6 +307,52 @@ An arrow at the row's start opens the application's component under it, and seve
 be compared; a press on the row still opens the record. The component is mounted when its row
 opens, so what it reads is asked for the rows a person opened and never for the page. Return
 `null` for a record that holds nothing: it gets no arrow. The table only. Story 113.
+
+### Records that hang from one another
+
+A chart of accounts, the places of a warehouse, the categories of a catalogue. Say which field
+names the record above, and the table opens each one in its place:
+
+```tsx
+const chartOfAccounts = defineList(accounts, {
+  id: "chart",
+  title: "Chart of accounts",
+  columns: ["code", "name", "balance"],
+  // `holds`: a field the SERVER keeps, a count or a yes. Without it every record offers to open.
+  tree: { parent: "parent_id", holds: "children_count" },
+});
+
+<EntityList listing={useListing(chartOfAccounts)} />;
+```
+
+The page is the first level — «those whose `parent_id` is empty», counted, ordered and paged as any
+list — and each branch is one more question, asked when it opens and paged by itself: opening
+«Customers» with four thousand accounts reads fifty. What is open is read again when anyone writes.
+
+- **Searched, filtered or cut by a figure, it is read flat**: what was looked for may hang from
+  anywhere. So is every other face — cards, groups, a calendar —, a list under a screen's cut
+  (`ListScopeProvider`, a picker's chooser), a picker and a count (`useCount`); and the spreadsheet
+  carries every level. Back in the table, what was open is open and what was chosen, chosen.
+  `useListing(list, { tree: false })` reads a named list flat always.
+- **The list's own `scope` is asked of every level**: a record the scope takes hangs from one it
+  leaves out only if nobody can reach it. Scope a tree by what a whole branch shares — the company,
+  the fiscal year —, and cut by the rest with a filter.
+- **A branch that could not be read says so** and closes; opening it asks again.
+- **A record inside a branch is a row like the others**: it opens, is chosen and has its actions.
+  «All that match» is not offered over a tree: what is on screen is not all that match.
+- **The field must be askable for «is empty»** (`nullable`, with `is null` among its operators);
+  a definition that does not say so gets the whole set and the list's warning.
+
+A screen of its own reads the branches with `useTree(listing, { pageSize, maxRows })` —
+`childrenOf(row)`, `toggle(row)`, `more(row)` while `hasMore(row)`, `reload()` — and draws them as
+it likes. A branch grows to 500 records; past it the list says to search (`capped`). A record is moved to another place by its field, never
+dragged. Story 123; `tests/treeAtRandom.test.tsx` plays it in any order.
+
+### A file in a cell
+
+The name of a receipt, a photo or a recording opens it over the list (web-ui's
+`FilePreviewDialog`), and closing it leaves the row where it was; the download is in that window.
+The press does not open the record. Story 68.
 
 ### A list that could not be read
 
@@ -407,4 +499,6 @@ and can use the workspace context. Story 103 opens an invoice from its month.
   question says so.
 - It does not keep every page in memory: «load more» stops at a ceiling.
 - Gantt still draws one page. A calendar or timeline range is paged too.
+- A tree is read one branch at a time: it does not open everything at once, nor search inside one
+  branch, nor add up what hangs from a record — a balance that includes its accounts is the server's.
 - The queue draws the page in lanes; it does not enqueue or call the next record.

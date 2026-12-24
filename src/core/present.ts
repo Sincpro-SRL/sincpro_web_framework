@@ -1,4 +1,4 @@
-import { Money, timeZoneNow } from "@sincpro/client-framework";
+import { isCollection, Money, timeZoneNow } from "@sincpro/client-framework";
 import {
   type AnyRecord,
   choiceLabelOf,
@@ -7,7 +7,7 @@ import {
   type Meta,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { holdsFile, storedFileOf } from "@sincpro/web-framework/core/files";
+import { holdsFile, storedFileOf, storedFilesOf } from "@sincpro/web-framework/core/files";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { holdsRichText, richTextPlainOf } from "@sincpro/web-framework/core/richText";
 
@@ -490,7 +490,10 @@ export function textOf(
     return choiceLabelOf(meta, name, value, locale);
 
   // A file reads as the name it was sent with — never its storage key, never its JSON.
-  if (holdsFile(field)) return storedFileOf(value)?.name ?? null;
+  if (holdsFile(field)) {
+    const files = field.many === true ? storedFilesOf(value) : [storedFileOf(value)];
+    return files.map((file) => file?.name).join(", ") || null;
+  }
 
   // Formatted text reads as its words where there is one line: never its tags.
   if (holdsRichText(field) && typeof value === "string")
@@ -604,4 +607,35 @@ export function sortKeyOf(
   if (field.type === "one2many" || field.type === "many2many")
     return relatedOf(value).count.value;
   return textOf(meta, name, value);
+}
+
+/**
+ * How a person calls the place a path points at: «Email», «Lines 34 · Quantity», «Receipt ·
+ * Number». A line is counted from one, found by its identity or its position (`linePlacesOf`).
+ * `undefined` for a place the model does not have: a name of the server's is nobody's label.
+ */
+export function placeLabelOf(
+  meta: Meta | null | undefined,
+  path: string,
+  values: AnyRecord,
+  locale?: string,
+): string | undefined {
+  const [head = path, at, ...inner] = path.split("/");
+  const field = meta?.fields[head];
+  if (field === undefined) return undefined;
+  const label = viewOf(meta, head, locale).label;
+  const { definition } = field;
+  if (at === undefined || definition == null) return label;
+  const inside = (name: string | undefined) =>
+    name === undefined || definition.fields[name] === undefined
+      ? ""
+      : ` · ${viewOf(definition, name, locale).label}`;
+  const held = values[head];
+  const lines = Array.isArray(held) || isCollection(held) ? relatedOf<AnyRecord>(held) : null;
+  if (lines === null) return `${label}${inside(at)}`;
+  const identity = definition.identity || "id";
+  const found = lines.items.findIndex((line) => String(line[identity]) === at);
+  const index = found === -1 ? Number(at) : found;
+  const line = Number.isInteger(index) ? `${label} ${String(index + 1)}` : label;
+  return `${line}${inside(inner[0])}`;
 }

@@ -15,6 +15,7 @@ import {
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework";
+import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { test } from "vitest";
 
 installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
@@ -179,4 +180,17 @@ test("what says nothing of itself is still «could not reach the server», worth
   const said = explain(new TypeError("Failed to fetch"));
   assert.equal(said.heading, SPANISH_FRAMEWORK_COPY.failure.unreachable);
   assert.equal(said.retryable, true);
+});
+
+test("a save stopped by a file that did not arrive says so — in a copy written before it too", () => {
+  const notStored = SPANISH_FRAMEWORK_COPY.upload?.notStored;
+  const said = explain(new FileNotSent(["fotos"]));
+  assert.equal(said.heading, notStored?.heading);
+  assert.equal(said.sentence, notStored?.sentence);
+  assert.equal(said.retryable, false);
+
+  const before = { ...SPANISH_FRAMEWORK_COPY.upload!, notStored: undefined };
+  installFrameworkCopy({ ...SPANISH_FRAMEWORK_COPY, upload: before });
+  assert.notEqual(explain(new FileNotSent(["fotos"])).sentence, "");
+  installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
 });

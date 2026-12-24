@@ -47,6 +47,7 @@ export {
 export {
   type Listing,
   type ListingOptions,
+  type ListingTree,
   type Paging,
   useListing,
 } from "@sincpro/web-framework/react/useListing";
@@ -63,6 +64,7 @@ export {
   type Editing,
   type RecordReading,
   type RecordState,
+  type StoredRecord,
   useRecord,
 } from "@sincpro/web-framework/react/useRecord";
 export {
@@ -71,7 +73,13 @@ export {
   useRecordLifecycle,
 } from "@sincpro/web-framework/react/useRecordLifecycle";
 export { useRelated } from "@sincpro/web-framework/react/useRelated";
-export { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
+export {
+  type ChosenGroup,
+  type ListSelection,
+  splitOf,
+  useChosenGroups,
+  useSelection,
+} from "@sincpro/web-framework/react/useSelection";
 export {
   type ServiceCommand,
   useServiceCommand,
@@ -81,7 +89,22 @@ export {
   type ServiceQueryOptions,
   useServiceQuery,
 } from "@sincpro/web-framework/react/useServiceQuery";
+export {
+  type CountedStage,
+  type StageCounts,
+  useStages,
+} from "@sincpro/web-framework/react/useStages";
 export { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 export { useTextOf, type ValueTexts } from "@sincpro/web-framework/react/useTextOf";
+export {
+  type TreeBranches,
+  type TreeOptions,
+  useTree,
+} from "@sincpro/web-framework/react/useTree";
 export { type Upload, useUpload } from "@sincpro/web-framework/react/useUpload";
+export {
+  type SendingFile,
+  type UploadsInCourse,
+  useUploads,
+} from "@sincpro/web-framework/react/useUploads";
 export { useWrites } from "@sincpro/web-framework/react/useWrites";

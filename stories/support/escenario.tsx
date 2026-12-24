@@ -102,13 +102,16 @@ export function Escenario({
 /**
  * The same, over HTTP: `restTransport` against the sales service behind sincpro_framework's REST
  * wire (`restServer`). What an app does in production — URLs, envelopes, problem+json, drafts in
- * the record's answer — with only the far end fake. `preparar` sets the service up first.
+ * the record's answer — with only the far end fake. `preparar` sets the service up first;
+ * `espera` holds an answer until it says, by the method it was asked with.
  */
 export function EscenarioRest({
   preparar,
+  espera,
   children,
 }: {
   preparar?: (servidor: ReturnType<typeof servidorVentas>) => void;
+  espera?: (method: string) => Promise<void>;
   children: (wire: {
     servidor: ReturnType<typeof servidorVentas>;
     transport: Transport;
@@ -123,7 +126,14 @@ export function EscenarioRest({
     const server = restServer(servidor, "/v1", (call) =>
       queueMicrotask(() => setCalls((now) => [...now, call])),
     );
-    const transport = restTransport({ base: server.base, fetch: server.fetch });
+    const transport = restTransport({
+      base: server.base,
+      fetch: async (input, init) => {
+        const answer = await server.fetch(input, init);
+        await espera?.(init?.method ?? "GET");
+        return answer;
+      },
+    });
     return { servidor, transport, operations: restOperations(transport) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once per story
   }, []);

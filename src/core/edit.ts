@@ -1,3 +1,4 @@
+import { isCollection, totalOf } from "@sincpro/client-framework";
 import {
   type AnyRecord,
   type Expression,
@@ -6,6 +7,7 @@ import {
   type Meta,
   valueOf,
 } from "@sincpro/criteria";
+import { isReference } from "@sincpro/web-framework/core/lines";
 
 /**
  * What an edit is, as plain functions: the state of each field and what changed.
@@ -82,6 +84,47 @@ export function needsPreview(meta: Meta | null | undefined, name: string): boole
   if (!says) return true;
   const field = meta?.fields[name];
   return (field?.affects?.length ?? 0) > 0 || (field?.judged_by?.length ?? 0) > 0;
+}
+
+/**
+ * What was computed for the form and a new answer about `names` does not speak of: a preview
+ * answers what the fields asked reach, so what another field moved before still holds. A model
+ * that does not say what its fields reach answers for the whole form.
+ */
+export function outOfReach(
+  meta: Meta | null | undefined,
+  names: readonly string[],
+  computed: AnyRecord,
+): AnyRecord {
+  const says = Object.values(meta?.fields ?? {}).some((one) => one.affects !== undefined);
+  if (!says) return {};
+  const reached = new Set(
+    names.flatMap((name) => meta?.fields[name.split(".")[0] ?? name]?.affects ?? []),
+  );
+  return Object.fromEntries(Object.entries(computed).filter(([name]) => !reached.has(name)));
+}
+
+/** What the server computed for fields a person writes: a price a product proposes. */
+export function proposedOf(meta: Meta | null | undefined, computed: AnyRecord): AnyRecord {
+  return Object.fromEntries(
+    Object.entries(computed).filter(([name]) => {
+      const field = meta?.fields[name];
+      return field !== undefined && !field.readonly;
+    }),
+  );
+}
+
+/**
+ * The fields of `typed` to ask the server about when all of them are asked at once — the record
+ * was read again —: one that proposes a value the person typed over is left out, or its proposal
+ * would run again and what follows from it be computed over it.
+ *
+ *     typed: { product: "P", price: "8" }, product affects price  -> ["price"]
+ */
+export function typedToAsk(meta: Meta | null | undefined, typed: AnyRecord): string[] {
+  return Object.keys(typed).filter(
+    (name) => !(meta?.fields[name]?.affects ?? []).some((one) => one in typed),
+  );
 }
 
 function holds(values: AnyRecord, condition: unknown, meta: Meta): boolean {
@@ -208,6 +251,46 @@ export function notChangeableOf(
   return readonly.length + missing.length === 0 ? null : { readonly, missing };
 }
 
+/** A field the record needs once it is where it is going, and whether it already has it. */
+export type StageNeed = { name: string; done: boolean };
+
+/**
+ * What a record needs to reach its next stage: the fields the model requires THERE and not
+ * here, each with whether it is already filled.
+ *
+ *     needsToReach(saleMeta, sale, { state: "delivered" })
+ *       ->  [{ name: "delivery_date", done: true }, { name: "received_by", done: false }]
+ *
+ * Context: a person learns what is missing from the refusal, after pressing. The server already
+ * publishes it (`required_when: state = delivered`), and it is an ordinary hint read over the
+ * record as it WOULD be — so no stage has a list of requirements written on a screen, and a rule
+ * added in the backend shows up here on its own.
+ *
+ * A field that is read only there still counts: a delivered sale locks its date, and that is
+ * exactly why it has to be there before. One that is not shown there does not, nor one the model
+ * hides until then: nobody could fill it from here. It says what the
+ * hints say; a rule the server only checks when saving is said by its preview (`Advice`).
+ */
+export function needsToReach(
+  meta: Meta | null | undefined,
+  values: AnyRecord,
+  change: AnyRecord,
+): StageNeed[] {
+  if (!meta) return [];
+  const there = { ...values, ...change };
+  return Object.keys(meta.fields).flatMap((name) => {
+    if (name in change) return [];
+    const now = fieldStateOf(meta, name, values);
+    const next = fieldStateOf(meta, name, there);
+    const asked = next.required && next.visible && now.visible && !now.required;
+    if (!asked) return [];
+    const held = values[name];
+    // A relation comes as a page of itself (`{ items, count }`): empty, it says nothing either.
+    const isEmpty = isCollection(held) ? totalOf(held).value === 0 : isEmptyValue(held);
+    return [{ name, done: !isEmpty }];
+  });
+}
+
 /**
  * Where the server's word points inside the record, as one key: `"discount"`, `"lines/1/qty"`.
  * A JSON pointer (RFC 6901), bare (`/discount`) or as a fragment (`#/values/lines/1/qty`) — the
@@ -293,6 +376,29 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
     sent[name] = value;
   }
   return sent;
+}
+
+/**
+ * What a new record may start with, taken from another: never what says which one that is, nor
+ * what only the server writes — its id, its version, its stamps —, in it or in its lines.
+ *
+ *     carriedOf(expense, { id: "7", version: 3, supplier_id: "s1", lines: [{ id: "l1", qty: 2 }] })
+ *       -> { supplier_id: "s1", lines: [{ qty: 2 }] }
+ */
+export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): AnyRecord {
+  const identity = meta?.get_id || meta?.identity || "id";
+  const carried = Object.entries(values).filter(
+    ([name]) =>
+      name !== identity && name !== "version" && meta?.fields[name]?.readonly !== true,
+  );
+  return Object.fromEntries(
+    carried.map(([name, value]) => {
+      const field = meta?.fields[name];
+      return field?.type === "one2many" && !isReference(field) && Array.isArray(value)
+        ? [name, value.map((line: AnyRecord) => carriedOf(field.definition, line))]
+        : [name, value];
+    }),
+  );
 }
 
 /**

@@ -223,7 +223,33 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 ```
 
 An application with its own shell mounts the same pieces itself: `FrameworkProvider`, composer's
-`Composer` with `webUiSkin`, and the three copy tables.
+`Composer` with `webUiSkin`, `WorkspaceShortcuts` beside it, and the three copy tables.
+
+**Ctrl+P prints what the person is working on**: the view with the focus — the record in the panel
+they touched last, not the list behind it —, whole, however far it scrolls, without the bars and the
+buttons. A dialog over it prints itself. What a view leaves out of paper says so with web-ui's
+`data-print="none"`. An application that mounts `Composer` itself marks its own box with web-ui's
+`usePrintTarget`. Story 122.
+
+**A key is the view's where it was pressed.** With an invoice on the page and its customer in a panel,
+Mod+S saves the one being written; pressed with the cursor nowhere, it saves the one the workspace has
+the focus on; under a modal, nothing answers. Each `entityView` and the workspace's
+modal (`webUiSkin`) are a `ShortcutScope` of web-ui; a view the application writes by hand goes in one of
+its own. Story 124.
+
+**«?» says which keys work there** (`WorkspaceShortcuts`, mounted by `SincproApp`): the ones of the
+screen — read from what is bound: an action's `keys`, a table's, a photo's —, the workspace's — ⌘K,
+the way back, the panel that grows or closes, when there is one — and the application's own:
+
+```tsx
+<SincproApp
+  shortcuts={[{ title: "Sales", shortcuts: [{ label: "Invoice the order", keys: "Alt+F" }] }]}
+  …
+/>
+```
+
+Listing a key binds nothing: web-ui's `Shortcut` does. While a field is typed in, «?» is a letter and
+the list opens with Ctrl+/ (⌘/). `shortcuts={false}` leaves it out. Story 124.
 
 ### Where state lives
 

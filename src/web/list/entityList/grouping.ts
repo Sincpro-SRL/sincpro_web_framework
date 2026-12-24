@@ -6,7 +6,7 @@ import { explain } from "@sincpro/web-framework/core/explain";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
-import type { ChosenGroup } from "@sincpro/web-framework/react/useSelection";
+import { type ChosenGroup, splitOf } from "@sincpro/web-framework/react/useSelection";
 import {
   keyedLevels,
   keysOfPiles,
@@ -117,6 +117,7 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
       path,
       where: bucket.criteria.selection as Expression | undefined,
       count: bucket.count,
+      split: splitOf(groups.levels),
     };
   };
 

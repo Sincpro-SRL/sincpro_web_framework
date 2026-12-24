@@ -1,4 +1,4 @@
-import { renditionUrl, storedFileOf } from "@sincpro/web-framework/core/files";
+import { renditionUrl, storedFileOf, storedFilesOf } from "@sincpro/web-framework/core/files";
 import type { AttachmentFile } from "@sincpro/web-ui";
 
 /**
@@ -20,4 +20,9 @@ export function attachmentOf(value: unknown): AttachmentFile | null {
     ...(file.url === undefined ? {} : { url: file.url }),
     ...(thumbnail === undefined ? {} : { thumbnail }),
   };
+}
+
+/** The files a field of several holds, each as web-ui draws one. */
+export function attachmentsOf(value: unknown): AttachmentFile[] {
+  return storedFilesOf(value).flatMap((one) => attachmentOf(one) ?? []);
 }

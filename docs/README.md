@@ -12,7 +12,9 @@ runnable example, the reference, and what it does not do.
 | Showing N records: search, filter, group, page     | [Lists](lists.md)                                                       |
 | Showing and editing one record                     | [Records](records.md)                                                   |
 | Writing how a value or a record reads              | [Values and records](values-and-records.md)                             |
+| Showing where N records are on their way           | [Stages](stages.md)                                                     |
 | Acting: a Command or a use case                    | [Commands](commands.md)                                                 |
+| Moving one process between several people          | [Interactions](interactions.md)                                         |
 | Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md)          |
 | Opening a related record, mounting the application | [The workspace](workspace.md)                                           |
 | Rendering pages on a server                        | [Server rendering](server-rendering.md)                                 |
@@ -29,7 +31,9 @@ runnable example, the reference, and what it does not do.
 | [Values and records](values-and-records.md)       | How does a value or a record read the same in a cell, a card and a link?         |
 | [Lists](lists.md)                                 | How are N records searched, grouped and paged without freezing?                  |
 | [Records](records.md)                             | How is one record edited without losing or overwriting work?                     |
+| [Stages](stages.md)                               | How many wait in each stage, and what does each one lack?                        |
 | [Commands](commands.md)                           | How does a screen act once, after showing what it would do?                      |
+| [Interactions](interactions.md)                   | How do several people move one process, and who says which step follows?         |
 | [Queries and changes](queries-and-changes.md)     | How does every screen read again when anyone writes?                             |
 | [Server rendering](server-rendering.md)           | How does a page arrive with its data, and hydrate without asking again?          |
 | [The workspace](workspace.md)                     | Where does a related record open, and who owns each kind of state?               |
@@ -62,8 +66,9 @@ hook and draw your own, or go straight to the loose piece.
 | A page that broke                     | `RouteError`, in the route's error boundary                                  | —                                      | `reportError` (client-framework)                             |
 | What is each field?                   | `Meta` from the server, or `defineMeta`                                      | —                                      | `textOf`, `viewOf`, `metaFromSchema`                         |
 | A value outside a model               | —                                                                            | `useTextOf`                            | `moneyTextOf`, `dayTextOf`, `instantTextOf`, `numberTextOf`  |
-| A file or a photo it holds            | `EntityList`, `RecordField`: by its widget, as a `FileValue`                 | —                                      | `attachmentOf`, `storedFileOf`, `renditionUrl`               |
-| A file given in the record            | `RecordField` with `uploads`: `FileControl` (`DropZone`)                     | `useUpload`                            | `sendFile`, `uploadRefusalOf`                                |
+| A file or a photo it holds            | `EntityList`, `RecordField`: by its widget, opened in place (`FileShown`)    | —                                      | `attachmentOf`, `storedFileOf`, `renditionUrl`               |
+| A file given in the record            | `RecordField file` with `uploads`: `FileControl` (`DropZone`)                | `useUpload`                            | `sendFile`, `uploadRefusalOf`                                |
+| Several files of a record             | `RecordField file={{ layout, max }}`: `FilesControl` (`Attachments`)         | `useUploads`                           | `attachmentsOf`, `storedFilesOf`, `edit.unsaved`             |
 | Formatted text                        | `RecordField` (`widget: "html"`), `factsOf`: `RichTextControl`               | —                                      | `richTextPlainOf`, `holdsRichText`                           |
 | A person, read                        | `RecordField`, `factsOf`: `PersonValue` (`UserChip`)                         | `useSummaryOf`                         | `isPersonEntity`                                             |
 | A choice's tag outside a list         | `ChoiceTag`                                                                  | —                                      | `choiceTagOf`                                                |
@@ -73,7 +78,11 @@ hook and draw your own, or go straight to the loose piece.
 | A named slice (to collect, …)         | `defineList` + `listView`                                                    | `useListing(list)`                     | `scopeOf`                                                    |
 | A record's whole screen               | `EntityRecord`, `entityView` without `record`                                | `useRecordScreen`                      | `formOf`                                                     |
 | One region of a record screen         | `RecordScreen.*` (`Rail`, `Paper`, `Fields`, `Pages`, `Audit`…)              | `useScreenRecord`                      | web-ui's `Record.*`                                          |
+| What a refused save has to correct    | `RecordScreen.Problems`                                                      | —                                      | `placeLabelOf`, web-ui's `FormProblems`                      |
+| A pile of new ones, one after another | `EntityRecord saveAndNew`, `RecordScreen saveAndNew`                         | `useRecordScreen(…, { saveAndNew })`   | `edit.saveAndNew`, web-ui's `dirty.onSaveAndNew`             |
 | One region of a list                  | `EntityList.*` (`Bar`, `Search`, `Table`, `Board`, `Pager`…)                 | `useScreenListing`, `useEntityList`    | web-ui's `List.*`                                            |
+| How many in each stage                | `EntityList.Stages`                                                          | `useStages`                            | `stagesOf`                                                   |
+| What the next stage asks for          | `RecordScreen.Stages`, `RecordScreen.NextStage`, `NextStageTag`              | —                                      | `stagesAhead`, `needsToReach`                                |
 | The models a face brings              | `ModelDefinitions entities metas events`; `SincproApp` without `operations`  | —                                      | `metasOf`, `eventMetasOf` (client-framework)                 |
 | What a record screen says of it       | `RecordScreen title subtitle tag creating moment actions`                    | `useRecordScreen` (same options)       | web-ui's `Record identity`, `Record.Dock moment`             |
 | What hangs off a record, counted      | `RecordScreen links` (`RelatedLink`: entity, `where`, title)                 | `useCounts`                            | `listRef`                                                    |
@@ -89,6 +98,7 @@ hook and draw your own, or go straight to the loose piece.
 | How much each group adds up           | `EntityList sums`                                                            | `useGroups` (`sums`)                   | `sumsOf`, `detailOf`                                         |
 | One record: read, edit, save          | `RecordField`, `factsOf`, `RecordLines`                                      | `useRecord`                            | `readRecord`, `operations.call(entity.operations.edit, …)`   |
 | Its lines: add, edit, remove          | `RecordField name="lines"` (`LineItems`)                                     | `useRecord` (`edit.cell`, `errorAt`)   | `lineKey`, `editableLines`, `pathOf`                         |
+| Its lines, from a spreadsheet         | `RecordField name="lines"` (paste)                                           | —                                      | web-ui's `LineItems onPasteLines`                            |
 | Its relations, inside it              | `RelatedList`                                                                | `useRelated`                           | `relatedOf`                                                  |
 | What other records hold of it         | web-ui's `SmartButton` opening `entity.listRef(cut, name)`                   | `useCount`                             | `entity.listRef` (client-framework)                          |
 | Choose one (literal search)           | `EntityPicker`, `chooserIn`, `listView` of a named list                      | `useLookup`                            | `lookupOf` + criteria's `matching`                           |
@@ -97,14 +107,16 @@ hook and draw your own, or go straight to the loose piece.
 | Open it where it belongs              | `RelatedRecord`, `entityView`, `EntityList openTargets`                      | —                                      | `openIn`, `targetsFor`, `OpenInMenu`                         |
 | Look at the set several ways          | `EntityList views` (table, rows, board, sheet, tiles)                        | —                                      | web-ui's `List.*`                                            |
 | The list as a person left it          | `FrameworkProvider savedViews`; `EntityList savedViews={false}` takes it off | —                                      | `browserSavedViews`, `SavedViews`                            |
+| The columns as a person left them     | `EntityList arrangeable`                                                     | —                                      | `SavedLayout`, web-ui's `arrangeColumns`                     |
 | Change a field from the list          | `EntityList editable`                                                        | `useRecord`                            | `operations.call(entity.operations.edit, …)`                 |
 | Change a field on many                | `EntityList changeMany`                                                      | `useBatchEdit`                         | `keysOf`, `runBatch` (client-framework)                      |
 | What a record holds, under its row    | `EntityList detail`                                                          | —                                      | web-ui's `DataTable detail`                                  |
+| Records that hang from one another    | `defineList({ tree })`, `EntityList`                                         | `useTree`                              | `ListTree`, web-ui's `DataTable tree`                        |
 | Read it again every so often          | `EntityList` / `RecordScreen` / `Dashboard` `autoReload`                     | `useAutoReload`                        | web-ui's `ReloadControl`, `ReadingsBoundary`                 |
 | Cross it by two fields                | `EntityList pivot`                                                           | `usePivot`                             | `pivotOf`                                                    |
 | Order by several fields               | the bar's criteria builder                                                   | `listing.orderBy([...])`               | criteria's `order`                                           |
 | Act on it (with a dry run)            | `ServiceButton` (a use case), `CommandButton`, row commands                  | `useServiceCommand`, `useCommand`      | `callFor`, `operations.call`                                 |
-| What is chosen in a list              | `EntityList selectable selection`                                            | `useSelection`                         | `Selection`, `chosen`, `allMatching` (client-framework)      |
+| What is chosen in a list              | `EntityList selectable selection`                                            | `useSelection`, `useChosenGroups`      | `Selection`, `chosen`, `allMatching` (client-framework)      |
 | Act on each chosen one                | `BatchProgress`, `selectionActions={(chosen) => …}`                          | `useBatchCommand`                      | `runBatch`, `keysOf` (client-framework), `sendRoute`         |
 | A list's actions, by the style        | `EntityList actions`, `selectionActions` (`DockAction`s)                     | —                                      | web-ui's `List.Dock`, `ViewStyleProvider`                    |
 | A record's actions, by the style      | `EntityRecord actions`, web-ui's `Record.Dock`                               | `useRecordLifecycleActions`            | `DockedAction`, `ActionLook`                                 |
@@ -114,6 +126,8 @@ hook and draw your own, or go straight to the loose piece.
 | Read again when it was written        | every reading of this package, by itself                                     | `useWrites`                            | `processChanges` (client-framework)                          |
 | What happened to it                   | `Record.Activity` fed by `useHistory`                                        | `useHistory`                           | `historyOf`                                                  |
 | The application context               | `SincproApp`                                                                 | `useRecordInWorkspace`, `useFollowed`  | `FrameworkProvider`, `webUiSkin`                             |
+| What Ctrl+P prints                    | `SincproApp`, by itself                                                      | —                                      | web-ui's `usePrintTarget`                                    |
+| Which keys work here («?»)            | `SincproApp shortcuts`, `WorkspaceShortcuts`                                 | —                                      | web-ui's `KeyboardShortcuts`, `useShortcutGroup`             |
 
 The rules behind them, in short:
 

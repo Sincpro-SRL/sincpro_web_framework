@@ -43,6 +43,8 @@ export type FrameworkCopy = {
     viewsUnread: string;
     /** `more` mode reached its ceiling: what is on screen, and what to do instead. */
     capped: (shown: number) => string;
+    /** An open record of a tree holds more than its branch grows to. */
+    branchCapped: string;
     /** Conditions the server could not answer: the list is WIDER than asked. */
     dropped: (fields: readonly string[]) => string;
     /** A row put in its place by hand was dropped among another group's: nothing was written. */
@@ -77,12 +79,23 @@ export type FrameworkCopy = {
     partial: (shown: number, total: number, exact?: boolean) => string;
     /** The title of a record that does not exist yet, after the model's name. */
     creating: (name: string) => string;
+    /** A new record was stored and the form is already the next one's: which it was. */
+    stored: (name: string) => string;
+    /** Opens the one just stored. */
+    openStored: string;
     /** The list's button that opens the form of a new record. */
     create: string;
     /** A record's one2many: the button that opens the form of a new related record. */
     add: string;
     /** Under a record's lines: choose several records, one new line for each. */
     addMany: string;
+    /** A range of a spreadsheet pasted on the lines: how many it wrote, and what of it could not
+     *  be read — a few of the cells by name, and how many there are. */
+    pasted: (lines: number) => string;
+    undoPaste: string;
+    notRead: (cells: number, some: readonly string[]) => string;
+    /** Titles of the range that name no column of the lines: theirs was left out. */
+    noColumnFor: (titles: readonly string[]) => string;
     /** The record's own `Delete` (its dry run is shown before it runs). */
     delete: string;
     /** Into the entity's trash (`Archive`): out of every reading, nothing lost. */
@@ -132,6 +145,14 @@ export type FrameworkCopy = {
   conversation: {
     /** The way of writing that reaches the other side, beside «Registrar una nota». */
     send: string;
+  };
+  /** A process on screen (`InteractionScreen`). */
+  interaction: {
+    opening: string;
+    /** Another client wrote first; the state on screen is already the new one. */
+    someoneFirst: string;
+    /** Somebody else in the same process, and what they are doing. */
+    here: (user: string, activity: string | undefined) => string;
   };
   batch: {
     /** The bar of a Command running once per record: its accessible name. */
@@ -215,13 +236,71 @@ export type FrameworkCopy = {
     expired: string;
     /** Anything else: it did not arrive. */
     failed: string;
+    /** A save that waited for a file that did not arrive: nothing was stored (`FileNotSent`).
+     *  Optional: English without it. */
+    notStored?: { heading: string; sentence: string };
+  };
+  /**
+   * The workspace's own keys, as «?» lists them (`WorkspaceShortcuts`). Optional, as `route`:
+   * English without it.
+   */
+  workspace?: {
+    /** What the group of keys is called. */
+    title: string;
+    /** ⌘K: search, and open anything. */
+    palette: string;
+    back: string;
+    maximize: string;
+    /** The panel that took the whole window goes back to its place. */
+    restore: string;
+    close: string;
+    print: string;
+  };
+  /**
+   * The way a record goes (`Stages`, `NextStage`, `NextStageTag`): what holds it back from the
+   * next stage. Optional, as `route`: English without it.
+   */
+  stages?: {
+    /** Heads what the next stage asks for. */
+    next: (stage: string) => string;
+    /** How much of it is there. */
+    progress: (done: number, total: number) => string;
+    /** All of it is there. */
+    complete: string;
+    /** On a row or a card: the fields it still lacks. */
+    missing: (fields: readonly string[]) => string;
+    /** On a row or a card: it lacks nothing to go on. */
+    ready: (stage: string) => string;
+    /** Heads what the stages after the next one will ask for, folded. */
+    later: string;
   };
 };
 
 type RouteCopy = NonNullable<FrameworkCopy["route"]>;
 type UploadCopy = NonNullable<FrameworkCopy["upload"]>;
+type StagesCopy = NonNullable<FrameworkCopy["stages"]>;
+type WorkspaceCopy = NonNullable<FrameworkCopy["workspace"]>;
 
-const ENGLISH_UPLOAD: UploadCopy = {
+const ENGLISH_WORKSPACE: WorkspaceCopy = {
+  title: "In the workspace",
+  palette: "Search and open",
+  back: "Back to where you were",
+  maximize: "Give the panel the whole window",
+  restore: "Put the panel back in its place",
+  close: "Close the panel",
+  print: "Print what you are working on",
+};
+
+const ENGLISH_STAGES: StagesCopy = {
+  next: (stage) => `Before «${stage}»`,
+  progress: (done, total) => `${done} of ${total}`,
+  complete: "All in place",
+  missing: (fields) => `Missing: ${fields.join(", ")}`,
+  ready: (stage) => `Ready for «${stage}»`,
+  later: "Further on",
+};
+
+const ENGLISH_UPLOAD: Required<UploadCopy> = {
   tooLarge: (max) =>
     max === null ? "The file is too large." : `The file is larger than ${max}.`,
   typeNotAllowed: (allowed) =>
@@ -230,6 +309,11 @@ const ENGLISH_UPLOAD: UploadCopy = {
       : `This kind of file is not taken (it takes ${allowed.join(", ")}).`,
   empty: "The file is empty.",
   expired: "The upload took too long. Choose the file again.",
+  notStored: {
+    heading: "It was not saved",
+    sentence:
+      "A file did not arrive, and nothing was saved. Send it again or take it out, and save.",
+  },
   failed: "The file could not be sent.",
 };
 
@@ -268,6 +352,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     noViews: "You have no saved views.",
     viewsUnread: "Your views could not be read. Retry",
     capped: (shown) => `Showing the first ${shown}. Narrow the search to see the rest.`,
+    branchCapped: "One of the open rows holds more than fit here: search for the rest.",
     dropped: (fields) =>
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
     reorderElsewhere: "A row only moves among the rows of its own group.",
@@ -290,9 +375,16 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     partial: (shown, total, exact = true) =>
       `Showing ${shown} of ${exact ? "" : "at least "}${total}.`,
     creating: (name) => (name ? `${name} · new` : "New"),
+    stored: (name) => (name ? `Saved · ${name}` : "Saved"),
+    openStored: "Open",
     create: "New",
     add: "Add",
     addMany: "Add several…",
+    pasted: (lines) => (lines === 1 ? "1 line pasted" : `${String(lines)} lines pasted`),
+    undoPaste: "Undo",
+    notRead: (cells, some) =>
+      `${cells === 1 ? "1 cell was" : `${String(cells)} cells were`} not understood: ${some.join(", ")}${cells > some.length ? "…" : ""}`,
+    noColumnFor: (titles) => `No column here for: ${titles.join(", ")}`,
     delete: "Delete",
     archive: "Move to the trash",
     restore: "Restore",
@@ -325,6 +417,13 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   },
   conversation: {
     send: "Send a message",
+  },
+  interaction: {
+    opening: "Opening the process",
+    someoneFirst:
+      "Someone else answered first. Nothing was overwritten: this is how it stands now.",
+    here: (user, activity) =>
+      activity === undefined ? `${user} is here` : `${user} is here · ${activity}`,
   },
   batch: {
     running: "Running on each record",
@@ -385,6 +484,8 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   },
   route: ENGLISH_ROUTE,
   upload: ENGLISH_UPLOAD,
+  stages: ENGLISH_STAGES,
+  workspace: ENGLISH_WORKSPACE,
 };
 
 export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
@@ -416,6 +517,8 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     viewsUnread: "No se pudieron leer tus vistas. Reintentar",
     capped: (shown) =>
       `Se muestran los primeros ${shown}. Refiná la búsqueda para ver el resto.`,
+    branchCapped:
+      "Una de las filas abiertas tiene más de las que entran acá: buscá el resto.",
     dropped: (fields) =>
       `El servidor ignoró una condición sobre ${fields.join(", ")}: la lista muestra más de lo pedido.`,
     reorderElsewhere: "Una fila solo se mueve entre las de su mismo grupo.",
@@ -439,9 +542,17 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     partial: (shown, total, exact = true) =>
       `Se muestran ${shown} de ${exact ? "" : "al menos "}${total}.`,
     creating: (name) => (name ? `${name} · nuevo` : "Nuevo"),
+    stored: (name) => (name ? `Guardado · ${name}` : "Guardado"),
+    openStored: "Abrir",
     create: "Nuevo",
     add: "Agregar",
     addMany: "Agregar varios…",
+    pasted: (lines) =>
+      lines === 1 ? "Se pegó 1 línea" : `Se pegaron ${String(lines)} líneas`,
+    undoPaste: "Deshacer",
+    notRead: (cells, some) =>
+      `${cells === 1 ? "1 celda no se entendió" : `${String(cells)} celdas no se entendieron`}: ${some.join(", ")}${cells > some.length ? "…" : ""}`,
+    noColumnFor: (titles) => `Acá no hay columna para: ${titles.join(", ")}`,
     delete: "Eliminar",
     archive: "Mover a la papelera",
     restore: "Restaurar",
@@ -475,6 +586,12 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
   },
   conversation: {
     send: "Enviar mensaje",
+  },
+  interaction: {
+    opening: "Abriendo el proceso",
+    someoneFirst: "Alguien contestó antes. No se pisó nada: así está ahora.",
+    here: (user, activity) =>
+      activity === undefined ? `${user} está acá` : `${user} está acá · ${activity}`,
   },
   batch: {
     running: "Ejecutando en cada registro",
@@ -543,6 +660,28 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     empty: "El archivo está vacío.",
     expired: "La subida tardó demasiado. Elegí el archivo de nuevo.",
     failed: "No se pudo enviar el archivo.",
+    notStored: {
+      heading: "No se guardó",
+      sentence:
+        "Un archivo no llegó y no se guardó nada. Reintentalo o quitalo, y guardá de nuevo.",
+    },
+  },
+  workspace: {
+    title: "En el espacio de trabajo",
+    palette: "Buscar y abrir",
+    back: "Volver a lo anterior",
+    maximize: "Darle toda la ventana al panel",
+    restore: "Devolver el panel a su lugar",
+    close: "Cerrar el panel",
+    print: "Imprimir lo que se está mirando",
+  },
+  stages: {
+    next: (stage) => `Antes de «${stage}»`,
+    progress: (done, total) => `${done} de ${total}`,
+    complete: "Está todo",
+    missing: (fields) => `Falta: ${fields.join(", ")}`,
+    ready: (stage) => `Listo para «${stage}»`,
+    later: "Más adelante",
   },
   route: {
     broke: "Algo salió mal al mostrar esta página",
@@ -570,6 +709,16 @@ export const routeCopy = (): RouteCopy => installed.route ?? ENGLISH_ROUTE;
 /** The words of a file not taken: the installed table's, or English when it has none. */
 export const uploadCopy = (): UploadCopy => installed.upload ?? ENGLISH_UPLOAD;
 
+/** The words of a save stopped by a file, the installed table's or the English ones. */
+export const notStoredCopy = (): { heading: string; sentence: string } =>
+  installed.upload?.notStored ?? ENGLISH_UPLOAD.notStored;
+
+/** The words of a record's way: the installed table's, or English when it has none. */
+export const stagesCopy = (): StagesCopy => installed.stages ?? ENGLISH_STAGES;
+
+/** The words of the workspace's keys: the installed table's, or English when it has none. */
+export const workspaceCopy = (): WorkspaceCopy => installed.workspace ?? ENGLISH_WORKSPACE;
+
 /**
  * The framework's Spanish in tú — what most of the region writes (Bolivia, Perú, México…);
  * `SPANISH_FRAMEWORK_COPY` is in vos, as Argentina and Uruguay write. Installed with web-ui's
@@ -585,6 +734,8 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
     ...SPANISH_FRAMEWORK_COPY.list,
     capped: (shown) =>
       `Se muestran los primeros ${shown}. Refina la búsqueda para ver el resto.`,
+    branchCapped:
+      "Una de las filas abiertas tiene más de las que caben aquí: busca el resto.",
     groupsCapped: (shown) =>
       `Los primeros ${shown} grupos. Acota la búsqueda para ver el resto.`,
   },
@@ -618,6 +769,11 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
   upload: {
     ...(SPANISH_FRAMEWORK_COPY.upload ?? ENGLISH_UPLOAD),
     expired: "La subida tardó demasiado. Elige el archivo de nuevo.",
+    notStored: {
+      heading: "No se guardó",
+      sentence:
+        "Un archivo no llegó y no se guardó nada. Reinténtalo o quítalo, y guarda de nuevo.",
+    },
   },
   route: {
     ...(SPANISH_FRAMEWORK_COPY.route ?? ENGLISH_ROUTE),

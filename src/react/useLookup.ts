@@ -95,6 +95,8 @@ export function useLookup<T extends AnyRecord>(
   // «More», not pages: a choice list grows downwards, and its ceiling keeps it light.
   const listing = useListing(entity, {
     paging: "more",
+    // What is chosen may hang from anywhere.
+    tree: false,
     pageSize: options.pageSize ?? FIRST,
     ...(scope === undefined ? {} : { criteria: scope }),
   });

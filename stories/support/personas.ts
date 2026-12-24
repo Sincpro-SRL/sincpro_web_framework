@@ -1,4 +1,10 @@
-import { defineMeta, field, type MemoryTable, type Method } from "@sincpro/client-framework";
+import {
+  defineMeta,
+  field,
+  type MemoryTable,
+  type Method,
+  TransportError,
+} from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { presented } from "@sincpro/web-framework";
 
@@ -240,6 +246,32 @@ export function servidorPersonas() {
       row === undefined ? undefined : Object.assign(row, next, { version: row.version + 1 });
     if (gesture === "edit") {
       const values = sent["values"] as AnyRecord;
+      // An `Edit` under an id nobody has creates it: the client minted it.
+      if (found[1] === "socios" && socio === undefined) {
+        const nuevo = {
+          id: id!,
+          nombre: "",
+          documento: "",
+          email: "",
+          telefono: "",
+          situacion: "ACTIVO" as const,
+          motivo: "",
+          ...values,
+          version: 1,
+        };
+        deSocios.push(nuevo);
+        return { socio: { ...nuevo } };
+      }
+      const row = found[1] === "socios" ? socio : cuenta;
+      // Written over the version it was read at, as sincpro_framework's `Edit`.
+      if (sent["origin_version"] !== undefined && sent["origin_version"] !== row?.version)
+        throw new TransportError(route, 409, {
+          kind: "conflict",
+          reason: "STALE_AGGREGATE",
+          detail: "Alguien lo guardó antes.",
+          errors: [],
+          extensions: {},
+        } as never);
       // The account's name is the member's, kept there by the server.
       if (found[1] === "socios" && cuenta !== undefined && "nombre" in values)
         cuenta.nombre = String(values["nombre"]);

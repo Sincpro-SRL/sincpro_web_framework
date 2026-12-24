@@ -15,6 +15,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   type Advice,
   canCreate,
+  carriedOf,
   changesOf,
   computedLocally,
   creationOf,
@@ -27,14 +28,25 @@ import {
   lineStatesOf,
   missingOf,
   needsPreview,
+  outOfReach,
+  proposedOf,
+  typedToAsk,
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
+import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { linesAnswered } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
+import {
+  filesTyped,
+  isWrittenOver,
+  sinceOwn,
+  storedOf,
+  typedOver,
+} from "@sincpro/web-framework/core/typed";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /**
  * ONE record of an entity, with the definition of its model — read, and edited.
@@ -94,6 +106,13 @@ export type Editing = {
   values: AnyRecord;
   changed: AnyRecord;
   dirty: boolean;
+  /** Whether leaving now would lose something: what was typed, a file on its way (`hold`), one
+   *  that did not get there (`notSent`). */
+  unsaved: boolean;
+  /** A React key for what a control keeps beside its value — a file on its way, its picture —:
+   *  another record, a discarded edit, the next one of a pile start with nothing of the one
+   *  before. A new record keeps it when it is stored. */
+  key: string;
   set: (name: string, value: unknown) => void;
   /** Whether the entity can store this record at all — `create` for a new one, `edit`/`save`
    *  for a stored one. Without it every field is read only (`state`), the hints aside. */
@@ -120,13 +139,30 @@ export type Editing = {
   /** The draft this caller keeps on the server, when there is one. */
   draft: Draft | null;
   save: () => Promise<boolean>;
+  /** Stores the new record and starts another in its place — a pile of expenses to load —: with
+   *  the model's defaults, what the reference carries and what `next` takes from the one stored
+   *  (its supplier, its date; never its identity, nor what only the server writes). `null` when it
+   *  did not: refused, or something is still of the one stored, which stays open with it — typed
+   *  while it travelled, a file that did not get there. Only while it is new. */
+  saveAndNew?: (next?: (stored: AnyRecord) => AnyRecord) => Promise<StoredRecord | null>;
   discard: () => void;
   /** Store the current edit as a draft — only when the entity declares where (`draft` or
    *  `edit`), and the record exists or is born by `Edit` under the key minted for it. */
   keep?: () => Promise<void>;
   /** What the last create answered, when it did not say the new record's identity. */
   created: unknown;
+  /** What a save waits for — a file on its way to the field `name` —: it answers whether to go
+   *  on. Pressed meanwhile, «Save» stores the record with it; when it answers no, nothing is
+   *  stored and the field says so. */
+  hold: (work: Promise<boolean>, name?: string) => void;
+  /** A control says whether it shows a file of `name` that did not get there, to be sent again
+   *  or taken out: it is of this record, which is not left behind without a word. */
+  notSent: (name: string, is: boolean) => void;
 };
+
+/** What `saveAndNew` stored: its identity, when the server said it, and what it was stored with
+ *  — the form's values and what the server answered over them. */
+export type StoredRecord = { id: string | null; values: AnyRecord };
 
 export type RecordReading<T> = RecordState<T> & {
   entity: Entity<T & AnyRecord>;
@@ -135,7 +171,11 @@ export type RecordReading<T> = RecordState<T> & {
   /** It does not exist on the server yet. */
   isNew: boolean;
   locale: string | undefined;
+  /** Reads it again because the person asked: after a conflict, it drops what they typed. */
   reload: () => void;
+  /** Reads it again because the screen did something — ran a Command, sent a file —: what was
+   *  typed stays, and in a conflict it does nothing: reading theirs is the person's to ask. */
+  refresh: () => void;
   edit: Editing;
 };
 
@@ -145,6 +185,90 @@ type Preview = { values?: AnyRecord; states?: FieldStates; warnings?: Advice[] }
 
 /** sincpro_framework's `ResponseEdit`, as far as a kept draft needs it: the version it is now. */
 type Edited = { draft?: { version: number; origin_version?: number } | null };
+
+/**
+ * One record opened in the hook, and what belongs to it alone.
+ *
+ * Context: the same hook goes from one record to another — a screen that changes its `id`, a new
+ * record that is stored —, and what was asked for the first may answer when the second is on
+ * screen: a save that landed there left it saving for ever, a refusal became its conflict, a
+ * draft its draft. Every answer is checked against the opening it was asked for (`isOpen`).
+ */
+type Opening = {
+  entity: string;
+  given: string;
+  start: unknown;
+  /** What a new one starts with besides, taken from the one stored before it (`saveAndNew`). */
+  carried: AnyRecord;
+  /** The id a new one took when it was stored. */
+  born: string | null;
+  /** The key a new one is born under when it is created by `Edit`: minted on the first gesture
+   *  that needs it, and kept for every draft save and the save. */
+  minted: string | null;
+  /** The id it was last read for, its reading answered or refused. */
+  readFor: string | null;
+  /** The record read last: what is on screen, or was before a reading that failed. */
+  shown: AnyRecord;
+  /** The caller's own write (a save, a discard) from the press until the record is read again:
+   *  what was on screen when it left, which tells what was typed since, and the record it left. */
+  sent: { values: AnyRecord; stored: boolean; answer: AnyRecord | null } | null;
+  /** What the next save waits for, each with the field it is for. */
+  held: Map<Promise<boolean>, string | undefined>;
+  /** The reading a file put by the backend asked for, until it lands: a save pressed meanwhile
+   *  goes over the version it brings. */
+  coming: { landed: Promise<void>; land: () => void } | null;
+  /** The fields changed that no preview has answered for yet. */
+  unasked: readonly string[];
+};
+
+const openingOf = (
+  entity: string,
+  given: string,
+  start: unknown,
+  readFor: string | null = null,
+  carried: AnyRecord = {},
+): Opening => ({
+  entity,
+  given,
+  start,
+  carried,
+  born: null,
+  minted: null,
+  readFor,
+  shown: {},
+  sent: null,
+  held: new Map(),
+  coming: null,
+  unasked: [],
+});
+
+/** What a new record holds before anything is typed: its model's defaults, what its reference
+ *  carries, and what it takes from the one stored before it. */
+const newRecordOf = (
+  meta: Meta | null,
+  start: string | undefined,
+  carried: AnyRecord = {},
+): AnyRecord => ({
+  ...defaultsOf(meta),
+  ...(start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } })),
+  ...carried,
+});
+
+/** What a refused save said of each field: the server's word, or that its file did not arrive. */
+const errorsOf = (failure: unknown): Record<string, string> => {
+  if (failure instanceof TransportError) return errorsByField(failure.problem?.errors);
+  if (failure instanceof FileNotSent)
+    return Object.fromEntries(failure.fields.map((name) => [name, failure.message]));
+  return {};
+};
+
+/** Whether the screen still asks for the record that is open: the same reference, or the id the
+ *  new one took. A new one started with something else is another record. */
+const isSameRecord = (opening: Opening, entity: string, given: string, start: unknown) =>
+  opening.entity === entity &&
+  (given === opening.given
+    ? given !== "" || start === opening.start
+    : opening.born !== null && given === opening.born);
 
 /** How long typing has to pause before the server is asked what the record becomes. */
 const PREVIEW_PAUSE = 300;
@@ -179,34 +303,30 @@ export function useRecord<T extends AnyRecord>(
   const startedFrom = (read: RecordRead<T>): RecordState<T> => {
     if (read.meta) metas.set(entity.key, read.meta);
     const meta = read.meta ?? knownModelOf(metas, entity) ?? null;
-    const starting =
-      start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } });
     return {
       status: "ready",
-      record:
-        read.id === "" ? ({ ...defaultsOf(meta), ...starting } as T) : (read.record as T),
+      record: read.id === "" ? (newRecordOf(meta, start) as T) : (read.record as T),
       meta,
       error: null,
     };
   };
+  const [opening, setOpening] = useState(() =>
+    openingOf(entity.key, given, start, served === undefined ? null : given),
+  );
   // A create that answered its identity turns this into that record — until the screen asks
   // for another one.
-  const [born, setBorn] = useState<{ from: string; id: string } | null>(null);
-  const id = born !== null && born.from === given ? born.id : given;
+  const [born, setBorn] = useState<string | null>(null);
+  const id = born ?? given;
   const isNew = id === "";
   const [created, setCreated] = useState<unknown>(null);
   const creating = useRef(retryKeys());
-  // The key a new record is born under when it is created by `Edit`: minted once per new
-  // record, on the first gesture that needs it, and kept for every draft save and the save.
-  const minted = useRef<{ from: string; key: string } | null>(null);
   const [state, setState] = useState<RecordState<T>>(() =>
     served === undefined
       ? { status: "loading", record: null, meta: null, error: null }
       : startedFrom(served),
   );
-  // Which record `state` was read for: the render after the id changed — a create that answered,
-  // another record asked — must not show the previous one under the new id.
-  const [readFor, setReadFor] = useState<string | null>(served === undefined ? null : given);
+  const statusNow = useRef(state.status);
+  statusNow.current = state.status;
   const [round, setRound] = useState(0);
   // The question the server already answered, as the read below asks it (its dependencies, in
   // their order): on mount it is not asked again — nor in React's second mount of the same
@@ -221,6 +341,8 @@ export function useRecord<T extends AnyRecord>(
   const typedNow = useRef(typed);
   typedNow.current = typed;
   const [computed, setComputed] = useState<AnyRecord>({});
+  const computedNow = useRef(computed);
+  computedNow.current = computed;
   const [fromServer, setFromServer] = useState<FieldStates>({});
   const [advice, setAdvice] = useState<Advice[]>([]);
   const [saving, setSaving] = useState(false);
@@ -228,27 +350,127 @@ export function useRecord<T extends AnyRecord>(
   // The fields written since the last refusal: what the server said of them no longer holds.
   const [rewritten, setRewritten] = useState<ReadonlySet<string>>(() => new Set());
   const [conflict, setConflict] = useState(false);
+  // The fields with a file on its way, and the ones showing one that did not get there.
+  const [sending, setSending] = useState<readonly string[]>([]);
+  const [unsent, setUnsent] = useState<ReadonlySet<string>>(() => new Set());
+  const unsentNow = useRef(unsent);
+  const [sitting, setSitting] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(served?.draft ?? null);
+  const draftNow = useRef(draft);
+  draftNow.current = draft;
   const pause = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The preview in flight. A newer one cancels it, and so do a save, a discard and leaving:
   // an answer about values that are no longer on screen must never land on them.
   const asking = useRef<AbortController | null>(null);
+  // The reading in flight: the caller's own write is read back by the one asked after it.
+  const reading = useRef<AbortController | null>(null);
   const mounted = useRef(true);
+  const open = useRef(opening);
+  /** Whether what was asked for `opening` still has a screen to land on. */
+  const isOpen = () => mounted.current && open.current === opening;
   const cancelPreview = () => {
     if (pause.current) clearTimeout(pause.current);
     asking.current?.abort();
     asking.current = null;
   };
 
-  const forget = () => {
+  const write = (next: AnyRecord) => {
+    typedNow.current = next;
+    setTyped(next);
+  };
+  /** Read by a write that waited for it, before the next render. */
+  const putDraft = (next: Draft | null) => {
+    draftNow.current = next;
+    setDraft(next);
+  };
+  const putUnsent = (next: ReadonlySet<string>) => {
+    unsentNow.current = next;
+    setUnsent(next);
+  };
+  /** Another edit starts: what the controls held beside the values — files on their way — goes. */
+  const sitAgain = () => {
+    opening.held.clear();
+    setSending([]);
+    putUnsent(new Set());
+    setSitting((now) => now + 1);
+  };
+  /** Drops what was said of a record that is not on screen any more. */
+  const forgetAnswers = () => {
     cancelPreview();
+    opening.unasked = [];
+    setComputed({});
+    setFromServer({});
+    setAdvice([]);
+    setConflict(false);
+  };
+  const forget = () => {
+    forgetAnswers();
+    write({});
+    setFailure(null);
+  };
+  /** The record was read again: the caller's own write is over. */
+  const settle = () => {
+    if (opening.sent === null || !opening.sent.stored) return;
+    opening.sent = null;
+    setSaving(false);
+  };
+  /** It could not be. The write stands, and is still the caller's own when it is tried again. */
+  const failed = (error: unknown) => {
+    reading.current = null;
+    if (opening.sent?.stored) setSaving(false);
+    opening.readFor = id;
+    setState((now) => ({ status: "failed", record: null, meta: now.meta, error }));
+  };
+
+  // Another record: nothing of the one before is its own. While rendering, as React asks for a
+  // state that follows a prop — an effect would draw the old one under the new id first.
+  if (!isSameRecord(opening, entity.key, given, start)) {
+    setOpening(openingOf(entity.key, given, start));
+    setBorn(null);
+    setCreated(null);
+    setState((now) => ({ status: "loading", record: null, meta: now.meta, error: null }));
     setTyped({});
     setComputed({});
     setFromServer({});
     setAdvice([]);
+    setSaving(false);
     setFailure(null);
+    setRewritten(new Set());
     setConflict(false);
+    setDraft(null);
+    setSending([]);
+    setUnsent(new Set());
+    setSitting(sitting + 1);
+  }
+  useLayoutEffect(() => {
+    open.current = opening;
+    // The screen asks for the new record by the id it took (`replace`): from here on, a new one
+    // is another.
+    if (opening.born === given) opening.given = given;
+  }, [opening, given]);
+  // What a control says from here on is of this one.
+  useLayoutEffect(() => {
+    unsentNow.current = new Set();
+  }, [opening]);
+  // A question about one record never answers over another, and nobody waits for one that is gone.
+  useEffect(
+    () => () => {
+      cancelPreview();
+      opening.coming?.land();
+    },
+    [opening],
+  );
+  /** The reading a save waited for is on screen, or was left out. */
+  const arrive = () => {
+    if (reading.current !== null) return;
+    opening.coming?.land();
+    opening.coming = null;
   };
+  useEffect(() => {
+    arrive();
+    // On what was read, never on what is typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, opening]);
 
   useEffect(() => {
     // The server's question (`initial`) is answered already: nothing to read.
@@ -257,10 +479,11 @@ export function useRecord<T extends AnyRecord>(
     if (before !== null && asked.every((one, at) => Object.is(one, before[at]))) return;
     answered.current = null;
     const aborter = new AbortController();
+    reading.current = aborter;
     // Read again — after a save, a reload — the record on screen STAYS until the answer: a form
     // that blinked through a skeleton lost its focus, its scroll and the click that landed then.
     // Only a record not shown yet (another id, the first read) starts as «loading».
-    const again = !isNew && readFor === id;
+    const again = opening.readFor === id;
     if (!again)
       setState((now) => ({ status: "loading", record: null, meta: now.meta, error: null }));
     if (isNew) {
@@ -269,22 +492,18 @@ export function useRecord<T extends AnyRecord>(
         (meta) => {
           if (meta) metas.set(entity.key, meta);
           if (aborter.signal.aborted) return;
-          forget();
-          setDraft(null);
-          setReadFor(id);
-          const starting =
-            start === undefined ? {} : startingValuesOf({ params: { [WITH_PARAM]: start } });
+          reading.current = null;
+          settle();
+          opening.readFor = id;
           setState({
             status: "ready",
-            record: { ...defaultsOf(meta), ...starting } as T,
+            record: newRecordOf(meta ?? null, start, opening.carried) as T,
             meta: meta ?? null,
             error: null,
           });
         },
         (error: unknown) => {
-          if (aborter.signal.aborted) return;
-          setReadFor(id);
-          setState((now) => ({ status: "failed", record: null, meta: now.meta, error }));
+          if (!aborter.signal.aborted) failed(error);
         },
       );
       return () => aborter.abort();
@@ -296,30 +515,67 @@ export function useRecord<T extends AnyRecord>(
       (answer) => {
         if (answer.meta) metas.set(entity.key, answer.meta);
         if (aborter.signal.aborted) return;
-        forget();
-        setReadFor(id);
+        reading.current = null;
+        const read = (answer.record ?? {}) as AnyRecord;
+        const model = answer.meta ?? knownModelOf(metas, entity) ?? null;
+        // The form stayed in the person's hands while this travelled. After their own write,
+        // what they typed since goes over the answer; after any other reading, all they typed —
+        // unless somebody else wrote that very field: the reading is left out, and the save
+        // meets their version (a 409).
+        const own = opening.sent?.stored ? opening.sent : null;
+        const { shown } = opening;
+        // Typed and put back is not typed.
+        const typedStill = changesOf(shown, typedNow.current);
+        // Answered from the caller's own draft, what moved is what they kept in it.
+        const kept = { ...shown, ...draftNow.current?.values };
+        const isTheirs =
+          isWrittenOver(typedStill, shown, read, model) &&
+          isWrittenOver(typedStill, kept, read, model);
+        const standing = filesTyped(model, shown, typedStill, read);
+        if (own === null && again && isTheirs) {
+          // Tried again after a reading that failed: the form comes back as it was.
+          setState((now) =>
+            now.status === "failed"
+              ? { ...now, status: "ready", record: shown as T, error: null }
+              : now,
+          );
+          arrive();
+          return;
+        }
+        const stays =
+          own !== null
+            ? typedOver(model, own.values, typedNow.current, read)
+            : again
+              ? standing
+              : {};
+        const held = sinceOwn(stays, own?.answer ?? null, read);
+        settle();
+        opening.readFor = id;
+        const isTyping = Object.keys(stays).length > 0;
+        if (isTyping) forgetAnswers();
+        else forget();
         setDraft(answer.draft);
         // A server that answers the record FROM the draft (sincpro_framework) sends no values
         // apart: the record is the draft. One that sends them apart, they are what was typed.
-        if (answer.draft?.values) setTyped(answer.draft.values);
+        if (isTyping || answer.draft?.values) write({ ...answer.draft?.values, ...stays });
         setState({
           status: "ready",
-          record: answer.record,
-          meta: answer.meta ?? knownModelOf(metas, entity) ?? null,
+          record: (answer.record && held) as T,
+          meta: model,
           error: null,
         });
+        // What the server had computed was of the record before: asked again of what is typed.
+        if (isTyping) ask(stays, typedToAsk(model, stays), held, model);
       },
       (error: unknown) => {
-        if (aborter.signal.aborted) return;
-        setReadFor(id);
-        setState((now) => ({ status: "failed", record: null, meta: now.meta, error }));
+        if (!aborter.signal.aborted) failed(error);
       },
     );
     return () => aborter.abort();
     // `forget` only resets this hook's own state; listing it would reload the record on every
     // render. What reloads it is the operations, the entity, the id or an explicit `reload()`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [operations, metas, entity, id, isNew, start, round]);
+  }, [operations, metas, entity, id, isNew, start, round, opening]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -328,7 +584,36 @@ export function useRecord<T extends AnyRecord>(
     };
   }, []);
 
-  const reload = useCallback(() => setRound((n) => n + 1), []);
+  const readAgain = () => {
+    reading.current?.abort();
+    setRound((n) => n + 1);
+  };
+  // On screen: a reading that failed is tried again for what it is, and the conflict comes back
+  // with the form.
+  const isInConflict = conflict && state.status === "ready";
+  const inConflict = useRef(isInConflict);
+  inConflict.current = isInConflict;
+  const reload = useCallback(() => {
+    // «Read it again» after a conflict is the one reading that drops what was typed, at once:
+    // what is typed from here on is over their version.
+    if (inConflict.current) {
+      forget();
+      sitAgain();
+    }
+    readAgain();
+    // They only reset this hook's own state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opening]);
+  const refresh = useCallback(() => {
+    if (inConflict.current || open.current !== opening) return;
+    if (opening.coming === null) {
+      let land = () => {};
+      const landed = new Promise<void>((resolve) => (land = resolve));
+      opening.coming = { landed, land };
+    }
+    readAgain();
+    // It only resets this hook's own state.
+  }, [opening]);
   // Another company (the process's context changed), or a write to it — anyone's: a use case, a
   // panel beside —: a record with nothing typed reads again; one being edited keeps what was
   // typed — losing it is never the framework's decision, and its save still meets the version
@@ -341,12 +626,13 @@ export function useRecord<T extends AnyRecord>(
     if (Object.keys(typedNow.current).length === 0) reload();
   }, [context, writes, reload]);
   const record = useMemo(() => (state.record ?? {}) as AnyRecord, [state.record]);
+  // A reading that failed leaves nothing on screen; what was read last is what was typed over.
+  if (state.record !== null) opening.shown = record;
   const values = useMemo(
     () => ({ ...record, ...computed, ...typed }),
     [record, computed, typed],
   );
   const changed = useMemo(() => changesOf(record, typed), [record, typed]);
-  const version = record["version"];
   // sincpro_framework's `Edit` names a record by `id`; a model keyed by another field (an
   // invoice's number, the server's to give) is still created through `create`.
   const editing = entity.operations.edit;
@@ -362,24 +648,45 @@ export function useRecord<T extends AnyRecord>(
   /** The record's key for a write: its own, or the one minted for it while it is new. */
   const keyNow = (): string => {
     if (!byEdit) return id;
-    if (minted.current?.from !== given) minted.current = { from: given, key: newEntityId() };
-    return minted.current.key;
+    opening.minted ??= newEntityId();
+    return opening.minted;
   };
 
-  const ask = (next: AnyRecord, name: string) => {
+  /** Computes what a change of `names` reaches: here when the model says how, and by the server.
+   *  Nothing is asked while the caller's own write travels — it would answer of the lines before
+   *  they had an id —: what is still typed is asked once the record is read again. */
+  const ask = (
+    next: AnyRecord,
+    names: readonly string[],
+    on: AnyRecord = opening.shown,
+    model: Meta | null = state.meta,
+  ) => {
     const preview = entity.operations.preview;
-    const field = name.split(".")[0] ?? name;
-    // What the server wrote down is computed here, as it would: a change whose every reach has
-    // a formula needs the server only for a rule that judges it.
-    const local = Array.isArray(next[field])
-      ? undefined
-      : computedLocally(state.meta, { ...record, ...next }, field);
-    if (local !== undefined) setComputed((now) => ({ ...now, ...local }));
-    const judged = (state.meta?.fields[field]?.judged_by?.length ?? 0) > 0;
-    // A change that reaches nothing — no computation, no rule — has nothing to ask the server.
-    if (preview === undefined || !needsPreview(state.meta, field)) return;
-    if (local !== undefined && !judged) return;
+    const here: AnyRecord = {};
+    const reaching = names.filter((name) => {
+      const field = name.split(".")[0] ?? name;
+      // What the server wrote down is computed here, as it would: a change whose every reach has
+      // a formula needs the server only for a rule that judges it.
+      const local = Array.isArray(next[field])
+        ? undefined
+        : computedLocally(model, { ...on, ...next, ...here }, field);
+      Object.assign(here, local);
+      const judged = (model?.fields[field]?.judged_by?.length ?? 0) > 0;
+      // A change that reaches nothing — no computation, no rule — has nothing to ask the server.
+      return needsPreview(model, field) && (local === undefined || judged);
+    });
+    if (Object.keys(here).length > 0) setComputed((now) => ({ ...now, ...here }));
+    if (preview === undefined || reaching.length === 0 || opening.sent !== null) return;
+    // With them, what the question this one replaces had not answered.
+    const asked = [
+      ...opening.unasked.filter((name) => !reaching.includes(name)),
+      ...reaching,
+    ];
+    opening.unasked = asked;
     cancelPreview();
+    // With what was typed, what the server proposed for a field a person writes: it is what the
+    // form shows, and the next answer is computed over it.
+    const onForm = { ...proposedOf(model, computedNow.current), ...next };
     pause.current = setTimeout(() => {
       // What it names besides the edit (`tenant_id`) is a field of the record on screen; a
       // preview the server cannot answer is a preview not shown — never an error out of a timer.
@@ -390,22 +697,22 @@ export function useRecord<T extends AnyRecord>(
           preview,
           withTargetsOf(
             preview,
-            { ...record, ...next },
+            { ...on, ...next },
             {
               id: isNew ? null : id,
-              values: isNew ? { ...record, ...next } : changesOf(record, next),
-              changed: [name],
+              values: isNew ? { ...on, ...onForm } : changesOf(on, onForm),
+              changed: asked,
             },
           ),
           { signal: aborter.signal },
         )
         .then(
           (answer) => {
-            if (aborter.signal.aborted || !mounted.current) return;
+            if (aborter.signal.aborted || !isOpen()) return;
+            opening.unasked = [];
             // A list the form sent (the lines) comes back computed — subtotals — as a whole:
             // it takes the place of what was typed, each line keeping its key by position (a
-            // new line has no id to be found by). Typing again cancels an answer in flight, so
-            // `next` is still what is on screen.
+            // new line has no id to be found by). A list typed again meanwhile is left alone.
             const fresh = answer.values ?? {};
             const lists = Object.keys(fresh).filter(
               (key) => Array.isArray(fresh[key]) && Array.isArray(next[key]),
@@ -413,18 +720,20 @@ export function useRecord<T extends AnyRecord>(
             if (lists.length > 0)
               setTyped((now) => {
                 const out = { ...now };
-                for (const key of lists)
+                for (const key of lists.filter((one) => now[one] === next[one]))
                   out[key] = linesAnswered(
                     next[key] as AnyRecord[],
                     fresh[key] as AnyRecord[],
                   );
                 return out;
               });
-            setComputed(
-              Object.fromEntries(
-                Object.entries(fresh).filter(([key]) => !lists.includes(key)),
-              ),
-            );
+            // It answers what these fields reach, and what it leaves out is as it was sent: what
+            // another field moved before stays.
+            const moved = Object.entries(fresh).filter(([key]) => !lists.includes(key));
+            setComputed((now) => ({
+              ...outOfReach(model, asked, now),
+              ...Object.fromEntries(moved),
+            }));
             setFromServer(answer.states ?? {});
             setAdvice(answer.warnings ?? []);
           },
@@ -433,45 +742,141 @@ export function useRecord<T extends AnyRecord>(
     }, PREVIEW_PAUSE);
   };
 
-  const refused = (error: unknown) => {
+  /** Marks the caller's own write as sent: with it goes everything on screen. */
+  const send = (onForm: AnyRecord) => {
+    cancelPreview();
+    const own = { values: onForm, stored: false, answer: null as AnyRecord | null };
+    opening.sent = own;
+    return own;
+  };
+  const refused = (error: unknown, since: readonly string[] = []) => {
     if (error instanceof TransportError && error.problem?.kind === "conflict")
       setConflict(true);
     else {
       setFailure(error);
-      setRewritten(new Set());
+      // Written since it left: what was refused is not what the field holds.
+      setRewritten(new Set(since));
     }
   };
+  /** The write was refused: what was typed since it left is asked of the server now. */
+  const refusedOf = (own: { values: AnyRecord }, error: unknown) => {
+    opening.sent = null;
+    const since = Object.keys(typedNow.current).filter(
+      (name) => typedNow.current[name] !== own.values[name],
+    );
+    refused(error, since);
+    if (since.length > 0) ask(typedNow.current, since);
+  };
+  /** What was typed after a write left with `own`. */
+  const typedSince = (own: { values: AnyRecord }) =>
+    Object.entries(typedNow.current).filter(([name, value]) => value !== own.values[name]);
+  /** The new record was stored under `key`: the hook becomes it, with what was typed since. */
+  const become = (own: ReturnType<typeof send>, key: string) => {
+    const since = typedSince(own);
+    own.stored = true;
+    forget();
+    if (since.length > 0) write(Object.fromEntries(since));
+    opening.born = key;
+    reading.current?.abort();
+    if (isWhole())
+      setState((now) => ({ status: "loading", record: null, meta: now.meta, error: null }));
+    else {
+      // What is still of it lives in its form: it stays, on what was stored, until it is read.
+      const identity = state.meta?.get_id || state.meta?.identity || "id";
+      const record = { ...own.values, ...own.answer, [identity]: key };
+      opening.readFor = key;
+      opening.shown = record;
+      setState((now) => ({
+        status: "ready",
+        record: record as unknown as T,
+        meta: now.meta,
+        error: null,
+      }));
+    }
+    setBorn(key);
+  };
+  /** Whether everything given to this record is in its values: no file on its way, none that did
+   *  not get there. */
+  const isWhole = () => opening.held.size === 0 && unsentNow.current.size === 0;
+
+  /** The new record was stored and another takes its place: nothing of it stays but `carried`. */
+  const startOver = (carried: AnyRecord) => {
+    forget();
+    reading.current?.abort();
+    setOpening(openingOf(entity.key, given, start, "", carried));
+    setRewritten(new Set());
+    setDraft(null);
+    setCreated(null);
+    setSaving(false);
+    sitAgain();
+    setState((now) => ({
+      status: "ready",
+      record: newRecordOf(now.meta, start, carried) as T,
+      meta: now.meta,
+      error: null,
+    }));
+  };
+
+  // What a write carries is what the form holds when it leaves — not what it held in the render
+  // the gesture was drawn in: a save may have waited for a file.
+  const changedNow = () => changesOf(opening.shown, typedNow.current);
+  const valuesNow = (): AnyRecord => ({
+    ...opening.shown,
+    ...computedNow.current,
+    ...typedNow.current,
+  });
 
   // sincpro_framework's `Edit`: what the form writes; the fields changed; the draft version read
   // (`0`: none) — another tab that kept first wins —, and the stored version the edit started
-  // from. Without an `action` it is the server's default, `save_draft`.
-  const editOf = (action?: "save_draft" | "save" | "discard"): AnyRecord => ({
+  // from.
+  const editOf = (
+    action: "save_draft" | "save" | "discard",
+    values: AnyRecord,
+    changed: readonly string[],
+  ): AnyRecord => ({
     id: keyNow(),
     // Never a field the framework writes (its id, its stamps, a line's version), which `Edit`
     // refuses: a new record carries what a person may write, a stored one what changed — the
     // server puts it over what it stored and the caller's draft.
-    values: isNew
-      ? creationOf(state.meta, values)
-      : editedOf(state.meta, values, Object.keys(changed)),
-    changed: Object.keys(changed),
-    version: draft?.version ?? 0,
-    ...(typeof version === "number" ? { origin_version: version } : {}),
-    ...(action === undefined ? {} : { action }),
+    values: isNew ? creationOf(state.meta, values) : editedOf(state.meta, values, changed),
+    changed,
+    version: draftNow.current?.version ?? 0,
+    ...(typeof opening.shown["version"] === "number"
+      ? { origin_version: opening.shown["version"] }
+      : {}),
+    action,
   });
+
+  const hold = (work: Promise<boolean>, name?: string) => {
+    const { held } = opening;
+    // One that breaks holds nothing for ever: it did not go well, and says so by itself.
+    const settled = work.catch(() => false);
+    const say = () => {
+      if (isOpen()) setSending([...held.values()].filter((one) => one !== undefined));
+    };
+    held.set(settled, name);
+    if (name !== undefined) say();
+    void settled.then(() => {
+      if (held.delete(settled) && name !== undefined) say();
+    });
+  };
 
   const edit: Editing = {
     values,
     changed,
     dirty: Object.keys(changed).length > 0,
+    unsaved: Object.keys(changed).length > 0 || sending.length > 0 || unsent.size > 0,
+    key: String(sitting),
     set: (name, value) => {
+      // Written by a screen that waited —a range being read, an «undo»— for the record of before.
+      if (open.current !== opening) return;
       // Over what was typed last, not this render's: two fields set in one gesture (a key and
       // the record held beside it) both land.
       const next = { ...typedNow.current, [name]: value };
-      typedNow.current = next;
-      setTyped(next);
+      write(next);
       if (failure !== null && !rewritten.has(name))
         setRewritten((before) => new Set(before).add(name));
-      ask(next, name);
+      ask(next, [name]);
     },
     writable,
     state: (name) => {
@@ -492,14 +897,11 @@ export function useRecord<T extends AnyRecord>(
     },
     // A refusal's word on a field holds until the field is written again: corrected, it is
     // the next save's to judge — a flow would otherwise stay blocked by what no longer holds.
-    errors:
-      failure instanceof TransportError
-        ? Object.fromEntries(
-            Object.entries(errorsByField(failure.problem?.errors)).filter(
-              ([at]) => !rewritten.has(at.split("/")[0] ?? at),
-            ),
-          )
-        : {},
+    errors: Object.fromEntries(
+      Object.entries(errorsOf(failure)).filter(
+        ([at]) => !rewritten.has(at.split("/")[0] ?? at),
+      ),
+    ),
     advice,
     missing: missingOf(state.meta, values, fromServer),
     saving,
@@ -510,46 +912,47 @@ export function useRecord<T extends AnyRecord>(
     restored:
       draft !== null && (draft.values === undefined || Object.keys(changed).length > 0),
     draft,
-    save: async () => {
-      if (isNew && !byEdit) return create();
-      if (editing === undefined) throw new Error(`${entity.key} has no edit`);
-      cancelPreview();
-      setSaving(true);
-      setFailure(null);
-      try {
-        await operations.call(editing, withTargetsOf(editing, values, editOf("save")));
-        setDraft(null);
-        // Stored under the key it was born with: the hook becomes that record and reads it.
-        if (isNew) {
-          if (mounted.current) {
-            forget();
-            setBorn({ from: given, id: keyNow() });
-          }
-        } else reload();
-        return true;
-      } catch (error) {
-        // A write is never aborted — the server may have done it — but an answer that comes
-        // back after the screen left lands nowhere.
-        if (mounted.current) refused(error);
-        return false;
-      } finally {
-        if (mounted.current) setSaving(false);
-      }
+    hold,
+    notSent: (name, is) => {
+      const now = unsentNow.current;
+      if (open.current !== opening || now.has(name) === is) return;
+      putUnsent(new Set(is ? [...now, name] : [...now].filter((one) => one !== name)));
     },
+    save: () => storeForm(land),
+    ...(isNew
+      ? {
+          saveAndNew: async (next) => {
+            const landed: { stored: StoredRecord | null } = { stored: null };
+            await storeForm((own, key, answer) => {
+              if (typedSince(own).length > 0 || !isWhole()) return land(own, key, answer);
+              landed.stored = {
+                id: key,
+                values: { ...own.values, ...(answer as AnyRecord | null) },
+              };
+            });
+            const { stored } = landed;
+            if (stored === null) return null;
+            // Out of the write: it is stored whatever the application's function does, and one
+            // that breaks is not a refusal — pressed again, it would be stored twice.
+            let carried: AnyRecord = {};
+            try {
+              carried = carriedOf(state.meta, next?.(stored.values) ?? {});
+            } finally {
+              if (isOpen()) startOver(carried);
+            }
+            return stored;
+          },
+        }
+      : {}),
     discard: () => {
+      const before = [...opening.held.keys()];
       forget();
+      // With what was typed, the files on their way and the ones that did not get there.
+      sitAgain();
       // The draft lives on the server: discarding only here would bring it back on the next read.
-      if (editing === undefined || draft === null) return;
-      setDraft(null);
-      operations
-        .call(editing, withTargetsOf(editing, values, editOf("discard")))
-        .then(() => mounted.current && reload())
-        .catch((error: unknown) => {
-          if (!mounted.current) return;
-          // Still kept there: it can be discarded again.
-          setDraft(draft);
-          refused(error);
-        });
+      // One being kept right now is dropped once it is known.
+      if (editing === undefined || (draft === null && before.length === 0)) return;
+      hold(discardDraft(editing, before));
     },
     created,
     // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key.
@@ -557,31 +960,146 @@ export function useRecord<T extends AnyRecord>(
       ? {}
       : {
           keep: async () => {
-            try {
-              const kept = await operations.call<Edited>(
-                editing,
-                withTargetsOf(editing, values, editOf("save_draft")),
-              );
-              const now = kept.draft;
-              if (now)
-                setDraft({
-                  values: changed,
-                  version: now.version,
-                  ...(now.origin_version === undefined
-                    ? {}
-                    : { origin_version: now.origin_version }),
-                });
-            } catch (error) {
-              refused(error);
-            }
+            // After what is on its way: a second one, pressed before the first answered, is kept
+            // over the version the first one left.
+            const before = [...opening.held.keys(), opening.coming?.landed];
+            // While a save travels there is nothing to keep: what is typed since stays, dirty.
+            const work = Promise.all(before).then(
+              () => isOpen() && opening.sent === null && keepDraft(editing),
+            );
+            hold(work);
+            await work;
           },
         }),
   };
 
-  async function create(): Promise<boolean> {
+  async function keepDraft(route: NonNullable<typeof editing>): Promise<boolean> {
+    const values = valuesNow();
+    const changed = changedNow();
+    try {
+      const body = editOf("save_draft", values, Object.keys(changed));
+      const { draft: now } = await operations.call<Edited>(
+        route,
+        withTargetsOf(route, values, body),
+      );
+      if (!isOpen()) return false;
+      if (now) {
+        const { version, origin_version } = now;
+        putDraft({ values: changed, version, origin_version });
+        // A reading asked before it was kept would bring back the draft of before.
+        if (reading.current !== null) readAgain();
+      }
+      return true;
+    } catch (error) {
+      if (isOpen()) refused(error);
+      return false;
+    }
+  }
+
+  /** Drops the draft on the server, after what is on its way. What waits for it always goes on. */
+  async function discardDraft(
+    route: NonNullable<typeof editing>,
+    before: readonly Promise<boolean>[],
+  ): Promise<boolean> {
+    await Promise.all(before);
+    const kept = draftNow.current;
+    if (!isOpen() || kept === null) return true;
+    const own = send(opening.shown);
+    const body = editOf("discard", opening.shown, []);
+    putDraft(null);
+    try {
+      await operations.call(route, withTargetsOf(route, opening.shown, body));
+      own.stored = true;
+      if (!isOpen()) return true;
+      // A reading asked before it was dropped may have brought it back meanwhile: the save that
+      // waited for this would go against a draft the server no longer has.
+      putDraft(null);
+      readAgain();
+    } catch (error) {
+      if (isOpen()) {
+        // Still kept there: it can be discarded again.
+        putDraft(kept);
+        refusedOf(own, error);
+      }
+    }
+    return true;
+  }
+
+  /** Where the screen goes once a new record is stored: `key` is its identity, when it is known. */
+  type Landing = (own: ReturnType<typeof send>, key: string | null, answer: unknown) => void;
+
+  /** It becomes the record stored; one whose identity nobody said leaves an empty form. */
+  function land(...[own, key, answer]: Parameters<Landing>): void {
+    if (key !== null) return become(own, key);
+    opening.sent = null;
+    forget();
+    setCreated(answer);
+    setSaving(false);
+  }
+
+  /** Stores what is on the form, after what the save waits for — a file on its way, the reading
+   *  that brings one the backend put. The wait is written here and not in a function of its own:
+   *  one step later, a draft kept after the save was pressed would go before it. */
+  async function storeForm(landing: Landing): Promise<boolean> {
+    // More may come while the first ones are waited for: another file, a draft being kept.
+    while (opening.held.size > 0 || opening.coming !== null) {
+      setSaving(true);
+      const held = [...opening.held];
+      const answers = await Promise.all(held.map(([work]) => work));
+      await opening.coming?.landed;
+      if (!isOpen()) return false;
+      const stopped = held.filter((_, at) => answers[at] === false);
+      if (stopped.length > 0 || statusNow.current === "failed") {
+        setSaving(false);
+        const fields = stopped.flatMap(([, name]) => name ?? []);
+        if (fields.length > 0) refused(new FileNotSent([...new Set(fields)]));
+        return false;
+      }
+    }
+    // Stored, nobody could edit it: a file that did not get there would have nowhere to go.
+    if (isNew && editing === undefined && unsentNow.current.size > 0) {
+      refused(new FileNotSent([...unsentNow.current]));
+      return false;
+    }
+    return isNew && !byEdit ? create(landing) : store(landing);
+  }
+
+  async function store(landing: Landing): Promise<boolean> {
+    if (editing === undefined) throw new Error(`${entity.key} has no edit`);
+    const values = valuesNow();
+    const own = send(values);
+    const key = keyNow();
+    setSaving(true);
+    setFailure(null);
+    try {
+      const body = editOf("save", values, Object.keys(changedNow()));
+      const answer = await operations.call(editing, withTargetsOf(editing, values, body));
+      own.answer = storedOf(answer, state.meta, key);
+      // An answer that comes back after the screen went elsewhere lands nowhere.
+      if (!isOpen()) return true;
+      setDraft(null);
+      // Stored under the key it was born with: the hook becomes that record and reads it.
+      if (isNew) landing(own, key, own.answer);
+      else {
+        own.stored = true;
+        readAgain();
+      }
+      return true;
+    } catch (error) {
+      // A write is never aborted: the server may have done it.
+      if (isOpen()) {
+        refusedOf(own, error);
+        setSaving(false);
+      }
+      return false;
+    }
+  }
+
+  async function create(landing: Landing): Promise<boolean> {
     const creator = entity.operations.commands?.create;
     if (creator === undefined) throw new Error(`${entity.key} has no create`);
-    cancelPreview();
+    const values = valuesNow();
+    const own = send(values);
     setSaving(true);
     setFailure(null);
     setCreated(null);
@@ -590,29 +1108,23 @@ export function useRecord<T extends AnyRecord>(
     try {
       const answer = await operations.call<unknown>(creator, body, { idempotencyKey });
       creating.current.settle(null);
-      if (!mounted.current) return true;
+      if (!isOpen()) return true;
       const key = state.meta?.get_id || state.meta?.identity || "id";
-      const made =
-        typeof answer === "object" && answer !== null
-          ? (answer as AnyRecord)[key]
-          : undefined;
-      forget();
-      if (typeof made === "string" || typeof made === "number")
-        setBorn({ from: given, id: String(made) });
-      else setCreated(answer);
+      const said =
+        typeof answer === "object" && answer !== null ? (answer as AnyRecord) : null;
+      const made = said?.[key];
+      const known = typeof made === "string" || typeof made === "number";
+      landing(own, known ? String(made) : null, answer);
       return true;
     } catch (error) {
       creating.current.settle(error);
-      if (mounted.current) refused(error);
+      if (isOpen()) {
+        refusedOf(own, error);
+        setSaving(false);
+      }
       return false;
-    } finally {
-      if (mounted.current) setSaving(false);
     }
   }
 
-  const shown: RecordState<T> =
-    readFor === id
-      ? state
-      : { status: "loading", record: null, meta: state.meta, error: null };
-  return { ...shown, entity, id, isNew, locale, reload, edit };
+  return { ...state, entity, id, isNew, locale, reload, refresh, edit };
 }

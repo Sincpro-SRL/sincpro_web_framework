@@ -25,6 +25,8 @@ export function useCount<T extends AnyRecord, O extends EntityOperations = Entit
 ): Count | null {
   const listing = useListing(given, {
     pageSize: 1,
+    // How many there are, not how many hang from none.
+    tree: false,
     ...(criteria === undefined ? {} : { criteria }),
   });
   return listing.status === "failed" ? null : listing.count;

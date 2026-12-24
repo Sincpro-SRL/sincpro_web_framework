@@ -3,7 +3,7 @@
 import { type AnyRecord, type Expression, matching } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
-import type { SavedFilter, SavedView } from "@sincpro/web-framework/core/savedViews";
+import type { SavedFilter, SavedLook } from "@sincpro/web-framework/core/savedViews";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { groupableOf } from "@sincpro/web-framework/web/list/groups";
@@ -144,8 +144,8 @@ export function EntitySearchBar<T extends AnyRecord>({
   saved?:
     | {
         list: string;
-        look: Pick<SavedView, "face" | "columns">;
-        onLook: (look: Pick<SavedView, "face" | "columns">) => void;
+        look: SavedLook;
+        onLook: (look: SavedLook) => void;
       }
     | undefined;
 }) {
@@ -230,7 +230,7 @@ export function EntitySearchBar<T extends AnyRecord>({
       place(view.filters as unknown as SearchCriteria[]);
       listing.orderBy(view.order);
       if (groups !== undefined && !sameLevels(view.levels, levels)) groups.group(view.levels);
-      saved?.onLook({ face: view.face, columns: view.columns });
+      saved?.onLook({ face: view.face, columns: view.columns, layout: view.layout });
     },
     untouched: () =>
       put.length === 0 &&

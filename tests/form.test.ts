@@ -67,6 +67,34 @@ test("a value the record embeds is a section of its own fields; a money stays a 
   assert.equal(fields.includes("total"), false);
 });
 
+test("a file is one field with its own control, never its key, its name and its size", () => {
+  const conComprobante = defineMeta({
+    aggregate: "Pago",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      comprobante: field.embedded(recibo, { label: "Comprobante", widget: "file" }),
+      foto: field.embedded(recibo, { label: "Foto", widget: "image" }),
+    },
+  });
+  const { fields, sections } = formOf(conComprobante);
+  assert.deepEqual(sections, []);
+  assert.deepEqual(fields, ["comprobante", "foto"]);
+});
+
 test("when it went to the trash is a stamp, not a field", () => {
   assert.equal(formOf(pagoMeta).fields.includes("archived_at"), false);
+});
+
+test("a file is one value among the fields; several are a page of their own", () => {
+  const paper = defineMeta({
+    aggregate: "Paper",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      scan: field.embedded(recibo, { widget: "file" }),
+      annexes: { ...field.embedded(recibo, { widget: "file" }), many: true },
+    },
+  });
+  assert.deepEqual(formOf(paper), { fields: ["scan"], pages: ["annexes"], sections: [] });
 });

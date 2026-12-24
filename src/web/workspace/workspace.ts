@@ -23,7 +23,7 @@ import { useEffect } from "react";
  * Context: the composer 1.0 lets a view say both (`setTitle`, `setDirty`). The name replaces the
  * reference in the breadcrumb, the panel frame and ⌘K once the record is read — «Globex Bolivia»
  * instead of «C-004». «Dirty» makes a crumb, a close or the browser's Back ask before throwing
- * away what was typed. The record already knows both (its `display`, its `edit.dirty`), so the
+ * away what was typed. The record already knows both (its `display`, its `edit.unsaved`), so the
  * screen only has to connect them — one line.
  *
  * A NEW record (opened with `entity.newRef()`) reads «Facturas · nuevo» until it exists; the
@@ -64,16 +64,18 @@ export function useRecordInWorkspace<T extends AnyRecord>(
   const title = record.isNew
     ? (options.creating ?? newTitle(record.meta, record.locale))
     : (named ?? standard ?? null);
-  const dirty = record.edit.dirty || options.unsaved === true;
+  const dirty = record.edit.unsaved || options.unsaved === true;
   const opened = api.self.id ?? "";
   const { entity, id } = record;
 
-  // Created here: show what it became in place of the form — or hand it to whoever asked.
+  // Created here: show what it became in place of the form — or hand it to whoever asked. Not
+  // while something is typed: what was written as it was being created would close with the form,
+  // and it is saved from this one just as well.
   useEffect(() => {
-    if (opened !== "" || id === "") return;
+    if (opened !== "" || id === "" || dirty) return;
     if (api.choosing === null) api.replace(entity.ref(id));
     else api.answer(entity.ref(id));
-  }, [api, opened, entity, id]);
+  }, [api, opened, entity, id, dirty]);
 
   useEffect(() => {
     api.setTitle(title);

@@ -3,7 +3,9 @@
  */
 export { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 export * from "@sincpro/web-framework/web/board";
-export { attachmentOf } from "@sincpro/web-framework/web/files";
+export { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
+export { FileShown } from "@sincpro/web-framework/web/FileShown";
+export * from "@sincpro/web-framework/web/interaction";
 export { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
 export {
   aggregateOf,
@@ -32,6 +34,7 @@ export {
 } from "@sincpro/web-framework/web/list/EntityList";
 export { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 export { groupableOf, pilesOf } from "@sincpro/web-framework/web/list/groups";
+export { NextStageTag } from "@sincpro/web-framework/web/list/NextStageTag";
 export { OpenInMenu } from "@sincpro/web-framework/web/list/openIn";
 export {
   periodFace,
@@ -76,6 +79,7 @@ export {
 } from "@sincpro/web-framework/web/list/rowCommands";
 export { browserSavedViews } from "@sincpro/web-framework/web/list/savedViews";
 export { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
+export type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 export {
   type EntityListState,
   type ListContributions,
@@ -127,7 +131,8 @@ export {
 } from "@sincpro/web-framework/web/record/edit";
 export { EntityPicker } from "@sincpro/web-framework/web/record/EntityPicker";
 export { EntityTags } from "@sincpro/web-framework/web/record/EntityTags";
-export { FileControl } from "@sincpro/web-framework/web/record/fileControl";
+export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
+export { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 export {
   type LineColumn,
   type LineControl,
@@ -217,6 +222,7 @@ export {
   useScreenColumns,
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
+export { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 export {

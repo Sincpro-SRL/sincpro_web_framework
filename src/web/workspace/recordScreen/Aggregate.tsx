@@ -203,10 +203,10 @@ function OtherAggregate<T extends AnyRecord>({
   const { holdUnsaved } = state;
   const block = useId();
   useEffect(() => {
-    holdUnsaved(block, edit.dirty);
+    holdUnsaved(block, edit.unsaved);
     onTyped(edit.dirty ? id : null);
     return () => holdUnsaved(block, false);
-  }, [holdUnsaved, onTyped, block, id, edit.dirty]);
+  }, [holdUnsaved, onTyped, block, id, edit.dirty, edit.unsaved]);
   const ready = reading.status === "ready";
   const scope = useActionScope<T>({
     name: `RecordScreen.Aggregate(${entity.key})`,
@@ -276,58 +276,61 @@ function OtherAggregate<T extends AnyRecord>({
     setEditing(false);
   };
   return (
-    <AggregateFrame
-      grouped={grouped}
-      title={named}
-      hint={hint}
-      status={status}
-      actions={
-        editing ? (
-          <>
-            <Button size="sm" role="secondary" onClick={discard} disabled={edit.saving}>
-              {copy.discardAggregate}
-            </Button>
-            <Button
-              size="sm"
-              role="primary"
-              onClick={save}
-              busy={edit.saving}
-              disabled={!edit.dirty || edit.missing.length > 0}
-            >
-              {copy.saveAggregate}
-            </Button>
-          </>
-        ) : (
-          <>
-            {blockActions.buttons}
-            {edit.writable ? (
-              <Button size="sm" role="ghost" onClick={() => setEditing(true)}>
-                {copy.editAggregate}
+    // Its fields are its own: the screen's record may have some of the same name (`Problems`).
+    <div data-record-aggregate={entity.key} className="contents">
+      <AggregateFrame
+        grouped={grouped}
+        title={named}
+        hint={hint}
+        status={status}
+        actions={
+          editing ? (
+            <>
+              <Button size="sm" role="secondary" onClick={discard} disabled={edit.saving}>
+                {copy.discardAggregate}
               </Button>
-            ) : null}
-          </>
-        )
-      }
-    >
-      {/* Under its own record: an action's component reads it as its blocks do. */}
-      <RecordScreenContext.Provider value={inside}>
-        {scope.host(actions)}
-        {scope.window}
-        {blockActions.scope.host(beside)}
-        {blockActions.scope.window}
-      </RecordScreenContext.Provider>
-      {edit.conflict ? (
-        <Callout tone="bad" title={copy.conflict}>
-          <Button size="sm" role="secondary" onClick={read.reload}>
-            {copy.reload}
-          </Button>
-        </Callout>
-      ) : null}
-      {edit.failure == null ? null : <Refused error={edit.failure} />}
-      <RecordScreenContext.Provider value={inside}>
-        {blocks.length === 0 ? <Fields /> : blocks}
-      </RecordScreenContext.Provider>
-    </AggregateFrame>
+              <Button
+                size="sm"
+                role="primary"
+                onClick={save}
+                busy={edit.saving}
+                disabled={!edit.dirty || edit.missing.length > 0}
+              >
+                {copy.saveAggregate}
+              </Button>
+            </>
+          ) : (
+            <>
+              {blockActions.buttons}
+              {edit.writable ? (
+                <Button size="sm" role="ghost" onClick={() => setEditing(true)}>
+                  {copy.editAggregate}
+                </Button>
+              ) : null}
+            </>
+          )
+        }
+      >
+        {/* Under its own record: an action's component reads it as its blocks do. */}
+        <RecordScreenContext.Provider value={inside}>
+          {scope.host(actions)}
+          {scope.window}
+          {blockActions.scope.host(beside)}
+          {blockActions.scope.window}
+        </RecordScreenContext.Provider>
+        {edit.conflict ? (
+          <Callout tone="bad" title={copy.conflict}>
+            <Button size="sm" role="secondary" onClick={read.reload}>
+              {copy.reload}
+            </Button>
+          </Callout>
+        ) : null}
+        {edit.failure == null ? null : <Refused error={edit.failure} />}
+        <RecordScreenContext.Provider value={inside}>
+          {blocks.length === 0 ? <Fields /> : blocks}
+        </RecordScreenContext.Provider>
+      </AggregateFrame>
+    </div>
   );
 }
 

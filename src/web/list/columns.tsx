@@ -15,12 +15,13 @@ import {
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { useEntityFor } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import { attachmentOf } from "@sincpro/web-framework/web/files";
+import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
+import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
 import {
   type Aggregate,
+  type AttachmentFile,
   type DataColumn,
-  FileValue,
   Tag,
   type YesNoColumn,
 } from "@sincpro/web-ui";
@@ -129,7 +130,9 @@ function columnOf<T extends AnyRecord>(
       own ??
       named ??
       (file
-        ? (row: T) => <FileValue file={attachmentOf(raw(row))} />
+        ? field?.many === true
+          ? (row: T) => <FilesCell files={attachmentsOf(raw(row))} />
+          : (row: T) => <FileShown file={attachmentOf(raw(row))} />
         : choice
           ? // A state reads at a glance: its word in a tag, in the tone the application gave it.
             (row: T) => {
@@ -181,4 +184,19 @@ export function columnsOf<T extends AnyRecord>(
     ...shown.map((name) => columnOf(meta, name, options, false)),
     ...rest.map((name) => columnOf(meta, name, options, true)),
   ];
+}
+
+/** Several files in one cell: the first by its picture, how many more, and the window that goes
+ *  through all of them. */
+function FilesCell({ files }: { files: readonly AttachmentFile[] }) {
+  const [first, ...rest] = files;
+  if (first === undefined) return null;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <FileShown file={first} among={files} />
+      {rest.length === 0 ? null : (
+        <span className="shrink-0 text-meta text-muted">+{rest.length}</span>
+      )}
+    </span>
+  );
 }

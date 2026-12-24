@@ -38,12 +38,65 @@ export function sameLine<T extends AnyRecord>(line: AnyRecord, next: T): T {
   return next;
 }
 
+/** The field a line is found by. A value inside the record (an embedded list) has no identity of
+ *  its own, and falling back to `id` would key it by whatever it holds under that name. */
+export function lineIdentityOf(field: FieldMeta | undefined): string {
+  const definition = field?.definition;
+  return field?.type === "embedded"
+    ? (definition?.identity ?? "")
+    : definition?.identity || "id";
+}
+
 /** What the server answered about the list it was sent, each line keeping its key by position. */
 export function linesAnswered(
   sent: readonly AnyRecord[],
   answered: readonly AnyRecord[],
 ): AnyRecord[] {
   return answered.map((line, i) => (sent[i] === undefined ? line : sameLine(sent[i], line)));
+}
+
+/**
+ * The lines typed since a list was sent to be stored, over what the server answered of it: each
+ * takes its id and what the server computed, and keeps what was typed in it since. Without that,
+ * a new line would travel again with no id and be stored twice under another one.
+ *
+ * `null` when the answer is not that list line by line. A line written by hand, that no editor
+ * drew (it has no local key), is found by its position while the list keeps its length.
+ */
+export function linesStored(
+  sent: readonly AnyRecord[],
+  typed: readonly AnyRecord[],
+  answered: readonly AnyRecord[],
+  identity: string,
+): AnyRecord[] | null {
+  const isNew = (line: AnyRecord) => {
+    const own = line[identity];
+    return own === undefined || own === null || own === "";
+  };
+  const isSameList =
+    sent.length === answered.length &&
+    sent.every((line, i) => isNew(line) || line[identity] === answered[i]?.[identity]);
+  if (!isSameList) return null;
+  const places = new Map(sent.map((line, i) => [lineKey(line, identity), i]));
+  // The places of the lines that say which one they are: none of them is another line's.
+  const claimed = new Set(
+    typed
+      .filter((line) => !isNew(line) || keys.has(line))
+      .map((line) => places.get(lineKey(line, identity))),
+  );
+  return typed.map((line, i) => {
+    const isByHand =
+      isNew(line) && !keys.has(line) && typed.length === sent.length && !claimed.has(i);
+    const place = isByHand ? i : places.get(lineKey(line, identity));
+    const before = place === undefined ? undefined : sent[place];
+    const stored = place === undefined ? undefined : answered[place];
+    if (before === undefined || stored === undefined) return line;
+    if (line === before) return stored;
+    const written = Object.entries(line).filter(
+      ([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name]),
+    );
+    return sameLine(before, { ...stored, ...Object.fromEntries(written) });
+  });
 }
 
 /**

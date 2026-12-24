@@ -217,3 +217,34 @@ export const AgruparDoscientosMil: Story = {
     await expect(canvas.queryByRole("button", { name: /^Ver \d+ más/ })).toBeNull();
   },
 };
+
+export const CuantosEnCadaEtapa: Story = {
+  render: function Render() {
+    const listing = useListing(movimientos, { pageSize: 50 });
+    return (
+      <EntityList listing={listing} columns={["id", "concept", "account", "amount"]}>
+        <EntityList.Metrics>
+          <EntityList.Stages field="account" />
+        </EntityList.Metrics>
+      </EntityList>
+    );
+  },
+  decorators: [
+    (Story) => (
+      <Escenario tables={TABLAS} latency={50}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const cuentas = within(await canvas.findByRole("group", { name: "Cuenta" }));
+    // Four figures over the 200 000, counted by the server in one question: never the fifty rows.
+    await waitFor(() =>
+      expect(cuentas.getAllByRole("button", { name: /50[.,]?000/ })).toHaveLength(4),
+    );
+    await userEvent.click(cuentas.getByRole("button", { name: /Banco/ }));
+    await waitFor(() => expect(canvas.queryAllByText("Banco").length).toBeGreaterThan(50));
+    await expect(bodyRows(canvasElement)).toBe(50);
+  },
+};

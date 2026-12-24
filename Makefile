@@ -74,6 +74,9 @@ doctor:
 	if $(SCAN) 'from "@sincpro/web-composer' src/web/board | $(NOT_COMMENT); then \
 		echo >&2 "✘ web/board/ importing the composer — a board works outside a workspace"; found=1; \
 	fi; \
+	if $(SCAN) 'from "@sincpro/web-composer' src/web/interaction | $(NOT_COMMENT); then \
+		echo >&2 "✘ web/interaction/ importing the composer — a process works outside a workspace"; found=1; \
+	fi; \
 	if $(SCAN) '(^|[^.A-Za-z_])(document|window)\.' src/core src/react | $(NOT_COMMENT); then \
 		echo >&2 "✘ document/window outside web/ — only web/ may touch the DOM"; found=1; \
 	fi; \
@@ -130,13 +133,20 @@ build:
 # `<context>/domain/generated` (models, Commands) and `<context>/adapters/generated` (client,
 # entities). Run it after upgrading @sincpro/client-framework, and read the diff.
 FORGE_CONTRACT := stories/support/forge-contract
+# The service of story 117, and what it publishes (stories/support/imports-contract/).
+IMPORTS_CONTRACT := stories/support/imports-contract
 codegen-fixtures:
 	@for one in project auth sandbox; do \
 		npx sincpro-client generate $(FORGE_CONTRACT)/$$one.contract.json \
 			--out $(FORGE_CONTRACT)/$$one --domain $$one --base /v1 >/dev/null && \
-		rm $(FORGE_CONTRACT)/$$one/domain/generated/contract.json; \
+		rm $(FORGE_CONTRACT)/$$one/domain/generated/contract.json \
+			$(FORGE_CONTRACT)/$$one/adapters/generated/contract.ts; \
 	done
-	@echo "✓ $(FORGE_CONTRACT)/ written from the contracts"
+	@npx sincpro-client generate $(IMPORTS_CONTRACT)/imports.contract.json \
+		--out $(IMPORTS_CONTRACT)/imports --domain imports >/dev/null && \
+	rm $(IMPORTS_CONTRACT)/imports/domain/generated/contract.json \
+		$(IMPORTS_CONTRACT)/imports/adapters/generated/contract.ts
+	@echo "✓ $(FORGE_CONTRACT)/ and $(IMPORTS_CONTRACT)/ written from the contracts"
 
 dev:
 	@npx storybook dev -p 6008 --no-open

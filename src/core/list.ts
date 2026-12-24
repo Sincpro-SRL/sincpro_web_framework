@@ -112,6 +112,9 @@ export type ListDefinition<T extends AnyRecord = AnyRecord> = {
   groupOrder?: readonly Sort<T>[];
   /** The fields «Group by» offers, in this order — among those the model lets split the set. */
   groupable?: readonly string[];
+  /** Its records hang from one another — accounts, places, categories —: the table opens each
+   *  one in place, and a search, a filter or a grouping reads them flat. */
+  tree?: string | ListTree;
   /** The entity's trash (`trashOf`): each row offers «Restore» when the entity declares it. */
   trash?: boolean;
 };
@@ -138,6 +141,50 @@ export type NamedFilter<T> = {
    */
   quick?: boolean;
 };
+
+/**
+ * The records of a list that hang from one another — accounts, places, categories, the parts of
+ * an assembly: the field that names the one above, and the one that says a record holds others.
+ *
+ * `parent` is the key of the record above, empty on the first level. `holds` is a field the
+ * SERVER keeps — a count of what hangs from it, or whether anything does —: without it every
+ * record offers to open, and one that holds nothing says so by opening on nothing.
+ */
+export type ListTree = { parent: string; holds?: string };
+
+/** What was given as a tree, whole: `"parent_id"` is `{ parent: "parent_id" }`. */
+export function treeOf(given: string | ListTree | false | undefined): ListTree | undefined {
+  if (given === false) return undefined;
+  return typeof given === "string" ? { parent: given } : given;
+}
+
+/** The records of the first level of a question: those that hang from none. */
+export function firstLevelOf<T extends AnyRecord>(
+  question: Criteria<T>,
+  tree: ListTree,
+): Criteria<T> {
+  return merge<T>(question, {
+    selection: { field: tree.parent, operator: "is null", value: true } as Expression<T>,
+  });
+}
+
+/** What hangs from ONE record of a question, in its order: a page of them, counted. */
+export function branchQuestion<T extends AnyRecord>(
+  question: Criteria<T>,
+  tree: ListTree,
+  above: string,
+  limit: number,
+): Criteria<T> {
+  const { pagination: _page, ...asked } = question;
+  return {
+    ...merge<T>(asked as Criteria<T>, {
+      selection: { field: tree.parent, operator: "=", value: above } as Expression<T>,
+    }),
+    // How many hang from it is what says there are more: a list that counts nothing does here.
+    ...(asked.count === "none" ? { count: "capped" } : {}),
+    pagination: { limit },
+  };
+}
 
 /** One level of a grouping: by which field, and by which cut of time when it is a date. */
 export type GroupLevel = { field: string; grain?: Grain };
@@ -220,6 +267,9 @@ export type ListingQuestion<T> = {
   criteria?: Criteria<T>;
   /** Rows per page. 50 by default; the server's own default too. */
   pageSize?: number;
+  /** The records hang from one another: the page is of the first level (`ListTree`). `false`
+   *  reads a named list that says so flat. */
+  tree?: string | ListTree | false;
 };
 
 /**
@@ -275,7 +325,12 @@ export function readListing<T extends AnyRecord>(
   options: { signal?: AbortSignal; meta?: Meta | null } = {},
 ): Promise<Page<T>> {
   const { entity, input, criteria } = listingAsk(given, own);
-  return readPage<T>(screensOperations(transport), entity, criteria, {
+  const named = isList(given) ? given : undefined;
+  // One that opens grouped is read flat: its groups hold every level (`useListing`).
+  const tree =
+    (named?.groupBy ?? []).length > 0 ? undefined : treeOf(own.tree ?? named?.tree);
+  const asked = tree === undefined ? criteria : firstLevelOf(criteria, tree);
+  return readPage<T>(screensOperations(transport), entity, asked, {
     input,
     meta: options.meta ?? null,
     ...(options.signal === undefined ? {} : { signal: options.signal }),

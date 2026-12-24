@@ -1,7 +1,7 @@
 "use client";
 
-import type { ComposerSkin, IconProps } from "@sincpro/web-composer";
-import { Button, Dialog, Missing, Peek } from "@sincpro/web-ui";
+import { type ComposerSkin, type IconProps, ModalWindow } from "@sincpro/web-composer";
+import { Button, Dialog, Missing, Peek, ShortcutScope } from "@sincpro/web-ui";
 import {
   AppWindow,
   ArrowLeft,
@@ -57,10 +57,21 @@ export const webUiSkin: ComposerSkin = {
     search: sized(Search),
     peek: sized(Eye),
   },
+  // Its frame takes the cursor when it opens: a key pressed there is the peek's, never the one of
+  // the page half written behind it.
   Peek: ({ title, onClose, actions, children }) => (
-    <Peek open title={title} onClose={onClose} actions={actions}>
-      {children}
-    </Peek>
+    <ShortcutScope>
+      <Peek open title={title} onClose={onClose} actions={actions}>
+        {children}
+      </Peek>
+    </ShortcutScope>
+  ),
+  // Composer's own window. Its keys are its own: over a form half written, Mod+S with nothing typed
+  // in the window saved the form under it.
+  Modal: ({ children, ...window }) => (
+    <ShortcutScope alone>
+      <ModalWindow {...window}>{children}</ModalWindow>
+    </ShortcutScope>
   ),
   Confirm: ({ open, title, detail, keep, discard, onAnswer }) => (
     <Dialog

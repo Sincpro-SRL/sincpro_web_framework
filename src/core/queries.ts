@@ -1,5 +1,6 @@
 import type { BoundedContext, Change, Command } from "@sincpro/client-framework";
 import { touches } from "@sincpro/web-framework/core/changes";
+import { markRepeatable } from "@sincpro/web-framework/core/repeatable";
 
 /** What a screen queries: a bounded context, which executes a Command and returns its Response. */
 export type QueryBoundedContext = Pick<BoundedContext, "name" | "execute">;
@@ -129,13 +130,16 @@ export class QueryCache {
             error: null,
             stale: false,
           }),
-        (error: unknown) =>
+        (error: unknown) => {
+          // A query reads, whatever its Command is called: asking again is safe.
+          markRepeatable(error);
           this.done(entry, generation, {
             status: "failed",
             response: undefined,
             error,
             stale: false,
-          }),
+          });
+        },
       );
   }
 

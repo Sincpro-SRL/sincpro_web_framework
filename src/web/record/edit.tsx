@@ -20,6 +20,7 @@ import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
+import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import type { EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
 import {
   controlFor,
@@ -27,6 +28,8 @@ import {
   RelationPicker,
 } from "@sincpro/web-framework/web/record/control";
 import { FileControl } from "@sincpro/web-framework/web/record/fileControl";
+import { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
+import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import { type LinesLook, RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
 import {
   type RecordOpening,
@@ -41,7 +44,6 @@ import {
   Checkbox,
   type DirtyState,
   Field,
-  FileValue,
   FormSection,
   type OpenTarget,
   ReadValue,
@@ -129,6 +131,7 @@ function KeyPerson({
  *     <RecordField record={invoice} name="customer_id" />
  *     <RecordField record={invoice} name="lines" lines={{ controls: { qty: Stepper } }} />
  *     <RecordField record={pago} name="recibo.numero" />
+ *     <RecordField record={visit} name="note" file={{ microphone: true, accept: "audio/*" }} />
  */
 
 export function RecordField<T extends Record<string, unknown>>({
@@ -138,6 +141,7 @@ export function RecordField<T extends Record<string, unknown>>({
   bare = false,
   lines: look,
   list: listed,
+  file: given,
 }: {
   record: RecordReading<T>;
   name: string;
@@ -150,6 +154,10 @@ export function RecordField<T extends Record<string, unknown>>({
   /** A one2many of a declared entity, the screen's way: anything `EntityList` takes — its
    *  cells, row actions, commands, faces of its own. What it passes wins over the defaults. */
   list?: Omit<EntityListProps<AnyRecord>, "listing" | "embedded">;
+  /** A file, or several, the screen's way: whether the camera or the microphone is offered beside
+   *  the file dialog, what the dialog offers first; and of several, whether they are a grid of
+   *  pictures or a list. */
+  file?: FilesLook;
 }) {
   const { meta, locale, edit } = record;
   const view = viewOf(meta, name, locale);
@@ -169,7 +177,7 @@ export function RecordField<T extends Record<string, unknown>>({
   const relation = nested ? undefined : relationFieldOf(meta, name);
   const target = useEntityFor(relation?.target);
   const opening = useRecordOpening();
-  const { uploads } = useFramework();
+  const { uploads, changes } = useFramework();
   const settings = useFormStyle() === "settings";
   // Bare, its refusal is said under the control — and tied to it by this id.
   const refusalId = useId();
@@ -202,7 +210,24 @@ export function RecordField<T extends Record<string, unknown>>({
     ));
     return bare ? <>{block}</> : <FormSection title={view.label}>{block}</FormSection>;
   }
-  if (as === undefined && own?.type === "embedded" && own.many === true && own.definition) {
+  // Where a refusal of this field, or of anything under it, takes the person (`goToField`): by
+  // the path the server says it with.
+  const at = name.replaceAll(".", "/");
+  const inSection = (content: ReactNode): ReactNode => {
+    const marked = (
+      <div data-field-name={at} className="contents">
+        {content}
+      </div>
+    );
+    return bare ? marked : <FormSection title={view.label}>{marked}</FormSection>;
+  };
+  if (
+    as === undefined &&
+    own?.type === "embedded" &&
+    own.many === true &&
+    own.definition &&
+    !holdsFile(own)
+  ) {
     // A page of them stays read only, as a one2many's: written back whole it would drop what
     // it did not bring.
     const whole = editableLines(edit.values[name]);
@@ -220,7 +245,7 @@ export function RecordField<T extends Record<string, unknown>>({
       ) : (
         <RecordLinesEditor record={record} name={name} lines={whole} look={look} />
       );
-    return bare ? lines : <FormSection title={view.label}>{lines}</FormSection>;
+    return inSection(lines);
   }
   if (as === undefined && relation?.field.type === "one2many" && target === undefined) {
     // Editable when the record holds ALL its lines; a page of them stays read only, and so do
@@ -240,11 +265,11 @@ export function RecordField<T extends Record<string, unknown>>({
       ) : (
         <RecordLinesEditor record={record} name={name} lines={whole} look={look} />
       );
-    return bare ? lines : <FormSection title={view.label}>{lines}</FormSection>;
+    return inSection(lines);
   }
   if (as === undefined && relation?.field.type === "one2many" && target !== undefined) {
     const list = <RelatedList record={record} name={name} entity={target} {...listed} />;
-    return bare ? list : <FormSection title={view.label}>{list}</FormSection>;
+    return inSection(list);
   }
   const value = nested ? valueAt(meta, edit.values, name) : edit.values[name];
   const error = errorAt(edit.errors, name);
@@ -265,30 +290,66 @@ export function RecordField<T extends Record<string, unknown>>({
       : {}),
   };
   const field = fieldMetaOf(meta, name);
-  if (as === undefined && holdsFile(field)) {
-    // A file is ONE value — its picture or its kind, the name it was sent with, its type and
-    // size —, never a section of its parts. Another one is given through the application's
-    // uploads (`FrameworkProvider uploads`); without them, it is only read.
-    const file = attachmentOf(value);
-    const editable = !state.readonly && uploads !== undefined && !nested;
-    return (
-      <Field label={view.label} hint={view.help} error={error}>
-        {editable ? (
-          <FileControl
-            control={control}
-            image={field?.widget === "image"}
-            // Answered no value: the backend already put the file in the record — read it again.
-            onKept={(published) =>
-              published.value === undefined ? record.reload() : control.set(published.value)
-            }
-          />
-        ) : file === null ? (
-          <ReadValue value="—" />
-        ) : (
-          <FileValue file={file} size="md" />
+  const isFile = as === undefined && holdsFile(field);
+  // Another edit — another record, a discarded one —, or another field drawn in the same place,
+  // starts with nothing on its way.
+  const sitting = `${edit.key} ${name}`;
+  const sending = {
+    onSending: (work: Promise<boolean>) => edit.hold(work, name),
+    onNotSent: (is: boolean) => edit.notSent(name, is),
+  };
+  // The backend put the file in the record by itself: a write no operation announced. Said, what
+  // was remembered of the record is forgotten, and its list reads it again as this form does.
+  const storedApart = () => {
+    const { entity, id } = record;
+    changes.announce({
+      operation: `${entity.key}.upload`,
+      entities: [entity.model],
+      keys: id === "" ? {} : { [entity.model]: [id] },
+    });
+    record.refresh();
+  };
+  // Several — the photos of a delivery — are a block, as any list inside a record is.
+  if (isFile && field?.many === true)
+    return inSection(
+      <div className="flex min-w-0 flex-col gap-1">
+        <FilesControl
+          key={sitting}
+          {...sending}
+          {...given}
+          control={nested ? { ...control, readonly: true } : control}
+          image={field.widget === "image"}
+          onStored={storedApart}
+        />
+        {error === undefined ? null : (
+          <p role="alert" className="text-meta text-bad">
+            {error}
+          </p>
         )}
-      </Field>
+      </div>,
     );
+
+  /** A file is ONE value — its picture or its kind, the name it was sent with, its type and
+   *  size —, never a section of its parts. Another one is given through the application's
+   *  uploads (`FrameworkProvider uploads`); without them, it is only read. */
+  function fileOf(): ReactNode {
+    if (!state.readonly && uploads !== undefined && !nested)
+      return (
+        <FileControl
+          key={sitting}
+          {...sending}
+          {...given}
+          control={control}
+          image={field?.widget === "image"}
+          stored={record.record?.[name]}
+          onKept={({ value: kept }) => {
+            if (kept !== undefined) control.set(kept);
+            else storedApart();
+          }}
+        />
+      );
+    const file = attachmentOf(value);
+    return file === null ? <ReadValue value="—" /> : <FileShown file={file} size="md" />;
   }
 
   /** A many2one of a declared entity: chosen by the server's literal search, opened where the
@@ -353,6 +414,7 @@ export function RecordField<T extends Record<string, unknown>>({
   const choices = choicesOf(place.meta, place.name, locale);
   if (
     as === undefined &&
+    !isFile &&
     !state.readonly &&
     view.type.endsWith("[]") &&
     choices.length > 0 &&
@@ -373,6 +435,8 @@ export function RecordField<T extends Record<string, unknown>>({
   const input =
     as !== undefined ? (
       as(control)
+    ) : isFile ? (
+      fileOf()
     ) : relation !== undefined && !relation.many && target !== undefined ? (
       manyToOne()
     ) : holdsRichText(field) ? (
@@ -395,7 +459,7 @@ export function RecordField<T extends Record<string, unknown>>({
   // a refusal is said under it.
   if (bare)
     return (
-      <div className="flex min-w-0 flex-col gap-1">
+      <div data-field-name={at} className="flex min-w-0 flex-col gap-1">
         {input}
         {error === undefined ? null : (
           <p id={refusalId} role="alert" className="text-meta text-bad">
@@ -406,6 +470,7 @@ export function RecordField<T extends Record<string, unknown>>({
     );
   return (
     <Field
+      name={at}
       label={view.label}
       required={state.required && !state.readonly}
       // Said only in web-ui's «settings» form style: a field that may stay empty, and is typed in.
@@ -432,7 +497,10 @@ export function dirtyOf<T extends Record<string, unknown>>(
   // the fields themselves may be far up the form, out of sight.
   const changes = Object.keys(edit.changed).length;
   return {
-    onSave: () => void edit.save(),
+    onSave: () => {
+      handInTyped();
+      void edit.save();
+    },
     onDiscard: edit.discard,
     saving: edit.saving,
     ...(changes === 0 ? {} : { changes }),

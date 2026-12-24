@@ -1,13 +1,22 @@
 "use client";
 
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
-import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Criteria,
+  type Expression,
+  labelOf,
+  merge,
+} from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { detailOf } from "@sincpro/web-framework/core/measure";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { useStages } from "@sincpro/web-framework/react/useStages";
+import { useTree } from "@sincpro/web-framework/react/useTree";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
 import type {
@@ -23,6 +32,7 @@ import type {
 import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
+import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import {
   type EntityListProps,
   type EntityListState,
@@ -266,9 +276,13 @@ const Table = listPart<NoProps>(
       columns={face.columns}
       visibleColumnIds={face.columnsChosen}
       onVisibleColumnIdsChange={face.chooseColumns}
+      arrangeable={face.arrangeable}
+      columnLayout={face.columnsLayout}
+      onColumnLayoutChange={face.arrangeable ? face.arrangeColumns : undefined}
       totals={face.totalled ? true : undefined}
       rowActions={face.rowActions}
       onReorder={face.reorder}
+      tree={face.tree}
       detail={face.detail}
     />
   ),
@@ -479,6 +493,16 @@ const Notices = listPart<NoProps>("Notices", (_props, { notices }) => [
       {notices.refused.sentence}
     </Callout>
   ),
+  notices.branch === null ? null : (
+    <Callout key="branch" tone="bad" title={notices.branch.heading}>
+      {notices.branch.sentence}
+    </Callout>
+  ),
+  notices.branchCapped ? (
+    <Callout key="branch-capped" tone="warn">
+      {frameworkCopy().list.branchCapped}
+    </Callout>
+  ) : null,
 ]);
 
 /* ----------------------------------------------------------------------------------------- *
@@ -612,6 +636,63 @@ function Metric<T extends AnyRecord = AnyRecord>({
   );
 }
 
+/**
+ * The way the list's records go: a figure per stage, in order, with how many stand there —
+ * «Pedido 2 › Factura 4 › Packing list 3 › Embarque 0» —, and pressed, the list narrowed to it.
+ * Written in `EntityList.Metrics`, beside any other figure:
+ *
+ *     <EntityList listing={shipments} api={api}>
+ *       <EntityList.Metrics>
+ *         <EntityList.Stages />
+ *       </EntityList.Metrics>
+ *     </EntityList>
+ *
+ * The stages are the model's (`useStages`): its state's values, or the ones the entity declares as
+ * its way (`presented(entity, { stages })`). Every count comes in one question, whatever the
+ * number of stages; the colour of each is its state's (`tones`). `sums={["value"]}` adds up each
+ * stage in that same question and says it under its count.
+ */
+function Stages({
+  field,
+  only,
+  sums,
+}: StagesProps & {
+  /** The fields each stage adds up under its count — how many and how much: `sums={["value"]}`. */
+  sums?: readonly string[];
+}) {
+  const state = useContext(ListContext);
+  if (state === null) throw new Error("EntityList.Stages is written inside an EntityList.");
+  const { listing } = state;
+  const { meta, pin } = listing;
+  const way = wayOf("EntityList.Stages", listing.entity, meta, { field, only });
+  const { stages, loading } = useStages(listing, way?.field ?? "", {
+    only: way?.only,
+    sums,
+  });
+  if (way === undefined) return null;
+  const pinned = JSON.stringify(listing.pinned);
+  return (
+    <MetricsRow ordered label={labelOf(meta, way.field, listing.locale)}>
+      {stages.map(({ id, value, label, count, measures }) => {
+        const where = { field: way.field, operator: "=", value } as Expression;
+        const active = pinned === JSON.stringify(where);
+        return (
+          <MetricFigure
+            key={id}
+            label={label}
+            value={count}
+            detail={detailOf(meta, measures, listing.locale)}
+            loading={loading}
+            tone={way.toneOf(id)}
+            active={active}
+            onClick={pin === undefined ? undefined : () => pin(active ? undefined : where)}
+          />
+        );
+      })}
+    </MetricsRow>
+  );
+}
+
 /** The built-in faces in the order the switcher offers them. */
 const FACES = [
   ["table", Table],
@@ -715,6 +796,11 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
   };
   const { listing } = asked;
   const identity = listing.meta?.identity ?? "id";
+  const branches = useTree(listing);
+  const reload = () => {
+    listing.reload();
+    branches.reload();
+  };
   // What the tree contributes — actions, figures, cells — is collected before it is resolved.
   // Written alone it ADDS to the default tree: an `EntityList.RowActions` does not take the bar.
   const top = children === undefined ? [] : topOf(children);
@@ -729,11 +815,11 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
   const rowScope = useActionScope<T>({
     name: "EntityList.RowActions",
     keyOf: (row) => String(row[identity]),
-    subjects: listing.rows,
+    subjects: branches.rows.length === 0 ? listing.rows : [...listing.rows, ...branches.rows],
     meta: listing.meta,
     entity: listing.entity,
     record: true,
-    afterRun: listing.reload,
+    afterRun: reload,
   });
   const selectionScope = useActionScope<ListSelection<T>>({
     name: "EntityList.SelectionActions",
@@ -742,7 +828,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     meta: listing.meta,
     entity: listing.entity,
     record: false,
-    afterRun: listing.reload,
+    afterRun: reload,
   });
   const screenScope = useActionScope<undefined>({
     name: "EntityList.Actions",
@@ -751,7 +837,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     meta: listing.meta,
     entity: listing.entity,
     record: false,
-    afterRun: listing.reload,
+    afterRun: reload,
   });
   // Each scope's actions as written, kept apart by where they were written.
   const contributed = (part: typeof RowActions): ReactNode => {
@@ -769,6 +855,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     asked,
     written === undefined || written.length === 0 ? undefined : written,
     {
+      branches,
       rows: rowScope,
       selection: selectionScope,
       screen: { any: screenScope.any, offered: () => screenScope.offered(undefined) },
@@ -847,6 +934,7 @@ export const EntityList = Object.assign(EntityListRoot, {
   SelectionActions,
   Metrics,
   Metric,
+  Stages,
   Column,
   Bar,
   Crumbs,
