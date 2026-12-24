@@ -46,6 +46,7 @@ import {
   WorkspaceModels,
   WorkspaceViewsProvider,
 } from "@sincpro/web-framework/web/workspace/composer";
+import { printed } from "@sincpro/web-framework/web/workspace/printed";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 import {
   installCopy,
@@ -257,7 +258,7 @@ export function SincproApp({
   const phone = useSyncExternalStore(onPhone, isPhone, () => false);
   const own = useWorkspace();
   const workspace = given ?? own;
-  const registry = useMemo(() => createRegistry(views), [views]);
+  const registry = useMemo(() => createRegistry(views.map(printed)), [views]);
   useEffect(() => {
     if (start !== undefined) workspace.push(start);
     // The first screen only: a re-render must not push it again.
