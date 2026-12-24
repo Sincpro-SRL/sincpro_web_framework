@@ -3,7 +3,7 @@
  */
 export { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 export * from "@sincpro/web-framework/web/board";
-export { attachmentOf } from "@sincpro/web-framework/web/files";
+export { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
 export { FileShown } from "@sincpro/web-framework/web/FileShown";
 export * from "@sincpro/web-framework/web/interaction";
 export { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
@@ -132,6 +132,7 @@ export {
 export { EntityPicker } from "@sincpro/web-framework/web/record/EntityPicker";
 export { EntityTags } from "@sincpro/web-framework/web/record/EntityTags";
 export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
+export { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 export {
   type LineColumn,
   type LineControl,

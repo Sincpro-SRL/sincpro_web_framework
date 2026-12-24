@@ -102,4 +102,9 @@ export {
   useTree,
 } from "@sincpro/web-framework/react/useTree";
 export { type Upload, useUpload } from "@sincpro/web-framework/react/useUpload";
+export {
+  type SendingFile,
+  type UploadsInCourse,
+  useUploads,
+} from "@sincpro/web-framework/react/useUploads";
 export { useWrites } from "@sincpro/web-framework/react/useWrites";

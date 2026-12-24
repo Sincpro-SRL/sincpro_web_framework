@@ -21,9 +21,12 @@ const stay = (event: SyntheticEvent) => event.stopPropagation();
  */
 export function FileShown({
   file,
+  among,
   size,
 }: {
   file: AttachmentFile | null;
+  /** The ones it is one of: the window goes from one to the next. */
+  among?: readonly AttachmentFile[];
   /** `sm`, a table's line — the default —; `md`, a record's field. */
   size?: "sm" | "md";
 }) {
@@ -44,7 +47,12 @@ export function FileShown({
         onPointerDown={stay}
         onKeyDown={stay}
       >
-        <FilePreviewDialog file={open} onClose={() => setOpen(null)} />
+        <FilePreviewDialog
+          file={open}
+          files={among}
+          onOpen={setOpen}
+          onClose={() => setOpen(null)}
+        />
       </span>
     </>
   );

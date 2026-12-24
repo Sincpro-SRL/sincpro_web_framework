@@ -2953,6 +2953,11 @@ used for every day and web-ui could already draw or draws now:
   company's settings. The remembered choice of the last one used is left out — the shortcut costs
   nothing to learn and a button that changes what it does is read every time.
 - **A voice note where a file goes** (76): `RecordField file={{ microphone }}`.
+- **Several files in one field** (126). The model already published `list[StoredFile]`; it was drawn as
+  lines with the storage key to type in, and left out of a screen that names no fields.
+- **A key is the view's where it was pressed** (124). With two records on screen the last one opened
+  answered both keyboards, and with an untouched record in a modal, Mod+S saved the half written one
+  under it. web-ui's `ShortcutScope`, put around each `entityView` and the workspace's modal.
 - **A draft that was dropped came back** with a reading asked before it, and the save pressed next met
   a conflict of the person with themselves: once in thousands of random sequences
   (`tests/recordAtRandom.test.tsx`), pinned in `tests/recordOpening.test.tsx`.

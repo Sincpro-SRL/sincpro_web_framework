@@ -346,6 +346,11 @@ Nothing has to be written, and people will notice:
 - **Where a person's views are kept, they arrange the columns** too. `arrangeable={false}` takes it
   off.
 - **A field that takes a picture offers the camera** where there is one.
+- **A field of several files is drawn as files**, and appears in the screens that name no fields, as a
+  page of its own. An application that drew it with `as` keeps its own.
+- **A key pressed in a view is that view's**, and under a modal nothing answers. A view that is not an
+  `entityView` goes in web-ui's `<ShortcutScope>` to have its own; a key of the whole application says
+  `everywhere: true`.
 - **«?» opens the list of keys that work on the screen**, and Ctrl+/ (⌘/) while typing. An application
   that already answers «?» passes `shortcuts={false}` to `SincproApp`.
 

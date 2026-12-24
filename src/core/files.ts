@@ -1,6 +1,7 @@
 import { failureOf, type Transport, uploadTo } from "@sincpro/client-framework";
 import type { Problem } from "@sincpro/criteria";
 import { uploadCopy } from "@sincpro/web-framework/core/copy";
+import { relatedOf } from "@sincpro/web-framework/core/related";
 
 /**
  * A file a record holds — sincpro_framework's `StoredFile`, as a read answers it: its name as it
@@ -58,6 +59,11 @@ export function storedFileOf(value: unknown): StoredFileValue | null {
   return typeof held.key === "string" && typeof held.name === "string"
     ? (held as StoredFileValue)
     : null;
+}
+
+/** The stored files a value holds: a list of them (`list[StoredFile]`), or a page of one. */
+export function storedFilesOf(value: unknown): StoredFileValue[] {
+  return relatedOf<unknown>(value).items.flatMap((one) => storedFileOf(one) ?? []);
 }
 
 /** Where to see the rendition `name` of a stored picture — the original's link when it has

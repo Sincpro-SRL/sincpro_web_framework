@@ -231,6 +231,11 @@ buttons. A dialog over it prints itself. What a view leaves out of paper says so
 `data-print="none"`. An application that mounts `Composer` itself marks its own box with web-ui's
 `usePrintTarget`. Story 122.
 
+**A key is the view's where it was pressed.** With an invoice on the page and its customer in a panel,
+Mod+S saves the one being written; under a modal, nothing answers. Each `entityView` and the workspace's
+modal (`webUiSkin`) are a `ShortcutScope` of web-ui; a view the application writes by hand goes in one of
+its own. Story 124.
+
 **«?» says which keys work there** (`WorkspaceShortcuts`, mounted by `SincproApp`): the ones of the
 screen — read from what is bound: an action's `keys`, a table's, a photo's —, the workspace's — ⌘K,
 the way back, the panel that grows or closes, when there is one — and the application's own:

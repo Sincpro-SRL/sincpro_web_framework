@@ -11,6 +11,7 @@ import {
   richTextPlainOf,
   SPANISH_FRAMEWORK_COPY,
   storedFileOf,
+  storedFilesOf,
   textOf,
 } from "@sincpro/web-framework";
 import { test } from "vitest";
@@ -116,4 +117,25 @@ test("formatted text reads as its words where there is one line — never its ta
   assert.equal(richTextPlainOf("&#60;script&#x3E;"), "<script>");
   // Nothing but tags is nothing.
   assert.equal(textOf(meta, "cuerpo", "<p></p>"), null);
+});
+
+test("several files read as their names, in a list or in a page of one", () => {
+  const varias = defineMeta({
+    aggregate: "Entrega",
+    identity: "id",
+    fields: {
+      id: field.text(),
+      fotos: { ...field.embedded(archivoMeta, { many: true }), widget: "image" },
+    },
+  });
+  const otra = { ...FOTO, key: "otra", name: "Portón.jpg" };
+  assert.equal(
+    textOf(varias, "fotos", [FOTO, otra], "es"),
+    "Directorio 2026.jpg, Portón.jpg",
+  );
+  assert.equal(textOf(varias, "fotos", [], "es"), null);
+  assert.deepEqual(storedFilesOf({ items: [FOTO, "no es un archivo"], total_count: 9 }), [
+    FOTO,
+  ]);
+  assert.deepEqual(storedFilesOf(null), []);
 });

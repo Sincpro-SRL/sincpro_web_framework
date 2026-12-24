@@ -86,7 +86,7 @@ test("when it went to the trash is a stamp, not a field", () => {
   assert.equal(formOf(pagoMeta).fields.includes("archived_at"), false);
 });
 
-test("a list of files is not a table of keys and sizes to type", () => {
+test("a file is one value among the fields; several are a page of their own", () => {
   const paper = defineMeta({
     aggregate: "Paper",
     identity: "id",
@@ -96,5 +96,5 @@ test("a list of files is not a table of keys and sizes to type", () => {
       annexes: { ...field.embedded(recibo, { widget: "file" }), many: true },
     },
   });
-  assert.deepEqual(formOf(paper), { fields: ["scan"], pages: [], sections: [] });
+  assert.deepEqual(formOf(paper), { fields: ["scan"], pages: ["annexes"], sections: [] });
 });

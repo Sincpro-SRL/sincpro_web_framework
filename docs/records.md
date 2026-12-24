@@ -325,6 +325,31 @@ What a field holds is looked at where it is: its name opens the document, the ph
 recording over the record, and what was typed stays (`FileShown`, web-ui's `FilePreviewDialog`).
 Stories 68 and 76.
 
+### Several files in one field
+
+The photos of a delivery, the papers of an import: sincpro_framework publishes `list[StoredFile]` as
+the same field of a file, `many`, and it is given as one thing — a batch dropped, chosen or taken
+with the camera:
+
+```tsx
+<RecordField record={delivery} name="photos" />
+<RecordField record={delivery} name="papers" file={{ layout: "list", accept: ".pdf", max: 20 }} />
+```
+
+- **Three travel at a time**, each with its progress. One that is refused says why and does not stop
+  the others; one that was cut is sent again. They stay in the order they were given, whichever
+  arrives first.
+- **Saved with the record**: the field holds the whole list — the ones it had and, for each new one,
+  what the application answered (`Published.value`) —, so its Command receives both. A save pressed
+  while they travel waits for them.
+- **Taken away with a way back**, until the record is saved; «Discard» brings them back too.
+- **Looked at one after another** without closing the window. In a list, the first and how many more.
+
+Pictures are a grid and the rest a list, unless `layout` says otherwise. In a screen that names no
+fields each is a page of its own, as any list inside a record. A page of a longer list is only read:
+written back whole it would delete what it did not bring. `useUploads` is the same with a drawing of
+your own. Story 126.
+
 ### A pile of them, one after another
 
 Thirty receipts on the desk are thirty times «Save», back to the list, «New». `saveAndNew` puts

@@ -52,7 +52,7 @@ import {
 } from "@sincpro/web-framework/web/record/opening";
 import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/workspace/open";
 import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
-import { useToastIfAny } from "@sincpro/web-ui";
+import { ShortcutScope, useToastIfAny } from "@sincpro/web-ui";
 import {
   type ComponentType,
   createContext,
@@ -218,7 +218,10 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
   );
   return (
     <RecordOpeningProvider value={opening}>
-      <RecordsBrowserProvider value={browser}>{children}</RecordsBrowserProvider>
+      <RecordsBrowserProvider value={browser}>
+        {/* With two views side by side, a key is the one's it was pressed in. */}
+        <ShortcutScope>{children}</ShortcutScope>
+      </RecordsBrowserProvider>
     </RecordOpeningProvider>
   );
 }

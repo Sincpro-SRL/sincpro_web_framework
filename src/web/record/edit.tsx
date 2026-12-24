@@ -4,7 +4,11 @@ import { type Entity } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { errorAt } from "@sincpro/web-framework/core/edit";
-import { holdsFile, type UploadAbout } from "@sincpro/web-framework/core/files";
+import {
+  holdsFile,
+  type Published,
+  type UploadAbout,
+} from "@sincpro/web-framework/core/files";
 import { editableLines } from "@sincpro/web-framework/core/lines";
 import {
   fieldAt,
@@ -27,7 +31,8 @@ import {
   type FieldControl,
   RelationPicker,
 } from "@sincpro/web-framework/web/record/control";
-import { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
+import { FileControl } from "@sincpro/web-framework/web/record/fileControl";
+import { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 import { type LinesLook, RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
 import {
   type RecordOpening,
@@ -152,9 +157,10 @@ export function RecordField<T extends Record<string, unknown>>({
   /** A one2many of a declared entity, the screen's way: anything `EntityList` takes — its
    *  cells, row actions, commands, faces of its own. What it passes wins over the defaults. */
   list?: Omit<EntityListProps<AnyRecord>, "listing" | "embedded">;
-  /** A file, the screen's way: whether the camera or the microphone is offered beside the file
-   *  dialog, and what the dialog offers first. */
-  file?: FileLook;
+  /** A file, or several, the screen's way: whether the camera or the microphone is offered beside
+   *  the file dialog, what the dialog offers first; and of several, whether they are a grid of
+   *  pictures or a list. */
+  file?: FilesLook;
 }) {
   const { meta, locale, edit } = record;
   const view = viewOf(meta, name, locale);
@@ -218,7 +224,13 @@ export function RecordField<T extends Record<string, unknown>>({
     );
     return bare ? marked : <FormSection title={view.label}>{marked}</FormSection>;
   };
-  if (as === undefined && own?.type === "embedded" && own.many === true && own.definition) {
+  if (
+    as === undefined &&
+    own?.type === "embedded" &&
+    own.many === true &&
+    own.definition &&
+    !holdsFile(own)
+  ) {
     // A page of them stays read only, as a one2many's: written back whole it would drop what
     // it did not bring.
     const whole = editableLines(edit.values[name]);
@@ -282,6 +294,31 @@ export function RecordField<T extends Record<string, unknown>>({
   };
   const field = fieldMetaOf(meta, name);
   const isFile = as === undefined && holdsFile(field);
+  // Answered no value: the backend already put the file in the record — read it again. Not over a
+  // conflict: reading it is the person's to ask, and drops what they typed.
+  const readKept = (published: Published) => {
+    if (published.value === undefined && !record.edit.conflict) record.reload();
+  };
+  // Several — the photos of a delivery — are a block, as any list inside a record is.
+  if (isFile && field?.many === true)
+    return inSection(
+      <div className="flex min-w-0 flex-col gap-1">
+        <FilesControl
+          // Another record in the same screen starts with nothing on its way.
+          key={control.about?.id}
+          {...given}
+          control={nested ? { ...control, readonly: true } : control}
+          image={field.widget === "image"}
+          onKept={readKept}
+          onSending={record.edit.hold}
+        />
+        {error === undefined ? null : (
+          <p role="alert" className="text-meta text-bad">
+            {error}
+          </p>
+        )}
+      </div>,
+    );
 
   /** A file is ONE value — its picture or its kind, the name it was sent with, its type and
    *  size —, never a section of its parts. Another one is given through the application's
@@ -294,11 +331,9 @@ export function RecordField<T extends Record<string, unknown>>({
           control={control}
           image={field?.widget === "image"}
           stored={record.record?.[name]}
-          // Answered no value: the backend already put the file in the record — read it again.
-          // Not over a conflict: reading it is the person's to ask, and drops what they typed.
           onKept={(published) => {
             if (published.value !== undefined) control.set(published.value);
-            else if (!record.edit.conflict) record.reload();
+            readKept(published);
           }}
           onSending={record.edit.hold}
         />

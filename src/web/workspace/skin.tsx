@@ -1,7 +1,7 @@
 "use client";
 
-import type { ComposerSkin, IconProps } from "@sincpro/web-composer";
-import { Button, Dialog, Missing, Peek } from "@sincpro/web-ui";
+import { type ComposerSkin, type IconProps, ModalWindow } from "@sincpro/web-composer";
+import { Button, Dialog, Missing, Peek, ShortcutScope } from "@sincpro/web-ui";
 import {
   AppWindow,
   ArrowLeft,
@@ -61,6 +61,13 @@ export const webUiSkin: ComposerSkin = {
     <Peek open title={title} onClose={onClose} actions={actions}>
       {children}
     </Peek>
+  ),
+  // Composer's own window. Its keys are its own: over a form half written, Mod+S with nothing typed
+  // in the window saved the form under it.
+  Modal: ({ children, ...window }) => (
+    <ShortcutScope alone>
+      <ModalWindow {...window}>{children}</ModalWindow>
+    </ShortcutScope>
   ),
   Confirm: ({ open, title, detail, keep, discard, onAnswer }) => (
     <Dialog

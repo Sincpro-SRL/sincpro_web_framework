@@ -48,9 +48,9 @@ export function formOf(
     if (name === meta.identity && field.readonly) continue;
     if (field.kind === "embedded") {
       // A file is one value, with a control of its own: never its key, its name and its size.
-      // A list of them is not one: as lines it would be a table of keys to type.
-      if (holdsFile(field) && field.many !== true) {
-        fields.push(name);
+      // Several — the photos of a delivery — are a page of their own, as any list is.
+      if (holdsFile(field)) {
+        (field.many === true ? pages : fields).push(name);
         continue;
       }
       // A money is one value; any other value object with a definition is its fields.

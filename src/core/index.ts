@@ -118,6 +118,7 @@ export {
   type RenditionValue,
   sendFile,
   storedFileOf,
+  storedFilesOf,
   type StoredFileValue,
   type UploadAbout,
   uploadRefusalOf,

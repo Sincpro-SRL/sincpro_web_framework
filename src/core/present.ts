@@ -7,7 +7,7 @@ import {
   type Meta,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { holdsFile, storedFileOf } from "@sincpro/web-framework/core/files";
+import { holdsFile, storedFileOf, storedFilesOf } from "@sincpro/web-framework/core/files";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { holdsRichText, richTextPlainOf } from "@sincpro/web-framework/core/richText";
 
@@ -490,7 +490,10 @@ export function textOf(
     return choiceLabelOf(meta, name, value, locale);
 
   // A file reads as the name it was sent with — never its storage key, never its JSON.
-  if (holdsFile(field)) return storedFileOf(value)?.name ?? null;
+  if (holdsFile(field)) {
+    const files = field.many === true ? storedFilesOf(value) : [storedFileOf(value)];
+    return files.map((file) => file?.name).join(", ") || null;
+  }
 
   // Formatted text reads as its words where there is one line: never its tags.
   if (holdsRichText(field) && typeof value === "string")
