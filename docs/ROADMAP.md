@@ -11,25 +11,36 @@ A record had a screen (`RecordScreen`) and N records had one (`ListScreen`); wha
 [interactions](interactions.md)) is the third, and with it the words are fixed: one, many, doing
 ([`prd/PRD_06_design.md`](prd/PRD_06_design.md)).
 
-web-ui gained the pieces (`Requirements`, `Signatures`, `DocumentTrail`, `BulkLoad`, `Matrix`,
-`clashes`; its `docs/STAGES.md`). What this package adds is where their answer comes
-from, so that no screen writes a rule.
+web-ui already drew what these screens need. What this package adds is where the answer comes from,
+so that no screen writes a rule.
 
 - **The way of N records** (done, story 116, [stages](stages.md)): `EntityList.Stages` counts how
   many stand in each stage in ONE grouped question, `NextStageTag` says what each lacks,
-  `RecordScreen.Stages` draws the bar and what the next stage asks for with its controls. An
-  application that showed it wrote a request per state and the list of states again; another
-  declared the record's stages beside the model.
+  `RecordScreen.Stages` draws the bar and what the next stage asks for with its controls. One
+  application in production bent a pivot into a single column to count its states in one question;
+  another declared the record's stages beside the model ([research](prd/PRD_06_research.md)).
 - **Not done, on purpose: `bulkFieldsOf` / `EntityBulkLoad`.** Two applications in production were
   read before writing it: none loads many records from a screen but one, once, when it starts, and
   that load does more than create rows. It enters when an application asks for it.
 - **A file was four text boxes in the default form** (its key, its name, its type and its size):
   `formOf` read it as an embedded value. It is a field with its own control now.
-- **The drop zone offered «Cancel» with nothing on its way.** It does while a file is being sent.
+- **The drop zone offered «Cancel» with nothing on its way.** It does while a file is being sent;
+  sent and not saved, «Quitar» gives the field back what it held.
+- **What was typed while a record was read again was lost** (2026-12-24): a Command on the record —
+  asking for an upload is one — reads it again, and the answer erased what had been typed since. It
+  stays now (`typedDuring`, story 108); a field somebody else wrote meanwhile is left to the save.
+- **Tried on a real service** (story 117, `stories/support/imports-contract/`): that is what found it.
+  The stories in memory typed before the reading or after it, never during.
+- **Next, in a refusal:** one whose `errors` point at a field that is not on screen says «correct the
+  fields marked» and marks none. `explain` reads no `errors`; it needs the model's labels and which
+  fields are drawn.
+- **Asked of sincpro_framework:** a contract publishes a model's fields by their name, not as they
+  were written, so what a stage asks for comes in alphabetical order («Invoice», «Invoice number»).
 - **In client-framework**: `field.embedded` takes `requiredWhen`, `visibleWhen` and `readonlyWhen`
   and drops them, so a hand-written model cannot ask for a file from a stage on; a generated one
   can. Story 116 writes the hint on the field.
-- **Waits for web-ui's release**: `clashes` on the timeline face.
+- **Needs web-ui 2.34**: `Metrics ordered`, `DropZone value` and `onSendAgain`, and the status bar
+  that folds on a phone. `clashes` on the timeline face goes through `EntityTimeline` as it is.
 - **Waits for the backend**: whose turn an approval is, the documents a record came from and
   produced, and a batch the server runs in one request (sincpro_framework#185).
 

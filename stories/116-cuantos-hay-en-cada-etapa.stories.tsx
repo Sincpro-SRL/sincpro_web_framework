@@ -12,7 +12,7 @@ import {
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowRight, Ban } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import {
@@ -29,7 +29,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Diez importaciones en camino: pedido, factura, packing list, embarque, aduana, recibida. **¿Cuántas hay en cada etapa, qué le falta a cada una y qué hago con esta?**\n\n- **En la lista**, `EntityList.Stages` (dentro de `Metrics`) dibuja una cifra por etapa, en orden y con las vacías también. El servidor las cuenta **en una sola pregunta** sobre la búsqueda de la lista; tocar una acota la lista a esa etapa.\n- **En cada fila o tarjeta**, `NextStageTag` dice qué le falta para seguir, o que está lista.\n- **En el registro**, `RecordScreen.Stages` agrega la barra de etapas y, arriba del papel, lo que pide la siguiente **con su control**: el número se escribe y el PDF se sube ahí mismo.\n\nNadie escribe una lista de etapas ni de requisitos en la pantalla: las etapas son los valores del estado y los requisitos, los `required_when` que el modelo publica. Lo único que dice la aplicación es cuáles son el camino (`presented(entity, { stages })`): «Anulada» es una salida. Avanzar es un Command de la aplicación, y la regla la tiene el servidor.",
+          "Diez importaciones en camino: pedido, factura, packing list, embarque, aduana, recibida. **¿Cuántas hay en cada etapa, qué le falta a cada una y qué hago con esta?**\n\n- **En la lista**, `EntityList.Stages` (dentro de `Metrics`) dibuja una cifra por etapa, en orden y con las vacías también. El servidor las cuenta **en una sola pregunta** sobre la búsqueda de la lista; tocar una acota la lista a esa etapa. Con `sums` dice también cuánto suman.\n- **En cada fila o tarjeta**, `NextStageTag` dice qué le falta para seguir, o que está lista.\n- **En el registro**, `RecordScreen.Stages` agrega la barra de etapas y, arriba del papel, lo que pide la siguiente **con su control**: el número se escribe y el PDF se sube ahí mismo.\n\nNadie escribe una lista de etapas ni de requisitos en la pantalla: las etapas son los valores del estado y los requisitos, los `required_when` que el modelo publica. Lo único que dice la aplicación es cuáles son el camino (`presented(entity, { stages })`): «Anulada» es una salida. Avanzar es un Command de la aplicación, y la regla la tiene el servidor.",
       },
     },
   },
@@ -55,6 +55,17 @@ function Importaciones() {
         <ListScreen.Stages />
       </ListScreen.Metrics>
       <ListScreen.Column name="state" cell={Etapa} />
+    </ListScreen>
+  );
+}
+
+/** The same figures with what they add up to: how many, and how much. */
+function ImportacionesConSuValor() {
+  return (
+    <ListScreen listing={useListing(importaciones)}>
+      <ListScreen.Metrics>
+        <ListScreen.Stages sums={["value"]} />
+      </ListScreen.Metrics>
     </ListScreen>
   );
 }
@@ -88,7 +99,15 @@ function UnaImportacion() {
 /** What the service was asked, to say how many questions a screen cost. */
 let preguntas: Criteria[] = [];
 
-function App({ abre, sinAgrupar = false }: { abre?: string; sinAgrupar?: boolean }) {
+function App({
+  abre,
+  sinAgrupar = false,
+  lista = Importaciones,
+}: {
+  abre?: string;
+  sinAgrupar?: boolean;
+  lista?: () => ReactNode;
+}) {
   const { transport, uploads } = useMemo(() => {
     const servidor = servidorDeImportaciones();
     preguntas = [];
@@ -110,11 +129,11 @@ function App({ abre, sinAgrupar = false }: { abre?: string; sinAgrupar?: boolean
       entityView(importaciones, {
         operations,
         name: "Importaciones",
-        list: Importaciones,
+        list: lista,
         record: UnaImportacion,
       }),
     ],
-    [operations],
+    [operations, lista],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
@@ -196,6 +215,21 @@ export const LasCifrasSiguenALaBusqueda: Story = {
   },
 };
 
+export const CuantoSuman: Story = {
+  render: () => <App lista={ImportacionesConSuValor} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const factura = await canvas.findByRole("button", { name: /Factura/ });
+    // The four of them, added up by the server in the question that counts them.
+    await waitFor(() => expect(factura).toHaveTextContent(/134.?900/));
+    await expect(preguntas.filter((one) => one.grouping !== undefined)).toHaveLength(1);
+    // A stage with nobody adds nothing up: its zero says it.
+    await expect(canvas.getByRole("button", { name: /Embarque/ })).toHaveTextContent(
+      /^0Embarque$/,
+    );
+  },
+};
+
 export const SinContarNoEsCero: Story = {
   render: () => <App sinAgrupar />,
   play: async ({ canvasElement }) => {
@@ -259,12 +293,60 @@ export const SubirElPapelYAvanzar: Story = {
     );
     await expect(await canvas.findByText("Está todo")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
-    // Saved, moved, and the block asks for what comes next.
+    // Saved, it is the record's: it may be changed, no longer taken back.
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Quitar" })).toBeNull());
+    // Moved, and the block asks for what comes next.
     await userEvent.click(
       await canvas.findByRole("button", { name: "Pasar a la siguiente" }),
     );
     await expect(await canvas.findByText("Antes de «Packing list»")).toBeVisible();
     await expect(canvas.queryByText("Antes de «Factura»")).toBeNull();
+  },
+};
+
+/** The same screens at 390 px: how the browser tells a phone. */
+const TELEFONO = {
+  parameters: {
+    viewport: {
+      options: {
+        telefono: { name: "Teléfono", styles: { width: "390px", height: "844px" } },
+      },
+    },
+  },
+  globals: { viewport: { value: "telefono", isRotated: false } },
+};
+
+export const LaListaEnUnTelefono: Story = {
+  ...TELEFONO,
+  render: () => <App />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(cifras(canvasElement)[1]).toBe("Factura 4"));
+    await expect(window.innerWidth).toBe(390);
+    // Three and three, whole: no stage is left past the edge.
+    const etapas = within(
+      within(canvasElement).getByRole("group", { name: "Etapa" }),
+    ).getAllByRole("button");
+    const filasDe = new Set(etapas.map((one) => Math.round(one.getBoundingClientRect().top)));
+    await expect(filasDe.size).toBe(2);
+    for (const etapa of etapas)
+      await expect(etapa.getBoundingClientRect().right).toBeLessThanOrEqual(390);
+  },
+};
+
+export const ElRegistroEnUnTelefono: Story = {
+  ...TELEFONO,
+  render: () => <App abre="imp-3" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("heading", { name: "IMP-003" });
+    // Where it is and how far, beside the actions and never over them.
+    const estado = await canvas.findByRole("list", { name: "Estado" });
+    await expect(within(estado).getByText("2/6")).toBeVisible();
+    const anular = canvas.getByRole("button", { name: "Anular" }).getBoundingClientRect();
+    const barra = estado.getBoundingClientRect();
+    await expect(barra.left >= anular.right || barra.top >= anular.bottom).toBe(true);
+    await expect(barra.right).toBeLessThanOrEqual(390);
   },
 };
 

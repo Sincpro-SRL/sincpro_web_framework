@@ -1,7 +1,7 @@
 # PRD_06 · Design: one, many, doing — the words and the shape of every screen
 
-Status: phase 1 in this pull request; the rest in order below. The drawing is web-ui's
-(`docs/STAGES.md` there).
+Status: phases 1 and 2 in this pull request; the rest in order below. The drawing is web-ui's. What was
+read and measured before phase 2 is in [`PRD_06_research.md`](PRD_06_research.md).
 
 ## 1. The problem
 
@@ -16,16 +16,16 @@ in the backend and once more in TypeScript, until one of them changed.
 
 Every screen is about one of three things. The question is what the person came for.
 
-|                       | ONE                      | MANY                                  | DOING                                         |
-| --------------------- | ------------------------ | ------------------------------------- | --------------------------------------------- |
-| The person asks       | «How is this one?»       | «Which ones? How much?»               | «What do we do now?»                          |
-| Backend               | an entity, its aggregate | a `Page` by criteria; groups, a pivot | an `Interaction`: state, `transitions`        |
-| Where its state lives | the repository           | nowhere: it is a question             | the context store, until it ends              |
-| Root                  | `RecordScreen`           | `ListScreen`, `EntityList`            | `InteractionScreen`                           |
-| Its block hook        | `useScreenRecord`        | `useScreenListing`                    | `useScreenInteraction`                        |
-| Hook below            | `useRecord`              | `useListing`, `useGroups`, `usePivot` | `useInteraction`                              |
-| What may be done      | `<Action>` with `when`   | `<Action>` per row, per selection     | `Gesture`, from the server's `allowed`        |
-| web-ui draws          | `Record`                 | `List` and its faces                  | web-ui's blocks: `Requirements`, `Signatures` |
+|                       | ONE                      | MANY                                  | DOING                                  |
+| --------------------- | ------------------------ | ------------------------------------- | -------------------------------------- |
+| The person asks       | «How is this one?»       | «Which ones? How much?»               | «What do we do now?»                   |
+| Backend               | an entity, its aggregate | a `Page` by criteria; groups, a pivot | an `Interaction`: state, `transitions` |
+| Where its state lives | the repository           | nowhere: it is a question             | the context store, until it ends       |
+| Root                  | `RecordScreen`           | `ListScreen`, `EntityList`            | `InteractionScreen`                    |
+| Its block hook        | `useScreenRecord`        | `useScreenListing`                    | `useScreenInteraction`                 |
+| Hook below            | `useRecord`              | `useListing`, `useGroups`, `usePivot` | `useInteraction`                       |
+| What may be done      | `<Action>` with `when`   | `<Action>` per row, per selection     | `Gesture`, from the server's `allowed` |
+| web-ui draws          | `Record`                 | `List` and its faces                  | web-ui's blocks: `Block`, `StepFlow`   |
 
 There is no fourth. A dashboard is MANY folded into figures; a kiosk is DOING on a big screen.
 
@@ -101,12 +101,13 @@ operation names it (`entity_tags`), as with any Command.
 **Phase 1 — this pull request.** `InteractionScreen` and its parts, `needsToReach`, these words.
 
 **Phase 2 — this pull request too.** The way of N records ([stages](../stages.md)): how many stand
-in each stage over a list, what each lacks, and the record guided through it. It needed nothing of
-web-ui's next release: the figures, the bar and the block were there.
+in each stage over a list, what each lacks, and the record guided through it. The figures, the
+bar and the block were in web-ui; its next release draws the figures in order and folds the bar on a
+phone, which this package did by hand at first.
 
 **Left out.** A sheet pasted into N new records (`EntityBulkLoad`): the applications read before
-writing it do not load many records from a screen. web-ui's `BulkLoad` stays the drawing of it for
-the one that does.
+writing it do not load many records from a screen. It enters, with its drawing in web-ui, when one
+does.
 
 **Phase 3 — with the backend.** The history of an interaction on screen; approvals and the document
 trail, each over a read the backend publishes; a batch in one request (sincpro_framework#185) and

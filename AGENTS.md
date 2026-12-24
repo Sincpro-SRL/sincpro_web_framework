@@ -316,6 +316,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   says on `useFramework().changes` that the entities may have changed, as `useAutoReload` does.
   A new reading hook calls `useWrites(entity)`: that is also how it joins the `ReadingsBoundary`
   around it and is read again with its screen (story 114).
+- **An answer never erases what was typed while it was on its way** (`useRecord`, `typedDuring`). ANY
+  Command that names the record reads it again — asking for an upload id is one —, and a person, or
+  the upload itself, writes meanwhile. A story that types before the reading or after it does not see
+  it: hold the answer back, as story 108 does.
 - **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
   `reload()` the record stays until the answer; only another id starts as «loading». A record
   that blinked through a skeleton lost its focus and the click that landed then.
@@ -380,7 +384,9 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   calls `configureProcess` at the start of its `play`.
 - **The transport, the entity and the generator are @sincpro/client-framework's.** Import them
   from there, never re-export them here (`tests/index.test.ts` pins it): one door, or two versions
-  meet in one screen. `stories/support/forge-contract/` holds forge's contracts and what that
+  meet in one screen. `stories/support/imports-contract/` is a service of sincpro_framework we wrote,
+  its contract and its client: story 117 runs on it (`!test`: it needs the service up; run it after
+  touching uploads, edits or stages). `stories/support/forge-contract/` holds forge's contracts and what that
   generator writes from them (by layer: `<context>/domain/generated`, `<context>/adapters/generated`),
   out of prettier and eslint; story 40 runs on them. After upgrading @sincpro/client-framework,
   run `make codegen-fixtures` and read the diff — skipping it once left 1.9's flat files under 1.11.

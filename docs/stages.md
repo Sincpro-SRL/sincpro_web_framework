@@ -10,8 +10,8 @@ requirements are the model's: no screen writes a list of them.
 A company has ten imports on their way: ordered, invoiced, packed, shipped, at customs, received.
 The person in charge opens the list and reads ten rows to learn that four wait for a packing list.
 They open each of the four to see what is missing, press «Next stage» and are told, by a refusal,
-that the PDF was not there. An application that solves it by hand writes a figure per state — one
-request each —, copies the states of the backend into an array, and copies the rules into another.
+that the PDF was not there. An application that solves it by hand writes a figure per state, copies
+the states of the backend into an array, and learns what is missing from the refusal.
 The day the backend adds «inspected», the screen shows nothing between two stages, in silence.
 
 ## The engineering concept
@@ -26,12 +26,13 @@ The day the backend adds «inspected», the screen shows nothing between two sta
 
 ## How the industry solves it, and the alternatives
 
-| Approach                                | How                                             | Trade-off                                                 |
-| --------------------------------------- | ----------------------------------------------- | --------------------------------------------------------- |
-| A status bar on the record (Odoo)       | The view lists the states it shows              | Says where one record is; not how many, nor what it lacks |
-| A figure per state, written by hand     | One counter and one request each                | Any figure; the list of states is copied, N requests      |
-| A workflow engine's task list (Camunda) | The engine holds the process and its forms      | A whole process model; another system to run              |
-| Sincpro `Stages`                        | The state's values, one grouped question, hints | Nothing copied; the state has to be a choice of the model |
+| Approach                                  | How                                                | Trade-off                                                 |
+| ----------------------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| A status bar on the record (Odoo)         | The view lists the states it shows                 | Says where one record is; not how many, nor what it lacks |
+| A process flow (Microsoft Power Automate) | Stages with their required columns, declared apart | The fields are in place; a second object beside the table |
+| A figure per state, written by hand       | `EntityList.Metric` for each, a request each       | Any figure; the list of states is copied, N requests      |
+| A workflow engine's task list (Camunda)   | The engine holds the process and its forms         | A whole process model; another system to run              |
+| Sincpro `Stages`                          | The state's values, one grouped question, hints    | Nothing copied; the state has to be a choice of the model |
 
 ## How Sincpro does it, and why
 
@@ -40,7 +41,8 @@ The day the backend adds «inspected», the screen shows nothing between two sta
   every place reads it.
 - **One question for all the counts.** The server groups the list's own search by the field and
   answers how many are in each, whatever the number of stages; a stage nobody is in reads 0. A
-  count that could not be read is «—», never 0.
+  count that could not be read is «—», never 0. `sums={["value"]}` adds up each stage in that same
+  question: how many, and how much.
 - **A stage is a filter.** Pressed, the list is pinned to it under the search, and the other stages
   still say how many wait there: the count leaves the pin out.
 - **A requirement is a hint read ahead** (`required_when`, [records](records.md#next-stage)): the
@@ -59,6 +61,40 @@ flowchart LR
   record -->|"Edit"| server["the server keeps the values"]
   record -->|"the application's Command"| rule["the server moves it, or refuses"]
 ```
+
+## What the backend says
+
+Nothing here is written for the screen. The enum's order is the way, and `required_when` says from
+which stage on a field is asked for:
+
+```python
+WAY = [state for state in ShipmentState if state is not ShipmentState.CANCELLED]
+
+def since(state: ShipmentState) -> list[ShipmentState]:
+    return WAY[WAY.index(state) :]
+
+@dataclass
+class Shipment(Entity):
+    code: str
+    state: ShipmentState = ShipmentState.ORDERED
+    packages: int | None = None
+    packing_list: StoredFile | None = None
+
+    presentation = Presentation["Shipment"](
+        readonly=lambda s: (s.code, s.state),
+        required_when=lambda s: (
+            When(
+                Condition.on(s.state, Operator.IN, since(ShipmentState.PACKED)),
+                s.packages,
+                s.packing_list,
+            ),
+        ),
+    )
+```
+
+The whole service is
+[`imports_service.py`](../stories/support/imports-contract/imports_service.py): story 117 opens these
+screens on it, over HTTP.
 
 ## Executable example
 
@@ -104,7 +140,7 @@ assert.deepEqual(
 );
 ```
 
-The two screens, whole — story 116 runs them:
+The two screens, whole — story 116 runs them in memory:
 
 ```tsx
 export const shipments = presented(entity<Shipment>("purchases:shipment", { … }), {
@@ -137,15 +173,15 @@ function ShipmentRecord() {
 
 ## Reference
 
-| Piece                                     | What it does                                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `presented(entity, { stages })`           | Which values of the state are the way, in order. Without it, all of them                     |
-| `EntityList.Stages` / `ListScreen.Stages` | A figure per stage, in `Metrics`; pressed, the list narrowed to it                           |
-| `NextStageTag entity record`              | «Missing: …» or «Ready for …», in a cell, a row or a card                                    |
-| `RecordScreen.Stages`                     | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper |
-| `RecordScreen.NextStage`                  | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own      |
-| `useStages(listing, field, { only })`     | `{ stages: [{ id, value, label, count }], loading }`, to draw them another way               |
-| `stagesOf`, `stagesAhead`                 | The logic with no React: the way, and what each stage ahead asks for                         |
+| Piece                                       | What it does                                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `presented(entity, { stages })`             | Which values of the state are the way, in order. Without it, all of them                      |
+| `EntityList.Stages` / `ListScreen.Stages`   | A figure per stage, in `Metrics`; pressed, the list narrowed to it. `sums` adds up its fields |
+| `NextStageTag entity record`                | «Missing: …» or «Ready for …», in a cell, a row or a card                                     |
+| `RecordScreen.Stages`                       | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper  |
+| `RecordScreen.NextStage`                    | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own       |
+| `useStages(listing, field, { only, sums })` | `{ stages: [{ id, value, label, count, measures }], loading }`, to draw them another way      |
+| `stagesOf`, `stagesAhead`                   | The logic with no React: the way, and what each stage ahead asks for                          |
 
 Every part takes `field` and `only`, for a way that is not the entity's state: a payment's, a
 delivery's. The colour of a stage is its value's (`tones`); on the record, a stage toned `bad` is
@@ -158,3 +194,7 @@ drawn as failed.
 - A way whose stages are not values of ONE field — a document per stage, each its own aggregate —
   is a trail between records, not this.
 - A process several people build at once is an [interaction](interactions.md).
+- It does not say since when: the backend does not publish when a record entered its stage.
+
+Why it is this way, what others do and how it was tried:
+[PRD_06 · Research](prd/PRD_06_research.md).

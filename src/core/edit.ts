@@ -154,6 +154,31 @@ export function changesOf(record: AnyRecord, values: AnyRecord): AnyRecord {
   return changed;
 }
 
+/**
+ * What a person typed while the record was being read again: the values that are not the ones the
+ * reading started with. `null` when the answer moved one of those very fields — somebody else
+ * wrote it —, which is a conflict for the save to say, never one to settle here.
+ *
+ *     typedDuring({}, { name: "Ana" }, { name: "" }, { name: "" })          -> { name: "Ana" }
+ *     typedDuring({ name: "Ana" }, { name: "Ana" }, …)                      -> {}   just saved
+ *     typedDuring({}, { name: "Ana" }, { name: "" }, { name: "María" })     -> null
+ */
+export function typedDuring(
+  before: AnyRecord,
+  now: AnyRecord,
+  shown: AnyRecord,
+  answered: AnyRecord,
+): AnyRecord | null {
+  const typed = Object.fromEntries(
+    Object.entries(now).filter(([name, value]) => value !== before[name]),
+  );
+  const expected = { ...shown, ...before };
+  const moved = Object.keys(typed).filter(
+    (name) => JSON.stringify(answered[name]) !== JSON.stringify(expected[name]),
+  );
+  return moved.length > 0 ? null : typed;
+}
+
 /** Whether a value says nothing: `null`, nothing at all, an empty text or an empty list. What a
  *  required field may not be — in a record's save and in what an action asks. */
 export function isEmptyValue(value: unknown): boolean {

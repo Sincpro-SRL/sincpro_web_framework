@@ -277,6 +277,7 @@ export function RecordField<T extends Record<string, unknown>>({
           <FileControl
             control={control}
             image={field?.widget === "image"}
+            unsaved={name in edit.changed}
             // Answered no value: the backend already put the file in the record — read it again.
             onKept={(published) =>
               published.value === undefined ? record.reload() : control.set(published.value)

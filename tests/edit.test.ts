@@ -27,6 +27,7 @@ import {
   needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
+import { typedDuring } from "@sincpro/web-framework/core/edit";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
@@ -450,4 +451,28 @@ test("what the next stage asks for is read from the hints, filled or not", () =>
   );
   assert.deepEqual(needsToReach(sale, now, { state: "cancelled" }), []);
   assert.deepEqual(needsToReach(undefined, now, { state: "delivered" }), []);
+});
+
+test("what was typed while a record was read again stays, and what was saved does not", () => {
+  const shown = { name: "", phone: "1", version: 1 };
+  assert.deepEqual(typedDuring({}, { name: "Ana" }, shown, { ...shown, version: 2 }), {
+    name: "Ana",
+  });
+  // The save's own reading: what was typed is what came back.
+  const saved = { name: "Ana" };
+  assert.deepEqual(typedDuring(saved, saved, shown, { ...shown, name: "Ana" }), {});
+  // Saved, and one more field typed before the answer.
+  assert.deepEqual(
+    typedDuring(saved, { ...saved, phone: "2" }, shown, { ...shown, name: "Ana" }),
+    { phone: "2" },
+  );
+});
+
+test("a field typed here and written by somebody else is a conflict, never settled in silence", () => {
+  const shown = { name: "", phone: "1" };
+  assert.equal(typedDuring({}, { name: "Ana" }, shown, { ...shown, name: "María" }), null);
+  // Somebody wrote ANOTHER field: theirs comes in, what was typed stays.
+  assert.deepEqual(typedDuring({}, { name: "Ana" }, shown, { ...shown, phone: "9" }), {
+    name: "Ana",
+  });
 });

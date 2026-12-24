@@ -4,6 +4,9 @@ import { defineMeta, field } from "@sincpro/client-framework";
 import { stagesAhead, stagesOf } from "@sincpro/web-framework";
 import { test } from "vitest";
 
+import { CAMINO, importacionMeta } from "../stories/support/importaciones";
+import { shipments } from "../stories/support/imports-contract/imports/adapters/generated/entities";
+
 const from = (...value: string[]) => ({ field: "state", operator: "in", value }) as const;
 
 const shipment = defineMeta({
@@ -66,4 +69,36 @@ test("nothing is ahead of the last stage, nor of a record off the path", () => {
   assert.deepEqual(stagesAhead(shipment, { state: "shipped" }, "state", { only: WAY }), []);
   assert.deepEqual(stagesAhead(shipment, { state: "cancelled" }, "state", { only: WAY }), []);
   assert.deepEqual(stagesAhead(shipment, {}, "state", { only: WAY }), []);
+});
+
+test("the example of story 116 asks for what sincpro_framework publishes, stage by stage", () => {
+  const way = { only: CAMINO };
+  const published = shipments.meta;
+  // What is asked, not in which order: a contract publishes its fields by their name.
+  const asSet = (names: readonly string[]) => [...names].sort();
+  assert.deepEqual(
+    stagesOf(importacionMeta, "state", way).map((stage) => [stage.id, stage.label]),
+    stagesOf(published, "state", { ...way, locale: "es" }).map((stage) => [
+      stage.id,
+      stage.label,
+    ]),
+  );
+  for (const state of [...CAMINO, "cancelled"]) {
+    const asked = (meta: typeof published) =>
+      stagesAhead(meta, { state }, "state", way).map((stage) => [
+        stage.id,
+        asSet(stage.missing),
+      ]);
+    assert.deepEqual(asked(importacionMeta), asked(published), state);
+  }
+  assert.deepEqual(
+    stagesAhead(published, { state: "ordered" }, "state", way).map((stage) => stage.missing),
+    [
+      ["invoice", "invoice_number"],
+      ["packages", "packing_list"],
+      ["arrives_at", "bill_of_lading"],
+      ["customs_declaration"],
+      [],
+    ],
+  );
 });

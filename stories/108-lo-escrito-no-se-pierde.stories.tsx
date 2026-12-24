@@ -1,4 +1,10 @@
-import { memoryTransport, type Method, restOperations } from "@sincpro/client-framework";
+import {
+  type CallOptions,
+  memoryTransport,
+  type Method,
+  readRoute,
+  restOperations,
+} from "@sincpro/client-framework";
 import { Action, entityView, RecordScreen, SincproApp } from "@sincpro/web-framework";
 import { FormStyleProvider, Record, ViewStyleProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -14,7 +20,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "En una ficha con varios registros, cada uno se edita por su cuenta. Mientras hay algo escrito sin guardar en uno de ellos, nada de lo que pasa alrededor lo borra: ni mirar otra pestaña, ni achicar la ventana, ni una lectura del registro principal que falla, ni una acción de su propio bloque.",
+          "En una ficha con varios registros, cada uno se edita por su cuenta. Mientras hay algo escrito sin guardar en uno de ellos, nada de lo que pasa alrededor lo borra: ni mirar otra pestaña, ni achicar la ventana, ni una lectura del registro principal que falla, ni una acción de su propio bloque, ni la lectura que quedó en camino cuando se empezó a escribir.",
       },
     },
   },
@@ -72,6 +78,18 @@ const ConUnaAccion = () => (
   </RecordScreen>
 );
 
+const Observable = () => (
+  <RecordScreen entity={socios}>
+    <RecordScreen.Actions>
+      <Action id="observar" label="Observar" primary command="observar" />
+    </RecordScreen.Actions>
+    <RecordScreen.Rail />
+    <RecordScreen.Paper>
+      <RecordScreen.Fields names={["nombre", "documento"]} />
+    </RecordScreen.Paper>
+  </RecordScreen>
+);
+
 const SuPropioBloque = () => (
   <RecordScreen entity={cuentas}>
     <RecordScreen.Rail />
@@ -97,6 +115,23 @@ const NO_RESPONDE = {
   next_step: "retry_later" as const,
 };
 
+/** Holds the readings of a record once told to, and lets them answer when the play says. */
+function compuerta() {
+  const enEspera: (() => void)[] = [];
+  let cerrada = false;
+  return {
+    cerrar: () => void (cerrada = true),
+    esperando: () => enEspera.length,
+    abrir: () => {
+      cerrada = false;
+      for (const seguir of enEspera.splice(0)) seguir();
+    },
+    pasar: () =>
+      cerrada ? new Promise<void>((seguir) => enEspera.push(seguir)) : Promise.resolve(),
+  };
+}
+const lecturas = compuerta();
+
 function App({
   ficha,
   deCuenta = false,
@@ -119,7 +154,14 @@ function App({
       caido && !route.endsWith("/levantar") && route.startsWith("/socios")
         ? NO_RESPONDE
         : undefined;
-    return restOperations(memoryTransport(servidor.tables, { latency: 20, handle, refuse }));
+    const transport = memoryTransport(servidor.tables, { latency: 20, handle, refuse });
+    return restOperations({
+      ...transport,
+      read: async <Answer,>(route: string, signal?: AbortSignal, options?: CallOptions) => {
+        await lecturas.pasar();
+        return readRoute<Answer>(transport, route, signal, options);
+      },
+    });
   }, [servidor, cae]);
   const views = useMemo(
     () => [
@@ -230,5 +272,29 @@ export const LasAccionesDelBloqueEsperan: Story = {
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: "Restablecer contraseña" })).toBeDisabled(),
     );
+  },
+};
+
+export const MientrasSeVuelveALeer: Story = {
+  parameters: descripcion(
+    "Después de una acción el registro se lee de nuevo. Quien no espera la respuesta y ya está escribiendo no pierde lo escrito: llega lo nuevo del servidor y su texto sigue ahí, sin guardar.",
+  ),
+  beforeEach: () => () => lecturas.abrir(),
+  render: () => <App ficha={Observable} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const documento = await canvas.findByRole("textbox", { name: "Documento" });
+    lecturas.cerrar();
+    await userEvent.click(canvas.getByRole("button", { name: "Observar" }));
+    await waitFor(() => expect(lecturas.esperando()).toBeGreaterThan(0));
+    await userEvent.clear(documento);
+    await userEvent.type(documento, "7654321 LP");
+    lecturas.abrir();
+    // The answer did arrive: the member is observed now.
+    await canvas.findAllByText(/^observado$/i);
+    await expect(canvas.getByRole("textbox", { name: "Documento" })).toHaveValue(
+      "7654321 LP",
+    );
+    await expect(canvas.getByRole("button", { name: "Guardar" })).toBeVisible();
   },
 };

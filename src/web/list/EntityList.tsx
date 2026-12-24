@@ -9,6 +9,7 @@ import {
   merge,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { detailOf } from "@sincpro/web-framework/core/measure";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -56,7 +57,7 @@ import {
   SearchField,
   type Tone,
 } from "@sincpro/web-ui";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import {
   type ComponentType,
   createContext,
@@ -633,46 +634,47 @@ function Metric<T extends AnyRecord = AnyRecord>({
  *
  * The stages are the model's (`useStages`): its state's values, or the ones the entity declares as
  * its way (`presented(entity, { stages })`). Every count comes in one question, whatever the
- * number of stages; the colour of each is its state's (`tones`).
+ * number of stages; the colour of each is its state's (`tones`). `sums={["value"]}` adds up each
+ * stage in that same question and says it under its count.
  */
-function Stages({ field, only }: StagesProps) {
+function Stages({
+  field,
+  only,
+  sums,
+}: StagesProps & {
+  /** The fields each stage adds up under its count — how many and how much: `sums={["value"]}`. */
+  sums?: readonly string[];
+}) {
   const state = useContext(ListContext);
   if (state === null) throw new Error("EntityList.Stages is written inside an EntityList.");
   const { listing } = state;
   const { meta, pin } = listing;
   const way = wayOf("EntityList.Stages", listing.entity, meta, { field, only });
-  const { stages, loading } = useStages(listing, way?.field ?? "", { only: way?.only });
+  const { stages, loading } = useStages(listing, way?.field ?? "", {
+    only: way?.only,
+    sums,
+  });
   if (way === undefined) return null;
   const pinned = JSON.stringify(listing.pinned);
   return (
-    <div
-      role="group"
-      aria-label={labelOf(meta, way.field, listing.locale)}
-      className="contents"
-    >
-      {stages.map(({ id, value, label, count }, i) => {
+    <MetricsRow ordered label={labelOf(meta, way.field, listing.locale)}>
+      {stages.map(({ id, value, label, count, measures }) => {
         const where = { field: way.field, operator: "=", value } as Expression;
         const active = pinned === JSON.stringify(where);
         return (
-          <Fragment key={id}>
-            {i === 0 ? null : (
-              <ChevronRight
-                aria-hidden
-                className="size-(--size-icon-sm) shrink-0 self-center text-muted"
-              />
-            )}
-            <MetricFigure
-              label={label}
-              value={count}
-              loading={loading}
-              tone={way.toneOf(id)}
-              active={active}
-              onClick={pin === undefined ? undefined : () => pin(active ? undefined : where)}
-            />
-          </Fragment>
+          <MetricFigure
+            key={id}
+            label={label}
+            value={count}
+            detail={detailOf(meta, measures, listing.locale)}
+            loading={loading}
+            tone={way.toneOf(id)}
+            active={active}
+            onClick={pin === undefined ? undefined : () => pin(active ? undefined : where)}
+          />
         );
       })}
-    </div>
+    </MetricsRow>
   );
 }
 

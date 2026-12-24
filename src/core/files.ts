@@ -142,6 +142,20 @@ function sizeText(bytes: number): string {
   return `${bytes} B`;
 }
 
+const problemIn = (error: unknown): Problem | null =>
+  typeof error === "object" && error !== null && "problem" in error
+    ? (error as { problem: Problem | null }).problem
+    : null;
+
+/** Whether what failed is the FILE — too large, of a type not taken, empty —, so the same one
+ *  would be refused again. Anything else (the network, a link that ended) is worth sending again:
+ *  a new link is asked for each time. */
+export function fileRefused(error: unknown): boolean {
+  return ["FILE_TOO_LARGE", "FILE_TYPE_NOT_ALLOWED", "FILE_EMPTY"].includes(
+    problemIn(error)?.reason ?? "",
+  );
+}
+
 /**
  * Why a file was not taken, in the copy table's words — by the problem's `reason`, with what it
  * disclosed (`max_bytes`, `allowed`), never what a screen believes a file may be.
@@ -150,10 +164,7 @@ function sizeText(bytes: number): string {
  */
 export function uploadRefusalOf(error: unknown): string {
   const copy = uploadCopy();
-  const problem =
-    typeof error === "object" && error !== null && "problem" in error
-      ? (error as { problem: Problem | null }).problem
-      : null;
+  const problem = problemIn(error);
   const said = problem?.extensions ?? {};
   switch (problem?.reason) {
     case "FILE_TOO_LARGE":

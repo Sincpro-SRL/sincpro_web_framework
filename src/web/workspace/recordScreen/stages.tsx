@@ -67,7 +67,7 @@ export function askedFields({ next, later }: StillAsked): ReadonlySet<string> {
  * bar (forge's `ISSUE_STAGES`). Which values are stages is said once with the entity
  * (`presented(entity, { stages })`); their names and their order are the model's.
  */
-export const Stages = screenPart<StagesProps>("Stages", (asked, { reading, phone }) => {
+export const Stages = screenPart<StagesProps>("Stages", (asked, { reading }) => {
   const { meta, locale, entity, record } = reading;
   const way = wayOf("RecordScreen.Stages", entity, meta, asked);
   if (way === undefined) return null;
@@ -79,8 +79,6 @@ export const Stages = screenPart<StagesProps>("Stages", (asked, { reading, phone
       stages={stages.map(({ id, label }) => ({ id, label }))}
       current={current}
       failed={way.toneOf(current) === "bad"}
-      // On a phone the whole way does not fit beside the actions: «Factura 2/6», and it opens.
-      look={phone ? "pill" : undefined}
     />
   );
 });

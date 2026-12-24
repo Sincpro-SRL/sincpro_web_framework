@@ -1,6 +1,7 @@
 import { defineMeta, field, TransportError, type Uploaded } from "@sincpro/client-framework";
 import { RecordField, type Uploads, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { restEntity } from "./support/entidad";
@@ -105,14 +106,14 @@ function Organo() {
   );
 }
 
-function Directorio() {
+function Directorio({ upload = guardar }: { upload?: typeof guardar }) {
   return (
     <Escenario
       tables={TABLES}
       entities={[organos]}
       latency={20}
       uploads={uploads}
-      upload={guardar}
+      upload={upload}
     >
       <Organo />
     </Escenario>
@@ -159,7 +160,67 @@ export const DicePorQueNoLoTomo: Story = {
         ),
       ).toBeVisible(),
     );
-    // Nothing changed in the record.
+    // Nothing changed in the record, and the refused one is not offered again: another is chosen.
     await expect(canvas.getByText(/· sin cambios$/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Enviar de nuevo" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Foto general Cambiar" })).toBeVisible();
+  },
+};
+
+export const QuitarElQueSeAcabaDeSubir: Story = {
+  render: () => <Directorio />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // What is stored may be changed, not taken away: that is the backend's to say.
+    await expect(await canvas.findByText("Directorio 2024.jpg")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Foto general Cambiar" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Quitar" })).toBeNull();
+    for (const name of ["primera.png", "segunda.png"]) {
+      await userEvent.upload(
+        input(canvasElement),
+        new File(["\x89PNG"], name, { type: "image/png" }),
+      );
+      // There once it stopped travelling: until then the button is «Cancelar».
+      await canvas.findByRole("button", { name: "Quitar" });
+      await expect(canvas.getByText(name)).toBeVisible();
+    }
+    // Taken back, the field holds what the record has — not the one sent before it.
+    await userEvent.click(canvas.getByRole("button", { name: "Quitar" }));
+    await expect(await canvas.findByText("Directorio 2024.jpg")).toBeVisible();
+    await expect(canvas.getByText(/· sin cambios$/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Quitar" })).toBeNull();
+  },
+};
+
+/** The first time the connection drops; the second it arrives. */
+function conUnCorte(): typeof guardar {
+  let cortes = 1;
+  return (link, file) => {
+    if (cortes-- > 0) throw new TransportError(link, null, null);
+    return guardar(link, file);
+  };
+}
+
+export const SeCortoLaConexion: Story = {
+  render: function Render() {
+    const [upload] = useState(conUnCorte);
+    return <Directorio upload={upload} />;
+  },
+  play: async ({ canvasElement }) => {
+    pedidos.length = 0;
+    const canvas = within(canvasElement);
+    await canvas.findByText("Directorio 2024.jpg");
+    await userEvent.upload(
+      input(canvasElement),
+      new File(["\x89PNG"], "Directorio 2026.png", { type: "image/png" }),
+    );
+    // The file was not at fault: the same one goes again, with a link of its own.
+    await userEvent.click(await canvas.findByRole("button", { name: "Enviar de nuevo" }));
+    await canvas.findByRole("button", { name: "Quitar" });
+    await expect(canvas.getByText("Directorio 2026.png")).toBeVisible();
+    await expect(pedidos).toEqual([
+      "Organo/o1/foto: Directorio 2026.png",
+      "Organo/o1/foto: Directorio 2026.png",
+    ]);
   },
 };

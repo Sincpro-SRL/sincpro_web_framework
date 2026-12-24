@@ -27,6 +27,7 @@ import {
   lineStatesOf,
   missingOf,
   needsPreview,
+  typedDuring,
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
 import { linesAnswered } from "@sincpro/web-framework/core/lines";
@@ -220,6 +221,8 @@ export function useRecord<T extends AnyRecord>(
   const [typed, setTyped] = useState<AnyRecord>(() => served?.draft?.values ?? {});
   const typedNow = useRef(typed);
   typedNow.current = typed;
+  /** The record on screen, for a reading that answers after the render that asked for it. */
+  const onScreen = useRef<AnyRecord>({});
   const [computed, setComputed] = useState<AnyRecord>({});
   const [fromServer, setFromServer] = useState<FieldStates>({});
   const [advice, setAdvice] = useState<Advice[]>([]);
@@ -289,6 +292,7 @@ export function useRecord<T extends AnyRecord>(
       );
       return () => aborter.abort();
     }
+    const typedThen = typedNow.current;
     readRecord<T>(operations, entity, id, {
       signal: aborter.signal,
       meta: knownModelOf(metas, entity) ?? null,
@@ -296,12 +300,21 @@ export function useRecord<T extends AnyRecord>(
       (answer) => {
         if (answer.meta) metas.set(entity.key, answer.meta);
         if (aborter.signal.aborted) return;
-        forget();
+        // Read again, the form stayed in the person's hands: what was typed meanwhile stays over
+        // the answer. A field typed here and written by somebody else leaves the reading out,
+        // and the save meets their version (a 409).
+        const typedMeanwhile = again
+          ? typedDuring(typedThen, typedNow.current, onScreen.current, answer.record ?? {})
+          : {};
+        if (typedMeanwhile === null) return;
+        const isTyping = Object.keys(typedMeanwhile).length > 0;
+        if (!isTyping) forget();
         setReadFor(id);
         setDraft(answer.draft);
         // A server that answers the record FROM the draft (sincpro_framework) sends no values
         // apart: the record is the draft. One that sends them apart, they are what was typed.
-        if (answer.draft?.values) setTyped(answer.draft.values);
+        if (isTyping || answer.draft?.values)
+          setTyped({ ...answer.draft?.values, ...typedMeanwhile });
         setState({
           status: "ready",
           record: answer.record,
@@ -341,6 +354,7 @@ export function useRecord<T extends AnyRecord>(
     if (Object.keys(typedNow.current).length === 0) reload();
   }, [context, writes, reload]);
   const record = useMemo(() => (state.record ?? {}) as AnyRecord, [state.record]);
+  onScreen.current = record;
   const values = useMemo(
     () => ({ ...record, ...computed, ...typed }),
     [record, computed, typed],

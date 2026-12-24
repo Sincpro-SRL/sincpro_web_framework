@@ -9,9 +9,10 @@ import { useRef, useState } from "react";
 
 /**
  * A record's file or picture, given by a person: what it holds now — its picture or its kind,
- * the name it was sent with —, and the zone that takes another — dropped, pasted or chosen —, its
+ * the name it was sent with —, in the zone that takes another — dropped, pasted or chosen —, its
  * bytes sent where the application says (`uploads`) with their progress, a cancel, a retry, and a
- * refusal in the copy's words by the backend's reason.
+ * refusal in the copy's words by the backend's reason. A file sent and not saved yet may be taken
+ * back: the field returns to what it held.
  *
  * Context: an application saved the record first, then uploaded through a picker of its own.
  * sincpro_framework takes no file inside a Command (#364): its Command asks for an upload id, the
@@ -23,24 +24,32 @@ import { useRef, useState } from "react";
 export function FileControl({
   control,
   image = false,
+  unsaved = true,
   onKept,
 }: {
   control: FieldControl;
   /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
   image?: boolean;
+  /** Whether what the field holds is still only typed: once saved, a file is the record's and is
+   *  no longer taken back from here. */
+  unsaved?: boolean;
   /** What to do once the bytes are there; by default the field takes `Published.value`. */
   onKept?: (published: Published) => void;
 }) {
   const upload = useUpload(control.about ?? { entity: "", id: null, field: control.label });
   // The file just sent, shown by its name while the field holds what it answered — until the
   // record holds it as a stored file, or the edit is discarded.
-  const [sent, setSent] = useState<{ file: AttachmentFile; value: unknown } | null>(null);
+  const [sent, setSent] = useState<{
+    file: AttachmentFile;
+    value: unknown;
+    /** What the field held before it. */
+    before: unknown;
+  } | null>(null);
+  // The field holds what the application answered for the file just sent.
+  const taken = sent !== null && sent.value !== undefined && sent.value === control.value;
   const stored = attachmentOf(control.value);
   const shown =
-    stored ??
-    (sent !== null && (sent.value === undefined || sent.value === control.value)
-      ? sent.file
-      : null);
+    stored ?? (sent !== null && (sent.value === undefined || taken) ? sent.file : null);
   const last = useRef<File | null>(null);
   const take = async (file: File) => {
     last.current = file;
@@ -49,28 +58,39 @@ export function FileControl({
     setSent({
       file: { id: file.name, name: file.name, type: file.type, size: file.size },
       value: published.value,
+      before: taken ? sent.before : control.value,
     });
     if (onKept !== undefined) onKept(published);
     else if (published.value !== undefined) control.set(published.value);
   };
+  const held = shown === null ? undefined : <FileValue file={shown} size="md" />;
+  if (control.readonly || !upload.available) return held ?? null;
+  const takeBack = () => {
+    if (sent === null) return;
+    control.set(sent.before);
+    setSent(null);
+  };
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      {shown === null ? null : <FileValue file={shown} size="md" />}
-      {control.readonly || !upload.available ? null : (
-        <DropZone
-          onFile={(file) => void take(file)}
-          accept={image ? "image/*" : undefined}
-          busy={upload.busy}
-          progress={Math.round((upload.progress ?? 0) * 100)}
-          fileName={upload.name ?? undefined}
-          error={upload.error}
-          // Nothing to cancel while nothing is on its way.
-          onCancel={upload.busy ? upload.cancel : undefined}
-          // Again through `take`: the field takes what the new link answers.
-          onRetry={() => (last.current === null ? undefined : void take(last.current))}
-          invalid={control.invalid || upload.error !== null}
-        />
-      )}
-    </div>
+    <DropZone
+      size="sm"
+      onFile={(file) => void take(file)}
+      accept={image ? "image/*" : undefined}
+      busy={upload.busy}
+      progress={Math.round((upload.progress ?? 0) * 100)}
+      fileName={upload.busy ? (upload.name ?? undefined) : undefined}
+      value={held}
+      error={upload.error}
+      // Cancelled while it is on its way; taken back while it is not saved. What is stored is
+      // the backend's: this field does not remove it.
+      onCancel={upload.busy ? upload.cancel : taken && unsaved ? takeBack : undefined}
+      // A refused file is not sent twice: another is chosen. After anything else the same one goes
+      // again, through `take`: the field takes what the new link answers.
+      onSendAgain={
+        upload.retryable && last.current !== null
+          ? () => void take(last.current as File)
+          : undefined
+      }
+      invalid={control.invalid || upload.error !== null}
+    />
   );
 }

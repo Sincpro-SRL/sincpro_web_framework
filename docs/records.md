@@ -285,7 +285,9 @@ application says. What is the application's is said once, on the provider:
 ```
 
 A refusal is said by its reason in the copy's words (`FILE_TOO_LARGE` and its limit,
-`FILE_TYPE_NOT_ALLOWED` and what it takes); `src` is where a picture inside a rich text is seen.
+`FILE_TYPE_NOT_ALLOWED` and what it takes), and asks for another file; when what failed was the
+connection, the same one is offered again (`useUpload().retryable`). A file sent and not saved yet may
+be taken back: the field returns to what it held. `src` is where a picture inside a rich text is seen.
 Without `uploads` a file field is only read. A field the model does not mark as formatted text
 asks for it by reference — `<RecordField record={notice} name="body" as={richTextControl} />` —,
 a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
