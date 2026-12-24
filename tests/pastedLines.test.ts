@@ -230,7 +230,7 @@ test("a record among many that say its name is found, and never by a word that i
     row("YES", "Yeso", "Escayola"),
     row("CAL", "Cal Viva"),
     ...Array.from({ length: 40 }, (_, at) =>
-      row(`B-${String(at)}`, `CAL viva ${String(at)}`),
+      row(`D-${String(at)}`, `CAL viva ${String(at)}`),
     ),
   ];
   const meta = { ...productoMeta, search: undefined } as typeof productoMeta;
@@ -239,7 +239,8 @@ test("a record among many that say its name is found, and never by a word that i
     (await recordNamed(operations, productos, meta, text))?.id ?? null;
   // Forty come before it, and the search answers eight.
   assert.equal(await named("Cemento"), "CEM");
-  // In other letters, with more than a page that say it, nobody knows whether it is the only one.
+  // In other letters, with more than a page that say it, nobody knows whether it is the only one:
+  // the first of the page is called just so, and there may be another behind.
   assert.equal(await named("cal viva"), null);
 });
 
