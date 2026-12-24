@@ -335,6 +335,20 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   handing one back run many more — `RECORD_SEQUENCES=2000 npx vitest run --project model
 tests/recordAtRandom.test.tsx` — and one that fails alone, with `RECORD_SEED=<its number>
 RECORD_SEQUENCES=1`.
+- **What `useListing` holds belongs to an `Opening` too**: the entity, its input and the scope. When
+  one changes, the new reading starts from `questionUnder(base, narrowing)`: from the scope alone,
+  the bar said a filter the rows did not have. Other `operations` are the same reading asked again
+  (`latestOperations`), never a new source.
+- **`listing.text` is what is typed; `narrowing.text` is what was asked.** Whatever derives a
+  question — groups, stages, a pivot — reads the second, or it asks once per letter.
+- **A cursor belongs to one question.** What `useGroups` holds of a group remembers the bucket it was
+  read `of`: with another bucket there is nothing to add to it, it is read whole. And a reading asked
+  «again» takes the place of the one on its way (`reads`): skipped because «one is already being
+  read», the group stayed with the search of before.
+- **A change to `useListing`, `useGroups` or `useSelection` goes through
+  `tests/listingAtRandom.test.tsx` and `tests/groupsAtRandom.test.tsx`**, as `useRecord` does through
+  its own: `LISTING_SEQUENCES=2000`, and `LISTING_SEED=<its number> LISTING_SEQUENCES=1` for one that
+  fails. What must hold is worked out from the rows and the gestures, never from the hook.
 - **A failure does not say whether it was a reading; who asked does.** The provider marks what a
   Query fails with (`withRepeatableReadings`, `core/repeatable.ts`), so with the network down a
   reading offers «Retry» and a write does not (`explain`). A piece that reads outside the provider's

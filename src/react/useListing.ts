@@ -14,7 +14,9 @@ import {
   type Expression,
   merge,
   type Meta,
+  pack,
   type Page,
+  plain,
   type ReadingStatus,
   resource,
   resumingFrom,
@@ -55,7 +57,8 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
   input: Readonly<Record<string, string>>;
   /**
    * The question on screen — scope, search, filter and order — without a page: what a grouping
-   * of the same set asks with (`useGroups`), so groups and rows never disagree.
+   * of the same set asks with (`useGroups`), so groups and rows never disagree. What is being
+   * typed is in it once the typing pauses, as it is in the rows.
    */
   question: Criteria<T>;
   rows: T[];
@@ -114,8 +117,12 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
    *
    * Context: grouped, the list kept asking its ungrouped page under the groups on every
    * narrowing — a request whose answer nobody drew.
+   *
+   * `counted`: how many records the other reading found, which is this listing's `count` until
+   * the hold ends. Its own is of the last question it read, and «choose the 187 that match» said
+   * it over a search that matched 12.
    */
-  hold: (on: boolean) => void;
+  hold: (on: boolean, counted?: Count | null) => void;
   /**
    * A cut pinned under the search — a list's figure pressed («Pendientes»), a quick filter —:
    * ANDed with whatever the search bar puts, which never replaces it, and dropped with
@@ -166,6 +173,7 @@ export type ListingOptions<T> = {
 const TYPING_PAUSE = 200;
 
 type Narrowing<T> = {
+  /** What is searched for: what was typed, once the typing paused. */
   text: string;
   selection: Expression<T> | undefined;
   order: readonly Sort[];
@@ -175,6 +183,38 @@ type Narrowing<T> = {
   pinned?: Expression<T> | undefined;
   viewport?: Expression<T>;
 };
+
+const NOTHING_NARROWED = { text: "", selection: undefined, order: [] as readonly Sort[] };
+const FIRST_PAGE: (string | null)[] = [null];
+
+/** What a listing is of, and the question and the page its reading was opened with. */
+type Opening<T> = {
+  entity: string;
+  inputKey: string;
+  baseKey: string;
+  start: Criteria<T>;
+  page: Page<T> | undefined;
+};
+
+/** The scope of a listing under what a person narrows it by. */
+function questionUnder<T extends AnyRecord>(
+  base: Criteria<T>,
+  by: Narrowing<T>,
+  meta: Meta | null,
+): Criteria<T> {
+  let criteria = base;
+  for (const selection of [
+    searchOver<T>(meta, by.text),
+    by.selection,
+    by.viewport,
+    by.pinned,
+  ])
+    if (selection !== undefined) criteria = merge<T>(criteria, { selection });
+  if (by.order.length > 0) criteria = merge<T>(criteria, { order: [...by.order] });
+  if (by.size !== undefined)
+    criteria = { ...criteria, pagination: { ...criteria.pagination, limit: by.size } };
+  return criteria;
+}
 
 export function useListing<
   T extends AnyRecord,
@@ -189,84 +229,134 @@ export function useListing<
   const cut = useListScope<T>(entity.key);
   // The first page's question — the list's scope, the cut, the caller's criteria, the page
   // size —: the same `readListing` asks on a server, so a page read there is this one.
-  const { input, criteria: asked } = listingAsk(given, own, cut);
+  const { input, criteria: base } = listingAsk(given, own, cut);
+  const paging = own.paging ?? "pages";
+  const size = base.pagination?.limit ?? 50;
+  const maxRows = own.maxRows ?? 500;
+  // `input` and `base` are the caller's literals: their content is what counts.
   const inputKey = JSON.stringify(input);
+  const baseKey = pack(plain(base));
+
+  // A definition already known — the contract's, a face's — draws the columns before the first
+  // page arrives. Kept across refinements: one in flight must not blank the columns.
+  const known = useRef<Meta | null>(null);
+  const [narrowing, setNarrowing] = useState<Narrowing<T>>(NOTHING_NARROWED);
+  // What is in the search box: asked once the typing pauses (`narrowing.text`).
+  const [typed, setTyped] = useState("");
+  // `pages` mode: the cursor that opens each page walked so far — page 0 opens with none.
+  const [cursors, setCursors] = useState<(string | null)[]>(FIRST_PAGE);
+
+  /* What this listing is of: its entity, its input and its scope. Another one — the next
+     customer, another record's payments — is another set: read from its first page, UNDER what
+     the person narrows by, which is still in the bar. It used to start from the scope alone, and
+     the bar said a filter the rows did not have. */
+  const [opening, setOpening] = useState<Opening<T>>(() => ({
+    entity: entity.key,
+    inputKey,
+    baseKey,
+    start: base,
+    page: own.page,
+  }));
+  const isOther = opening.entity !== entity.key;
+  if (isOther || opening.inputKey !== inputKey || opening.baseKey !== baseKey) {
+    // Another entity has other fields: nothing asked of the one before means anything here.
+    if (isOther) known.current = null;
+    const kept: Narrowing<T> = isOther ? NOTHING_NARROWED : narrowing;
+    const start = questionUnder(
+      base,
+      kept,
+      known.current ?? knownModelOf(metas, entity) ?? null,
+    );
+    setOpening({
+      entity: entity.key,
+      inputKey,
+      baseKey,
+      start,
+      // A page read for another scope is not this one's.
+      page:
+        own.page !== opening.page && pack(plain(start)) === baseKey ? own.page : undefined,
+    });
+    if (isOther) {
+      setNarrowing(NOTHING_NARROWED);
+      setTyped("");
+    }
+    setCursors(FIRST_PAGE);
+  }
+  known.current ??= knownModelOf(metas, entity) ?? null;
+
+  // The operations of now: other ones — a session renewed — are the same reading, asked again.
+  const latestOperations = useRef(operations);
+  latestOperations.current = operations;
+  // «Load more» read again: as many rows as were on screen, never back to the first page.
+  const rowsAgain = useRef(0);
   const source = useMemo(
     () =>
-      resource<T>((criteria, signal) =>
-        readPage<T>(operations, entity, criteria, {
+      resource<T>((criteria, signal) => {
+        const again = rowsAgain.current;
+        rowsAgain.current = 0;
+        const limit = Math.max(criteria.pagination?.limit ?? 0, again);
+        const question =
+          again === 0
+            ? criteria
+            : { ...criteria, pagination: { ...criteria.pagination, limit } };
+        return readPage<T>(latestOperations.current, entity, question, {
           signal,
           input,
           // Read when asked: a definition a face brought later (`ModelDefinitions`) counts.
           meta: knownModelOf(metas, entity) ?? null,
-        }),
-      ),
-    // `input` is the caller's literal: its content is what counts.
+        });
+      }),
+    // The entity, the input and the scope are what `opening` says.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [operations, entity, metas, inputKey],
+    [metas, opening],
+  );
+  const reading = useReading(
+    source,
+    opening.start,
+    opening.page === undefined ? {} : { page: opening.page },
   );
 
-  // A definition already known — the contract's, a face's — draws the columns before the first
-  // page arrives.
-  const [preloaded] = useState(() => knownModelOf(metas, entity));
-  const paging = own.paging ?? "pages";
-  const size = asked.pagination?.limit ?? 50;
-  const maxRows = own.maxRows ?? 500;
-  const base: Criteria<T> = asked;
-  const reading = useReading(source, base, own.page === undefined ? {} : { page: own.page });
-  // `pages` mode: the cursor that opens each page walked so far — page 0 opens with none.
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
-
-  // The definition is kept across refinements: a refine in flight must not blank the columns.
-  const known = useRef<Meta | null>(preloaded ?? null);
   if (reading.meta && reading.meta !== known.current) {
     known.current = reading.meta;
     metas.set(entity.key, reading.meta);
   }
   const meta = reading.meta ?? known.current;
 
-  const [narrowing, setNarrowing] = useState<Narrowing<T>>({
-    text: "",
-    selection: undefined,
-    order: [],
-  });
+  const readAgain = (adding = 0) => {
+    if (paging === "more")
+      rowsAgain.current = Math.min(maxRows, reading.rows.length + adding);
+    void reading.reload();
+  };
+  const latestReadAgain = useRef(readAgain);
+  latestReadAgain.current = readAgain;
+
   const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (typing.current && clearTimeout(typing.current)), []);
-  // Another company (the process's context changed), or a write to what it lists — anyone's: a
-  // save, a use case, a panel beside —: the same question read again, its filter, order and page
-  // kept, never a reading started over.
+  // Another company (the process's context changed), a session renewed (other operations), or a
+  // write to what it lists — anyone's: a save, a use case, a panel beside —: the same question
+  // read again, its filter, order and page kept, never a reading started over.
   const writes = useWrites(entity);
-  const askedFor = useRef({ context, writes });
+  const askedFor = useRef({ context, writes, operations });
   // Held while another reading answers for the set (`hold`): what would have been asked is only
   // marked, and asked once when the hold ends.
   const held = useRef(false);
+  const [countedApart, setCountedApart] = useState<Count | null | undefined>(undefined);
   const stale = useRef(false);
   useEffect(() => {
-    if (askedFor.current.context === context && askedFor.current.writes === writes) return;
-    askedFor.current = { context, writes };
+    const last = askedFor.current;
+    if (last.context === context && last.writes === writes && last.operations === operations)
+      return;
+    askedFor.current = { context, writes, operations };
     if (held.current) stale.current = true;
-    else void reading.reload();
-  }, [context, writes, reading]);
+    else latestReadAgain.current();
+  }, [context, writes, operations]);
 
-  const narrowed = (next: Narrowing<T>): Criteria<T> => {
-    let criteria: Criteria<T> = base;
-    const found = searchOver<T>(meta, next.text);
-    if (found !== undefined) criteria = merge<T>(criteria, { selection: found });
-    if (next.selection !== undefined)
-      criteria = merge<T>(criteria, { selection: next.selection });
-    if (next.viewport !== undefined)
-      criteria = merge<T>(criteria, { selection: next.viewport });
-    if (next.pinned !== undefined) criteria = merge<T>(criteria, { selection: next.pinned });
-    if (next.order.length > 0) criteria = merge<T>(criteria, { order: [...next.order] });
-    if (next.size !== undefined)
-      criteria = { ...criteria, pagination: { ...criteria.pagination, limit: next.size } };
-    return criteria;
-  };
+  const narrowed = (next: Narrowing<T>) => questionUnder(base, next, meta);
 
   const refine = useCallback(
     (next: Narrowing<T>) => {
       // Another question starts on its first page: a cursor belongs to one order and one filter.
-      setCursors([null]);
+      setCursors(FIRST_PAGE);
       if (held.current) stale.current = true;
       else void reading.refine(narrowed(next));
     },
@@ -302,26 +392,51 @@ export function useListing<
   // Two changes in one gesture — the builder applies a filter AND an order — must both stand:
   // each starts from the latest, never from the render that made the callback (the second one
   // used to undo the first).
-  const now = useRef(narrowing);
-  now.current = narrowing;
-  const narrow = (change: Partial<Narrowing<T>>, debounce: boolean) => {
-    const next = { ...now.current, ...change };
-    now.current = next;
+  const now = useRef({ narrowing, typed });
+  now.current = { narrowing, typed };
+  const narrow = (change: Partial<Narrowing<T>>) => {
+    // What was typed goes with whatever is asked first: it does not wait for its pause.
+    const next = { ...now.current.narrowing, text: now.current.typed, ...change };
+    now.current = { narrowing: next, typed: next.text };
     setNarrowing(next);
     if (typing.current) clearTimeout(typing.current);
-    // The pause ends with the refine of THAT moment, not of the keystroke: a model that arrived
-    // meanwhile fills the search, instead of a stale refine asking unfiltered (CI found it).
-    if (debounce) typing.current = setTimeout(() => latest.current(next), TYPING_PAUSE);
-    else refine(next);
+    // The refine of NOW, not of the render of the keystroke: a model that arrived meanwhile
+    // fills the search, instead of a stale refine asking unfiltered (CI found it).
+    latest.current(next);
+  };
+  const latestNarrow = useRef(narrow);
+  latestNarrow.current = narrow;
+  /* The question changes when the typing pauses, and with it everything that asks it: the rows,
+     the groups, the stages. Changed at every key, each letter was a count over the whole set. */
+  const search = (text: string, options?: { now?: boolean }) => {
+    now.current = { ...now.current, typed: text };
+    setTyped(text);
+    if (options?.now === true) return narrow({});
+    if (typing.current) clearTimeout(typing.current);
+    typing.current = setTimeout(() => latestNarrow.current({}), TYPING_PAUSE);
   };
 
+  // The page on screen emptied — its last records were archived, or moved to another stage —:
+  // the one before it, never «nothing here» over a set that has records.
+  const isPastEnd =
+    paging === "pages" &&
+    index > 0 &&
+    reading.status === "ready" &&
+    reading.rows.length === 0;
+  const stepBack = useRef(() => {});
+  stepBack.current = () => turn(cursors.slice(0, -1));
+  useEffect(() => {
+    if (isPastEnd) stepBack.current();
+  }, [isPastEnd]);
+
   // Stable: a screen holds it from an effect, and reads only refs.
-  const hold = useCallback((on: boolean) => {
+  const hold = useCallback((on: boolean, counted: Count | null = null) => {
+    setCountedApart(on ? counted : undefined);
     if (held.current === on) return;
     held.current = on;
     if (on || !stale.current) return;
     stale.current = false;
-    latest.current(now.current);
+    latest.current(now.current.narrowing);
   }, []);
 
   return {
@@ -333,32 +448,36 @@ export function useListing<
     pinned: narrowing.pinned,
     viewport: narrowing.viewport,
     setViewport: (viewport) => {
-      if (JSON.stringify(viewport) !== JSON.stringify(now.current.viewport))
-        narrow({ viewport }, false);
+      if (JSON.stringify(viewport) !== JSON.stringify(now.current.narrowing.viewport))
+        narrow({ viewport });
     },
-    pin: (cut) => narrow({ pinned: cut }, false),
+    pin: (cut) => narrow({ pinned: cut }),
     rows: reading.rows,
     meta,
-    count: reading.count,
+    count: countedApart === undefined ? reading.count : countedApart,
     dropped: reading.dropped,
-    status: reading.status,
+    status: isPastEnd ? "loading" : reading.status,
     error: reading.error,
     hasMore: paging === "more" && reading.hasMore && !capped,
     locale,
     more: () => {
-      if (paging === "more" && !capped) void reading.more();
+      if (paging !== "more" || capped) return;
+      // The rows on screen could not be read again: a page added under them would say `ready`
+      // over rows that may be gone. They are read with it.
+      if (reading.status === "failed") return readAgain(pageSize);
+      void reading.more();
     },
-    reload: () => void reading.reload(),
-    text: narrowing.text,
-    search: (text, options) => narrow({ text }, options?.now !== true),
+    // Written out: a button hands `reload` its event.
+    reload: () => readAgain(),
+    text: typed,
+    search,
     selection: narrowing.selection,
-    filter: (selection) => narrow({ selection }, false),
+    filter: (selection) => narrow({ selection }),
     order: narrowing.order,
     orderBy: (order) =>
-      narrow(
-        { order: order === null ? [] : Array.isArray(order) ? order : [order as Sort] },
-        false,
-      ),
+      narrow({
+        order: order === null ? [] : Array.isArray(order) ? order : [order as Sort],
+      }),
     paging,
     page: {
       index,
@@ -379,7 +498,7 @@ export function useListing<
     resize: (next) => {
       const rows = Math.min(maxRows, Math.max(1, Math.floor(next)));
       if (!Number.isFinite(rows) || rows === pageSize) return;
-      narrow({ size: rows }, false);
+      narrow({ size: rows });
     },
     capped,
     hold,

@@ -235,6 +235,37 @@ count is the server's, capped; typing waits for a pause; a newer question cancel
 the model definition is asked once per entity; repeated reads come from a cache that a write
 clears. Story «15 · Un conjunto grande sin congelar» runs it over 200 000 rows.
 
+### The person stays where they were
+
+A list reads again often: somebody wrote, the customer it is about changed, the session was
+renewed. None of it moves the person, and the screen asks for none of it:
+
+- **What was searched, filtered and ordered stays** when the scope changes (another customer, the
+  same search) and when the provider is given other operations. Another entity starts clean: it has
+  other fields.
+- **«Load more» keeps its rows**: read again, it asks for as many as were on screen.
+- **A page that emptied steps back** by itself. It never says there is nothing over a set that
+  holds something.
+- **An open group stays open, on its page.** Asked something else, it goes to its first page.
+- **What is typed is asked once**, when the typing pauses: the rows, the groups, the stages and the
+  pivot together.
+
+What is chosen is one thing: the number said, the boxes on screen and the records an action is done
+to. «All that match» and a group chosen whole are questions, so they say how many match **now**.
+Split the list another way and the groups chosen whole are let go, with no box left to show them.
+A list drawn by hand wires both with one line:
+
+```tsx
+const listing = useListing(invoices);
+const groups = useGroups(listing);
+const chosen = useSelection(listing);
+useChosenGroups(chosen, groups); // `EntityList` does it itself
+```
+
+A group chosen whole that ends up past the pages of groups read keeps the last count known of it.
+Story 119; the order in which answers land is proved by `tests/listingAtRandom.test.tsx` and
+`tests/groupsAtRandom.test.tsx`.
+
 ### Changing a field on many records
 
 ```tsx

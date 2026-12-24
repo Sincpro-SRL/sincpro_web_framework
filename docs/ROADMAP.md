@@ -44,6 +44,16 @@ so that no screen writes a rule.
   somebody else's written over when the record was read twice after a save; a conflict that kept a
   failed reading from being tried again; and a draft kept, dropped or read back in another order,
   which ended in a conflict of one person with themselves.
+- **The same for the lists, and eleven errors with it** (2026-12-24, `tests/listingAtRandom.test.tsx`,
+  `tests/groupsAtRandom.test.tsx`, story 119). All were in the released version. Another scope or a
+  renewed session dropped the search, the filter, the order and the page while the bar still showed
+  them; «load more» went back to its first page after any write, and after a reading that failed it added a page under rows that were gone; an emptied page said there was
+  nothing; the groups and the stages were asked once per letter typed; a group opened while another
+  search arrived kept the rows of the search before; «more» in a group asked with the cursor of
+  another question; an open group went back to its first page after a write; «all that match» and a
+  group chosen whole kept the count of when they were chosen, while the action ran over the ones of
+  now; and a group let go around a subgroup already let go was subtracted with it, as a row ticked before its group was counted twice. **Limit:** a group chosen whole that falls
+  past the pages of groups read keeps its last count.
 - **With the network down a reading had no «Retry»**: a request nobody answered was read as a write
   that may have run, in every list and record. The provider says which calls only read.
 - **Tried on a real service** (story 117, `stories/support/imports-contract/`): that is what found it.

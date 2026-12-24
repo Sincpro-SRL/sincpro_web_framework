@@ -71,7 +71,13 @@ export {
   useRecordLifecycle,
 } from "@sincpro/web-framework/react/useRecordLifecycle";
 export { useRelated } from "@sincpro/web-framework/react/useRelated";
-export { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
+export {
+  type ChosenGroup,
+  type ListSelection,
+  splitOf,
+  useChosenGroups,
+  useSelection,
+} from "@sincpro/web-framework/react/useSelection";
 export {
   type ServiceCommand,
   useServiceCommand,

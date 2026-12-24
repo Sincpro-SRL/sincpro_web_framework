@@ -15,6 +15,7 @@ import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
 import { installDocument } from "./support/document";
+import { numbersOf } from "./support/random";
 
 /**
  * `useRecord` under hundreds of sequences nobody would think of writing: type, save, read again,
@@ -51,17 +52,6 @@ const personMeta = defineMeta({
 const routes = { list: "/people", edit: "PUT /people/{id}" };
 const people = restEntity<Person>("people:person", routes);
 const peopleWithDrafts = restEntity<Person>("people:drafted", { ...routes, drafts: true });
-
-/** mulberry32: small, and the same numbers on every machine. */
-function numbersOf(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
 
 const conflict = () =>
   new TransportError("/people", 409, {

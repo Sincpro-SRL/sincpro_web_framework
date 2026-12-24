@@ -6,7 +6,10 @@ import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
 import type { SavedView } from "@sincpro/web-framework/core/savedViews";
-import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import {
+  type ListSelection,
+  useChosenGroups,
+} from "@sincpro/web-framework/react/useSelection";
 import {
   purposeOf,
   useListChoosing,
@@ -293,6 +296,7 @@ export function useEntityList<
     present,
     idOf,
   });
+  useChosenGroups(chosen.chosen, grouping.groups);
   // A grouped list chooses a group whole from its band, and answers for a row by the group it
   // is drawn in — a row of a group chosen whole is chosen without its key ever being ticked.
   const selection =
