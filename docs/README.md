@@ -12,6 +12,7 @@ runnable example, the reference, and what it does not do.
 | Showing N records: search, filter, group, page     | [Lists](lists.md)                                                       |
 | Showing and editing one record                     | [Records](records.md)                                                   |
 | Writing how a value or a record reads              | [Values and records](values-and-records.md)                             |
+| Showing where N records are on their way           | [Stages](stages.md)                                                     |
 | Acting: a Command or a use case                    | [Commands](commands.md)                                                 |
 | Moving one process between several people          | [Interactions](interactions.md)                                         |
 | Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md)          |
@@ -30,6 +31,7 @@ runnable example, the reference, and what it does not do.
 | [Values and records](values-and-records.md)       | How does a value or a record read the same in a cell, a card and a link?         |
 | [Lists](lists.md)                                 | How are N records searched, grouped and paged without freezing?                  |
 | [Records](records.md)                             | How is one record edited without losing or overwriting work?                     |
+| [Stages](stages.md)                               | How many wait in each stage, and what does each one lack?                        |
 | [Commands](commands.md)                           | How does a screen act once, after showing what it would do?                      |
 | [Interactions](interactions.md)                   | How do several people move one process, and who says which step follows?         |
 | [Queries and changes](queries-and-changes.md)     | How does every screen read again when anyone writes?                             |
@@ -76,6 +78,8 @@ hook and draw your own, or go straight to the loose piece.
 | A record's whole screen               | `EntityRecord`, `entityView` without `record`                                | `useRecordScreen`                      | `formOf`                                                     |
 | One region of a record screen         | `RecordScreen.*` (`Rail`, `Paper`, `Fields`, `Pages`, `Audit`…)              | `useScreenRecord`                      | web-ui's `Record.*`                                          |
 | One region of a list                  | `EntityList.*` (`Bar`, `Search`, `Table`, `Board`, `Pager`…)                 | `useScreenListing`, `useEntityList`    | web-ui's `List.*`                                            |
+| How many in each stage                | `EntityList.Stages`                                                          | `useStages`                            | `stagesOf`                                                   |
+| What the next stage asks for          | `RecordScreen.Stages`, `RecordScreen.NextStage`, `NextStageTag`              | —                                      | `stagesAhead`, `needsToReach`                                |
 | The models a face brings              | `ModelDefinitions entities metas events`; `SincproApp` without `operations`  | —                                      | `metasOf`, `eventMetasOf` (client-framework)                 |
 | What a record screen says of it       | `RecordScreen title subtitle tag creating moment actions`                    | `useRecordScreen` (same options)       | web-ui's `Record identity`, `Record.Dock moment`             |
 | What hangs off a record, counted      | `RecordScreen links` (`RelatedLink`: entity, `where`, title)                 | `useCounts`                            | `listRef`                                                    |

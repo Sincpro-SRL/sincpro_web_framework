@@ -1,0 +1,281 @@
+import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
+import type { Criteria } from "@sincpro/criteria";
+import {
+  Action,
+  ChoiceTag,
+  entityView,
+  ListScreen,
+  NextStageTag,
+  RecordScreen,
+  SincproApp,
+  useListing,
+} from "@sincpro/web-framework";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ArrowRight, Ban } from "lucide-react";
+import { useMemo } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import {
+  ETAPAS,
+  type Importacion,
+  importaciones,
+  importacionMeta,
+  servidorDeImportaciones,
+} from "./support/importaciones";
+
+const meta: Meta = {
+  title: "Casos de uso/116 · Cuántos hay en cada etapa",
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Diez importaciones en camino: pedido, factura, packing list, embarque, aduana, recibida. **¿Cuántas hay en cada etapa, qué le falta a cada una y qué hago con esta?**\n\n- **En la lista**, `EntityList.Stages` (dentro de `Metrics`) dibuja una cifra por etapa, en orden y con las vacías también. El servidor las cuenta **en una sola pregunta** sobre la búsqueda de la lista; tocar una acota la lista a esa etapa.\n- **En cada fila o tarjeta**, `NextStageTag` dice qué le falta para seguir, o que está lista.\n- **En el registro**, `RecordScreen.Stages` agrega la barra de etapas y, arriba del papel, lo que pide la siguiente **con su control**: el número se escribe y el PDF se sube ahí mismo.\n\nNadie escribe una lista de etapas ni de requisitos en la pantalla: las etapas son los valores del estado y los requisitos, los `required_when` que el modelo publica. Lo único que dice la aplicación es cuáles son el camino (`presented(entity, { stages })`): «Anulada» es una salida. Avanzar es un Command de la aplicación, y la regla la tiene el servidor.",
+      },
+    },
+  },
+};
+export default meta;
+type Story = StoryObj;
+
+/** Where it is and what holds it there: the stage's cell says both. */
+function Etapa({ row }: { row: Importacion }) {
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <ChoiceTag entity={importaciones} field="state" value={row.state} />
+      <NextStageTag entity={importaciones} record={row} />
+    </span>
+  );
+}
+
+/** The list: how many wait in each stage over the rows, and the same set as a board. */
+function Importaciones() {
+  return (
+    <ListScreen listing={useListing(importaciones)} views={["table", "rows", "board"]}>
+      <ListScreen.Metrics>
+        <ListScreen.Stages />
+      </ListScreen.Metrics>
+      <ListScreen.Column name="state" cell={Etapa} />
+    </ListScreen>
+  );
+}
+
+/** The record: its way, what the next stage asks, and the application's Command that moves it. */
+function UnaImportacion() {
+  return (
+    <RecordScreen entity={importaciones}>
+      <RecordScreen.Stages />
+      <RecordScreen.Actions>
+        <Action<Importacion>
+          id="avanzar"
+          label="Pasar a la siguiente"
+          icon={ArrowRight}
+          primary
+          command="avanzar"
+          when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
+        />
+        <Action<Importacion>
+          id="anular"
+          label="Anular"
+          icon={Ban}
+          command="anular"
+          when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
+        />
+      </RecordScreen.Actions>
+    </RecordScreen>
+  );
+}
+
+/** What the service was asked, to say how many questions a screen cost. */
+let preguntas: Criteria[] = [];
+
+function App({ abre, sinAgrupar = false }: { abre?: string; sinAgrupar?: boolean }) {
+  const { transport, uploads } = useMemo(() => {
+    const servidor = servidorDeImportaciones();
+    preguntas = [];
+    const memoria = memoryTransport(servidor.tables, {
+      latency: 20,
+      handle: servidor.handle,
+      upload: servidor.upload,
+      observe: (_route, criteria) => void preguntas.push(criteria),
+    });
+    const lee: Transport["read"] = (route, ...rest) =>
+      sinAgrupar && route.includes("group_by")
+        ? Promise.reject(new Error("no agrupa por la etapa"))
+        : memoria.read!(route, ...rest);
+    return { uploads: servidor.uploads, transport: { ...memoria, read: lee } };
+  }, [sinAgrupar]);
+  const operations = useMemo(() => restOperations(transport), [transport]);
+  const views = useMemo(
+    () => [
+      entityView(importaciones, {
+        operations,
+        name: "Importaciones",
+        list: Importaciones,
+        record: UnaImportacion,
+      }),
+    ],
+    [operations],
+  );
+  return (
+    <div className="flex h-dvh min-h-0 flex-col bg-ground">
+      <SincproApp
+        operations={operations}
+        transport={transport}
+        uploads={uploads}
+        views={views}
+        entities={[importaciones]}
+        start={abre === undefined ? importaciones.ref() : importaciones.ref(abre)}
+        metas={{ [importaciones.key]: importacionMeta }}
+      />
+    </div>
+  );
+}
+
+/** The figures of the way as a person reads them: «Pedido 2». */
+const cifras = (root: HTMLElement) =>
+  within(within(root).getByRole("group", { name: "Etapa" }))
+    .getAllByRole("button")
+    .map((one) => {
+      const [count, label] = [...one.querySelectorAll("span")].map(
+        (span) => span.textContent,
+      );
+      return `${label} ${count}`;
+    });
+const filas = (root: HTMLElement) => [...root.querySelectorAll("tbody tr")];
+
+export const EnLaLista: Story = {
+  render: () => <App />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // In the model's order, the empty stage too, and «Anulada» nowhere: it is not on the way.
+    await waitFor(() =>
+      expect(cifras(canvasElement)).toEqual([
+        "Pedido 2",
+        "Factura 4",
+        "Packing list 2",
+        "Embarque 0",
+        "Aduana 1",
+        "Recibida 1",
+      ]),
+    );
+    expect(cifras(canvasElement)).toHaveLength(ETAPAS.length);
+    // One question for the six of them, whatever their number.
+    expect(preguntas.filter((one) => one.grouping !== undefined)).toHaveLength(1);
+
+    // Pressed, the list is that stage; the others still say how many wait there.
+    await userEvent.click(canvas.getByRole("button", { name: /Factura/ }));
+    await waitFor(() => expect(filas(canvasElement)).toHaveLength(4));
+    expect(cifras(canvasElement)[0]).toBe("Pedido 2");
+    expect(canvas.getByRole("button", { name: /Factura/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // And pressed again, all of them: the cancelled one too, which is a record like any other.
+    await userEvent.click(canvas.getByRole("button", { name: /Factura/ }));
+    await waitFor(() => expect(filas(canvasElement)).toHaveLength(11));
+  },
+};
+
+export const LasCifrasSiguenALaBusqueda: Story = {
+  render: () => <App />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(cifras(canvasElement)[0]).toBe("Pedido 2"));
+    await userEvent.type(canvas.getByRole("combobox", { name: "Buscar" }), "Nordic{Enter}");
+    // The supplier's own: the server counted the search, not the rows on screen.
+    await waitFor(() =>
+      expect(cifras(canvasElement)).toEqual([
+        "Pedido 0",
+        "Factura 1",
+        "Packing list 1",
+        "Embarque 0",
+        "Aduana 0",
+        "Recibida 0",
+      ]),
+    );
+  },
+};
+
+export const SinContarNoEsCero: Story = {
+  render: () => <App sinAgrupar />,
+  play: async ({ canvasElement }) => {
+    // The server does not count them: a dash, never a zero nobody counted — and the list is there.
+    await waitFor(() => expect(filas(canvasElement)).toHaveLength(11));
+    await waitFor(() => expect(cifras(canvasElement)[0]).toBe("Pedido —"));
+  },
+};
+
+export const QueLeFaltaACadaUna: Story = {
+  render: () => <App />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(cifras(canvasElement)[1]).toBe("Factura 4"));
+    await userEvent.click(canvas.getByLabelText("Tablero"));
+    await userEvent.click(canvas.getByRole("button", { name: /Factura/ }));
+    // Four with their invoice: three wait for a packing list, one only for somebody to move it.
+    await waitFor(() =>
+      expect(canvas.getAllByText("Falta: Bultos, Packing list en PDF")).toHaveLength(3),
+    );
+    await expect(canvas.getByText("Listo para «Packing list»")).toBeVisible();
+  },
+};
+
+const entrada = (root: HTMLElement) =>
+  root.querySelector<HTMLInputElement>('input[type="file"]')!;
+
+export const EnElRegistro: Story = {
+  render: () => <App abre="imp-1" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("heading", { name: "IMP-001" });
+    // Where it is, and what the next stage asks — not what a later one will.
+    await expect(await canvas.findByText("Antes de «Factura»")).toBeVisible();
+    await expect(canvas.getByText("0 de 2")).toBeVisible();
+    // Nothing is on its way yet, so there is nothing to cancel.
+    await expect(canvas.queryByRole("button", { name: "Cancelar" })).toBeNull();
+    // What the later ones will ask waits folded, by their name: it does not crowd this step.
+    const despues = canvas.getByRole("button", { name: /Más adelante/ });
+    await expect(despues).toHaveAttribute("aria-expanded", "false");
+    await expect(despues).toHaveTextContent("Packing list · Embarque · Aduana");
+    // The server keeps the rule: moved too soon, it refuses and says why.
+    await userEvent.click(canvas.getByRole("button", { name: "Pasar a la siguiente" }));
+    await expect(
+      await within(document.body).findByText(/todavía no puede pasar/),
+    ).toBeInTheDocument();
+  },
+};
+
+export const SubirElPapelYAvanzar: Story = {
+  render: () => <App abre="imp-1" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("0 de 2");
+    // Both asked for right there: typed, and uploaded.
+    await userEvent.type(canvas.getByRole("textbox", { name: /N.º de factura/ }), "CI-3001");
+    await expect(await canvas.findByText("1 de 2")).toBeVisible();
+    await userEvent.upload(
+      entrada(canvasElement),
+      new File(["%PDF-1.7"], "factura-3001.pdf", { type: "application/pdf" }),
+    );
+    await expect(await canvas.findByText("Está todo")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    // Saved, moved, and the block asks for what comes next.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Pasar a la siguiente" }),
+    );
+    await expect(await canvas.findByText("Antes de «Packing list»")).toBeVisible();
+    await expect(canvas.queryByText("Antes de «Factura»")).toBeNull();
+  },
+};
+
+export const FueraDelCamino: Story = {
+  render: () => <App abre="imp-11" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("heading", { name: "IMP-011" });
+    // A cancelled one is on no stage: its tag says so, and nothing asks it for papers.
+    await expect(await canvas.findByText("Anulada")).toBeVisible();
+    await expect(canvas.queryByText(/Antes de «/)).toBeNull();
+    await expect(canvas.queryByText("Embarque")).toBeNull();
+  },
+};

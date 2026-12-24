@@ -13,6 +13,7 @@ import { useCounts } from "@sincpro/web-framework/react/useCounts";
 import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
 import {
@@ -55,6 +56,12 @@ import {
   Smart,
 } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import { Related } from "@sincpro/web-framework/web/workspace/recordScreen/Related";
+import {
+  askedFields,
+  NextStage,
+  Stages,
+  stillAskedOf,
+} from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import {
   activityOf,
   type ReadyRecord,
@@ -116,10 +123,11 @@ import {
 
 /** The paper's default content, in the order every record screen draws it — as elements, never
  *  a component: web-ui finds `Pages` and `Audit` among the paper's own children. */
-function paperContent(titled: boolean): ReactNode {
+function paperContent(titled: boolean, staged: StagesProps | undefined): ReactNode {
   return (
     <>
       <Notices />
+      {staged === undefined ? null : <NextStage {...staged} />}
       <Fields title={titled ? frameworkCopy().record.general : undefined} />
       <Sections />
       <Advice />
@@ -143,7 +151,7 @@ const Paper = screenPart<{
     index={index}
   >
     {resolveParts(
-      children ?? paperContent(state.settings && state.sections.length > 0),
+      children ?? paperContent(state.settings && state.sections.length > 0, state.staged),
       state,
     )}
   </Record.Paper>
@@ -316,11 +324,21 @@ function RecordScreenRoot<T extends AnyRecord>({
   });
   const status = useStatus(reading);
   const top = children === undefined ? [] : topOf(children);
-  // What adds to the default screen instead of replacing it: actions written in `Actions`, and
-  // the screen's own notices.
+  // What adds to the default screen instead of replacing it: actions written in `Actions`, the
+  // way it goes (`Stages`), and the screen's own notices.
   const adds = (one: ReactElement) =>
     one.type === Actions && (one.props as { children?: ReactNode }).children !== undefined;
-  const contributing = top.length > 0 && top.every((one) => one.type === Notice || adds(one));
+  const contributing =
+    top.length > 0 &&
+    top.every((one) => one.type === Notice || one.type === Stages || adds(one));
+  // Its way, added to the default screen: the bar in the rail and what its next stage asks.
+  const staged = contributing ? partsIn(children, Stages)[0] : undefined;
+  const asksNext =
+    staged ??
+    // An ordinary component, found as it was written: by its type, like a part.
+    (children === undefined
+      ? undefined
+      : partsIn<StagesProps>(children, NextStage as never)[0]);
   const writtenActions =
     children === undefined ? [] : partsIn(children, Actions, [Aggregate, Summary, Related]);
 
@@ -375,14 +393,21 @@ function RecordScreenRoot<T extends AnyRecord>({
       .filter((one) => one !== calling)
       .map((one) => ({ ...one, primary: undefined, tucked: mine.length > 0 || one.tucked })),
   ];
+  const byItsWay =
+    asksNext === undefined
+      ? undefined
+      : askedFields(stillAskedOf(reading as unknown as ReadyRecord<AnyRecord>, asksNext));
   const state: RecordScreenState = {
     screen: screen as unknown as Screen,
     reading: reading as unknown as ReadyRecord<AnyRecord>,
-    fields:
+    // What its way asks for is drawn there (`NextStage`), not twice.
+    fields: (
       fields ??
       layout.fields.filter(
         (name) => reading.isNew || !said.has(name) || !edit.state(name).readonly,
-      ),
+      )
+    ).filter((name) => byItsWay?.has(name) !== true),
+    staged,
     // Chosen fields are the whole form: the embedded sections come only with the model's.
     sections: fields === undefined ? layout.sections : [],
     pages: pages ?? layout.pages,
@@ -488,6 +513,8 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Pager,
   Reload,
   Smart,
+  Stages,
+  NextStage,
   Actions,
   Paper,
   Notice,

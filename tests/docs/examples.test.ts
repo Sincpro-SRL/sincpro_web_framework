@@ -18,6 +18,7 @@ const RUNNABLE = [
   "docs/lists.md",
   "docs/records.md",
   "docs/interactions.md",
+  "docs/stages.md",
   "docs/commands.md",
   "docs/queries-and-changes.md",
   "docs/server-rendering.md",

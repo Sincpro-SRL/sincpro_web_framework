@@ -1,5 +1,6 @@
 import { type SummaryFields } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
+import { holdsFile } from "@sincpro/web-framework/core/files";
 import { BOOKKEEPING, isMoneyDefinition, STAMPS } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 
@@ -17,7 +18,8 @@ import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
  *   relation beside it (`customer`) would be the same thing twice;
  * - a one2many is a page of its own — a list, not a field;
  * - a value object the record embeds (a payment's receipt) is a section of its own fields, read
- *   from its definition (`sections`, each field named `recibo.numero`); a money stays a field;
+ *   from its definition (`sections`, each field named `recibo.numero`); a money stays a field, and
+ *   so does a file or a picture (`widget: file` / `image`), drawn with its own control;
  * - a list of values and a many2many the backend cannot write yet are left to the screen.
  */
 export type FormLayout = { fields: string[]; pages: string[]; sections: string[] };
@@ -45,6 +47,11 @@ export function formOf(
     if (BOOKKEEPING.has(name) || STAMPS.has(name) || told.has(name)) continue;
     if (name === meta.identity && field.readonly) continue;
     if (field.kind === "embedded") {
+      // A file is one value, with a control of its own: never its key, its name and its size.
+      if (holdsFile(field)) {
+        fields.push(name);
+        continue;
+      }
       // A money is one value; any other value object with a definition is its fields.
       const money = field.widget === "money" || isMoneyDefinition(field.definition);
       if (field.many !== true && field.definition && !money) sections.push(name);

@@ -1,13 +1,20 @@
 "use client";
 
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
-import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Criteria,
+  type Expression,
+  labelOf,
+  merge,
+} from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { useStages } from "@sincpro/web-framework/react/useStages";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
 import type {
@@ -23,6 +30,7 @@ import type {
 import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
+import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import {
   type EntityListProps,
   type EntityListState,
@@ -48,7 +56,7 @@ import {
   SearchField,
   type Tone,
 } from "@sincpro/web-ui";
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import {
   type ComponentType,
   createContext,
@@ -612,6 +620,62 @@ function Metric<T extends AnyRecord = AnyRecord>({
   );
 }
 
+/**
+ * The way the list's records go: a figure per stage, in order, with how many stand there —
+ * «Pedido 2 › Factura 4 › Packing list 3 › Embarque 0» —, and pressed, the list narrowed to it.
+ * Written in `EntityList.Metrics`, beside any other figure:
+ *
+ *     <EntityList listing={shipments} api={api}>
+ *       <EntityList.Metrics>
+ *         <EntityList.Stages />
+ *       </EntityList.Metrics>
+ *     </EntityList>
+ *
+ * The stages are the model's (`useStages`): its state's values, or the ones the entity declares as
+ * its way (`presented(entity, { stages })`). Every count comes in one question, whatever the
+ * number of stages; the colour of each is its state's (`tones`).
+ */
+function Stages({ field, only }: StagesProps) {
+  const state = useContext(ListContext);
+  if (state === null) throw new Error("EntityList.Stages is written inside an EntityList.");
+  const { listing } = state;
+  const { meta, pin } = listing;
+  const way = wayOf("EntityList.Stages", listing.entity, meta, { field, only });
+  const { stages, loading } = useStages(listing, way?.field ?? "", { only: way?.only });
+  if (way === undefined) return null;
+  const pinned = JSON.stringify(listing.pinned);
+  return (
+    <div
+      role="group"
+      aria-label={labelOf(meta, way.field, listing.locale)}
+      className="contents"
+    >
+      {stages.map(({ id, value, label, count }, i) => {
+        const where = { field: way.field, operator: "=", value } as Expression;
+        const active = pinned === JSON.stringify(where);
+        return (
+          <Fragment key={id}>
+            {i === 0 ? null : (
+              <ChevronRight
+                aria-hidden
+                className="size-(--size-icon-sm) shrink-0 self-center text-muted"
+              />
+            )}
+            <MetricFigure
+              label={label}
+              value={count}
+              loading={loading}
+              tone={way.toneOf(id)}
+              active={active}
+              onClick={pin === undefined ? undefined : () => pin(active ? undefined : where)}
+            />
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
 /** The built-in faces in the order the switcher offers them. */
 const FACES = [
   ["table", Table],
@@ -847,6 +911,7 @@ export const EntityList = Object.assign(EntityListRoot, {
   SelectionActions,
   Metrics,
   Metric,
+  Stages,
   Column,
   Bar,
   Crumbs,

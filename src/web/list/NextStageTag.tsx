@@ -1,0 +1,42 @@
+"use client";
+
+import type { Entity } from "@sincpro/client-framework";
+import { type AnyRecord, labelOf } from "@sincpro/criteria";
+import { stagesCopy } from "@sincpro/web-framework/core/copy";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
+import { stagesAhead } from "@sincpro/web-framework/core/stages";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
+import { Tag } from "@sincpro/web-ui";
+
+/**
+ * What holds a record back from its next stage — «Falta: Packing list» —, or that nothing does:
+ * «Listo para Embarcada». For a row, a card or a cell of a list of records on their way.
+ *
+ *     presented(shipments, { card: (one) => ({ tags: <NextStageTag entity={shipments} record={one} /> }) })
+ *
+ * Context: a board says how many wait in each stage and not why. The model publishes it
+ * (`required_when`), so a person sees from the list which ones to chase and which to move, without
+ * opening them one by one. Nothing is drawn when the next stage asks for nothing, on the last one
+ * and off the path.
+ */
+export function NextStageTag<T extends AnyRecord>({
+  entity,
+  record,
+  ...asked
+}: StagesProps & { entity: Entity<T>; record: T }) {
+  const { metas, locale } = useFramework();
+  const meta = knownModelOf(metas, entity);
+  const way = wayOf("NextStageTag", entity, meta, asked);
+  const [next] =
+    way === undefined ? [] : stagesAhead(meta, record, way.field, { only: way.only, locale });
+  if (next === undefined || next.needs.length === 0) return null;
+  const copy = stagesCopy();
+  return next.missing.length === 0 ? (
+    <Tag tone="good">{copy.ready(next.label)}</Tag>
+  ) : (
+    <Tag tone="warn">
+      {copy.missing(next.missing.map((name) => labelOf(meta, name, locale)))}
+    </Tag>
+  );
+}

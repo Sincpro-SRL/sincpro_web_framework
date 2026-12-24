@@ -224,10 +224,38 @@ export type FrameworkCopy = {
     /** Anything else: it did not arrive. */
     failed: string;
   };
+  /**
+   * The way a record goes (`Stages`, `NextStage`, `NextStageTag`): what holds it back from the
+   * next stage. Optional, as `route`: English without it.
+   */
+  stages?: {
+    /** Heads what the next stage asks for. */
+    next: (stage: string) => string;
+    /** How much of it is there. */
+    progress: (done: number, total: number) => string;
+    /** All of it is there. */
+    complete: string;
+    /** On a row or a card: the fields it still lacks. */
+    missing: (fields: readonly string[]) => string;
+    /** On a row or a card: it lacks nothing to go on. */
+    ready: (stage: string) => string;
+    /** Heads what the stages after the next one will ask for, folded. */
+    later: string;
+  };
 };
 
 type RouteCopy = NonNullable<FrameworkCopy["route"]>;
 type UploadCopy = NonNullable<FrameworkCopy["upload"]>;
+type StagesCopy = NonNullable<FrameworkCopy["stages"]>;
+
+const ENGLISH_STAGES: StagesCopy = {
+  next: (stage) => `Before «${stage}»`,
+  progress: (done, total) => `${done} of ${total}`,
+  complete: "All in place",
+  missing: (fields) => `Missing: ${fields.join(", ")}`,
+  ready: (stage) => `Ready for «${stage}»`,
+  later: "Further on",
+};
 
 const ENGLISH_UPLOAD: UploadCopy = {
   tooLarge: (max) =>
@@ -400,6 +428,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   },
   route: ENGLISH_ROUTE,
   upload: ENGLISH_UPLOAD,
+  stages: ENGLISH_STAGES,
 };
 
 export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
@@ -565,6 +594,14 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     expired: "La subida tardó demasiado. Elegí el archivo de nuevo.",
     failed: "No se pudo enviar el archivo.",
   },
+  stages: {
+    next: (stage) => `Antes de «${stage}»`,
+    progress: (done, total) => `${done} de ${total}`,
+    complete: "Está todo",
+    missing: (fields) => `Falta: ${fields.join(", ")}`,
+    ready: (stage) => `Listo para «${stage}»`,
+    later: "Más adelante",
+  },
   route: {
     broke: "Algo salió mal al mostrar esta página",
     sentence:
@@ -590,6 +627,9 @@ export const routeCopy = (): RouteCopy => installed.route ?? ENGLISH_ROUTE;
 
 /** The words of a file not taken: the installed table's, or English when it has none. */
 export const uploadCopy = (): UploadCopy => installed.upload ?? ENGLISH_UPLOAD;
+
+/** The words of a record's way: the installed table's, or English when it has none. */
+export const stagesCopy = (): StagesCopy => installed.stages ?? ENGLISH_STAGES;
 
 /**
  * The framework's Spanish in tú — what most of the region writes (Bolivia, Perú, México…);

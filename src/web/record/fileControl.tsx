@@ -64,7 +64,8 @@ export function FileControl({
           progress={Math.round((upload.progress ?? 0) * 100)}
           fileName={upload.name ?? undefined}
           error={upload.error}
-          onCancel={upload.cancel}
+          // Nothing to cancel while nothing is on its way.
+          onCancel={upload.busy ? upload.cancel : undefined}
           // Again through `take`: the field takes what the new link answers.
           onRetry={() => (last.current === null ? undefined : void take(last.current))}
           invalid={control.invalid || upload.error !== null}

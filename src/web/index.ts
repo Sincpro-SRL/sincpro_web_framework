@@ -33,6 +33,7 @@ export {
 } from "@sincpro/web-framework/web/list/EntityList";
 export { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 export { groupableOf, pilesOf } from "@sincpro/web-framework/web/list/groups";
+export { NextStageTag } from "@sincpro/web-framework/web/list/NextStageTag";
 export { OpenInMenu } from "@sincpro/web-framework/web/list/openIn";
 export {
   periodFace,

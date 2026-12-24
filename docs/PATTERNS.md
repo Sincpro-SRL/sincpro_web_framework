@@ -136,7 +136,8 @@ with a window, a dry run, a condition, my own hooks?**
 **Figures and cells.** `EntityList.Metric` counts on the SERVER the list's search AND its `where`,
 and pressed, pins that `where` under the search (`listing.pin`) — the bar's chips untouched. A
 figure of the application's own is any component inside `EntityList.Metrics` reading
-`useScreenListing`. `EntityList.Column name cell={Component}` draws a cell with a component written
+`useScreenListing`. `EntityList.Stages` is a figure per stage of the state, all counted in one
+question ([stages](stages.md)). `EntityList.Column name cell={Component}` draws a cell with a component written
 at module level — no memo; `cells` needs none either now.
 
 **A record extended, not rewritten.** `title`, `subtitle` and `tag` receive what the framework would

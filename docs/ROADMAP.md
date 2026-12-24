@@ -15,9 +15,21 @@ web-ui gained the pieces (`Requirements`, `Signatures`, `DocumentTrail`, `BulkLo
 `clashes`; its `docs/STAGES.md`). What this package adds is where their answer comes
 from, so that no screen writes a rule.
 
-- **`needsToReach`** (done): what the next stage requires, from the hints the model publishes.
-- **Waits for web-ui's release**: `RecordScreen.Requirements`, `clashes` on the timeline face, and `bulkFieldsOf` — a sheet's
-  fields from the model, with `BulkLoad` over `useBatchCommand`.
+- **The way of N records** (done, story 116, [stages](stages.md)): `EntityList.Stages` counts how
+  many stand in each stage in ONE grouped question, `NextStageTag` says what each lacks,
+  `RecordScreen.Stages` draws the bar and what the next stage asks for with its controls. An
+  application that showed it wrote a request per state and the list of states again; another
+  declared the record's stages beside the model.
+- **Not done, on purpose: `bulkFieldsOf` / `EntityBulkLoad`.** Two applications in production were
+  read before writing it: none loads many records from a screen but one, once, when it starts, and
+  that load does more than create rows. It enters when an application asks for it.
+- **A file was four text boxes in the default form** (its key, its name, its type and its size):
+  `formOf` read it as an embedded value. It is a field with its own control now.
+- **The drop zone offered «Cancel» with nothing on its way.** It does while a file is being sent.
+- **In client-framework**: `field.embedded` takes `requiredWhen`, `visibleWhen` and `readonlyWhen`
+  and drops them, so a hand-written model cannot ask for a file from a stage on; a generated one
+  can. Story 116 writes the hint on the field.
+- **Waits for web-ui's release**: `clashes` on the timeline face.
 - **Waits for the backend**: whose turn an approval is, the documents a record came from and
   produced, and a batch the server runs in one request (sincpro_framework#185).
 

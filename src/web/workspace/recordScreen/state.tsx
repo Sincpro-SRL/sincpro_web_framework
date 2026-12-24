@@ -4,6 +4,7 @@ import { type Entity } from "@sincpro/client-framework";
 import { type AnyRecord } from "@sincpro/criteria";
 import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { actionsOf } from "@sincpro/web-framework/web/list/dock";
+import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { part } from "@sincpro/web-framework/web/parts";
 import type { useConversationActivity } from "@sincpro/web-framework/web/record/conversation";
 import { type ConversationActivity } from "@sincpro/web-framework/web/record/conversation";
@@ -25,6 +26,9 @@ export type RecordScreenState = {
   sections: readonly string[];
   /** The one2many drawn as pages. */
   pages: readonly string[];
+  /** The way it goes, added to the default screen (`Stages`): the bar in the rail, and what its
+   *  next stage asks at the top of the paper. */
+  staged: StagesProps | undefined;
   page: string | undefined;
   setPage: (page: string) => void;
   /** How many columns the form takes where it is mounted. */

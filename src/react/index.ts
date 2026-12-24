@@ -81,6 +81,11 @@ export {
   type ServiceQueryOptions,
   useServiceQuery,
 } from "@sincpro/web-framework/react/useServiceQuery";
+export {
+  type CountedStage,
+  type StageCounts,
+  useStages,
+} from "@sincpro/web-framework/react/useStages";
 export { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 export { useTextOf, type ValueTexts } from "@sincpro/web-framework/react/useTextOf";
 export { type Upload, useUpload } from "@sincpro/web-framework/react/useUpload";

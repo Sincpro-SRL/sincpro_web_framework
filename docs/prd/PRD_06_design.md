@@ -91,7 +91,7 @@ operation names it (`entity_tags`), as with any Command.
 | Question                    | Who knows              | How the screen learns it              |
 | --------------------------- | ---------------------- | ------------------------------------- |
 | What may follow?            | the interaction        | `transitions` → `allowed` → `Gesture` |
-| What does this stage need?  | the model              | `required_when` → `needsToReach`      |
+| What does this stage need?  | the model              | `required_when` → `stagesAhead`       |
 | What else would refuse it?  | the use case           | its preview or dry run → `Advice`     |
 | Whose turn is it?           | the approval aggregate | a field that is read, not a guess     |
 | What came before and after? | each bounded context   | a read that answers references        |
@@ -100,12 +100,13 @@ operation names it (`entity_tags`), as with any Command.
 
 **Phase 1 — this pull request.** `InteractionScreen` and its parts, `needsToReach`, these words.
 
-**Phase 2 — with web-ui's next release.**
+**Phase 2 — this pull request too.** The way of N records ([stages](../stages.md)): how many stand
+in each stage over a list, what each lacks, and the record guided through it. It needed nothing of
+web-ui's next release: the figures, the bar and the block were there.
 
-| Piece                                  | What it does                                                                                                   |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `RecordScreen.Requirements`            | draws `needsToReach`; each missing field leads to its field                                                    |
-| `bulkFieldsOf(meta)`, `EntityBulkLoad` | a sheet's fields from the model, one Command per row; a refused row stays with the server's reason on its cell |
+**Left out.** A sheet pasted into N new records (`EntityBulkLoad`): the applications read before
+writing it do not load many records from a screen. web-ui's `BulkLoad` stays the drawing of it for
+the one that does.
 
 **Phase 3 — with the backend.** The history of an interaction on screen; approvals and the document
 trail, each over a read the backend publishes; a batch in one request (sincpro_framework#185) and

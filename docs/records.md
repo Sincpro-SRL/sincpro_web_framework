@@ -172,6 +172,9 @@ assert.deepEqual(needsToReach(saleMeta, sale, { state: "delivered" }), [
 ]);
 ```
 
+`RecordScreen.Stages` draws it on the record, and `EntityList.Stages` says how many stand in each
+stage: [stages](stages.md).
+
 ## Reference
 
 ### A record screen of your own: the parts

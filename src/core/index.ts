@@ -254,6 +254,13 @@ export {
   type RecordRead,
 } from "@sincpro/web-framework/core/server";
 export {
+  type RecordStage,
+  type StageAhead,
+  stagesAhead,
+  type StagesAsked,
+  stagesOf,
+} from "@sincpro/web-framework/core/stages";
+export {
   type RecordSummary,
   summaryFieldsOf,
   summaryOf,
