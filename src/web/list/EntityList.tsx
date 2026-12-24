@@ -16,6 +16,7 @@ import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { useStages } from "@sincpro/web-framework/react/useStages";
+import { useTree } from "@sincpro/web-framework/react/useTree";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
 import type {
@@ -281,6 +282,7 @@ const Table = listPart<NoProps>(
       totals={face.totalled ? true : undefined}
       rowActions={face.rowActions}
       onReorder={face.reorder}
+      tree={face.tree}
       detail={face.detail}
     />
   ),
@@ -491,6 +493,16 @@ const Notices = listPart<NoProps>("Notices", (_props, { notices }) => [
       {notices.refused.sentence}
     </Callout>
   ),
+  notices.branch === null ? null : (
+    <Callout key="branch" tone="bad" title={notices.branch.heading}>
+      {notices.branch.sentence}
+    </Callout>
+  ),
+  notices.branchCapped ? (
+    <Callout key="branch-capped" tone="warn">
+      {frameworkCopy().list.branchCapped}
+    </Callout>
+  ) : null,
 ]);
 
 /* ----------------------------------------------------------------------------------------- *
@@ -784,6 +796,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
   };
   const { listing } = asked;
   const identity = listing.meta?.identity ?? "id";
+  const branches = useTree(listing);
   // What the tree contributes — actions, figures, cells — is collected before it is resolved.
   // Written alone it ADDS to the default tree: an `EntityList.RowActions` does not take the bar.
   const top = children === undefined ? [] : topOf(children);
@@ -798,7 +811,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
   const rowScope = useActionScope<T>({
     name: "EntityList.RowActions",
     keyOf: (row) => String(row[identity]),
-    subjects: listing.rows,
+    subjects: branches.rows.length === 0 ? listing.rows : [...listing.rows, ...branches.rows],
     meta: listing.meta,
     entity: listing.entity,
     record: true,
@@ -838,6 +851,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     asked,
     written === undefined || written.length === 0 ? undefined : written,
     {
+      branches,
       rows: rowScope,
       selection: selectionScope,
       screen: { any: screenScope.any, offered: () => screenScope.offered(undefined) },

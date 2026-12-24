@@ -23,6 +23,8 @@ export type Import = {
   customer: string;
   state: (typeof STATES)[number];
   amount: number;
+  /** The one it hangs from: an import split in several. */
+  above: string | null;
 };
 
 export const importMeta = defineMeta({
@@ -37,6 +39,7 @@ export const importMeta = defineMeta({
     customer: field.text(),
     state: field.choice(STATES),
     amount: field.integer(),
+    above: { ...field.text(), nullable: true, ops: ["=", "in", "is null"] },
   },
 });
 export const imports = restEntity<Import>("imports:import", { list: "/imports" });
@@ -46,12 +49,15 @@ export function importsServiceOf(random: () => number) {
   const pick = <T>(options: readonly T[]) =>
     options[Math.floor(random() * options.length)] as T;
   let last = 0;
+  const idOf = (number: number) => `I-${String(number).padStart(3, "0")}`;
   const born = (): Import => ({
-    id: `I-${String(++last).padStart(3, "0")}`,
+    id: idOf(++last),
     name: pick(["alfa", "beta", "alba", "gamma", "abeto"]),
     customer: pick(CUSTOMERS),
     state: pick(STATES),
     amount: Math.floor(random() * 5) * 10,
+    // One in three hangs from none; the others, from one born before.
+    above: last % 3 === 1 ? null : idOf(Math.ceil(last / 3)),
   });
   const rows = Array.from({ length: 16 }, born);
   const real = restOperations(memoryTransport({ "/imports": { meta: importMeta, rows } }));

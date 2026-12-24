@@ -18,12 +18,7 @@ import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
 import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
-import {
-  type Aggregate,
-  type DataColumn,
-  Tag,
-  type YesNoColumn,
-} from "@sincpro/web-ui";
+import { type Aggregate, type DataColumn, Tag, type YesNoColumn } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /**

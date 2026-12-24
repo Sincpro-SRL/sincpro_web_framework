@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 
 import {
   memoryTransport,
+  operation,
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import type { Criteria } from "@sincpro/criteria";
 import {
   defineList,
   FrameworkProvider,
@@ -15,6 +17,8 @@ import {
   SPANISH_FRAMEWORK_COPY,
   useListing,
 } from "@sincpro/web-framework";
+import { useListExport } from "@sincpro/web-framework/web/list/export";
+import type { DockAction } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
@@ -43,10 +47,54 @@ function onServer(transport: OperationTransport, children: ReactNode): string {
   );
 }
 
+const exportsClientes = operation({
+  identity: "ventas.QueryExportClientes",
+  role: "export",
+  query: true,
+  entities: ["Cliente"],
+  targets: {},
+  streamed: true,
+});
+
 const activos = defineList(clientes, {
   id: "activos",
   title: "Activos",
   scope: { selection: { field: "active", operator: "=", value: true } },
+});
+
+test("a tree's first page is read on a server as the screen asks it, and exports every level", async () => {
+  const { transport, asked } = spied();
+  const exported: unknown[] = [];
+  const spying: OperationTransport = {
+    ...transport,
+    call: async (operation, input) => {
+      if (operation !== exportsClientes) return transport.call(operation, input);
+      exported.push((input as { criteria: Criteria }).criteria.selection);
+      throw new Error("nothing to save here");
+    },
+  };
+  const conExportar = {
+    ...clientes,
+    operations: { ...clientes.operations, export: exportsClientes },
+  };
+  let listing: Listing<Cliente> | undefined;
+  let exports: ReturnType<typeof useListExport> = null;
+  function Arbol() {
+    listing = useListing(conExportar, { pageSize: 5, tree: "parent_id" });
+    exports = useListExport(listing, true);
+    return null;
+  }
+  onServer(spying, <Arbol />);
+  await readListing(transport, clientes, { pageSize: 5, tree: "parent_id" });
+  (exports as DockAction | null)?.onSelect?.();
+
+  assert.deepEqual(asked, [{ route: "/clientes", criteria: listing?.question }]);
+  assert.deepEqual(listing?.question.selection, {
+    field: "parent_id",
+    operator: "is null",
+    value: true,
+  });
+  assert.deepEqual(exported, [undefined]);
 });
 
 test("a listing renders on the server the page read there, its rows in the HTML", async () => {

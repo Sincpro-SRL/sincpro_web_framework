@@ -1,0 +1,263 @@
+import type { Criteria, Problem } from "@sincpro/criteria";
+import { Action, defineList, EntityList, useListing } from "@sincpro/web-framework";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Ban } from "lucide-react";
+import { useMemo } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+
+import { cuentas, servidorCuentas } from "./support/cuentas";
+import { Escenario } from "./support/escenario";
+
+const meta: Meta = {
+  title: "Casos de uso/123 · Un plan de cuentas que se abre",
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Las cuentas cuelgan unas de otras, igual que las ubicaciones de un almacén, las categorías de un catálogo o las partes de un ensamble. Una lista plana no dice dónde está cada una, y leer el árbol entero para dibujarlo es justo lo que no se hace con cincuenta mil filas. Con **`tree`** la lista muestra el primer nivel —contado, ordenado y paginado como cualquier lista— y **cada rama se le pide al servidor cuando se abre**, de a una página. **Buscar o filtrar la lee plana**, porque lo que se busca puede colgar de cualquier lado, y al limpiar vuelve como estaba. Agrupada o en otra cara se ve el conjunto entero, nunca el primer nivel como si fuera todo. Las filas de adentro son filas: se eligen, se abren y tienen sus acciones. Se declara en `useListing(cuentas, { tree })` o en la lista con nombre; `holds` es el campo del servidor que dice cuáles tienen algo debajo, y sin él todas ofrecen abrirse.",
+      },
+    },
+  },
+};
+export default meta;
+type Story = StoryObj;
+
+const plan = defineList(cuentas, {
+  id: "plan",
+  title: "Plan de cuentas",
+  columns: ["codigo", "nombre", "estado", "saldo"],
+  tree: { parent: "padre_id", holds: "debajo" },
+  groupable: ["estado"],
+  views: ["table", "rows"],
+});
+
+/** Lo que se le preguntó al servidor, y si ahora contesta. */
+const servicio = { preguntas: [] as string[], caido: false };
+const NO_RESPONDE: Problem = {
+  kind: "unavailable",
+  reason: "SERVICE_UNAVAILABLE",
+  detail: "El servicio de cuentas no contesta.",
+  next_step: "retry_later",
+  retryable: true,
+  errors: [],
+  extensions: {},
+};
+
+function Plan({ porPagina }: { porPagina?: number }) {
+  const listing = useListing(plan, porPagina === undefined ? {} : { pageSize: porPagina });
+  return (
+    <EntityList listing={listing} selectable>
+      <EntityList.RowActions>
+        <Action
+          id="desactivar"
+          label="Desactivar"
+          icon={Ban}
+          command="desactivar"
+          when={{ field: "estado", operator: "=", value: "activa" }}
+        />
+      </EntityList.RowActions>
+    </EntityList>
+  );
+}
+
+function Escena({ porPagina }: { porPagina?: number }) {
+  const servidor = useMemo(servidorCuentas, []);
+  return (
+    <Escenario
+      tables={servidor.tables}
+      handle={servidor.handle}
+      entities={[cuentas]}
+      latency={20}
+      refuse={() => (servicio.caido ? NO_RESPONDE : undefined)}
+      observe={(_route: string, criteria: Criteria) =>
+        servicio.preguntas.push(JSON.stringify(criteria.selection ?? null))
+      }
+    >
+      <Plan porPagina={porPagina} />
+    </Escenario>
+  );
+}
+
+const empezar = () => {
+  servicio.preguntas.length = 0;
+  servicio.caido = false;
+};
+
+/** Las filas de la tabla con su código, en el orden en que se ven. */
+const filas = (canvasElement: HTMLElement) =>
+  [...canvasElement.querySelectorAll<HTMLElement>("tbody tr")].flatMap((una) => {
+    const codigo = /\d[\d.]*$/.exec(
+      una.querySelectorAll("td")[1]?.innerText.trim() ?? "",
+    )?.[0];
+    return codigo === undefined ? [] : [{ codigo, una }];
+  });
+const codigos = (canvasElement: HTMLElement) =>
+  filas(canvasElement).map(({ codigo }) => codigo);
+const fila = (canvasElement: HTMLElement, codigo: string) =>
+  filas(canvasElement).find((una) => una.codigo === codigo)?.una ?? null;
+const flecha = (canvasElement: HTMLElement, codigo: string) =>
+  fila(canvasElement, codigo)?.querySelector<HTMLElement>("[aria-expanded]") ?? null;
+const veCodigos = (canvasElement: HTMLElement, esperados: string[]) =>
+  waitFor(() => expect(codigos(canvasElement)).toEqual(esperados));
+
+export const SeAbreEnSuLugar: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    // El primer nivel, y nada más: una sola pregunta.
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await expect(servicio.preguntas).toHaveLength(1);
+    // Lo que no tiene nada debajo no ofrece abrirse.
+    await expect(flecha(canvasElement, "3")).toBeNull();
+
+    await userEvent.click(flecha(canvasElement, "1")!);
+    await veCodigos(canvasElement, ["1", "1.1", "1.2", "2", "3"]);
+    await userEvent.click(flecha(canvasElement, "1.1")!);
+    await veCodigos(canvasElement, [
+      "1",
+      "1.1",
+      "1.1.01",
+      "1.1.02",
+      "1.1.03",
+      "1.2",
+      "2",
+      "3",
+    ]);
+    await expect(servicio.preguntas).toHaveLength(3);
+
+    // Cerrar y volver a abrir no pregunta otra vez: está en la mano.
+    await userEvent.click(flecha(canvasElement, "1")!);
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(flecha(canvasElement, "1")!);
+    await veCodigos(canvasElement, [
+      "1",
+      "1.1",
+      "1.1.01",
+      "1.1.02",
+      "1.1.03",
+      "1.2",
+      "2",
+      "3",
+    ]);
+    await expect(servicio.preguntas).toHaveLength(3);
+  },
+};
+
+export const UnaRamaLarga: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    for (const una of ["1", "1.1", "1.1.03"]) {
+      await waitFor(() => expect(flecha(canvasElement, una)).not.toBeNull());
+      await userEvent.click(flecha(canvasElement, una)!);
+    }
+    // Ciento veinte clientes: una página, y el resto cuando se pide.
+    const mas = await within(canvasElement).findByRole("button", { name: /70/ });
+    await expect(fila(canvasElement, "1.1.03.050")).not.toBeNull();
+    await expect(fila(canvasElement, "1.1.03.051")).toBeNull();
+    await userEvent.click(mas);
+    await waitFor(() => expect(fila(canvasElement, "1.1.03.100")).not.toBeNull());
+  },
+};
+
+export const BuscarLaLeePlana: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(flecha(canvasElement, "1")!);
+    await veCodigos(canvasElement, ["1", "1.1", "1.2", "2", "3"]);
+
+    // «Muebles» cuelga dos niveles más abajo, y nadie abrió esa rama.
+    const buscar = canvas.getByRole("combobox", { name: "Buscar" });
+    await userEvent.type(buscar, "muebles");
+    await userEvent.click(await canvas.findByRole("option", { name: /Cuenta.*muebles/i }));
+    await veCodigos(canvasElement, ["1.2.01"]);
+    await expect(flecha(canvasElement, "1.2.01")).toBeNull();
+
+    // Sin la búsqueda vuelve el árbol, con lo que estaba abierto, sin preguntarlo de nuevo.
+    const antes = servicio.preguntas.length;
+    await userEvent.type(buscar, "{Backspace}{Backspace}");
+    await veCodigos(canvasElement, ["1", "1.1", "1.2", "2", "3"]);
+    await expect(servicio.preguntas.length - antes).toBeLessThanOrEqual(1);
+  },
+};
+
+export const LoDeAdentroEsUnaFila: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(flecha(canvasElement, "2")!);
+    await veCodigos(canvasElement, ["1", "2", "2.1", "3"]);
+    // Su acción, sobre ella; y lo que cambió se lee en su lugar, con la rama abierta.
+    const proveedores = () => within(fila(canvasElement, "2.1")!);
+    await userEvent.click(proveedores().getByRole("button", { name: /Desactivar/ }));
+    await waitFor(() => expect(proveedores().getByText("Inactiva")).toBeVisible());
+    await expect(proveedores().queryByRole("button", { name: /Desactivar/ })).toBeNull();
+    await expect(codigos(canvasElement)).toEqual(["1", "2", "2.1", "3"]);
+    // Se elige como cualquiera, y nadie ofrece «los que coinciden»: serían los del primer nivel.
+    await userEvent.click(proveedores().getByRole("checkbox"));
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("elegidos")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /coinciden/ })).toBeNull();
+  },
+};
+
+export const LoAbiertoEnOtraPagina: Story = {
+  beforeEach: empezar,
+  render: () => <Escena porPagina={2} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await veCodigos(canvasElement, ["1", "2"]);
+    await userEvent.click(flecha(canvasElement, "2")!);
+    await veCodigos(canvasElement, ["1", "2", "2.1"]);
+    await userEvent.click(canvas.getByRole("button", { name: "Página siguiente" }));
+    await veCodigos(canvasElement, ["3"]);
+    // Algo cambió mientras tanto: de vuelta, la rama no quedó esperando una respuesta de nadie.
+    await userEvent.click(
+      within(fila(canvasElement, "3")!).getByRole("button", { name: /Desactivar/ }),
+    );
+    await canvas.findByText("Inactiva");
+    await userEvent.click(canvas.getByRole("button", { name: "Página anterior" }));
+    await veCodigos(canvasElement, ["1", "2"]);
+    await expect(flecha(canvasElement, "2")).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(flecha(canvasElement, "2")!);
+    await veCodigos(canvasElement, ["1", "2", "2.1"]);
+  },
+};
+
+export const LaRamaQueNoSePudoLeer: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    servicio.caido = true;
+    await userEvent.click(flecha(canvasElement, "2")!);
+    // Se dice por qué, y la rama queda cerrada: abrirla de nuevo es volver a pedirla.
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText(/no contesta/)).toBeVisible();
+    await expect(flecha(canvasElement, "2")).toHaveAttribute("aria-expanded", "false");
+    servicio.caido = false;
+    await userEvent.click(flecha(canvasElement, "2")!);
+    await veCodigos(canvasElement, ["1", "2", "2.1", "3"]);
+    await expect(canvas.queryByText(/no contesta/)).toBeNull();
+  },
+};
+
+export const EnOtraCaraEstaTodo: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    // Como filas no hay árbol: están todas, no las tres de arriba.
+    await userEvent.click(canvas.getByLabelText("Filas"));
+    await expect(await canvas.findByText("Caja")).toBeVisible();
+    await expect(canvas.getByText(/130/)).toBeVisible();
+    await userEvent.click(canvas.getByLabelText("Tabla"));
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+  },
+};

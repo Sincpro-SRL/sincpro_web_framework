@@ -1,0 +1,174 @@
+"use client";
+
+import type { AnyRecord } from "@sincpro/criteria";
+import { branchQuestion } from "@sincpro/web-framework/core/list";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import {
+  type Listing,
+  listingKeyOf,
+  readerOf,
+} from "@sincpro/web-framework/react/useListing";
+import { useWrites } from "@sincpro/web-framework/react/useWrites";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+/**
+ * What hangs from each record of a listing whose records hang from one another, read from the
+ * SERVER as each one opens.
+ *
+ *     const cuentas = useListing(cuentasContables, { tree: "parent_id" });
+ *     const arbol = useTree(cuentas);
+ *     arbol.toggle(fila)        // opens it: the first page of what hangs from it
+ *     arbol.childrenOf(fila)    // those read so far
+ *
+ * Context: a chart of accounts, the places of a warehouse, the categories of a catalogue: a flat
+ * page says nothing of where a record is, and reading the whole tree to draw it is the table of
+ * fifty thousand rows this package exists to avoid. So the listing's own rows are the first
+ * level (`ListingOptions.tree`) and each branch is one more question, in the list's order and
+ * under its scope. What is open stays open, and is read again, when anyone writes, when the
+ * order changes and when the company does.
+ */
+export type TreeBranches<T> = {
+  /** What hangs from a record, as far as it was read; `undefined` while nobody read it. */
+  childrenOf: (row: T) => readonly T[] | undefined;
+  /** Whether it holds others: what was read says it, else the field the server keeps
+   *  (`ListTree.holds`); without one, every record may. */
+  hasChildren: (row: T) => boolean;
+  /** How many hang from it in all, as the server counted them. */
+  countOf: (row: T) => number | undefined;
+  /** The records that are open, by id. */
+  open: ReadonlySet<string>;
+  /** Opens a record and reads what hangs from it, or closes it. */
+  toggle: (row: T) => void;
+  /** Reads the next page of what hangs from a record. */
+  more: (row: T) => void;
+  /** Every record in hand below the first level. */
+  rows: readonly T[];
+  /** An open record holds more than its branch grows to: it is searched, not read on. */
+  capped: boolean;
+  /** Why the last branch could not be read, or `null`: it closed again, to be opened anew. */
+  error: unknown;
+};
+
+type Branch<T> = { rows: readonly T[]; count: number | undefined };
+
+/** What the branches in hand were read by. */
+type Asked = { read: unknown; question: string; writes: number; context: unknown };
+
+/** The most records ONE branch grows to: past it the list is searched, as a list is. */
+const MOST_ROWS = 500;
+
+export function useTree<T extends AnyRecord>(listing: Listing<T>): TreeBranches<T> {
+  const { operations, context } = useFramework();
+  const writes = useWrites(listing.entity);
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [branches, setBranches] = useState<ReadonlyMap<string, Branch<T>>>(new Map());
+  const [error, setError] = useState<unknown>(null);
+
+  const tree = listing.tree;
+  const identity = listing.meta?.identity ?? "id";
+  const idOf = (row: T) => String(row[identity]);
+  const pageSize = listing.page.size;
+  const read = useMemo(
+    () => readerOf(operations, listing),
+    // What it reads is its entity and input (`listingKeyOf`) under its definition.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [operations, listingKeyOf(listing), listing.meta],
+  );
+
+  // What is awaited of each record: the answer to an older question says nothing.
+  const awaited = useRef(new Map<string, object>());
+  const readBranch = (id: string, limit: number) => {
+    if (tree === undefined) return;
+    const own = {};
+    awaited.current.set(id, own);
+    const isAwaited = () => awaited.current.get(id) === own;
+    const question = branchQuestion(listing.searched ?? listing.question, tree, id, limit);
+    read<T>(question).then(
+      (page) => {
+        if (!isAwaited()) return;
+        const count = page.count?.value ?? undefined;
+        setBranches((map) => new Map(map).set(id, { rows: page.rows, count }));
+      },
+      (reason: unknown) => {
+        if (!isAwaited()) return;
+        setError(reason);
+        // Closed and forgotten: opened again, it is asked again.
+        setOpen((ids) => new Set([...ids].filter((one) => one !== id)));
+        setBranches((map) => new Map([...map].filter(([one]) => one !== id)));
+      },
+    );
+  };
+
+  /** Every record in hand under these, branch by branch. */
+  const under = (level: readonly T[]): T[] =>
+    level.flatMap((row) => {
+      const held = open.has(idOf(row)) ? branches.get(idOf(row))?.rows : undefined;
+      return held === undefined ? [] : [...held, ...under(held)];
+    });
+  const isShown = tree?.isShown === true;
+  const rows = isShown ? under(listing.rows) : [];
+
+  // The same tree asked again: each open branch on screen keeps its rows until the answer replaces
+  // them. One that is closed, or open on another page, is forgotten — opened later, read fresh.
+  const question = JSON.stringify(listing.searched ?? listing.question);
+  const readAgain = useRef(() => {});
+  readAgain.current = () => {
+    const seen = [...listing.rows, ...rows].map(idOf).filter((id) => open.has(id));
+    setBranches((map) => new Map([...map].filter(([id]) => seen.includes(id))));
+    setOpen(new Set(seen));
+    for (const id of seen)
+      readBranch(id, Math.max(pageSize, branches.get(id)?.rows.length ?? 0));
+  };
+  // Searched, the list is flat: nothing is asked of a tree nobody sees, and it comes back as it
+  // was — read again only if something changed meanwhile.
+  const asked = useRef<Asked | null>(null);
+  useEffect(() => {
+    if (!isShown) return;
+    const last = asked.current;
+    asked.current = { read, question, writes, context };
+    if (
+      last !== null &&
+      (last.read !== read ||
+        last.question !== question ||
+        last.writes !== writes ||
+        last.context !== context)
+    )
+      readAgain.current();
+  }, [isShown, read, question, writes, context]);
+
+  /** A branch at its ceiling with more on the server. */
+  const isCapped = (id: string) => {
+    const held = branches.get(id);
+    return (
+      held?.count !== undefined && held.rows.length >= MOST_ROWS && held.count > MOST_ROWS
+    );
+  };
+
+  return {
+    childrenOf: (row) => branches.get(idOf(row))?.rows,
+    hasChildren: (row) => {
+      const held = branches.get(idOf(row));
+      if (held !== undefined) return held.rows.length > 0;
+      return tree?.holds === undefined ? true : Boolean(row[tree.holds]);
+    },
+    // At its ceiling a branch offers no next page: the list says to search (`capped`).
+    countOf: (row) => (isCapped(idOf(row)) ? undefined : branches.get(idOf(row))?.count),
+    open,
+    toggle: (row) => {
+      const id = idOf(row);
+      setError(null);
+      const next = new Set(open);
+      if (next.delete(id)) return setOpen(next);
+      setOpen(next.add(id));
+      if (!branches.has(id)) readBranch(id, pageSize);
+    },
+    more: (row) => {
+      const id = idOf(row);
+      const inHand = branches.get(id)?.rows.length ?? 0;
+      readBranch(id, Math.min(MOST_ROWS, inHand + pageSize));
+    },
+    rows,
+    capped: isShown && [...open].some(isCapped),
+    error,
+  };
+}

@@ -24,7 +24,14 @@ import {
   type Sort,
 } from "@sincpro/criteria";
 import { useReading } from "@sincpro/criteria-react";
-import { isList, type ListDefinition, listingAsk } from "@sincpro/web-framework/core/list";
+import {
+  firstLevelOf,
+  isList,
+  type ListDefinition,
+  listingAsk,
+  type ListTree,
+  treeOf,
+} from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListScope } from "@sincpro/web-framework/react/scope";
@@ -138,8 +145,21 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
   viewport?: Expression<T>;
   pin?: (cut: Expression<T> | undefined) => void;
   /** The question on screen without the pin: what a figure counts, so pressing one does not
-   *  change what the others say. */
+   *  change what the others say. Of a tree, every level of it. */
   searched?: Criteria<T>;
+  /** Its records hang from one another (`ListingOptions.tree`): how, and whether the rows are
+   *  the first level now (`useTree` reads what hangs from each). */
+  tree?: ListingTree;
+};
+
+/**
+ * - `isShown`: the rows on screen are the first level. They are the whole set, flat, while it is
+ *   searched, filtered or cut by a figure — what was looked for may hang from anywhere —, or
+ *   while another shape reads it (`show(false)`: groups, a calendar).
+ */
+export type ListingTree = ListTree & {
+  isShown: boolean;
+  show: (on: boolean) => void;
 };
 
 /**
@@ -162,6 +182,13 @@ export type ListingOptions<T> = {
   /** `more` mode: the most rows ever on screen. 500 by default. */
   maxRows?: number;
   /**
+   * Its records hang from one another, by this field: `"parent_id"`, or with the field that says
+   * which ones hold others (`{ parent: "parent_id", holds: "children_count" }`). The rows are then
+   * the first level — counted, ordered and paged as any list — and `useTree` reads what hangs
+   * from each as it opens. Read once, as the listing starts. A named list says its own.
+   */
+  tree?: string | ListTree;
+  /**
    * The first page already read — on the server, by `readListing` with this same list and
    * these same options. The listing starts `ready` with it, renders its rows there, and in the
    * browser keeps it instead of asking again. Without it, the listing reads on mount (a SPA).
@@ -182,7 +209,20 @@ type Narrowing<T> = {
   /** A cut pinned under the search (`pin`). */
   pinned?: Expression<T> | undefined;
   viewport?: Expression<T>;
+  /** Another shape reads a tree's whole set (`ListingTree.show`). */
+  flat?: boolean;
 };
+
+/** Whether the rows are a tree's first level: nothing looks for something in it. */
+function showsTree<T>(by: Narrowing<T>): boolean {
+  return (
+    by.flat !== true &&
+    by.text === "" &&
+    by.selection === undefined &&
+    by.pinned === undefined &&
+    by.viewport === undefined
+  );
+}
 
 const NOTHING_NARROWED = { text: "", selection: undefined, order: [] as readonly Sort[] };
 const FIRST_PAGE: (string | null)[] = [null];
@@ -201,8 +241,10 @@ function questionUnder<T extends AnyRecord>(
   base: Criteria<T>,
   by: Narrowing<T>,
   meta: Meta | null,
+  tree: ListTree | undefined,
 ): Criteria<T> {
-  let criteria = base;
+  let criteria =
+    tree !== undefined && showsTree(by) ? firstLevelOf<T & AnyRecord>(base, tree) : base;
   for (const selection of [
     searchOver<T>(meta, by.text),
     by.selection,
@@ -233,6 +275,7 @@ export function useListing<
   const paging = own.paging ?? "pages";
   const size = base.pagination?.limit ?? 50;
   const maxRows = own.maxRows ?? 500;
+  const [tree] = useState(() => treeOf(own.tree ?? definition?.tree));
   // `input` and `base` are the caller's literals: their content is what counts.
   const inputKey = JSON.stringify(input);
   const baseKey = pack(plain(base));
@@ -240,7 +283,13 @@ export function useListing<
   // A definition already known — the contract's, a face's — draws the columns before the first
   // page arrives. Kept across refinements: one in flight must not blank the columns.
   const known = useRef<Meta | null>(null);
-  const [narrowing, setNarrowing] = useState<Narrowing<T>>(NOTHING_NARROWED);
+  // A named list that opens grouped is read flat from the start: its groups hold every level.
+  const [untouched] = useState<Narrowing<T>>(() =>
+    (definition?.groupBy ?? []).length === 0
+      ? NOTHING_NARROWED
+      : { ...NOTHING_NARROWED, flat: true },
+  );
+  const [narrowing, setNarrowing] = useState<Narrowing<T>>(untouched);
   // What is in the search box: asked once the typing pauses (`narrowing.text`).
   const [typed, setTyped] = useState("");
   // `pages` mode: the cursor that opens each page walked so far — page 0 opens with none.
@@ -254,19 +303,21 @@ export function useListing<
     entity: entity.key,
     inputKey,
     baseKey,
-    start: base,
+    start: questionUnder(base, untouched, null, tree),
     page: own.page,
   }));
   const isOther = opening.entity !== entity.key;
   if (isOther || opening.inputKey !== inputKey || opening.baseKey !== baseKey) {
     // Another entity has other fields: nothing asked of the one before means anything here.
     if (isOther) known.current = null;
-    const kept: Narrowing<T> = isOther ? NOTHING_NARROWED : narrowing;
+    const kept: Narrowing<T> = isOther ? untouched : narrowing;
     const start = questionUnder(
       base,
       kept,
       known.current ?? knownModelOf(metas, entity) ?? null,
+      tree,
     );
+    const first = questionUnder(base, untouched, null, tree);
     setOpening({
       entity: entity.key,
       inputKey,
@@ -274,10 +325,12 @@ export function useListing<
       start,
       // A page read for another scope is not this one's.
       page:
-        own.page !== opening.page && pack(plain(start)) === baseKey ? own.page : undefined,
+        own.page !== opening.page && pack(plain(start)) === pack(plain(first))
+          ? own.page
+          : undefined,
     });
     if (isOther) {
-      setNarrowing(NOTHING_NARROWED);
+      setNarrowing(untouched);
       setTyped("");
     }
     setCursors(FIRST_PAGE);
@@ -351,7 +404,7 @@ export function useListing<
     else latestReadAgain.current();
   }, [context, writes, operations]);
 
-  const narrowed = (next: Narrowing<T>) => questionUnder(base, next, meta);
+  const narrowed = (next: Narrowing<T>) => questionUnder(base, next, meta, tree);
 
   const refine = useCallback(
     (next: Narrowing<T>) => {
@@ -444,7 +497,18 @@ export function useListing<
     ...(definition === undefined ? {} : { definition }),
     input,
     question: narrowed(narrowing),
-    searched: narrowed({ ...narrowing, pinned: undefined }),
+    searched: narrowed({ ...narrowing, pinned: undefined, flat: true }),
+    ...(tree === undefined
+      ? {}
+      : {
+          tree: {
+            ...tree,
+            isShown: showsTree(narrowing),
+            show: (on: boolean) => {
+              if ((now.current.narrowing.flat !== true) !== on) narrow({ flat: !on });
+            },
+          },
+        }),
     pinned: narrowing.pinned,
     viewport: narrowing.viewport,
     setViewport: (viewport) => {

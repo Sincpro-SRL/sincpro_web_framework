@@ -43,6 +43,8 @@ export type FrameworkCopy = {
     viewsUnread: string;
     /** `more` mode reached its ceiling: what is on screen, and what to do instead. */
     capped: (shown: number) => string;
+    /** An open record of a tree holds more than its branch grows to. */
+    branchCapped: string;
     /** Conditions the server could not answer: the list is WIDER than asked. */
     dropped: (fields: readonly string[]) => string;
     /** A row put in its place by hand was dropped among another group's: nothing was written. */
@@ -309,6 +311,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     noViews: "You have no saved views.",
     viewsUnread: "Your views could not be read. Retry",
     capped: (shown) => `Showing the first ${shown}. Narrow the search to see the rest.`,
+    branchCapped: "One of the open rows holds more than fit here: search for the rest.",
     dropped: (fields) =>
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
     reorderElsewhere: "A row only moves among the rows of its own group.",
@@ -469,6 +472,8 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     viewsUnread: "No se pudieron leer tus vistas. Reintentar",
     capped: (shown) =>
       `Se muestran los primeros ${shown}. Refiná la búsqueda para ver el resto.`,
+    branchCapped:
+      "Una de las filas abiertas tiene más de las que entran acá: buscá el resto.",
     dropped: (fields) =>
       `El servidor ignoró una condición sobre ${fields.join(", ")}: la lista muestra más de lo pedido.`,
     reorderElsewhere: "Una fila solo se mueve entre las de su mismo grupo.",
@@ -660,6 +665,8 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
     ...SPANISH_FRAMEWORK_COPY.list,
     capped: (shown) =>
       `Se muestran los primeros ${shown}. Refina la búsqueda para ver el resto.`,
+    branchCapped:
+      "Una de las filas abiertas tiene más de las que caben aquí: busca el resto.",
     groupsCapped: (shown) =>
       `Los primeros ${shown} grupos. Acota la búsqueda para ver el resto.`,
   },

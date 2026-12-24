@@ -230,6 +230,14 @@ export function useGroups<T extends AnyRecord>(
   const waiting = options.sums === undefined && listing.meta === null;
   const grouped = levels.length > 0;
 
+  // A tree's groups hold every level of it: grouped, the set is asked flat.
+  const treeNow = useRef(listing.tree);
+  treeNow.current = listing.tree;
+  const group = useCallback((next: readonly GroupLevel[]) => {
+    treeNow.current?.show(next.length === 0);
+    setLevels(next);
+  }, []);
+
   // Grouped, the list's own page is nobody's: it waits until the grouping ends.
   const hold = listing.hold;
   const [askedAgain, setAskedAgain] = useState(0);
@@ -642,7 +650,7 @@ export function useGroups<T extends AnyRecord>(
 
   return {
     levels,
-    group: setLevels,
+    group,
     reload: () => setAskedAgain((times) => times + 1),
     status: root.status,
     buckets: root.buckets,

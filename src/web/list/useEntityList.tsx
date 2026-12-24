@@ -5,12 +5,14 @@ import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
+import { explain } from "@sincpro/web-framework/core/explain";
 import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import {
   type ListSelection,
   useChosenGroups,
 } from "@sincpro/web-framework/react/useSelection";
+import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
 import {
   purposeOf,
   useListChoosing,
@@ -31,7 +33,7 @@ import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/ro
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
-import type { ColumnLayout } from "@sincpro/web-ui";
+import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export type {
@@ -57,6 +59,8 @@ export type {
  * `.Actions` with actions in it, `.Column` —, as the root collected it.
  */
 export type ListContributions<T extends AnyRecord> = {
+  /** What hangs from its records, when they hang from one another (`useTree`). */
+  branches?: TreeBranches<T> | undefined;
   /** What each row offers of the `<Action>`s written in `EntityList.RowActions`. */
   rows?: { any: boolean; offered: (row: T) => readonly OfferedAction[] } | undefined;
   /** …in `EntityList.SelectionActions`, on what is chosen. */
@@ -96,6 +100,18 @@ function useStableCells<T>(
           ),
     [names],
   );
+}
+
+/** The branches of the listing as web-ui's table opens them. */
+function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
+  return {
+    childrenOf: branches.childrenOf,
+    hasChildren: branches.hasChildren,
+    countOf: branches.countOf,
+    onMore: branches.more,
+    open: branches.open,
+    onOpenChange: (_open, { row }) => branches.toggle(row),
+  };
 }
 
 /** What `useCrumbs` reads when the list is not in a workspace: no trail, and nothing to follow. */
@@ -306,6 +322,16 @@ export function useEntityList<
     idOf,
   });
   useChosenGroups(chosen.chosen, grouping.groups);
+  // Records that hang from one another open in the table; every other face — and a grouping —
+  // reads the whole set, or it would show the first level as if it were all there is.
+  const { branches } = contributed;
+  const { tree } = listing;
+  const showsTree = present === "table" && !grouping.grouped;
+  useEffect(() => {
+    tree?.show(showsTree);
+    // `show` changes nothing when it already is so.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showsTree]);
   // A grouped list chooses a group whole from its band, and answers for a row by the group it
   // is drawn in — a row of a group chosen whole is chosen without its key ever being ticked.
   const selection =
@@ -475,7 +501,10 @@ export function useEntityList<
       arrangeColumns: setColumnsLayout,
       totalled,
       rowActions: rows.rowActions,
-      reorder: rows.reorder.move,
+      // A record of a tree is moved to another place by its field, never dragged among the rest.
+      reorder: tree?.isShown === true ? undefined : rows.reorder.move,
+      tree:
+        tree?.isShown === true && branches !== undefined ? tableTreeOf(branches) : undefined,
       detail,
       rowOf: face.rowOf,
       sheetColumns: face.sheetColumns,
@@ -492,6 +521,9 @@ export function useEntityList<
       movedElsewhere: rows.reorder.elsewhere,
       dismissMoved: rows.reorder.dismiss,
       refused: rows.refused,
+      /** A branch of the tree could not be read, or holds more than the list grows to. */
+      branch: branches?.error == null ? null : explain(branches.error),
+      branchCapped: branches?.capped === true,
     },
   };
 }

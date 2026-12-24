@@ -170,6 +170,7 @@ export {
   listingAsk,
   type ListingQuestion,
   type ListSpec,
+  type ListTree,
   type NamedFilter,
   namedListOf,
   readListing,

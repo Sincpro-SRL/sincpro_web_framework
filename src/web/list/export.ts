@@ -33,8 +33,13 @@ export function useListExport<T extends AnyRecord>(
     icon: Download,
     tucked: true,
     onSelect: () => {
-      // The question on screen without its page: every record it keeps, in its order.
-      const { pagination: _page, ...asked } = listing.question;
+      // The question on screen without its page: every record it keeps, in its order — of a tree,
+      // every level of it and not the first one, which is only how it opens.
+      const onScreen =
+        listing.tree?.isShown === true
+          ? (listing.searched ?? listing.question)
+          : listing.question;
+      const { pagination: _page, ...asked } = onScreen;
       void operations
         .call<FileDownload>(exporting, { ...listing.input, criteria: asked, format: "jsonl" })
         .then((download) => download.blob())
