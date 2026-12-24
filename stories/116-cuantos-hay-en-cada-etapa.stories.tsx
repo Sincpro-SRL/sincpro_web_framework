@@ -102,14 +102,25 @@ let preguntas: Criteria[] = [];
 function App({
   abre,
   sinAgrupar = false,
+  retirados = 0,
   lista = Importaciones,
 }: {
   abre?: string;
   sinAgrupar?: boolean;
+  /** Old records, each in a state the model no longer names: the groups come by value, and
+   *  these come first. */
+  retirados?: number;
   lista?: () => ReactNode;
 }) {
   const { transport, uploads } = useMemo(() => {
     const servidor = servidorDeImportaciones();
+    const rows = servidor.tables["/importaciones"]!.rows as unknown as Importacion[];
+    const viejas = Array.from({ length: retirados }, (_, i) => ({
+      ...rows[0]!,
+      id: `vieja-${i}`,
+      state: `aprobada-${i}` as Importacion["state"],
+    }));
+    rows.unshift(...viejas);
     preguntas = [];
     const memoria = memoryTransport(servidor.tables, {
       latency: 20,
@@ -122,7 +133,7 @@ function App({
         ? Promise.reject(new Error("no agrupa por la etapa"))
         : memoria.read!(route, ...rest);
     return { uploads: servidor.uploads, transport: { ...memoria, read: lee } };
-  }, [sinAgrupar]);
+  }, [sinAgrupar, retirados]);
   const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
@@ -227,6 +238,35 @@ export const CuantoSuman: Story = {
     await expect(canvas.getByRole("button", { name: /Embarque/ })).toHaveTextContent(
       /^0Embarque$/,
     );
+  },
+};
+
+/** Quedan registros viejos en estados que el modelo ya no nombra. Cada uno es un grupo más en la
+ *  respuesta: no le quitan su cifra a ninguna etapa. */
+export const EstadosQueYaNoExisten: Story = {
+  render: () => <App retirados={12} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(cifras(canvasElement)).toEqual([
+        "Pedido 2",
+        "Factura 4",
+        "Packing list 2",
+        "Embarque 0",
+        "Aduana 1",
+        "Recibida 1",
+      ]),
+    );
+  },
+};
+
+/** Y si son tantos que la respuesta no los trae todos, la etapa que no llegó dice que no se
+ *  contó: un 0 diría que no hay nadie. */
+export const LaRespuestaNoLosTrajoTodos: Story = {
+  render: () => <App retirados={40} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(preguntas.some((one) => one.grouping)).toBe(true));
+    await waitFor(() => expect(cifras(canvasElement)[1]).toBe("Factura —"));
+    expect(cifras(canvasElement).filter((one) => one.endsWith(" 0"))).toEqual([]);
   },
 };
 

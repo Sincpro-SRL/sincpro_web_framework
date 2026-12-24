@@ -1,9 +1,12 @@
 import { defineMeta, field, TransportError, type Uploaded } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import { RecordField, type Uploads, useRecord } from "@sincpro/web-framework";
+import { Button, Callout } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { compuerta } from "./support/compuerta";
 import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 
@@ -71,6 +74,8 @@ const organos = restEntity("contenido:organo", {
 
 /** What the application's Command was asked, and the id it answered. */
 const pedidos: string[] = [];
+/** What each save stored. */
+const guardados: AnyRecord[] = [];
 const uploads: Uploads = {
   publish: async (file, { entity: owner, id, field: where }) => {
     pedidos.push(`${owner}/${id}/${where}: ${file.name}`);
@@ -106,16 +111,75 @@ function Organo() {
   );
 }
 
-function Directorio({ upload = guardar }: { upload?: typeof guardar }) {
+/** The same record with a name to write and its «Guardar», which waits for the file. */
+function OrganoConGuardar() {
+  const organo = useRecord(organos, "o1");
+  if (organo.record === null) return <p className="text-meta text-muted">…</p>;
+  const { edit } = organo;
+  return (
+    <div className="flex max-w-xl flex-col gap-3 p-6">
+      {edit.conflict ? (
+        <Callout tone="warn" title="Alguien lo guardó antes">
+          <Button size="sm" onClick={organo.reload}>
+            Leer lo que guardó
+          </Button>
+        </Callout>
+      ) : null}
+      <RecordField record={organo} name="nombre" />
+      <RecordField record={organo} name="foto" />
+      <div>
+        <Button
+          role="primary"
+          busy={edit.saving}
+          disabled={!edit.dirty}
+          onClick={() => void edit.save()}
+        >
+          Guardar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function Directorio({
+  upload = guardar,
+  publica = uploads,
+  choca = false,
+  children = <Organo />,
+}: {
+  /** Where a file goes; by default the field takes the id it answers. */
+  publica?: Uploads;
+  /** Somebody else saved it first: every save meets their version. */
+  choca?: boolean;
+  upload?: (link: string, file: Blob) => Uploaded | Promise<Uploaded>;
+  children?: ReactNode;
+}) {
+  const [tables] = useState(() => structuredClone(TABLES));
+  const [handle] = useState(() => (_method: string, route: string, body: unknown) => {
+    const { values } = body as { values: AnyRecord };
+    if (choca)
+      throw new TransportError(route, 409, {
+        kind: "conflict",
+        reason: "STALE_AGGREGATE",
+        next_step: "refresh_and_retry",
+        retryable: false,
+        errors: [],
+        extensions: {},
+      });
+    guardados.push(values);
+    const [row] = tables["/organos"].rows;
+    return { organo: Object.assign(row!, values) };
+  });
   return (
     <Escenario
-      tables={TABLES}
+      tables={tables}
+      handle={handle}
       entities={[organos]}
       latency={20}
-      uploads={uploads}
+      uploads={publica}
       upload={upload}
     >
-      <Organo />
+      {children}
     </Escenario>
   );
 }
@@ -200,6 +264,109 @@ function conUnCorte(): typeof guardar {
     return guardar(link, file);
   };
 }
+
+/** The application's Command says no: its sentence is the reason, and the same file again would
+ *  be refused again. */
+function elAnioEstaCerrado(link: string): Uploaded {
+  throw new TransportError(link, 403, {
+    kind: "permission_denied",
+    reason: "YEAR_CLOSED",
+    detail: "La gestión 2024 está cerrada: su foto ya no se cambia.",
+    next_step: "fix_request",
+    retryable: false,
+    errors: [],
+    extensions: {},
+  });
+}
+
+const enCamino = compuerta();
+
+export const GuardarMientrasSube: Story = {
+  beforeEach: () => () => enCamino.abrir(),
+  render: () => (
+    <Directorio
+      upload={async (link, file) => {
+        await enCamino.pasar();
+        return guardar(link, file);
+      }}
+    >
+      <OrganoConGuardar />
+    </Directorio>
+  ),
+  play: async ({ canvasElement }) => {
+    pedidos.length = 0;
+    const canvas = within(canvasElement);
+    const guardarBoton = () => canvas.getByRole("button", { name: "Guardar" });
+    await userEvent.type(await canvas.findByRole("textbox", { name: "Órgano" }), " 2026");
+    enCamino.cerrar();
+    await userEvent.upload(
+      input(canvasElement),
+      new File(["\x89PNG"], "Directorio 2026.png", { type: "image/png" }),
+    );
+    await waitFor(() => expect(enCamino.esperando()).toBe(1));
+    // Saved without waiting, the record would be stored with the old picture.
+    await userEvent.click(guardarBoton());
+    await expect(guardarBoton()).toHaveAttribute("aria-busy", "true");
+    enCamino.abrir();
+    await waitFor(() => expect(guardarBoton()).toBeDisabled());
+    await expect(guardados.at(-1)).toMatchObject({ nombre: "Directorio 2026", foto: "up-1" });
+  },
+};
+
+/** The application's Command puts the file in the record by itself: the field takes no value. */
+const loGuardaSola: Uploads = { publish: async () => ({ link: "/files/uploads/directo" }) };
+
+export const SubirNoBorraLoEscrito: Story = {
+  beforeEach: () => () => enCamino.abrir(),
+  render: () => (
+    <Directorio
+      publica={loGuardaSola}
+      upload={async (link, file) => {
+        await enCamino.pasar();
+        return guardar(link, file);
+      }}
+      choca
+    >
+      <OrganoConGuardar />
+    </Directorio>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nombre = () => canvas.findByRole("textbox", { name: "Órgano" });
+    await userEvent.type(await nombre(), " 2026");
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await canvas.findByText("Alguien lo guardó antes");
+    // The file goes in by itself and the record would be read again: not over a conflict.
+    enCamino.cerrar();
+    await userEvent.upload(
+      input(canvasElement),
+      new File(["\x89PNG"], "Directorio 2026.png", { type: "image/png" }),
+    );
+    await canvas.findByRole("progressbar");
+    enCamino.abrir();
+    await waitFor(() => expect(canvas.queryByRole("progressbar")).toBeNull());
+    await expect(await nombre()).toHaveValue("Directorio 2026");
+    // Reading theirs is the person's to ask, and it is what drops what they typed.
+    await userEvent.click(canvas.getByRole("button", { name: "Leer lo que guardó" }));
+    await waitFor(async () => expect(await nombre()).toHaveValue("Directorio"));
+  },
+};
+
+export const LaAplicacionNoLoAcepta: Story = {
+  render: () => <Directorio upload={elAnioEstaCerrado} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Directorio 2024.jpg");
+    await userEvent.upload(
+      input(canvasElement),
+      new File(["\x89PNG"], "Directorio 2026.png", { type: "image/png" }),
+    );
+    await expect(await canvas.findByText(/La gestión 2024 está cerrada/)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Enviar de nuevo" })).toBeNull();
+    // What the record holds is still what is seen.
+    await expect(canvas.getByText("Directorio 2024.jpg")).toBeVisible();
+  },
+};
 
 export const SeCortoLaConexion: Story = {
   render: function Render() {

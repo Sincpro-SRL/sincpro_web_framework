@@ -68,12 +68,14 @@ export function useRecordInWorkspace<T extends AnyRecord>(
   const opened = api.self.id ?? "";
   const { entity, id } = record;
 
-  // Created here: show what it became in place of the form — or hand it to whoever asked.
+  // Created here: show what it became in place of the form — or hand it to whoever asked. Not
+  // while something is typed: what was written as it was being created would close with the form,
+  // and it is saved from this one just as well.
   useEffect(() => {
-    if (opened !== "" || id === "") return;
+    if (opened !== "" || id === "" || dirty) return;
     if (api.choosing === null) api.replace(entity.ref(id));
     else api.answer(entity.ref(id));
-  }, [api, opened, entity, id]);
+  }, [api, opened, entity, id, dirty]);
 
   useEffect(() => {
     api.setTitle(title);

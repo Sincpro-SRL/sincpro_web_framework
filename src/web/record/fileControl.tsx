@@ -24,17 +24,21 @@ import { useRef, useState } from "react";
 export function FileControl({
   control,
   image = false,
-  unsaved = true,
+  stored: saved,
   onKept,
+  onSending,
 }: {
   control: FieldControl;
   /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
   image?: boolean;
-  /** Whether what the field holds is still only typed: once saved, a file is the record's and is
-   *  no longer taken back from here. */
-  unsaved?: boolean;
+  /** What the record holds as saved: what a file sent and not saved yet gives way to when it is
+   *  taken back. Absent, what the field held before it. */
+  stored?: unknown;
   /** What to do once the bytes are there; by default the field takes `Published.value`. */
   onKept?: (published: Published) => void;
+  /** Told of each file as it leaves: it answers whether the field took it (`Editing.hold`: a
+   *  save pressed meanwhile waits for it). */
+  onSending?: (work: Promise<boolean>) => void;
 }) {
   const upload = useUpload(control.about ?? { entity: "", id: null, field: control.label });
   // The file just sent, shown by its name while the field holds what it answered — until the
@@ -45,16 +49,20 @@ export function FileControl({
     /** What the field held before it. */
     before: unknown;
   } | null>(null);
-  // The field holds what the application answered for the file just sent.
-  const taken = sent !== null && sent.value !== undefined && sent.value === control.value;
+  // The field holds what the application answered for the file just sent, and it is not saved.
+  const taken =
+    sent !== null &&
+    sent.value !== undefined &&
+    sent.value === control.value &&
+    JSON.stringify(sent.value) !== JSON.stringify(saved);
   const stored = attachmentOf(control.value);
   const shown =
     stored ?? (sent !== null && (sent.value === undefined || taken) ? sent.file : null);
   const last = useRef<File | null>(null);
-  const take = async (file: File) => {
+  const send = async (file: File): Promise<boolean> => {
     last.current = file;
     const published = await upload.send(file);
-    if (published === undefined) return;
+    if (published === undefined) return false;
     setSent({
       file: { id: file.name, name: file.name, type: file.type, size: file.size },
       value: published.value,
@@ -62,18 +70,23 @@ export function FileControl({
     });
     if (onKept !== undefined) onKept(published);
     else if (published.value !== undefined) control.set(published.value);
+    return published.value !== undefined;
+  };
+  const take = (file: File) => {
+    const work = send(file);
+    onSending?.(work);
   };
   const held = shown === null ? undefined : <FileValue file={shown} size="md" />;
   if (control.readonly || !upload.available) return held ?? null;
   const takeBack = () => {
     if (sent === null) return;
-    control.set(sent.before);
+    control.set(saved === undefined ? sent.before : saved);
     setSent(null);
   };
   return (
     <DropZone
       size="sm"
-      onFile={(file) => void take(file)}
+      onFile={take}
       accept={image ? "image/*" : undefined}
       busy={upload.busy}
       progress={Math.round((upload.progress ?? 0) * 100)}
@@ -82,12 +95,12 @@ export function FileControl({
       error={upload.error}
       // Cancelled while it is on its way; taken back while it is not saved. What is stored is
       // the backend's: this field does not remove it.
-      onCancel={upload.busy ? upload.cancel : taken && unsaved ? takeBack : undefined}
+      onCancel={upload.busy ? upload.cancel : taken ? takeBack : undefined}
       // A refused file is not sent twice: another is chosen. After anything else the same one goes
       // again, through `take`: the field takes what the new link answers.
       onSendAgain={
         upload.retryable && last.current !== null
-          ? () => void take(last.current as File)
+          ? () => take(last.current as File)
           : undefined
       }
       invalid={control.invalid || upload.error !== null}

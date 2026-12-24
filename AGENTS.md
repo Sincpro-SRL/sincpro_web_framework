@@ -316,10 +316,34 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   says on `useFramework().changes` that the entities may have changed, as `useAutoReload` does.
   A new reading hook calls `useWrites(entity)`: that is also how it joins the `ReadingsBoundary`
   around it and is read again with its screen (story 114).
-- **An answer never erases what was typed while it was on its way** (`useRecord`, `typedDuring`). ANY
-  Command that names the record reads it again — asking for an upload id is one —, and a person, or
-  the upload itself, writes meanwhile. A story that types before the reading or after it does not see
-  it: hold the answer back, as story 108 does.
+- **An answer never erases what was typed while it was on its way** (`useRecord`, `core/typed.ts`).
+  ANY Command that names the record reads it again — asking for an upload id is one —, and a person,
+  or the upload itself, writes meanwhile. After the caller's OWN save it is never a conflict: what
+  was typed since goes over the answer, and a new line takes the id the server gave it (sent again
+  without one it is stored twice). No preview is asked while a save travels; `saving` lasts until
+  the record is read back. A story that types before the reading or after it does not see any of it:
+  hold the answers back with `compuerta()` (`stories/support/compuerta.ts`), as stories 31, 108 and
+  118 do.
+- **What `useRecord` holds belongs to an `Opening`** — one record opened in the hook: its entity, its
+  id, what a new one started with. Every answer checks `isOpen()` before it touches the state, and
+  another record starts from nothing while rendering. A new `await` in that hook without the check
+  is a save of one record landing on the next one. Read what is on the form from the refs
+  (`typedNow`, `computedNow`, `opening.shown`) after an `await`, never from the render.
+- **A change to `useRecord` goes through `tests/recordAtRandom.test.tsx`**: hundreds of sequences of
+  gestures and late answers, the same ones every time, against four rules (nothing typed is lost,
+  nobody is written over unseen, at rest nothing hangs, a person alone has no conflict). Before
+  handing one back run many more — `RECORD_SEQUENCES=2000 npx vitest run --project model
+tests/recordAtRandom.test.tsx` — and one that fails alone, with `RECORD_SEED=<its number>
+RECORD_SEQUENCES=1`.
+- **A failure does not say whether it was a reading; who asked does.** The provider marks what a
+  Query fails with (`withRepeatableReadings`, `core/repeatable.ts`), so with the network down a
+  reading offers «Retry» and a write does not (`explain`). A piece that reads outside the provider's
+  `operations` marks its own (`markRepeatable`), or it leaves the person with nothing to press.
+- **user-event fires `change` when a focused field leaves the document**, in the middle of React's
+  commit, and React stops there («Should not already be working»). A play that makes a form go away
+  — a failed reading — leaves the field first (`{Tab}`).
+- **Not every 409 is «somebody was first».** sincpro_framework answers it for a receipt used twice, a
+  step not allowed and a turn that is taken too: `InteractionScreen` says it only when the state moved.
 - **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
   `reload()` the record stays until the answer; only another id starts as «loading». A record
   that blinked through a skeleton lost its focus and the click that landed then.

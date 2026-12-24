@@ -27,7 +27,7 @@ import {
   needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
-import { typedDuring } from "@sincpro/web-framework/core/edit";
+import { outOfReach, proposedOf, typedToAsk } from "@sincpro/web-framework/core/edit";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
@@ -453,26 +453,32 @@ test("what the next stage asks for is read from the hints, filled or not", () =>
   assert.deepEqual(needsToReach(undefined, now, { state: "delivered" }), []);
 });
 
-test("what was typed while a record was read again stays, and what was saved does not", () => {
-  const shown = { name: "", phone: "1", version: 1 };
-  assert.deepEqual(typedDuring({}, { name: "Ana" }, shown, { ...shown, version: 2 }), {
-    name: "Ana",
+test("what a preview does not speak of stays: a note does not move the total", () => {
+  const order = defineMeta({
+    aggregate: "Order",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      product: { ...field.text(), affects: ["price", "total"] },
+      price: { ...field.text(), affects: ["total"] },
+      total: field.text({ readonly: true }),
+      note: { ...field.text(), judged_by: ["short"] },
+    },
   });
-  // The save's own reading: what was typed is what came back.
-  const saved = { name: "Ana" };
-  assert.deepEqual(typedDuring(saved, saved, shown, { ...shown, name: "Ana" }), {});
-  // Saved, and one more field typed before the answer.
-  assert.deepEqual(
-    typedDuring(saved, { ...saved, phone: "2" }, shown, { ...shown, name: "Ana" }),
-    { phone: "2" },
-  );
-});
-
-test("a field typed here and written by somebody else is a conflict, never settled in silence", () => {
-  const shown = { name: "", phone: "1" };
-  assert.equal(typedDuring({}, { name: "Ana" }, shown, { ...shown, name: "María" }), null);
-  // Somebody wrote ANOTHER field: theirs comes in, what was typed stays.
-  assert.deepEqual(typedDuring({}, { name: "Ana" }, shown, { ...shown, phone: "9" }), {
-    name: "Ana",
+  const computed = { price: "10", total: "20" };
+  assert.deepEqual(outOfReach(order, ["note"], computed), computed);
+  assert.deepEqual(outOfReach(order, ["price"], computed), { price: "10" });
+  assert.deepEqual(outOfReach(order, ["product"], computed), {});
+  // A model that does not say what its fields reach: the answer is the whole form's.
+  const silent = defineMeta({
+    aggregate: "Note",
+    identity: "id",
+    fields: { id: field.text() },
   });
+  assert.deepEqual(outOfReach(silent, ["id"], computed), {});
+  // The form shows the proposed price; the total is the server's alone.
+  assert.deepEqual(proposedOf(order, computed), { price: "10" });
+  // The price was typed over the product's: asked with it, the product would propose again.
+  assert.deepEqual(typedToAsk(order, { product: "Toner", price: "8" }), ["price"]);
+  assert.deepEqual(typedToAsk(order, { product: "Toner", note: "x" }), ["product", "note"]);
 });

@@ -8,6 +8,7 @@ import {
   type MemberAnswer,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { markRepeatable } from "@sincpro/web-framework/core/repeatable";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useRunning } from "@sincpro/web-framework/react/useRunning";
 import { useEffect, useMemo, useState } from "react";
@@ -101,10 +102,20 @@ export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
       string,
       (input?: AnyRecord) => Promise<unknown>
     >;
+    /* Joining a process by its id twice is being in it once: refused by nobody — the network
+       down —, it may be tried again. Without an id each `start` opens another one. */
+    const call = async (member: string, input?: AnyRecord) => {
+      try {
+        return await members[member]!(input);
+      } catch (error) {
+        if (member === "start" && typeof input?.["id"] === "string") markRepeatable(error);
+        throw error;
+      }
+    };
     return Object.fromEntries(
       Object.keys(group).map((member) => [
         member,
-        (input?: AnyRecord) => run(() => members[member]!(input)),
+        (input?: AnyRecord) => run(() => call(member, input)),
       ]),
     ) as InteractionGestures<G>;
   }, [group, session, run]);

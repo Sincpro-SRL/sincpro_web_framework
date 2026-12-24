@@ -92,7 +92,9 @@ It found two defects that the stories in memory did not, both fixed here:
 
 - **What was typed was lost.** Asking for an upload is a Command on the import, so the record is read
   again; the file landed in the field while that answer was on its way, and the answer erased it. Any
-  field typed in that moment was lost, after any Command. Story 108 holds the answer back and types.
+  field typed in that moment was lost, after any Command. Looked at from there, a person's own save
+  did it too — and once the text was kept, a line just stored went back without its id and was
+  stored twice. Stories 31 and 108 hold each answer back and type.
 - **«Try another» on a connection that failed**, when the file was right. Now a refused file asks for
   another, and a failed sending offers the same one again (story 76).
 

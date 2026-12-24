@@ -17,6 +17,7 @@ import {
   type Declared,
   type LineAdding,
   lineFields,
+  lineIdentityOf,
   lineKey,
   moved,
   sameLine,
@@ -287,12 +288,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
   const opening = useRecordOpening();
   const toast = useToastIfAny();
   const definition: Meta | null = meta?.fields[name]?.definition ?? null;
-  // A value inside the record (an embedded list) has no identity of its own: every line is
-  // keyed locally — falling back to `id` would key it by whatever it holds under that name.
-  const identity =
-    meta?.fields[name]?.type === "embedded"
-      ? (definition?.identity ?? "")
-      : definition?.identity || "id";
+  const identity = lineIdentityOf(meta?.fields[name]);
   const fields = lineFields(definition);
   // What the record's entity declared for these lines, under what the screen says.
   const part = usePartLook<AnyRecord>(meta, name, {

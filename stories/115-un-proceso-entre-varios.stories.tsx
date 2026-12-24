@@ -1,4 +1,4 @@
-import type { OperationTransport } from "@sincpro/client-framework";
+import { type OperationTransport, TransportError } from "@sincpro/client-framework";
 import {
   FrameworkProvider,
   InteractionScreen,
@@ -150,6 +150,125 @@ export const AlguienContestoAntes: Story = {
     await expect(await ana.findByText(/Alguien contestó antes/)).toBeVisible();
     await waitFor(() => expect(ana.getByText("El pago está aprobado.")).toBeVisible());
     await expect(ana.queryByText("Ana: Tarde")).toBeNull();
+  },
+};
+
+/** El servidor también rechaza por otras razones: si nadie se adelantó, la pantalla dice la suya y
+ *  no culpa a otra persona. */
+export const OtroMotivo: Story = {
+  render: () => <Mesa avisa />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const ana = within(c.getByRole("region", { name: "Pantalla de Ana" }));
+    await userEvent.type(await ana.findByRole("textbox", { name: "Nota" }), "Coincide");
+    await userEvent.click(ana.getByRole("button", { name: "Anotar" }));
+    await ana.findByText("Ana: Coincide");
+    await userEvent.type(ana.getByRole("textbox", { name: "Nota" }), "Coincide");
+    await userEvent.click(ana.getByRole("button", { name: "Anotar" }));
+    await expect(await ana.findByText(/Esa nota ya está anotada/)).toBeVisible();
+    await expect(ana.queryByText(/Alguien contestó antes/)).toBeNull();
+  },
+};
+
+function ConLaSesionRenovada() {
+  const servidor = useMemo(() => servidorDeRevision(), []);
+  const [sesion, setSesion] = useState(() => ({ numero: 1, puerta: servidor.doorOf("Ana") }));
+  return (
+    <FrameworkProvider operations={sesion.puerta} locale="es">
+      <Block
+        title={`Sesión ${sesion.numero}`}
+        actions={
+          <Button
+            size="sm"
+            onClick={() =>
+              // A new token is a new transport: the provider gets new operations.
+              setSesion({ numero: sesion.numero + 1, puerta: servidor.doorOf("Ana") })
+            }
+          >
+            Renovar la sesión
+          </Button>
+        }
+      >
+        <Revision quien="Ana" />
+      </Block>
+    </FrameworkProvider>
+  );
+}
+
+/** Se renueva la sesión con el proceso abierto: es el mismo proceso, y sus botones siguen
+ *  funcionando. */
+export const SeRenuevaLaSesion: Story = {
+  render: () => <ConLaSesionRenovada />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.type(await c.findByRole("textbox", { name: "Nota" }), "Antes");
+    await userEvent.click(c.getByRole("button", { name: "Anotar" }));
+    await c.findByText("Ana: Antes");
+    await userEvent.click(c.getByRole("button", { name: "Renovar la sesión" }));
+    await c.findByText("Sesión 2");
+    await waitFor(() => expect(c.getByRole("button", { name: "Aprobar" })).toBeEnabled());
+    await userEvent.click(c.getByRole("button", { name: "Aprobar" }));
+    await expect(await c.findByText("El pago está aprobado.")).toBeVisible();
+    await expect(c.getByText("Ana: Antes")).toBeVisible();
+  },
+};
+
+let sinRed = false;
+
+/** The network is down when the new session joins: it says so, and joining again is one press. */
+function ConLaRedCortada() {
+  const servidor = useMemo(() => servidorDeRevision(), []);
+  const [sesion, setSesion] = useState(() => servidor.doorOf("Ana"));
+  const renovar = () => {
+    const puerta = servidor.doorOf("Ana");
+    setSesion({
+      call(called: { identity: string }, input: never) {
+        if (sinRed && called.identity.endsWith(".start")) {
+          return Promise.reject(new TransportError("/revisiones", null, null));
+        }
+        return puerta.call(called as never, input);
+      },
+    } as unknown as OperationTransport);
+  };
+  return (
+    <FrameworkProvider operations={sesion} locale="es">
+      <Block
+        title="Pago"
+        actions={
+          <Button size="sm" onClick={renovar}>
+            Renovar la sesión
+          </Button>
+        }
+      >
+        <Revision quien="Ana" />
+      </Block>
+    </FrameworkProvider>
+  );
+}
+
+/** Se renueva la sesión y justo no hay red: lo que se ve se queda, y «Reintentar» vuelve a entrar
+ *  al mismo proceso. */
+export const SinRedAlRenovarLaSesion: Story = {
+  beforeEach: () => () => void (sinRed = false),
+  render: () => <ConLaRedCortada />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await userEvent.type(await c.findByRole("textbox", { name: "Nota" }), "Antes");
+    await userEvent.click(c.getByRole("button", { name: "Anotar" }));
+    await c.findByText("Ana: Antes");
+    sinRed = true;
+    await userEvent.click(c.getByRole("button", { name: "Renovar la sesión" }));
+    const reintentar = await c.findByRole("button", { name: "Reintentar" });
+    // Todavía no está dentro del proceso: lo que se ve sigue ahí, pero ningún paso se puede dar.
+    await expect(c.getByText("Ana: Antes")).toBeVisible();
+    await expect(c.getByRole("button", { name: "Aprobar" })).toBeDisabled();
+    sinRed = false;
+    await userEvent.click(reintentar);
+    await waitFor(() => expect(c.getByRole("button", { name: "Aprobar" })).toBeEnabled());
+    await expect(c.queryByRole("button", { name: "Reintentar" })).toBeNull();
+    await expect(c.getByText("Ana: Antes")).toBeVisible();
+    await userEvent.click(c.getByRole("button", { name: "Aprobar" }));
+    await expect(await c.findByText("El pago está aprobado.")).toBeVisible();
   },
 };
 

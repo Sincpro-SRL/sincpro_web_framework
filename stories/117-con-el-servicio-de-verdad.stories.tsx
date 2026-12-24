@@ -244,8 +244,10 @@ export const ElServidorDecide: Story = {
     );
     await canvas.findByText("1 de 2");
     await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
-    await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
-    await userEvent.click(canvas.getByRole("button", { name: "Pasar a la siguiente" }));
+    // Saved and read back: until then the button says «Guardando…» in place of the actions.
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Pasar a la siguiente" }),
+    );
     await within(document.body).findByText(/cannot reach shipped: arrives_at/);
   },
 };

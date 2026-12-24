@@ -31,6 +31,8 @@ type Root = {
   client: string;
   /** The gesture on its way, so only its button says so. */
   running: string | null;
+  /** Joining it again was refused: until it is joined, no step can be made. */
+  isOut: boolean;
   gesture: (name: string, input?: AnyRecord) => Promise<unknown>;
 };
 
@@ -106,8 +108,9 @@ export type InteractionScreenProps<G extends InteractionGroup, S = AnyRecord> = 
  * 2. Its children are drawn once there is a state: no `state === undefined` in every block.
  * 3. Which step may be taken is the SERVER's (`allowed`, from the class's `transitions`): a
  *    gesture it does not allow is not drawn. No screen repeats the rules of the process.
- * 4. Somebody wrote first (409): nothing was overwritten, the state is already the new one, and
- *    it is said over the blocks. Any other refusal is said in its own words.
+ * 4. Somebody wrote first (a 409 whose state moved): nothing was overwritten, the state is
+ *    already the new one, and it is said over the blocks. Any other refusal — a 409 too: a receipt
+ *    used twice, a step not allowed there — is said in its own words.
  *
  * What is written to a record stays the record's (`RecordScreen`); this is for what is decided
  * between calls. It imports no composer: a process works in a page, a modal or a kiosk.
@@ -144,11 +147,42 @@ function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
       setRunning(null);
     }
   };
-  const opening = useRef(() =>
-    gesture("start", { ...start, ...(id === undefined ? {} : { id }) }),
-  );
-  opening.current = () => gesture("start", { ...start, ...(id === undefined ? {} : { id }) });
-  useEffect(() => void opening.current(), [group, id]);
+  /* Opened again — the provider got new operations, a session token renewed —, it is the same
+     process: started without its id it would be another one. */
+  const inPlay = id ?? interaction.id;
+  /* Joining was refused: with no network when the session was renewed, say. What is on screen
+     stays, and until it is joined no step of it can be made. */
+  const [isOut, setIsOut] = useState(false);
+  const open = async () => {
+    const joined = await gesture("start", {
+      ...start,
+      ...(inPlay === undefined ? {} : { id: inPlay }),
+    });
+    setIsOut(joined === undefined);
+  };
+  const opening = useRef(open);
+  opening.current = open;
+  const starts = members["start"];
+  useEffect(() => void opening.current(), [starts, id]);
+
+  /* What a 409 was, told once, when it is answered: the session read the state again by then, so
+     a version other than the one before the gesture is somebody's. What moves it later is not
+     what refused this one. */
+  const versionBefore = useRef(interaction.version);
+  const [refusal, setRefusal] = useState<{ error: unknown; isLate: boolean }>({
+    error: null,
+    isLate: false,
+  });
+  if (refusal.error !== interaction.error)
+    setRefusal({
+      error: interaction.error,
+      isLate:
+        interaction.error instanceof TransportError &&
+        interaction.error.status === 409 &&
+        (interaction.error.problem?.reason === "ENTRY_CONFLICT" ||
+          interaction.version !== versionBefore.current),
+    });
+  else if (!interaction.busy) versionBefore.current = interaction.version;
 
   if (interaction.state === undefined) {
     return interaction.error === null ? (
@@ -158,8 +192,6 @@ function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
     );
   }
 
-  const first =
-    interaction.error instanceof TransportError && interaction.error.status === 409;
   return (
     <InteractionContext.Provider
       value={{
@@ -169,13 +201,17 @@ function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
           statusOf === undefined ? statusIn(interaction.state) : statusOf(interaction.state),
         client,
         running,
+        isOut,
         gesture,
       }}
     >
-      {interaction.error === null ? null : first ? (
+      {interaction.error === null ? null : refusal.isLate ? (
         <Callout tone="warn">{copy.someoneFirst}</Callout>
       ) : (
-        <Refused error={interaction.error} />
+        <Refused
+          error={interaction.error}
+          onRetry={isOut ? () => void opening.current() : undefined}
+        />
       )}
       {children}
     </InteractionContext.Provider>
@@ -244,7 +280,8 @@ type GestureProps = {
 /**
  * One step of the process as a button. It is there while the server allows it (`allowed`) and
  * not otherwise; while one is on its way the others wait, because they would be sent with a
- * version that is about to change.
+ * version that is about to change. Out of the process — joining it again failed — every step
+ * waits: the root says why and offers to join.
  */
 function Gesture({
   name,
@@ -264,7 +301,11 @@ function Gesture({
         role={danger ? "danger" : primary ? "primary" : "secondary"}
         icon={icon}
         busy={root.running === name}
-        disabled={blocked !== undefined || (root.running !== null && root.running !== name)}
+        disabled={
+          root.isOut ||
+          blocked !== undefined ||
+          (root.running !== null && root.running !== name)
+        }
         onClick={() => {
           void root
             .gesture(name, typeof input === "function" ? input() : input)

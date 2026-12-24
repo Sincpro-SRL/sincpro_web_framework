@@ -320,7 +320,10 @@ function RecordScreenRoot<T extends AnyRecord>({
     meta: reading.status === "ready" ? reading.meta : null,
     entity,
     record: true,
-    afterRun: reading.reload,
+    // In a conflict, reading it again is the person's to ask: it drops what they typed.
+    afterRun: () => {
+      if (!reading.edit.conflict) reading.reload();
+    },
   });
   const status = useStatus(reading);
   const top = children === undefined ? [] : topOf(children);
@@ -397,6 +400,7 @@ function RecordScreenRoot<T extends AnyRecord>({
     asksNext === undefined
       ? undefined
       : askedFields(stillAskedOf(reading as unknown as ReadyRecord<AnyRecord>, asksNext));
+  const notByItsWay = (name: string) => byItsWay?.has(name) !== true;
   const state: RecordScreenState = {
     screen: screen as unknown as Screen,
     reading: reading as unknown as ReadyRecord<AnyRecord>,
@@ -406,11 +410,11 @@ function RecordScreenRoot<T extends AnyRecord>({
       layout.fields.filter(
         (name) => reading.isNew || !said.has(name) || !edit.state(name).readonly,
       )
-    ).filter((name) => byItsWay?.has(name) !== true),
+    ).filter(notByItsWay),
     staged,
     // Chosen fields are the whole form: the embedded sections come only with the model's.
-    sections: fields === undefined ? layout.sections : [],
-    pages: pages ?? layout.pages,
+    sections: fields === undefined ? layout.sections.filter(notByItsWay) : [],
+    pages: (pages ?? layout.pages).filter(notByItsWay),
     page,
     setPage,
     // On a phone a form is one column: two side by side at 400 px squeezed a text area beside

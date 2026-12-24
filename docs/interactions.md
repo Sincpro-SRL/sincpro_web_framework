@@ -42,7 +42,12 @@ code: open the process, wait for it, say the refusal, beat so the others see it,
   pressed while the next one opens.
 - **Its blocks never ask whether there is a state yet.** The root waits, and says the refusal.
 - **Nobody is overwritten unseen.** A late write is refused, the screen is already on the new state,
-  and it says so.
+  and it says so. Another refusal — a receipt used twice, a step not allowed — says its own reason,
+  and nobody else is blamed for it.
+- **A session renewed is the same process.** With new `operations` it joins the one that was open.
+  Without network at that moment, what was on screen stays, its steps wait and «Retry» joins it again: joining by an
+  `id` twice is being in it once. A `start` without `id` opens another one each time, so it is not
+  repeated when nobody answered.
 - **It imports no composer**: the same process is a page, a modal, a kiosk.
 
 ```mermaid

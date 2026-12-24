@@ -48,7 +48,8 @@ export function formOf(
     if (name === meta.identity && field.readonly) continue;
     if (field.kind === "embedded") {
       // A file is one value, with a control of its own: never its key, its name and its size.
-      if (holdsFile(field)) {
+      // A list of them is not one: as lines it would be a table of keys to type.
+      if (holdsFile(field) && field.many !== true) {
         fields.push(name);
         continue;
       }

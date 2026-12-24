@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  fileRefused,
+  isWorthSendingAgain,
   type Published,
   sendFile,
   type UploadAbout,
@@ -20,7 +20,7 @@ export type Upload = {
   progress: number | null;
   /** Why the last one was not taken, in the copy's words; `null` when nothing failed. */
   error: string | null;
-  /** Whether the same file is worth sending again: what failed was not the file (`fileRefused`). */
+  /** Whether the same file is worth sending again: nobody refused it (`isWorthSendingAgain`). */
   retryable: boolean;
   /** The name of the file being sent, or the last one that failed. */
   name: string | null;
@@ -89,7 +89,7 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
         setState({
           ...IDLE,
           error: uploadRefusalOf(error),
-          retryable: !fileRefused(error),
+          retryable: isWorthSendingAgain(error),
           name: file.name,
         });
       // Cancelled is not a failure: nothing is said. Another file in its place already says its

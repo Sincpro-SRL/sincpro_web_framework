@@ -277,11 +277,14 @@ export function RecordField<T extends Record<string, unknown>>({
           <FileControl
             control={control}
             image={field?.widget === "image"}
-            unsaved={name in edit.changed}
+            stored={record.record?.[name]}
             // Answered no value: the backend already put the file in the record — read it again.
-            onKept={(published) =>
-              published.value === undefined ? record.reload() : control.set(published.value)
-            }
+            // Not over a conflict: reading it is the person's to ask, and drops what they typed.
+            onKept={(published) => {
+              if (published.value !== undefined) control.set(published.value);
+              else if (!record.edit.conflict) record.reload();
+            }}
+            onSending={record.edit.hold}
           />
         ) : file === null ? (
           <ReadValue value="—" />

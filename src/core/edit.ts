@@ -1,3 +1,4 @@
+import { isCollection, totalOf } from "@sincpro/client-framework";
 import {
   type AnyRecord,
   type Expression,
@@ -84,6 +85,47 @@ export function needsPreview(meta: Meta | null | undefined, name: string): boole
   return (field?.affects?.length ?? 0) > 0 || (field?.judged_by?.length ?? 0) > 0;
 }
 
+/**
+ * What was computed for the form and a new answer about `names` does not speak of: a preview
+ * answers what the fields asked reach, so what another field moved before still holds. A model
+ * that does not say what its fields reach answers for the whole form.
+ */
+export function outOfReach(
+  meta: Meta | null | undefined,
+  names: readonly string[],
+  computed: AnyRecord,
+): AnyRecord {
+  const says = Object.values(meta?.fields ?? {}).some((one) => one.affects !== undefined);
+  if (!says) return {};
+  const reached = new Set(
+    names.flatMap((name) => meta?.fields[name.split(".")[0] ?? name]?.affects ?? []),
+  );
+  return Object.fromEntries(Object.entries(computed).filter(([name]) => !reached.has(name)));
+}
+
+/** What the server computed for fields a person writes: a price a product proposes. */
+export function proposedOf(meta: Meta | null | undefined, computed: AnyRecord): AnyRecord {
+  return Object.fromEntries(
+    Object.entries(computed).filter(([name]) => {
+      const field = meta?.fields[name];
+      return field !== undefined && !field.readonly;
+    }),
+  );
+}
+
+/**
+ * The fields of `typed` to ask the server about when all of them are asked at once — the record
+ * was read again —: one that proposes a value the person typed over is left out, or its proposal
+ * would run again and what follows from it be computed over it.
+ *
+ *     typed: { product: "P", price: "8" }, product affects price  -> ["price"]
+ */
+export function typedToAsk(meta: Meta | null | undefined, typed: AnyRecord): string[] {
+  return Object.keys(typed).filter(
+    (name) => !(meta?.fields[name]?.affects ?? []).some((one) => one in typed),
+  );
+}
+
 function holds(values: AnyRecord, condition: unknown, meta: Meta): boolean {
   if (condition === null || condition === undefined) return false;
   return matches(values, condition as Expression, meta);
@@ -152,31 +194,6 @@ export function changesOf(record: AnyRecord, values: AnyRecord): AnyRecord {
   for (const [name, value] of Object.entries(values))
     if (JSON.stringify(value) !== JSON.stringify(record[name])) changed[name] = value;
   return changed;
-}
-
-/**
- * What a person typed while the record was being read again: the values that are not the ones the
- * reading started with. `null` when the answer moved one of those very fields — somebody else
- * wrote it —, which is a conflict for the save to say, never one to settle here.
- *
- *     typedDuring({}, { name: "Ana" }, { name: "" }, { name: "" })          -> { name: "Ana" }
- *     typedDuring({ name: "Ana" }, { name: "Ana" }, …)                      -> {}   just saved
- *     typedDuring({}, { name: "Ana" }, { name: "" }, { name: "María" })     -> null
- */
-export function typedDuring(
-  before: AnyRecord,
-  now: AnyRecord,
-  shown: AnyRecord,
-  answered: AnyRecord,
-): AnyRecord | null {
-  const typed = Object.fromEntries(
-    Object.entries(now).filter(([name, value]) => value !== before[name]),
-  );
-  const expected = { ...shown, ...before };
-  const moved = Object.keys(typed).filter(
-    (name) => JSON.stringify(answered[name]) !== JSON.stringify(expected[name]),
-  );
-  return moved.length > 0 ? null : typed;
 }
 
 /** Whether a value says nothing: `null`, nothing at all, an empty text or an empty list. What a
@@ -249,7 +266,8 @@ export type StageNeed = { name: string; done: boolean };
  * added in the backend shows up here on its own.
  *
  * A field that is read only there still counts: a delivered sale locks its date, and that is
- * exactly why it has to be there before. One that is not shown there does not. It says what the
+ * exactly why it has to be there before. One that is not shown there does not, nor one the model
+ * hides until then: nobody could fill it from here. It says what the
  * hints say; a rule the server only checks when saving is said by its preview (`Advice`).
  */
 export function needsToReach(
@@ -261,9 +279,14 @@ export function needsToReach(
   const there = { ...values, ...change };
   return Object.keys(meta.fields).flatMap((name) => {
     if (name in change) return [];
+    const now = fieldStateOf(meta, name, values);
     const next = fieldStateOf(meta, name, there);
-    const asked = next.required && next.visible && !fieldStateOf(meta, name, values).required;
-    return asked ? [{ name, done: !isEmptyValue(values[name]) }] : [];
+    const asked = next.required && next.visible && now.visible && !now.required;
+    if (!asked) return [];
+    const held = values[name];
+    // A relation comes as a page of itself (`{ items, count }`): empty, it says nothing either.
+    const isEmpty = isCollection(held) ? totalOf(held).value === 0 : isEmptyValue(held);
+    return [{ name, done: !isEmpty }];
   });
 }
 

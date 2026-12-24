@@ -40,7 +40,20 @@ requires another; a computed total is recomputed differently on screen than on t
   `Preview`. The save is judged by the server, and its refusal lands on the field it names.
 - **Nothing is lost.** With `Edit` and drafts, what was typed is kept on the server per user and
   restored when the record opens again; «Save / Discard» show while something is unsaved.
-- **Nothing is overwritten.** The save carries the version it read; a `409` shows the conflict.
+- **Nobody waits for a save.** What is typed while it travels, or while the record is read back,
+  stays over the answer; «Save» is busy until then, so the next one starts from the new version.
+  A reading that fails gives the form back, as it was, when it is tried again. A save pressed while
+  a file is still being sent, or a draft kept, goes after it (`edit.hold`).
+- **An answer belongs to the record it was asked for.** One that arrives when another record is open
+  — a save, a refusal, a draft, a preview — changes nothing there; and what was typed in one record
+  never reaches another, not even one of another entity with the same id (story 118).
+- **Nothing is overwritten.** The save carries the version it read; a `409` shows the conflict, and
+  «Read it again», pressed there, is the one reading that drops what was typed: a Command or an
+  upload that would read the record again waits for it. Somebody who writes between a save and its
+  reading is met by the next save, not written over.
+- **Without network, a reading is offered again and a write is not.** A request nobody answered may
+  have run: a save says so and asks to read before repeating; a reading changes nothing, so it has
+  its «Retry».
 - **A record screen without writing it.** `EntityRecord` and `formOf(meta)` lay out the fields in
   the model's order — a many2one as a picker of its entity, each one2many in a tab, an embedded
   value object as a section. `RecordScreen` parts keep only what you name.
@@ -285,9 +298,10 @@ application says. What is the application's is said once, on the provider:
 ```
 
 A refusal is said by its reason in the copy's words (`FILE_TOO_LARGE` and its limit,
-`FILE_TYPE_NOT_ALLOWED` and what it takes), and asks for another file; when what failed was the
-connection, the same one is offered again (`useUpload().retryable`). A file sent and not saved yet may
-be taken back: the field returns to what it held. `src` is where a picture inside a rich text is seen.
+`FILE_TYPE_NOT_ALLOWED` and what it takes), or in the sentence of the application's Command, and
+asks for another file; when what failed was the connection, or the server says to try again, the same
+one is offered (`useUpload().retryable`). A file sent and not saved yet may be taken back: the field
+returns to what the record holds. `src` is where a picture inside a rich text is seen.
 Without `uploads` a file field is only read. A field the model does not mark as formatted text
 asks for it by reference — `<RecordField record={notice} name="body" as={richTextControl} />` —,
 a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
@@ -297,5 +311,7 @@ value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a 
 
 - It does not enforce business rules: hints guide, the server decides. `needsToReach` says what the
   hints say; a rule the server only checks when it saves is said by its preview (`Advice`).
+- What a preview proposes for a field a person writes — a product's price — stays on the form and
+  goes with the next question; a value typed over it is the person's.
 - It does not keep drafts in the browser: drafts are the server's (`Edit`), so an entity without
   `edit` is drawn read only.

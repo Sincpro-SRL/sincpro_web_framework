@@ -47,7 +47,8 @@ The day the backend adds «inspected», the screen shows nothing between two sta
   still say how many wait there: the count leaves the pin out.
 - **A requirement is a hint read ahead** (`required_when`, [records](records.md#next-stage)): the
   record as it WOULD be in the next stage, against the record as it is. A rule added in the backend
-  shows up on its own.
+  shows up on its own. A field the model hides until that stage is not asked ahead: nobody could
+  fill it from here, and the Command that moves the record asks for it.
 - **What the stage asks is drawn with its control.** The number is typed there and the PDF uploaded
   there; the form below does not repeat it. What later stages will ask waits folded.
 - **It never moves the record.** That is the application's Command, an `<Action>`, and the server

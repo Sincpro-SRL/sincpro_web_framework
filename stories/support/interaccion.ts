@@ -38,6 +38,17 @@ const TRANSITIONS: Readonly<Record<RevisionState["status"], readonly string[]>> 
   refused: [],
 };
 
+const conflict = (route: string, reason: string, detail: string) =>
+  new TransportError(route, 409, {
+    kind: "conflict",
+    reason,
+    detail,
+    next_step: "read_again",
+    retryable: false,
+    errors: [],
+    extensions: {},
+  } as never);
+
 export function servidorDeRevision() {
   const topic = "interaction:treasury.PaymentReview:PAY-7";
   let version = 0;
@@ -72,11 +83,7 @@ export function servidorDeRevision() {
         const sent = input as AnyRecord;
         const write = (next: RevisionState) => {
           if (sent["version"] !== version)
-            throw new TransportError(called.identity, 409, {
-              title: "Conflict",
-              status: 409,
-              detail: "another write came first",
-            } as never);
+            throw conflict(called.identity, "ENTRY_CONFLICT", "another write came first");
           store(next);
           return answer(sent["id"]);
         };
@@ -86,6 +93,12 @@ export function servidorDeRevision() {
               if (version === 0) version = 1;
               return answer(sent["id"] ?? "PAY-7");
             case "add_note":
+              if (state.notes.includes(`${user}: ${sent["text"]}`))
+                throw conflict(
+                  called.identity,
+                  "DUPLICATE_AGGREGATE",
+                  "Esa nota ya está anotada.",
+                );
               return write({ ...state, notes: [...state.notes, `${user}: ${sent["text"]}`] });
             case "approve":
               return write({ ...state, status: "approved" });

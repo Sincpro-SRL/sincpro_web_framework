@@ -1,4 +1,4 @@
-import { type Transport, uploadTo } from "@sincpro/client-framework";
+import { failureOf, type Transport, uploadTo } from "@sincpro/client-framework";
 import type { Problem } from "@sincpro/criteria";
 import { uploadCopy } from "@sincpro/web-framework/core/copy";
 
@@ -147,13 +147,20 @@ const problemIn = (error: unknown): Problem | null =>
     ? (error as { problem: Problem | null }).problem
     : null;
 
-/** Whether what failed is the FILE — too large, of a type not taken, empty —, so the same one
- *  would be refused again. Anything else (the network, a link that ended) is worth sending again:
- *  a new link is asked for each time. */
-export function fileRefused(error: unknown): boolean {
-  return ["FILE_TOO_LARGE", "FILE_TYPE_NOT_ALLOWED", "FILE_EMPTY"].includes(
-    problemIn(error)?.reason ?? "",
-  );
+/** The link a file was sent to had ended: another one is asked for each time it is sent. */
+const LINK_ENDED: ReadonlySet<string> = new Set([
+  "PUBLICATION_EXPIRED",
+  "PUBLICATION_USED_UP",
+]);
+
+/** Whether the SAME file is worth sending again. Yes when nobody answered — the network —, when
+ *  the link had ended, and when the server says it may be tried again; not when it was refused:
+ *  too large, of a type not taken, or not allowed there. */
+export function isWorthSendingAgain(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  const problem = problemIn(error);
+  if (problem === null && typeof status !== "number") return true;
+  return LINK_ENDED.has(problem?.reason ?? "") || failureOf(error).retryable;
 }
 
 /**
@@ -181,6 +188,7 @@ export function uploadRefusalOf(error: unknown): string {
     case "PUBLICATION_USED_UP":
       return copy.expired;
     default:
-      return copy.failed;
+      // Refused by the application's own Command: its sentence says why better than ours.
+      return isWorthSendingAgain(error) ? copy.failed : problem?.detail || copy.failed;
   }
 }

@@ -4,6 +4,7 @@ import { memoryTransport, TransportError } from "@sincpro/client-framework";
 import {
   ENGLISH_FRAMEWORK_COPY,
   installFrameworkCopy,
+  isWorthSendingAgain,
   sendFile,
   SPANISH_FRAMEWORK_COPY,
   uploadRefusalOf,
@@ -73,4 +74,26 @@ test("a copy table written before uploads existed still says why, in English", (
   const { upload: _, ...older } = SPANISH_FRAMEWORK_COPY;
   installFrameworkCopy(older);
   assert.equal(uploadRefusalOf(refused("FILE_EMPTY")), "The file is empty.");
+});
+
+test("the same file is sent again when nobody refused it, and only then", () => {
+  installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
+  const link = "/files/uploads/u1";
+  assert.equal(isWorthSendingAgain(new TransportError(link, null, null)), true);
+  assert.equal(isWorthSendingAgain(new TypeError("Failed to fetch")), true);
+  assert.equal(isWorthSendingAgain(refused("PUBLICATION_EXPIRED")), true);
+  assert.equal(isWorthSendingAgain(refused("FILE_TOO_LARGE")), false);
+  // A proxy's own limit, with no problem to read.
+  assert.equal(isWorthSendingAgain(new TransportError(link, 413, null)), false);
+  const closed = new TransportError(link, 403, {
+    kind: "permission_denied",
+    reason: "YEAR_CLOSED",
+    detail: "La gestión está cerrada.",
+    next_step: "fix_request",
+    retryable: false,
+    errors: [],
+    extensions: {},
+  });
+  assert.equal(isWorthSendingAgain(closed), false);
+  assert.equal(uploadRefusalOf(closed), "La gestión está cerrada.");
 });

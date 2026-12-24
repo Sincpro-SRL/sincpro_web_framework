@@ -25,6 +25,7 @@ import {
 } from "@sincpro/web-framework/core/present";
 import { QueryCache } from "@sincpro/web-framework/core/queries";
 import { entityFor } from "@sincpro/web-framework/core/relation";
+import { withRepeatableReadings } from "@sincpro/web-framework/core/repeatable";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import type { SavedViews } from "@sincpro/web-framework/core/savedViews";
 import type { Trail } from "@sincpro/web-framework/core/trail";
@@ -231,7 +232,11 @@ export function FrameworkProvider({
   // What the screens read and write is a use case of `screens` (`screensOperations`,
   // client-framework): each call traced, carrying the process's context (the company, the
   // tenant) read at the moment it is sent, and reported when it failed unexpectedly.
-  const screens = useMemo(() => screensOperations(operations), [operations]);
+  // A reading that got no answer may be asked again (`withRepeatableReadings`).
+  const screens = useMemo(
+    () => withRepeatableReadings(screensOperations(operations)),
+    [operations],
+  );
   // When the context changes, every reading on screen reads its same question again — a list
   // keeps its filter, order and page, a record what was typed (`useListing`, `useRecord`). The
   // transport stays the same one: a new one would start every reading over.

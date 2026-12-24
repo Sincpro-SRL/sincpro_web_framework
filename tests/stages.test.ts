@@ -102,3 +102,32 @@ test("the example of story 116 asks for what sincpro_framework publishes, stage 
     ],
   );
 });
+
+test("what nobody can fill yet is not asked ahead, and an empty list is not there", () => {
+  const parcel = defineMeta({
+    aggregate: "Parcel",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      state: field.choice(["ordered", "packed"]),
+      boxes: {
+        ...field.one2many("Box", { identifiedBy: "parcel_id" }),
+        required_when: from("packed"),
+      },
+      // The model shows it only once it is there: the Command that moves it asks for it.
+      sealed_by: {
+        ...field.text({ requiredWhen: from("packed") }),
+        visible_when: from("packed"),
+      },
+    },
+  });
+  const page = (value: number) => ({
+    items: [],
+    count: { value, exact: true },
+    cursor: null,
+  });
+  const needs = (boxes: unknown) =>
+    stagesAhead(parcel, { id: "1", state: "ordered", boxes }, "state")[0]?.needs;
+  assert.deepEqual(needs(page(0)), [{ name: "boxes", done: false }]);
+  assert.deepEqual(needs(page(3)), [{ name: "boxes", done: true }]);
+});

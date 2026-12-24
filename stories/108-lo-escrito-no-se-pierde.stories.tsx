@@ -5,12 +5,29 @@ import {
   readRoute,
   restOperations,
 } from "@sincpro/client-framework";
-import { Action, entityView, RecordScreen, SincproApp } from "@sincpro/web-framework";
-import { FormStyleProvider, Record, ViewStyleProvider } from "@sincpro/web-ui";
+import {
+  Action,
+  entityView,
+  FrameworkProvider,
+  RecordField,
+  RecordScreen,
+  Refused,
+  SincproApp,
+  useRecord,
+} from "@sincpro/web-framework";
+import {
+  Block,
+  Button,
+  FormStyleProvider,
+  Record,
+  Skeleton,
+  ViewStyleProvider,
+} from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { compuerta } from "./support/compuerta";
 import { metasOfTables } from "./support/entidad";
 import { cuentas, servidorPersonas, SOCIA, type Socio, socios } from "./support/personas";
 
@@ -20,7 +37,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "En una ficha con varios registros, cada uno se edita por su cuenta. Mientras hay algo escrito sin guardar en uno de ellos, nada de lo que pasa alrededor lo borra: ni mirar otra pestaña, ni achicar la ventana, ni una lectura del registro principal que falla, ni una acción de su propio bloque, ni la lectura que quedó en camino cuando se empezó a escribir.",
+          "En una ficha con varios registros, cada uno se edita por su cuenta. Mientras hay algo escrito sin guardar en uno de ellos, nada de lo que pasa alrededor lo borra: ni mirar otra pestaña, ni achicar la ventana, ni una lectura del registro principal que falla, ni una acción de su propio bloque, ni la lectura que quedó en camino cuando se empezó a escribir, ni el propio «Guardar» de quien sigue escribiendo.",
       },
     },
   },
@@ -115,29 +132,18 @@ const NO_RESPONDE = {
   next_step: "retry_later" as const,
 };
 
-/** Holds the readings of a record once told to, and lets them answer when the play says. */
-function compuerta() {
-  const enEspera: (() => void)[] = [];
-  let cerrada = false;
-  return {
-    cerrar: () => void (cerrada = true),
-    esperando: () => enEspera.length,
-    abrir: () => {
-      cerrada = false;
-      for (const seguir of enEspera.splice(0)) seguir();
-    },
-    pasar: () =>
-      cerrada ? new Promise<void>((seguir) => enEspera.push(seguir)) : Promise.resolve(),
-  };
-}
 const lecturas = compuerta();
+const escrituras = compuerta();
 
 function App({
   ficha,
   deCuenta = false,
   cae = false,
+  nuevo = false,
 }: {
   ficha: () => ReactNode;
+  /** It opens a member that does not exist yet. */
+  nuevo?: boolean;
   /** It opens the account, not the member. */
   deCuenta?: boolean;
   /** The member stops being readable once a Command ran on it. */
@@ -146,7 +152,8 @@ function App({
   const servidor = useMemo(() => servidorPersonas(), []);
   const operations = useMemo(() => {
     let caido = false;
-    const handle = (method: Method, route: string, body: unknown): unknown => {
+    const handle = async (method: Method, route: string, body: unknown): Promise<unknown> => {
+      await escrituras.pasar();
       if (cae && route.endsWith("/levantar")) caido = true;
       return servidor.handle(method, route, body);
     };
@@ -178,7 +185,7 @@ function App({
             operations={operations}
             views={views}
             entities={[socios, cuentas]}
-            start={(deCuenta ? cuentas : socios).ref(SOCIA)}
+            start={nuevo ? socios.newRef() : (deCuenta ? cuentas : socios).ref(SOCIA)}
             metas={metasOfTables(servidor.tables)}
           />
         </div>
@@ -296,5 +303,180 @@ export const MientrasSeVuelveALeer: Story = {
       "7654321 LP",
     );
     await expect(canvas.getByRole("button", { name: "Guardar" })).toBeVisible();
+  },
+};
+
+export const MientrasSeGuarda: Story = {
+  parameters: descripcion(
+    "Quien aprieta «Guardar» y sigue escribiendo no pierde nada, ni en otro campo ni en el mismo que acaba de guardar; y su propio guardado no se le presenta como el de otra persona: el segundo «Guardar» pasa.",
+  ),
+  beforeEach: () => () => {
+    escrituras.abrir();
+    lecturas.abrir();
+  },
+  render: () => <App ficha={Observable} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const campo = (name: string) => canvas.getByRole("textbox", { name });
+    await userEvent.type(await canvas.findByRole("textbox", { name: "Documento" }), " LP");
+    escrituras.cerrar();
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(escrituras.esperando()).toBe(1));
+    // The save is on its way: another field.
+    await userEvent.type(campo("Nombre"), " Ríos");
+    lecturas.cerrar();
+    escrituras.abrir();
+    await waitFor(() => expect(lecturas.esperando()).toBeGreaterThan(0));
+    // Saved, and being read again: the very field that was saved.
+    await userEvent.type(campo("Documento"), "-1K");
+    lecturas.abrir();
+    // Busy until the record is read back: pressed before, it would write over the old version.
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Guardar" })).not.toHaveAttribute(
+        "aria-busy",
+      ),
+    );
+    await expect(campo("Nombre")).toHaveValue("María Fernanda Apaza Ríos");
+    await expect(campo("Documento")).toHaveValue("4821930 LP-1K");
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
+    await expect(campo("Nombre")).toHaveValue("María Fernanda Apaza Ríos");
+    await expect(campo("Documento")).toHaveValue("4821930 LP-1K");
+  },
+};
+
+export const MientrasSeCrea: Story = {
+  parameters: descripcion(
+    "Lo mismo en un registro nuevo. Una vez guardado, la ventana pasa a ser la del socio creado; si todavía hay algo escrito, espera a que se guarde, porque cambiar de ventana lo cerraría.",
+  ),
+  beforeEach: () => () => escrituras.abrir(),
+  render: () => <App ficha={Observable} nuevo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const campo = (name: string) => canvas.findByRole("textbox", { name });
+    const listo = () =>
+      waitFor(() =>
+        expect(canvas.getByRole("button", { name: "Guardar" })).not.toHaveAttribute(
+          "aria-busy",
+        ),
+      );
+    await userEvent.type(await campo("Nombre"), "Rosa Quispe");
+    escrituras.cerrar();
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(escrituras.esperando()).toBe(1));
+    // It is being created: the next field, and out of it.
+    await userEvent.type(await campo("Documento"), "7012345 LP{Tab}");
+    escrituras.abrir();
+    await listo();
+    await expect(await campo("Nombre")).toHaveValue("Rosa Quispe");
+    await expect(await campo("Documento")).toHaveValue("7012345 LP");
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
+    await expect(await campo("Nombre")).toHaveValue("Rosa Quispe");
+    await expect(await campo("Documento")).toHaveValue("7012345 LP");
+  },
+};
+
+let sinServicio = false;
+const OTRO_SOCIO = "JPM00145";
+
+function UnSocio({ id }: { id: string }) {
+  const socio = useRecord(socios, id);
+  if (socio.status === "loading") return <Skeleton rows={3} label="Cargando el socio" />;
+  if (socio.status === "failed")
+    return <Refused error={socio.error} onRetry={socio.reload} />;
+  return (
+    <Block
+      title={socio.record.id}
+      actions={
+        <>
+          <Button size="sm" onClick={socio.reload}>
+            Volver a leer
+          </Button>
+          <Button
+            size="sm"
+            disabled={!socio.edit.dirty}
+            onClick={() => void socio.edit.save()}
+          >
+            Guardar
+          </Button>
+        </>
+      }
+    >
+      <RecordField record={socio} name="nombre" />
+    </Block>
+  );
+}
+
+function DeAUno() {
+  const servidor = useMemo(() => servidorPersonas(), []);
+  const [id, setId] = useState(SOCIA);
+  const operations = useMemo(
+    () =>
+      restOperations(
+        memoryTransport(servidor.tables, {
+          latency: 20,
+          handle: servidor.handle,
+          refuse: () => (sinServicio ? NO_RESPONDE : undefined),
+        }),
+      ),
+    [servidor],
+  );
+  return (
+    <FrameworkProvider operations={operations} metas={metasOfTables(servidor.tables)}>
+      <div className="flex max-w-xl flex-col gap-3">
+        <UnSocio id={id} />
+        <div>
+          <Button size="sm" onClick={() => setId(OTRO_SOCIO)}>
+            Otro socio
+          </Button>
+        </div>
+      </div>
+    </FrameworkProvider>
+  );
+}
+
+export const SiLaRelecturaFalla: Story = {
+  parameters: descripcion(
+    "Se corta el servicio al volver a leer. La pantalla lo dice, y al reintentar vuelve con lo que se había escrito, listo para guardar.",
+  ),
+  beforeEach: () => () => void (sinServicio = false),
+  render: () => <DeAUno />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nombre = () => canvas.findByRole("textbox", { name: "Nombre" });
+    await userEvent.type(await nombre(), " Ríos");
+    sinServicio = true;
+    await userEvent.click(canvas.getByRole("button", { name: "Volver a leer" }));
+    await canvas.findByText(/El registro no responde/);
+    sinServicio = false;
+    await userEvent.click(canvas.getByRole("button", { name: "Reintentar" }));
+    await expect(await nombre()).toHaveValue("María Fernanda Apaza Ríos");
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Guardar" })).toBeDisabled(),
+    );
+    await expect(await nombre()).toHaveValue("María Fernanda Apaza Ríos");
+  },
+};
+
+export const NoPasaAOtroRegistro: Story = {
+  parameters: descripcion(
+    "Lo escrito es de su registro. Se abre otro, su primera lectura falla y se reintenta: aparece el otro como está guardado, sin nada de lo que se escribió en el anterior.",
+  ),
+  beforeEach: () => () => void (sinServicio = false),
+  render: () => <DeAUno />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nombre = () => canvas.findByRole("textbox", { name: "Nombre" });
+    await userEvent.type(await nombre(), " Ríos");
+    sinServicio = true;
+    await userEvent.click(canvas.getByRole("button", { name: "Otro socio" }));
+    await canvas.findByText(/El registro no responde/);
+    sinServicio = false;
+    await userEvent.click(canvas.getByRole("button", { name: "Reintentar" }));
+    await canvas.findByText(OTRO_SOCIO);
+    await expect(await nombre()).toHaveValue("Juan Pérez Mamani");
+    await expect(canvas.getByRole("button", { name: "Guardar" })).toBeDisabled();
   },
 };

@@ -27,10 +27,29 @@ so that no screen writes a rule.
 - **The drop zone offered «Cancel» with nothing on its way.** It does while a file is being sent;
   sent and not saved, «Quitar» gives the field back what it held.
 - **What was typed while a record was read again was lost** (2026-12-24): a Command on the record —
-  asking for an upload is one — reads it again, and the answer erased what had been typed since. It
-  stays now (`typedDuring`, story 108); a field somebody else wrote meanwhile is left to the save.
+  asking for an upload is one — reads it again, and the answer erased what had been typed since; so
+  did the reading after one's own save. It stays now (`core/typed.ts`, stories 31 and 108), a line
+  just stored keeps its id, and «Save» waits until the record is read back. A field somebody else
+  wrote meanwhile is left to the save. **Limits:** a list the server answers in another shape than it
+  was sent (a line merged, another order) is the server's: what was typed in it that second is lost;
+  a `set` kept from before a new record was stored («Undo» in a toast) writes the lines of then,
+  without the ids they have now; and two `save()` called by code without waiting are two writes, the
+  second one refused — the buttons wait.
+- **An answer landed on whatever record was open** (2026-12-24): the hook goes from one record to
+  another, and a save, a refusal, a draft or a preview of the first changed the second. What a
+  record holds is one `Opening` now, and an answer of another one is dropped (story 118, eleven
+  scenes over a service whose answers wait until the play lets them go).
+- **The order nobody wrote a scene for** (`tests/recordAtRandom.test.tsx`): gestures and answers in
+  any order, by number, so what fails is played again. It found what two reviews had not: a value of
+  somebody else's written over when the record was read twice after a save; a conflict that kept a
+  failed reading from being tried again; and a draft kept, dropped or read back in another order,
+  which ended in a conflict of one person with themselves.
+- **With the network down a reading had no «Retry»**: a request nobody answered was read as a write
+  that may have run, in every list and record. The provider says which calls only read.
 - **Tried on a real service** (story 117, `stories/support/imports-contract/`): that is what found it.
   The stories in memory typed before the reading or after it, never during.
+- **A refused upload says the application's reason** (story 76): anything but the three reasons of a
+  file read as a connection that dropped, and offered the same file again for ever.
 - **Next, in a refusal:** one whose `errors` point at a field that is not on screen says «correct the
   fields named» and names none. `explain` reads no `errors`; it needs the model's labels and which
   fields are drawn.

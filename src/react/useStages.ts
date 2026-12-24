@@ -32,6 +32,9 @@ export type StageCounts = {
   loading: boolean;
 };
 
+/** Values of old records the model does not name any more, counted beside its stages. */
+const RETIRED_VALUES = 20;
+
 /**
  * How many records of a list stand in each stage of their way — «Invoice 4 · Packing list 3 ·
  * Shipped 0» —, counted by the SERVER, all of them in ONE grouped question.
@@ -59,14 +62,18 @@ export function useStages<T extends AnyRecord, O extends EntityOperations = Enti
   const { operations, context } = useFramework();
   const { meta, locale } = listing;
   const [counts, setCounts] = useState<ReadonlyMap<string, Bucket<T>> | null>(null);
+  // There were more groups than the answer brought: a stage that is not in it was not counted.
+  const [isCut, setIsCut] = useState(false);
   const [loading, setLoading] = useState(true);
   const writes = useWrites(listing.entity);
 
   const { pagination: _page, order: _order, ...asked } = listing.searched ?? listing.question;
   // By its content: the listing builds its question on every render.
   const question = JSON.stringify(asked);
-  // A group per value and one for the records with none: a value off the path takes a group too.
-  const limit = stagesOf(meta, field).length + 1;
+  // A group per value, one for the records with none, and room for the values the model no longer
+  // names and old records still hold: each takes a group, and could leave a stage out.
+  const known = stagesOf(meta, field).length;
+  const limit = known + 1 + RETIRED_VALUES;
   const measures = JSON.stringify(measuresOf(options.sums ?? [], meta));
   const read = useMemo(
     () => readerOf(operations, listing as unknown as Listing<T>),
@@ -77,11 +84,15 @@ export function useStages<T extends AnyRecord, O extends EntityOperations = Enti
 
   useEffect(() => {
     // The model says which stages there are: before it, there is nothing to count.
-    if (limit === 1) return;
+    if (known === 0) return;
     const aborter = new AbortController();
-    const answered = (next: ReadonlyMap<string, Bucket<T>> | null) => {
+    const answered = (
+      next: ReadonlyMap<string, Bucket<T>> | null,
+      groups?: number | null,
+    ) => {
       if (aborter.signal.aborted) return;
       setCounts(next);
+      setIsCut((groups ?? 0) > (next?.size ?? 0));
       setLoading(false);
     };
     read<Bucket<T>>(
@@ -98,17 +109,19 @@ export function useStages<T extends AnyRecord, O extends EntityOperations = Enti
           isGroupedAnswer(page)
             ? new Map(page.rows.map((one) => [groupKeyOf(one), one]))
             : null,
+          page.groupsCount,
         ),
       // Why it could not be read, the list says; a figure says it was not counted.
       () => answered(null),
     );
     return () => aborter.abort();
-  }, [read, question, field, limit, measures, context, writes]);
+  }, [read, question, field, known, limit, measures, context, writes]);
 
   return {
     stages: stagesOf(meta, field, { only: options.only, locale }).map((one) => ({
       ...one,
-      count: counts === null ? undefined : (counts.get(one.id)?.count ?? 0),
+      count:
+        counts === null ? undefined : (counts.get(one.id)?.count ?? (isCut ? undefined : 0)),
       measures: counts?.get(one.id)?.measures,
     })),
     loading,
