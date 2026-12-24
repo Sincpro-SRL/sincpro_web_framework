@@ -305,6 +305,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   On the CI runner every story file shares one Chrome, and a 250 ms fake-server timer can take
   over a second: with Testing Library's default (1 s) plays failed there and never locally.
   Do not lower it; a play that needs a deadline measures it itself.
+- **`reload()` may be answered from the cache; the change feed never is.** Inside `SincproApp` an
+  answer is kept 30 s, so asking the same question again reads memory. What must reach the server
+  says on `useFramework().changes` that the entities may have changed, as `useAutoReload` does.
+  A new reading hook calls `useWrites(entity)`: that is also how it joins the `ReadingsBoundary`
+  around it and is read again with its screen (story 114).
 - **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
   `reload()` the record stays until the answer; only another id starts as «loading». A record
   that blinked through a skeleton lost its focus and the click that landed then.

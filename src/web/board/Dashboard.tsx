@@ -38,9 +38,12 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { useFramework } from "@sincpro/web-framework/react/context";
+import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
 import { usePivot } from "@sincpro/web-framework/react/usePivot";
+import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
+import { type AutoReload, useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import {
   Board,
   BoardStat,
@@ -55,7 +58,7 @@ import {
   type Tone,
 } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
-import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
 
 /**
  * A span a board may be read over: a period the server names (`dynamic.period("this_month")`,
@@ -129,6 +132,18 @@ export function boardStateOf(
   return reading.status === "ready" ? { status: "ready" } : { status: "loading" };
 }
 
+/**
+ * Whether a tile is reading the SAME question again: its figure stays until the answer — a
+ * board read every thirty seconds would blink —, and another question (the period) still says
+ * it is reading, so an old figure is never taken for the new period's.
+ */
+function useReadingAgain(status: string, question: unknown): boolean {
+  const asked = JSON.stringify(question);
+  const answered = useRef<string | null>(null);
+  if (status === "ready") answered.current = asked;
+  return status === "loading" && answered.current === asked;
+}
+
 export type DashboardProps = {
   title: string;
   description?: ReactNode;
@@ -139,6 +154,13 @@ export type DashboardProps = {
   /** The period on screen, by id, when the screen holds it (a window's `params`). */
   period?: string;
   onPeriodChange?: (id: string) => void;
+  /**
+   * A button that reads every tile again.
+   * Beside it, how often it does so alone: `true` lets the person choose, starting off;
+   * `{ seconds: 30 }` starts on; `{ seconds: 30, choices: [] }` fixes it.
+   * It waits while nobody looks at the tab (`useAutoReload`).
+   */
+  autoReload?: AutoReload | undefined;
   /** The headline figures: `Dashboard.Count`s, read before the tiles. */
   stats?: ReactNode;
   /** The tiles: `Dashboard.Chart`, or a web-ui `BoardTile` the screen reads itself. */
@@ -153,9 +175,11 @@ export function Dashboard({
   defaultPeriod,
   period: controlled,
   onPeriodChange,
+  autoReload,
   stats,
   children,
 }: DashboardProps) {
+  const reloading = useAutoReload(autoReload);
   const [own, setOwn] = useState(defaultPeriod ?? periods[0]?.id);
   const id = controlled ?? own;
   const period = useMemo(
@@ -167,26 +191,36 @@ export function Dashboard({
     onPeriodChange?.(next);
   };
   return (
-    <Scope.Provider value={period}>
-      <Board
-        title={title}
-        description={description ?? undefined}
-        filters={
-          periods.length < 2 || period === null ? undefined : (
-            <SegmentedControl
-              aria-label={frameworkCopy().board.period}
-              size="sm"
-              value={period.id}
-              onChange={choose}
-              options={periods.map((one) => ({ value: one.id, label: one.label }))}
-            />
-          )
-        }
-        metrics={stats === undefined ? undefined : <BoardStats>{stats}</BoardStats>}
-      >
-        {children}
-      </Board>
-    </Scope.Provider>
+    <ReadingsBoundary readings={reloading.readings}>
+      <Scope.Provider value={period}>
+        <Board
+          title={title}
+          description={description ?? undefined}
+          filters={
+            (periods.length < 2 || period === null) &&
+            autoReload === undefined ? undefined : (
+              <>
+                {periods.length < 2 || period === null ? null : (
+                  <SegmentedControl
+                    aria-label={frameworkCopy().board.period}
+                    size="sm"
+                    value={period.id}
+                    onChange={choose}
+                    options={periods.map((one) => ({ value: one.id, label: one.label }))}
+                  />
+                )}
+                {autoReload === undefined ? null : (
+                  <AutoReloadControl options={autoReload} state={reloading} />
+                )}
+              </>
+            )
+          }
+          metrics={stats === undefined ? undefined : <BoardStats>{stats}</BoardStats>}
+        >
+          {children}
+        </Board>
+      </Scope.Provider>
+    </ReadingsBoundary>
   );
 }
 
@@ -215,7 +249,11 @@ function Count<T extends AnyRecord>({
     ...(over === undefined ? {} : { over }),
     ...(criteria === undefined ? {} : { criteria }),
   });
-  const state = boardStateOf(listing, listing.reload);
+  const again = useReadingAgain(listing.status, listing.question);
+  const state = boardStateOf(
+    again ? { ...listing, status: "ready" } : listing,
+    listing.reload,
+  );
   return (
     <BoardStat
       label={label}
@@ -265,13 +303,20 @@ function ChartTile<T extends AnyRecord>({
   });
   const measures = measure === undefined ? [] : [measure];
   const pivot = usePivot(listing, { rows, columns, measures });
+  const again = useReadingAgain(pivot.status, listing.question);
   // The listing refused is the tile refused: the crossing never asks then.
   const state =
     listing.status === "failed"
       ? boardStateOf(listing, listing.reload)
-      : boardStateOf(pivot.status === "idle" ? { ...pivot, status: "loading" } : pivot);
+      : boardStateOf(
+          again
+            ? { ...pivot, status: "ready" }
+            : pivot.status === "idle"
+              ? { ...pivot, status: "loading" }
+              : pivot,
+        );
   const data =
-    pivot.status !== "ready"
+    pivot.status !== "ready" && !again
       ? null
       : chartFromPivot(
           pivotOf({

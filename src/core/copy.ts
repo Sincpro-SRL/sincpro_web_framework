@@ -161,6 +161,11 @@ export type FrameworkCopy = {
     draftKept: string;
     finished: string;
   };
+  /** A screen that reads itself again. */
+  autoReload: {
+    /** Why it waits: something typed is not saved. */
+    unsaved: string;
+  };
   board: {
     /** The name of a board's period row: what every tile reads over. */
     period: string;
@@ -344,6 +349,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     draftKept: "You keep a draft of this record. Save it or discard it first.",
     finished: "Done",
   },
+  autoReload: { unsaved: "there are unsaved changes" },
   board: { period: "Period" },
   failure: {
     unreachable: "The server could not be reached",
@@ -493,6 +499,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     draftKept: "Tenés un borrador de este registro. Guardalo o descartalo primero.",
     finished: "Listo",
   },
+  autoReload: { unsaved: "hay cambios sin guardar" },
   board: { period: "Período" },
   failure: {
     unreachable: "No se pudo hablar con el servidor",

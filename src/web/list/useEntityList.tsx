@@ -26,6 +26,7 @@ import {
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
+import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 export type {
@@ -152,6 +153,7 @@ export function useEntityList<
     selection: held,
     selectionActions,
     changeMany,
+    autoReload,
     detail,
     embedded = false,
     create = true,
@@ -174,6 +176,7 @@ export function useEntityList<
 ) {
   // 1. What the screen asked, over the named list's and the entity's.
   const definition = listing.definition;
+  const reloading = useAutoReload(autoReload, { entity: listing.entity });
   const columns =
     askedColumns ?? definition?.columns ?? presentationOf(listing.entity).columns;
   const extra = configuredViews({
@@ -349,6 +352,10 @@ export function useEntityList<
   });
 
   const { groups, grouped, failure } = grouping;
+  const refreshing = grouped
+    ? groups.status === "loading" && groups.buckets.length > 0
+    : listing.status === "loading" &&
+      (listing.rows.length > 0 || listing.viewport !== undefined);
   return {
     listing,
     meta,
@@ -388,10 +395,7 @@ export function useEntityList<
           : listing.status === "loading" &&
             listing.rows.length === 0 &&
             listing.viewport === undefined,
-        refreshing: grouped
-          ? groups.status === "loading" && groups.buckets.length > 0
-          : listing.status === "loading" &&
-            (listing.rows.length > 0 || listing.viewport !== undefined),
+        refreshing,
         error:
           failure === null
             ? null
@@ -410,7 +414,11 @@ export function useEntityList<
       ...opening.ways,
     },
     /** The bar's pieces. */
+    readings: reloading.readings,
     bar: {
+      autoReload,
+      reloading,
+      refreshing,
       trail,
       title: title ?? definition?.title ?? nameOf(meta, locale),
       description: description ?? definition?.description,
