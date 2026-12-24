@@ -301,7 +301,8 @@ application says. What is the application's is said once, on the provider:
 A refusal is said by its reason in the copy's words (`FILE_TOO_LARGE` and its limit,
 `FILE_TYPE_NOT_ALLOWED` and what it takes), or in the sentence of the application's Command, and
 asks for another file; when what failed was the connection, or the server says to try again, the same
-one is offered (`useUpload().retryable`). A file sent and not saved yet may be taken back: the field
+one is offered (`useUpload().retryable`), in a field of several too: the photo that was cut short is
+sent again, the one nobody takes is not. A file sent and not saved yet may be taken back: the field
 returns to what the record holds. `src` is where a picture inside a rich text is seen.
 Without `uploads` a file field is only read. A field the model does not mark as formatted text
 asks for it by reference — `<RecordField record={notice} name="body" as={richTextControl} />` —,

@@ -121,6 +121,12 @@ export const UnaNoSeAceptaYOtraSeCorta: Story = {
       await waitFor(() => expect(canvas.queryByRole("progressbar")).toBeNull());
       await expect(nombres(canvas)).toEqual(["IMG_2.png", "IMG_1.png", "Factura.pdf"]);
     });
+    await step("solo la que se cortó se puede mandar de nuevo", async () => {
+      await expect(canvas.getAllByRole("button", { name: /Reintentar/ })).toHaveLength(1);
+      await expect(
+        filaDe(canvas, "Factura.pdf").queryByRole("button", { name: /Reintentar/ }),
+      ).toBeNull();
+    });
     await step("la que se cortó se reintenta, y vuelve a su lugar", async () => {
       await userEvent.click(
         filaDe(canvas, "IMG_1.png").getByRole("button", { name: /Reintentar/ }),

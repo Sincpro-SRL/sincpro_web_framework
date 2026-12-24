@@ -105,14 +105,14 @@ export function FilesControl({
   });
   const files: AttachmentFile[] = [
     ...stored,
-    ...uploads.files.map(({ id, file, progress, error }): AttachmentFile => {
+    ...uploads.files.map(({ id, file, progress, error, retryable }): AttachmentFile => {
       const { url, ...local } = localOf(id, file);
       return {
         ...local,
         ...(file.type.startsWith("image/") ? { thumbnail: url } : {}),
         ...(error === null
           ? { status: "uploading", progress: Math.round((progress ?? 0) * 100) }
-          : { status: "failed", error }),
+          : { status: "failed", error, retryable }),
       };
     }),
   ];
@@ -189,8 +189,7 @@ export function FilesControl({
         onAdd={add}
         onRemove={remove}
         onRestore={restore}
-        // One nobody takes is not taken the second time either: with nothing else, no retry.
-        onRetry={uploads.files.some(({ retryable }) => retryable) ? again : undefined}
+        onRetry={again}
         onOpen={setOpen}
         accept={accept}
         max={max}

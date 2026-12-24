@@ -2934,7 +2934,7 @@ belong to the service. Group paging within a lane is a separate interaction.
   «Save», «Discard» and «Close» are written again in `src/testing/words.ts`. An entry with the copy
   alone would remove them.
 
-## What a person does with N records and with one (2026-12-24, needs web-ui 2.34)
+## What a person does with N records and with one (2026-12-24, needs web-ui 2.34.1)
 
 Read against the controls of OpenUI5, Ant Design, Element Plus and Kingdee, keeping what an ERP is
 used for every day and web-ui could already draw or draws now:
@@ -2960,7 +2960,8 @@ used for every day and web-ui could already draw or draws now:
   «Papers», and what was searched in a related list was gone on coming back.
 - **A key is the view's where it was pressed** (124). With two records on screen the last one opened
   answered both keyboards, and with an untouched record in a modal, Mod+S saved the half written one
-  under it. web-ui's `ShortcutScope`, put around each `entityView` and the workspace's modal.
+  under it. web-ui's `ShortcutScope`, put around each `entityView` and the workspace's modal. With the
+  cursor nowhere it is the view the workspace has the focus on (`current`, web-ui 2.34.1).
 - **A draft that was dropped came back** with a reading asked before it, and the save pressed next met
   a conflict of the person with themselves: once in thousands of random sequences
   (`tests/recordAtRandom.test.tsx`), pinned in `tests/recordOpening.test.tsx`.
@@ -2991,11 +2992,8 @@ Not done, and why:
 - **Going from panel to panel is not in the list of keys.** composer binds it to the place of the
   brackets (`BracketLeft`), where a Spanish keyboard has other signs: what would be written is not
   what the key says. It enters when composer says its keys (`useKeyboard` binds them and lists none).
-- **With the cursor nowhere, the last view mounted answers a key**, not the one with the focus, and a
-  modal drawn but not on top still takes them. web-ui's `ShortcutScope` needs to be told which one is
-  current; composer knows it. It enters with the web-ui that says it.
-- **A photo refused for good still offers «Retry» in a list of several.** The single field already
-  tells them apart (`retryable`); web-ui's `Attachments` has one `onRetry` for all.
+- **With the cursor nowhere, a modal over ANOTHER surface takes the key** from the view with the focus:
+  a window comes first in web-ui's `ShortcutScope`, and nothing there says which surface it covers.
 - **composer's palette (⌘K) is outside every scope**: a key pressed in it may reach the page. To be
   put in one by composer.
 - **A voice note recorded and not accepted yet goes with the control** that holds it: it is nobody's

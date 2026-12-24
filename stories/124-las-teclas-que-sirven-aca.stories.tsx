@@ -178,6 +178,28 @@ export const GuardaLaQueSeEstaEscribiendo: Story = {
   },
 };
 
+/** Con el cursor en ningún lado, la tecla es del que se está mirando, no del último que se abrió. */
+export const GuardaElQueSeEstaMirando: Story = {
+  render: () => <App abre={FACTURA} alLado={OTRA} />,
+  play: async ({ canvasElement }) => {
+    guardados.length = 0;
+    const canvas = within(canvasElement);
+    const notaDe = async (factura: string) => {
+      const titulo = await canvas.findByRole("heading", { level: 1, name: factura });
+      return within(titulo.closest("article")!).findByRole("textbox", { name: /^Nota/ });
+    };
+    const deLaPagina = await notaDe("F-2026-0001");
+    const deAlLado = await notaDe("F-2026-0004");
+    await userEvent.type(deLaPagina, "la de la página");
+    // La de al lado es la última en tener algo que guardar; se vuelve a mirar la página.
+    await userEvent.type(deAlLado, "la de al lado");
+    await userEvent.click(deLaPagina);
+    deLaPagina.blur();
+    await guardar();
+    await waitFor(() => expect(guardados).toEqual(["F-2026-0001"]));
+  },
+};
+
 /** Con otro registro encima, sin tocar, ⌘S no guarda el que quedó abajo a medio escribir. */
 export const ElDeAbajoNoResponde: Story = {
   render: () => <App abre={FACTURA} encima={OTRA} />,

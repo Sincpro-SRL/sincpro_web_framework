@@ -25,10 +25,12 @@ import {
   type ResourceRef,
   type SearchHit,
   usePhone,
+  useWorkspaceContext,
   type ViewProps,
   type ViewSpec,
   type WorkspaceApi,
 } from "@sincpro/web-composer";
+import { sameRef } from "@sincpro/web-composer/domain";
 import {
   CHOOSE_MANY,
   listChooserRef,
@@ -175,6 +177,7 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
   usePhone(api); // the places follow the mode: on a phone, no side panel and no window
   const targets = targetsFor(api);
   const views = useContext(Views);
+  const { focused } = useWorkspaceContext(api);
   const opening = useMemo<RecordOpening>(() => {
     // Never a modal over a modal: from inside one, what answers docks beside it.
     const answering =
@@ -219,8 +222,11 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
   return (
     <RecordOpeningProvider value={opening}>
       <RecordsBrowserProvider value={browser}>
-        {/* With two views side by side, a key is the one's it was pressed in. */}
-        <ShortcutScope>{children}</ShortcutScope>
+        {/* With two views side by side, a key is the one's it was pressed in; with the cursor
+            nowhere, the one's the workspace has the focus on. */}
+        <ShortcutScope current={focused !== null && sameRef(focused, api.self)}>
+          {children}
+        </ShortcutScope>
       </RecordsBrowserProvider>
     </RecordOpeningProvider>
   );

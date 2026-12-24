@@ -232,7 +232,8 @@ buttons. A dialog over it prints itself. What a view leaves out of paper says so
 `usePrintTarget`. Story 122.
 
 **A key is the view's where it was pressed.** With an invoice on the page and its customer in a panel,
-Mod+S saves the one being written; under a modal, nothing answers. Each `entityView` and the workspace's
+Mod+S saves the one being written; pressed with the cursor nowhere, it saves the one the workspace has
+the focus on; under a modal, nothing answers. Each `entityView` and the workspace's
 modal (`webUiSkin`) are a `ShortcutScope` of web-ui; a view the application writes by hand goes in one of
 its own. Story 124.
 
