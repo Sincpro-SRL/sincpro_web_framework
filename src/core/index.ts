@@ -202,6 +202,7 @@ export {
   instantTextOf,
   moneyTextOf,
   numberTextOf,
+  placeLabelOf,
   regionNow,
   shortTextOf,
   sortKeyOf,

@@ -84,6 +84,7 @@ function OpenedPages({
     .map(({ props }) => (
       <div
         key={props.id}
+        data-record-page={props.id}
         hidden={props.id !== current}
         className="flex min-w-0 flex-col gap-5"
       >

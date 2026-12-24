@@ -202,6 +202,17 @@ export function RecordField<T extends Record<string, unknown>>({
     ));
     return bare ? <>{block}</> : <FormSection title={view.label}>{block}</FormSection>;
   }
+  // Where a refusal of this field, or of anything under it, takes the person (`goToField`): by
+  // the path the server says it with.
+  const at = name.replaceAll(".", "/");
+  const inSection = (content: ReactNode): ReactNode => {
+    const marked = (
+      <div data-field-name={at} className="contents">
+        {content}
+      </div>
+    );
+    return bare ? marked : <FormSection title={view.label}>{marked}</FormSection>;
+  };
   if (as === undefined && own?.type === "embedded" && own.many === true && own.definition) {
     // A page of them stays read only, as a one2many's: written back whole it would drop what
     // it did not bring.
@@ -220,7 +231,7 @@ export function RecordField<T extends Record<string, unknown>>({
       ) : (
         <RecordLinesEditor record={record} name={name} lines={whole} look={look} />
       );
-    return bare ? lines : <FormSection title={view.label}>{lines}</FormSection>;
+    return inSection(lines);
   }
   if (as === undefined && relation?.field.type === "one2many" && target === undefined) {
     // Editable when the record holds ALL its lines; a page of them stays read only, and so do
@@ -240,11 +251,11 @@ export function RecordField<T extends Record<string, unknown>>({
       ) : (
         <RecordLinesEditor record={record} name={name} lines={whole} look={look} />
       );
-    return bare ? lines : <FormSection title={view.label}>{lines}</FormSection>;
+    return inSection(lines);
   }
   if (as === undefined && relation?.field.type === "one2many" && target !== undefined) {
     const list = <RelatedList record={record} name={name} entity={target} {...listed} />;
-    return bare ? list : <FormSection title={view.label}>{list}</FormSection>;
+    return inSection(list);
   }
   const value = nested ? valueAt(meta, edit.values, name) : edit.values[name];
   const error = errorAt(edit.errors, name);
@@ -272,7 +283,7 @@ export function RecordField<T extends Record<string, unknown>>({
     const file = attachmentOf(value);
     const editable = !state.readonly && uploads !== undefined && !nested;
     return (
-      <Field label={view.label} hint={view.help} error={error}>
+      <Field name={at} label={view.label} hint={view.help} error={error}>
         {editable ? (
           <FileControl
             control={control}
@@ -399,7 +410,7 @@ export function RecordField<T extends Record<string, unknown>>({
   // a refusal is said under it.
   if (bare)
     return (
-      <div className="flex min-w-0 flex-col gap-1">
+      <div data-field-name={at} className="flex min-w-0 flex-col gap-1">
         {input}
         {error === undefined ? null : (
           <p id={refusalId} role="alert" className="text-meta text-bad">
@@ -410,6 +421,7 @@ export function RecordField<T extends Record<string, unknown>>({
     );
   return (
     <Field
+      name={at}
       label={view.label}
       required={state.required && !state.readonly}
       // Said only in web-ui's «settings» form style: a field that may stay empty, and is typed in.

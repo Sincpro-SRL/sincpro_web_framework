@@ -10,6 +10,7 @@ import {
   installDateStyle,
   installFrameworkCopy,
   installRegion,
+  placeLabelOf,
   regionNow,
   relatedOf,
   shortTextOf,
@@ -274,4 +275,20 @@ test("a field of an embedded value is named by its path: its label, its type, it
   assert.equal(valueAt(reciboMeta, pago, "recibo.numero"), "0042");
   assert.equal(textOf(reciboMeta, "recibo.emitido_en", "2026-11-16", "es"), "16/11/2026");
   assert.equal(valueAt(reciboMeta, pago, "recibo.nada"), undefined);
+});
+
+test("the place a refusal points at reads as a person says it", () => {
+  const factura = { lines: { items: [{ id: "L-1" }, { id: "L-2" }], count: { value: 2 } } };
+  const place = (path: string, values = factura as never) =>
+    placeLabelOf(facturaMeta, path, values, "es");
+  const lines = viewOf(facturaMeta, "lines", "es").label;
+  assert.equal(place("state"), viewOf(facturaMeta, "state", "es").label);
+  assert.equal(place("lines"), lines);
+  /* By its identity or its position, counted from one either way. */
+  assert.equal(place("lines/L-2"), `${lines} 2`);
+  assert.equal(place("lines/0"), `${lines} 1`);
+  assert.equal(place("lines/0", { lines: [{ product: "x" }] } as never), `${lines} 1`);
+  /* A name of the server's is nobody's label. */
+  assert.equal(place("period"), undefined);
+  assert.equal(place("lines/L-2/unheard"), `${lines} 2`);
 });

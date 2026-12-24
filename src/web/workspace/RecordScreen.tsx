@@ -45,6 +45,7 @@ import {
   Notices,
 } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
 import { Pages } from "@sincpro/web-framework/web/workspace/recordScreen/pages";
+import { Problems } from "@sincpro/web-framework/web/workspace/recordScreen/problems";
 import {
   Actions,
   Activity,
@@ -127,6 +128,7 @@ function paperContent(titled: boolean, staged: StagesProps | undefined): ReactNo
   return (
     <>
       <Notices />
+      <Problems />
       {staged === undefined ? null : <NextStage {...staged} />}
       <Fields title={titled ? frameworkCopy().record.general : undefined} />
       <Sections />
@@ -523,6 +525,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Paper,
   Notice,
   Notices,
+  Problems,
   Fields,
   Sections,
   Aggregate,
