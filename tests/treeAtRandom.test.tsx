@@ -33,11 +33,15 @@ import { numbersOf } from "./support/random";
  *   1. Searched or read flat, the rows are of every level; otherwise, those that hang from none.
  *   2. At rest every open record shows what hangs from it — the first ones, in the list's order,
  *      with how many there are — and none waits for an answer nobody will give.
- *   3. What it says a record holds is what the server says.
+ *   3. What it says a record holds is what the server says, and it offers more only while there
+ *      are more and the branch has room for them.
+ *   4. What was open before a search is open after it, whatever was written meanwhile.
  *
  * What is expected is worked out here from the gestures, never read from the hook.
  */
 const SIZE = 2;
+/** The most records a branch grows to. */
+const MOST = 5;
 
 async function broken(seed: number): Promise<string | null> {
   const random = numbersOf(seed);
@@ -54,7 +58,7 @@ async function broken(seed: number): Promise<string | null> {
   let tree!: TreeBranches<Import>;
   function Screen() {
     listing = useListing(imports, { pageSize: SIZE, tree: "above" });
-    tree = useTree(listing);
+    tree = useTree(listing, { maxRows: MOST });
     return null;
   }
 
@@ -89,7 +93,7 @@ async function broken(seed: number): Promise<string | null> {
   const under = (above: string) => inOrder(service.rows.filter((one) => one.above === above));
   const ids = (rows: readonly Import[]) => rows.map((one) => one.id).join(" ") || "none";
   /** The records on screen that may be opened: the page's, and what is open under them. */
-  const seen = () => (isTree() ? [...listing.rows, ...tree.rows] : []);
+  const seen = () => (listing.tree?.isShown === true ? [...listing.rows, ...tree.rows] : []);
   const announce = () =>
     changes.announce({ operation: "imports.CommandWrite", entities: ["Import"], keys: {} });
 
@@ -101,11 +105,7 @@ async function broken(seed: number): Promise<string | null> {
       tree.toggle(row);
     },
     more: () => {
-      const row = seen().find(
-        (one) =>
-          tree.open.has(one.id) &&
-          (tree.countOf(one) ?? 0) > (tree.childrenOf(one)?.length ?? 0),
-      );
+      const row = seen().find((one) => tree.open.has(one.id) && tree.hasMore(one));
       if (row === undefined) return;
       told.push(`more of ${row.id}`);
       tree.more(row);
@@ -171,10 +171,18 @@ async function broken(seed: number): Promise<string | null> {
     ...["answer", "answer", "answers", "answers"],
   ];
 
+  /** At any moment, whatever is on its way: the rows drawn as a tree are its first level. */
+  const glance = () => {
+    if (listing.tree?.isShown !== true) return;
+    if (!isTree()) rules.push("it is read as a tree");
+    if (listing.rows.some((row) => row.above !== null))
+      rules.push("rows of every level are drawn as the first one");
+  };
   const look = () => {
+    glance();
+    if (listing.status !== "ready") return;
     if (listing.tree?.isShown !== isTree())
       rules.push(`it ${isTree() ? "is not" : "is"} read as a tree`);
-    if (listing.status !== "ready") return;
     const all = inOrder(
       service.rows.filter(
         (one) => one.name.includes(asked.text) && (!isTree() || one.above === null),
@@ -204,13 +212,20 @@ async function broken(seed: number): Promise<string | null> {
         rules.push(
           `${row.id} says ${own.length > 0 ? "it holds nothing" : "it holds others"}`,
         );
+      else if (tree.hasMore(row) !== shown.length < Math.min(MOST, own.length))
+        rules.push(`${row.id} shows ${shown.length} of ${own.length}: more is ${"wrong"}`);
     }
+    const full = seen().filter(
+      (row) => tree.open.has(row.id) && under(row.id).length > MOST && !tree.hasMore(row),
+    );
+    if (tree.capped !== full.length > 0) rules.push("it says to search when it should not");
   };
 
   await after(draw);
   await atRest();
   for (let step = 0; step < 45 && rules.length === 0; step += 1) {
     await after(gestures[oneOf(possible)]!);
+    glance();
     if (step % 9 === 8) await atRest();
   }
   service.setDown(false);

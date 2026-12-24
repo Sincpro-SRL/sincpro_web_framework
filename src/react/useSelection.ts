@@ -14,7 +14,7 @@ import { groupKeyOf } from "@sincpro/web-framework/core/groups";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** A group of a grouped list, as the selection keeps it once chosen whole: where it is in the
  *  tree, the question that IS the group (its bucket's, on the server) and how many it holds. */
@@ -171,7 +171,11 @@ export const splitOf = (levels: readonly GroupLevel[]): string => JSON.stringify
  */
 export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSelection<T> {
   const asked = listing.question.selection;
-  const question = useMemo(() => JSON.stringify(asked ?? null), [asked]);
+  // Drawn as a tree or flat —another face, a grouping— it is the same set: only the first level
+  // is asked for, and what was chosen in one is chosen in the other.
+  const among =
+    listing.tree === undefined ? asked : [listing.searched?.selection, listing.pinned];
+  const question = JSON.stringify(among ?? null);
   const identity = listing.meta?.identity ?? "id";
   const nothing: Held<T> = { ...NO_PARTS, question, selection: NOTHING_CHOSEN };
   const [held, setHeld] = useState<Held<T>>(nothing);

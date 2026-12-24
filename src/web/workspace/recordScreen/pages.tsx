@@ -17,7 +17,8 @@ import { cloneElement, type ReactElement, type ReactNode, useState } from "react
  *
  * Or the application's own pages, web-ui's `Record.Page`s written in it: each is drawn when it is
  * first opened, so what it reads is asked for then, and kept from there on — what was typed in
- * one survives a look at another.
+ * one survives a look at another. A refused save draws them all: what has to be corrected may be in
+ * one nobody opened.
  *
  *     <RecordScreen.Pages>
  *       <Record.Page id="account" label="Account"><AccountBlock /></Record.Page>
@@ -68,7 +69,7 @@ export const Pages = screenPart<{ names?: readonly string[]; children?: ReactNod
 
 type WrittenPage = { id: string; children?: ReactNode };
 
-/** The pages opened so far, the current one in sight. */
+/** The pages opened so far —every one, once a save was refused—, the current one in sight. */
 function OpenedPages({
   pages,
   current,
@@ -78,7 +79,9 @@ function OpenedPages({
 }) {
   const state = useScreenState("Pages");
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set([current]));
-  if (!opened.has(current)) setOpened(new Set([...opened, current]));
+  const isRefused = Object.keys(state.reading.edit.errors).length > 0;
+  const due = isRefused ? pages.map(({ props }) => props.id) : [current];
+  if (due.some((id) => !opened.has(id))) setOpened(new Set([...opened, ...due]));
   return pages
     .filter(({ props }) => opened.has(props.id))
     .map(({ props }) => (

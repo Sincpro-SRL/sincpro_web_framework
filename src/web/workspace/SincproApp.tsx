@@ -47,10 +47,12 @@ import {
   WorkspaceViewsProvider,
 } from "@sincpro/web-framework/web/workspace/composer";
 import { printed } from "@sincpro/web-framework/web/workspace/printed";
+import { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 import {
   installCopy,
   SearchProvider,
+  type ShortcutGroup,
   SPANISH_COPY,
   SPANISH_COPY_TU,
   ToastProvider,
@@ -61,7 +63,7 @@ import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } fr
 /**
  * The application context in one place: who answers (the operations), in which language, which
  * model definitions are already known, the toasts, and the workspace with its views, ⌘K and
- * shortcuts.
+ * shortcuts — which «?» lists.
  *
  * Context: forge's `main.tsx` + `console.tsx` installed three copy tables, a toast provider, a
  * context of its own and a composer by hand. This is that, once. It is a convenience, not the
@@ -145,6 +147,7 @@ export function SincproApp({
   bar,
   onViewError = reportViewError,
   changes = processChanges,
+  shortcuts,
 }: {
   /** Who answers: the client's operations over its wire (`restOperations(…)`). Without them,
    *  the `FrameworkProvider` around the app — one provider for every face of a product. */
@@ -216,6 +219,9 @@ export function SincproApp({
    * generated client. The cache forgets what each write touches, and the screens read it again.
    */
   changes?: ChangeFeed;
+  /** The application's own keys, listed with the screen's and the workspace's when «?» is pressed
+   *  — saying one binds nothing: that is web-ui's `Shortcut`. `false`: no such list. */
+  shortcuts?: readonly ShortcutGroup[] | false;
 }) {
   // Installed once, before anything draws: the three tables are module state of their packages.
   useState(() => {
@@ -268,6 +274,9 @@ export function SincproApp({
   const shell = (
     <FrameworkSearch>
       <WorkspaceModels />
+      {shortcuts === false ? null : (
+        <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
+      )}
       <ToastProvider>
         <div className="flex h-dvh min-h-0 flex-col bg-ground">
           {bar}

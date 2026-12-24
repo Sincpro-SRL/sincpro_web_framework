@@ -58,7 +58,7 @@ import {
   Tag,
   useToastIfAny,
 } from "@sincpro/web-ui";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 /** What a control of the screen's own receives for a field of a line: the field's value and
  *  how to change it, as any field control, plus the whole line — a widget may write several
@@ -374,6 +374,26 @@ export function RecordLinesEditor<T extends AnyRecord>({
     edit.set(name, change(now.current));
   const newLine = () => blankLine(defaultsOf(definition), identity);
 
+  // What was pasted belongs to the edit it was pasted in. Saved, discarded, or another record in
+  // its place: what is still being read is dropped, and there is nothing left to undo.
+  const sitting = useRef(0);
+  const undoable = useRef<number | null>(null);
+  const forgetPaste = useRef(() => {});
+  forgetPaste.current = () => {
+    if (undoable.current !== null) toast?.dismiss(undoable.current);
+    undoable.current = null;
+  };
+  const at = `${record.entity.key} ${record.id}`;
+  const before = useRef({ at, dirty: edit.dirty });
+  useEffect(() => {
+    const was = before.current;
+    before.current = { at, dirty: edit.dirty };
+    if (was.at === at && (edit.dirty || !was.dirty)) return;
+    sitting.current += 1;
+    forgetPaste.current();
+  }, [at, edit.dirty]);
+  useEffect(() => () => forgetPaste.current(), []);
+
   // «Agregar varios…»: the workspace's chooser of several on the line's many2one (a product),
   // one new line per record chosen — its key set, the rest as «Agregar una línea» leaves it.
   // The chosen are read once with a ceiling, as a many2many's are (`keysOf`, `BATCH_LIMIT`).
@@ -413,13 +433,16 @@ export function RecordLinesEditor<T extends AnyRecord>({
   // name of its record (`readPastedLines`). The server may take a moment to find them, so the
   // answer is written over the lines there are THEN, and a save pressed meanwhile waits.
   const paste = (pasted: readonly PastedLine<AnyRecord>[]) => {
+    const pastedIn = sitting.current;
     const work = readPastedLines(pasted, {
       definition,
       columns: shown,
       locale: locale ?? "en",
-      writable: (line, field) =>
-        definition?.fields[field]?.readonly !== true &&
-        !edit.cell(name, indexOf(line), field).readonly,
+      headers: Object.fromEntries((look.extra ?? []).map((one) => [one.id, one.header])),
+      writable: (line, field) => {
+        const said = edit.cell(name, indexOf(line), field);
+        return definition?.fields[field]?.readonly !== true && said.visible && !said.readonly;
+      },
       relationOf: (field) => relations.get(field),
       find: async (relation, text) => {
         const target = entityFor(entities, relation.target, metas.get);
@@ -429,17 +452,19 @@ export function RecordLinesEditor<T extends AnyRecord>({
       },
     }).then(
       ({ lines: read, unread, strange }) => {
+        if (pastedIn !== sitting.current) return true;
         const copy = frameworkCopy().record;
         if (read.length > 0) {
           const before = new Map(now.current.map((line) => [keyOf(line), line]));
           write((all) => withPasted(all, read, keyOf));
-          toast?.show({
-            message: copy.pasted(read.length),
-            action: {
-              label: copy.undoPaste,
-              onSelect: () => write((all) => withoutPasted(all, read, before, keyOf)),
-            },
-          });
+          undoable.current =
+            toast?.show({
+              message: copy.pasted(read.length),
+              action: {
+                label: copy.undoPaste,
+                onSelect: () => write((all) => withoutPasted(all, read, before, keyOf)),
+              },
+            }) ?? null;
         }
         const left = [
           ...(strange.length > 0 ? [copy.noColumnFor(strange)] : []),

@@ -345,6 +345,8 @@ Nothing has to be written, and people will notice:
 - **Where a person's views are kept, they arrange the columns** too. `arrangeable={false}` takes it
   off.
 - **A field that takes a picture offers the camera** where there is one.
+- **«?» opens the list of keys that work on the screen**, and Ctrl+/ (⌘/) while typing. An application
+  that already answers «?» passes `shortcuts={false}` to `SincproApp`.
 
 ## Traps
 

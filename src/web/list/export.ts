@@ -36,7 +36,7 @@ export function useListExport<T extends AnyRecord>(
       // The question on screen without its page: every record it keeps, in its order — of a tree,
       // every level of it and not the first one, which is only how it opens.
       const onScreen =
-        listing.tree?.isShown === true
+        listing.pinned === undefined
           ? (listing.searched ?? listing.question)
           : listing.question;
       const { pagination: _page, ...asked } = onScreen;

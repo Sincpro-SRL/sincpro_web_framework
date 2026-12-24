@@ -797,6 +797,10 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
   const { listing } = asked;
   const identity = listing.meta?.identity ?? "id";
   const branches = useTree(listing);
+  const reload = () => {
+    listing.reload();
+    branches.reload();
+  };
   // What the tree contributes — actions, figures, cells — is collected before it is resolved.
   // Written alone it ADDS to the default tree: an `EntityList.RowActions` does not take the bar.
   const top = children === undefined ? [] : topOf(children);
@@ -815,7 +819,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     meta: listing.meta,
     entity: listing.entity,
     record: true,
-    afterRun: listing.reload,
+    afterRun: reload,
   });
   const selectionScope = useActionScope<ListSelection<T>>({
     name: "EntityList.SelectionActions",
@@ -824,7 +828,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     meta: listing.meta,
     entity: listing.entity,
     record: false,
-    afterRun: listing.reload,
+    afterRun: reload,
   });
   const screenScope = useActionScope<undefined>({
     name: "EntityList.Actions",
@@ -833,7 +837,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     meta: listing.meta,
     entity: listing.entity,
     record: false,
-    afterRun: listing.reload,
+    afterRun: reload,
   });
   // Each scope's actions as written, kept apart by where they were written.
   const contributed = (part: typeof RowActions): ReactNode => {

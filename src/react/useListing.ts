@@ -155,7 +155,8 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
 /**
  * - `isShown`: the rows on screen are the first level. They are the whole set, flat, while it is
  *   searched, filtered or cut by a figure — what was looked for may hang from anywhere —, or
- *   while another shape reads it (`show(false)`: groups, a calendar).
+ *   while another shape reads it (`show(false)`: groups, a calendar). Asked for again, the flat
+ *   rows are still on screen until the first level answers, and they are no tree.
  */
 export type ListingTree = ListTree & {
   isShown: boolean;
@@ -185,9 +186,11 @@ export type ListingOptions<T> = {
    * Its records hang from one another, by this field: `"parent_id"`, or with the field that says
    * which ones hold others (`{ parent: "parent_id", holds: "children_count" }`). The rows are then
    * the first level — counted, ordered and paged as any list — and `useTree` reads what hangs
-   * from each as it opens. Read once, as the listing starts. A named list says its own.
+   * from each as it opens. A named list says its own; `false` reads it flat. Under a screen's cut
+   * (`ListScopeProvider`, a chooser) it is always flat: what the cut leaves may hang from a record
+   * it does not, and nobody would find it.
    */
-  tree?: string | ListTree;
+  tree?: string | ListTree | false;
   /**
    * The first page already read — on the server, by `readListing` with this same list and
    * these same options. The listing starts `ready` with it, renders its rows there, and in the
@@ -232,6 +235,7 @@ type Opening<T> = {
   entity: string;
   inputKey: string;
   baseKey: string;
+  treeKey: string;
   start: Criteria<T>;
   page: Page<T> | undefined;
 };
@@ -275,8 +279,11 @@ export function useListing<
   const paging = own.paging ?? "pages";
   const size = base.pagination?.limit ?? 50;
   const maxRows = own.maxRows ?? 500;
-  const [tree] = useState(() => treeOf(own.tree ?? definition?.tree));
-  // `input` and `base` are the caller's literals: their content is what counts.
+  // `tree`, `input` and `base` are the caller's literals: their content is what counts.
+  const hanging = cut === undefined ? (own.tree ?? definition?.tree ?? false) : false;
+  const treeKey = JSON.stringify(hanging);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const tree = useMemo(() => treeOf(hanging), [treeKey]);
   const inputKey = JSON.stringify(input);
   const baseKey = pack(plain(base));
 
@@ -303,11 +310,17 @@ export function useListing<
     entity: entity.key,
     inputKey,
     baseKey,
+    treeKey,
     start: questionUnder(base, untouched, null, tree),
     page: own.page,
   }));
   const isOther = opening.entity !== entity.key;
-  if (isOther || opening.inputKey !== inputKey || opening.baseKey !== baseKey) {
+  if (
+    isOther ||
+    opening.inputKey !== inputKey ||
+    opening.baseKey !== baseKey ||
+    opening.treeKey !== treeKey
+  ) {
     // Another entity has other fields: nothing asked of the one before means anything here.
     if (isOther) known.current = null;
     const kept: Narrowing<T> = isOther ? untouched : narrowing;
@@ -322,6 +335,7 @@ export function useListing<
       entity: entity.key,
       inputKey,
       baseKey,
+      treeKey,
       start,
       // A page read for another scope is not this one's.
       page:
@@ -406,12 +420,22 @@ export function useListing<
 
   const narrowed = (next: Narrowing<T>) => questionUnder(base, next, meta, tree);
 
+  // Whether the rows on screen are the first level: what was last asked says it once it answers.
+  const asksFirstLevel = useRef(showsTree(narrowing));
+  const holdsFirstLevel = useRef(true);
+  if (reading.status === "idle") asksFirstLevel.current = showsTree(narrowing);
+  if (reading.status === "ready") holdsFirstLevel.current = asksFirstLevel.current;
+
   const refine = useCallback(
     (next: Narrowing<T>) => {
       // Another question starts on its first page: a cursor belongs to one order and one filter.
       setCursors(FIRST_PAGE);
-      if (held.current) stale.current = true;
-      else void reading.refine(narrowed(next));
+      if (held.current) {
+        stale.current = true;
+        return;
+      }
+      asksFirstLevel.current = showsTree(next);
+      void reading.refine(narrowed(next));
     },
     // `base` is the caller's literal: its identity changes every render, its content does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -503,7 +527,7 @@ export function useListing<
       : {
           tree: {
             ...tree,
-            isShown: showsTree(narrowing),
+            isShown: showsTree(narrowing) && holdsFirstLevel.current,
             show: (on: boolean) => {
               if ((now.current.narrowing.flat !== true) !== on) narrow({ flat: !on });
             },

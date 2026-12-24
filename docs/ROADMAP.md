@@ -2945,9 +2945,14 @@ used for every day and web-ui could already draw or draws now:
 - **Lines pasted from a spreadsheet** (story 120), **what a refused save has to correct** (121),
   **files looked at in place** and the camera (68, 76), **columns each person arranges** (110) and
   **Ctrl+P prints the view with the focus** (122).
+- **The keys that work here, one press away** (124). Nobody finds out that Alt+← goes back or that
+  a table answers to the arrows; «?» says it, reading what is bound so it never says one that does
+  nothing.
 - **A branch in any order** (`tests/treeAtRandom.test.tsx`): a branch open on another page stayed
   «reading» for ever after a write, one that failed to be read again kept rows that were no longer
-  so, and the spreadsheet of a tree carried its first level alone. Found before anyone used it.
+  so, and the spreadsheet of a tree carried its first level alone. Back from another face, the rows
+  of every level were drawn as the first one until the answer came, and the branches repeated them.
+  Found before anyone used it.
 
 Not done, and why:
 
@@ -2957,6 +2962,9 @@ Not done, and why:
 - **A month typed as a month** (a period, a card's expiry): web-ui has `MonthPicker` and
   `MonthRangePicker`, used today with `as`. The model has no type for a month, and a text that
   happens to look like one is not told apart: asked of sincpro_framework.
+- **Going from panel to panel is not in the list of keys.** composer binds it to the place of the
+  brackets (`BracketLeft`), where a Spanish keyboard has other signs: what would be written is not
+  what the key says. It enters when composer says its keys (`useKeyboard` binds them and lists none).
 - **Moving a record to another branch by dragging it.** It is an edit of its parent, with its version
   and its refusals; from its record it already is.
 - **Search inside one branch**: the criteria has no «hangs from, at any depth»; a server that keeps

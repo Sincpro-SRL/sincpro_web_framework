@@ -330,16 +330,22 @@ list — and each branch is one more question, asked when it opens and paged by 
 «Customers» with four thousand accounts reads fifty. What is open is read again when anyone writes.
 
 - **Searched, filtered or cut by a figure, it is read flat**: what was looked for may hang from
-  anywhere. So is every other face — cards, groups, a calendar —, and the spreadsheet carries every
-  level.
+  anywhere. So is every other face — cards, groups, a calendar —, a list under a screen's cut
+  (`ListScopeProvider`, a picker's chooser), a picker and a count (`useCount`); and the spreadsheet
+  carries every level. Back in the table, what was open is open and what was chosen, chosen.
+  `useListing(list, { tree: false })` reads a named list flat always.
+- **The list's own `scope` is asked of every level**: a record the scope takes hangs from one it
+  leaves out only if nobody can reach it. Scope a tree by what a whole branch shares — the company,
+  the fiscal year —, and cut by the rest with a filter.
 - **A branch that could not be read says so** and closes; opening it asks again.
 - **A record inside a branch is a row like the others**: it opens, is chosen and has its actions.
   «All that match» is not offered over a tree: what is on screen is not all that match.
 - **The field must be askable for «is empty»** (`nullable`, with `is null` among its operators);
   a definition that does not say so gets the whole set and the list's warning.
 
-A screen of its own reads the branches with `useTree(listing)` — `childrenOf(row)`, `toggle(row)`,
-`more(row)` — and draws them as it likes. A record is moved to another place by its field, never
+A screen of its own reads the branches with `useTree(listing, { pageSize, maxRows })` —
+`childrenOf(row)`, `toggle(row)`, `more(row)` while `hasMore(row)`, `reload()` — and draws them as
+it likes. A branch grows to 500 records; past it the list says to search (`capped`). A record is moved to another place by its field, never
 dragged. Story 123; `tests/treeAtRandom.test.tsx` plays it in any order.
 
 ### A file in a cell

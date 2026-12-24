@@ -107,7 +107,8 @@ function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
   return {
     childrenOf: branches.childrenOf,
     hasChildren: branches.hasChildren,
-    countOf: branches.countOf,
+    // At its ceiling a branch offers no next page: the list says to search (`capped`).
+    countOf: (row) => (branches.hasMore(row) ? branches.countOf(row) : undefined),
     onMore: branches.more,
     open: branches.open,
     onOpenChange: (_open, { row }) => branches.toggle(row),
@@ -327,11 +328,11 @@ export function useEntityList<
   const { branches } = contributed;
   const { tree } = listing;
   const showsTree = present === "table" && !grouping.grouped;
+  // After every render: another hand shows it too — a grouping undone in another face —, and
+  // `show` changes nothing when it already is so.
   useEffect(() => {
     tree?.show(showsTree);
-    // `show` changes nothing when it already is so.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showsTree]);
+  });
   // A grouped list chooses a group whole from its band, and answers for a row by the group it
   // is drawn in — a row of a group chosen whole is chosen without its key ever being ticked.
   const selection =

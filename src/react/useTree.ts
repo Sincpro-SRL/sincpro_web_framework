@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
  * SERVER as each one opens.
  *
  *     const cuentas = useListing(cuentasContables, { tree: "parent_id" });
- *     const arbol = useTree(cuentas);
+ *     const arbol = useTree(cuentas);          // or { pageSize: 20, maxRows: 200 }
  *     arbol.toggle(fila)        // opens it: the first page of what hangs from it
  *     arbol.childrenOf(fila)    // those read so far
  *
@@ -35,15 +35,20 @@ export type TreeBranches<T> = {
   hasChildren: (row: T) => boolean;
   /** How many hang from it in all, as the server counted them. */
   countOf: (row: T) => number | undefined;
+  /** Whether `more` brings some: the server has others and the branch has room for them. */
+  hasMore: (row: T) => boolean;
   /** The records that are open, by id. */
   open: ReadonlySet<string>;
   /** Opens a record and reads what hangs from it, or closes it. */
   toggle: (row: T) => void;
   /** Reads the next page of what hangs from a record. */
   more: (row: T) => void;
+  /** Reads the open branches again, as `listing.reload` does the first level. */
+  reload: () => void;
   /** Every record in hand below the first level. */
   rows: readonly T[];
-  /** An open record holds more than its branch grows to: it is searched, not read on. */
+  /** An open record on screen holds more than its branch grows to: it is searched, not read
+   *  on. */
   capped: boolean;
   /** Why the last branch could not be read, or `null`: it closed again, to be opened anew. */
   error: unknown;
@@ -54,10 +59,18 @@ type Branch<T> = { rows: readonly T[]; count: number | undefined };
 /** What the branches in hand were read by. */
 type Asked = { read: unknown; question: string; writes: number; context: unknown };
 
-/** The most records ONE branch grows to: past it the list is searched, as a list is. */
-const MOST_ROWS = 500;
+export type TreeOptions = {
+  /** How many records of a branch are read at a time. The listing's by default. */
+  pageSize?: number;
+  /** The most records ONE branch grows to: past it the list is searched, as a list is. 500 by
+   *  default. */
+  maxRows?: number;
+};
 
-export function useTree<T extends AnyRecord>(listing: Listing<T>): TreeBranches<T> {
+export function useTree<T extends AnyRecord>(
+  listing: Listing<T>,
+  options: TreeOptions = {},
+): TreeBranches<T> {
   const { operations, context } = useFramework();
   const writes = useWrites(listing.entity);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -67,7 +80,7 @@ export function useTree<T extends AnyRecord>(listing: Listing<T>): TreeBranches<
   const tree = listing.tree;
   const identity = listing.meta?.identity ?? "id";
   const idOf = (row: T) => String(row[identity]);
-  const pageSize = listing.page.size;
+  const { pageSize = listing.page.size, maxRows = 500 } = options;
   const read = useMemo(
     () => readerOf(operations, listing),
     // What it reads is its entity and input (`listingKeyOf`) under its definition.
@@ -111,9 +124,14 @@ export function useTree<T extends AnyRecord>(listing: Listing<T>): TreeBranches<
   // The same tree asked again: each open branch on screen keeps its rows until the answer replaces
   // them. One that is closed, or open on another page, is forgotten — opened later, read fresh.
   const question = JSON.stringify(listing.searched ?? listing.question);
+  // What the tree last showed.
+  const onScreen = useRef<readonly string[]>([]);
+  if (isShown) onScreen.current = [...listing.rows, ...rows].map(idOf);
   const readAgain = useRef(() => {});
   readAgain.current = () => {
-    const seen = [...listing.rows, ...rows].map(idOf).filter((id) => open.has(id));
+    // What was on its way answers to the question of before.
+    awaited.current.clear();
+    const seen = onScreen.current.filter((id) => open.has(id));
     setBranches((map) => new Map([...map].filter(([id]) => seen.includes(id))));
     setOpen(new Set(seen));
     for (const id of seen)
@@ -139,9 +157,7 @@ export function useTree<T extends AnyRecord>(listing: Listing<T>): TreeBranches<
   /** A branch at its ceiling with more on the server. */
   const isCapped = (id: string) => {
     const held = branches.get(id);
-    return (
-      held?.count !== undefined && held.rows.length >= MOST_ROWS && held.count > MOST_ROWS
-    );
+    return held?.count !== undefined && held.rows.length >= maxRows && held.count > maxRows;
   };
 
   return {
@@ -151,8 +167,11 @@ export function useTree<T extends AnyRecord>(listing: Listing<T>): TreeBranches<
       if (held !== undefined) return held.rows.length > 0;
       return tree?.holds === undefined ? true : Boolean(row[tree.holds]);
     },
-    // At its ceiling a branch offers no next page: the list says to search (`capped`).
-    countOf: (row) => (isCapped(idOf(row)) ? undefined : branches.get(idOf(row))?.count),
+    countOf: (row) => branches.get(idOf(row))?.count,
+    hasMore: (row) => {
+      const held = branches.get(idOf(row));
+      return held !== undefined && held.rows.length < Math.min(maxRows, held.count ?? 0);
+    },
     open,
     toggle: (row) => {
       const id = idOf(row);
@@ -165,10 +184,13 @@ export function useTree<T extends AnyRecord>(listing: Listing<T>): TreeBranches<
     more: (row) => {
       const id = idOf(row);
       const inHand = branches.get(id)?.rows.length ?? 0;
-      readBranch(id, Math.min(MOST_ROWS, inHand + pageSize));
+      readBranch(id, Math.min(maxRows, inHand + pageSize));
     },
+    reload: () => readAgain.current(),
     rows,
-    capped: isShown && [...open].some(isCapped),
-    error,
+    capped:
+      isShown &&
+      [...listing.rows, ...rows].some((row) => open.has(idOf(row)) && isCapped(idOf(row))),
+    error: isShown ? error : null,
   };
 }

@@ -5,7 +5,7 @@ import { lineIdentityOf, lineKey } from "@sincpro/web-framework/core/lines";
 import { placeLabelOf } from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import { FormProblems, revealField } from "@sincpro/web-ui";
+import { FormProblems, goToRow, revealField } from "@sincpro/web-ui";
 import { useEffect, useRef, useState } from "react";
 
 const AGGREGATE = "[data-record-aggregate]";
@@ -33,7 +33,7 @@ type Found = { failure: unknown; drawn: ReadonlySet<string>; needed: boolean };
  * inside a `RecordScreen.Aggregate` it is that record's.
  */
 export function Problems() {
-  const { reading, pages, page, setPage } = useScreenState("Problems");
+  const { reading, pages, setPage } = useScreenState("Problems");
   const { edit, meta, locale } = reading;
   const { failure, errors } = edit;
   const mark = useRef<HTMLSpanElement>(null);
@@ -54,15 +54,21 @@ export function Problems() {
     );
   }
 
-  /** The row of the line a path points at, by the key it has on screen. */
-  function rowOf(field: HTMLElement, path: string): HTMLElement | undefined {
+  /** The key on screen of the line a path points at; `undefined` when it points at none. */
+  function rowOf(path: string): string | undefined {
     const [head = path, at] = path.split("/");
     if (at === undefined) return undefined;
     const identity = lineIdentityOf(meta?.fields[head]);
     const { items } = relatedOf<AnyRecord>(edit.values[head]);
     const line = items.find((one) => String(one[identity]) === at) ?? items[Number(at)];
-    if (line === undefined) return undefined;
-    const key = lineKey(line, identity);
+    return line === undefined ? undefined : lineKey(line, identity);
+  }
+
+  /** What there is to see of a path: its line, when it is one's; a table of hundreds draws only
+   *  the ones in view, and one it does not draw is out of sight. */
+  function shownOf(field: HTMLElement, path: string): Element | undefined {
+    const key = rowOf(path);
+    if (key === undefined) return boxOf(field);
     return [...field.querySelectorAll<HTMLElement>("[data-row-id]")].find(
       (one) => one.dataset["rowId"] === key,
     );
@@ -80,7 +86,7 @@ export function Problems() {
     const look = () => {
       const places = paths.map((path) => {
         const field = fieldOf(path);
-        return { path, box: field && boxOf(rowOf(field, path) ?? field) };
+        return { path, field, box: field && shownOf(field, path) };
       });
       const boxes = places.flatMap(({ box }) => (box === undefined ? [] : [box]));
       const settle = (away: boolean) =>
@@ -88,7 +94,7 @@ export function Problems() {
           failure,
           drawn: new Set(
             places
-              .filter(({ path, box }) => box !== undefined || pageOf(path) !== undefined)
+              .filter(({ path, field }) => field !== undefined || pageOf(path) !== undefined)
               .map(({ path }) => path),
           ),
           needed: paths.length > 1 || away,
@@ -112,10 +118,13 @@ export function Problems() {
   function go(path: string) {
     const arrive = () => {
       const field = fieldOf(path);
-      if (field !== undefined) revealField(rowOf(field, path) ?? field);
+      if (field === undefined) return;
+      const key = rowOf(path);
+      if (key === undefined || !goToRow(field, key)) revealField(field);
     };
     const holder = pageOf(path);
-    if (holder === undefined || holder === (page ?? pages[0])) return arrive();
+    if (holder === undefined) return arrive();
+    // Asked for even when it is the open one: which page opens first is the notebook's to know.
     setPage(holder);
     afterDrawing(arrive);
   }

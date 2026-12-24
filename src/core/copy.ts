@@ -234,6 +234,22 @@ export type FrameworkCopy = {
     failed: string;
   };
   /**
+   * The workspace's own keys, as «?» lists them (`WorkspaceShortcuts`). Optional, as `route`:
+   * English without it.
+   */
+  workspace?: {
+    /** What the group of keys is called. */
+    title: string;
+    /** ⌘K: search, and open anything. */
+    palette: string;
+    back: string;
+    maximize: string;
+    /** The panel that took the whole window goes back to its place. */
+    restore: string;
+    close: string;
+    print: string;
+  };
+  /**
    * The way a record goes (`Stages`, `NextStage`, `NextStageTag`): what holds it back from the
    * next stage. Optional, as `route`: English without it.
    */
@@ -256,6 +272,17 @@ export type FrameworkCopy = {
 type RouteCopy = NonNullable<FrameworkCopy["route"]>;
 type UploadCopy = NonNullable<FrameworkCopy["upload"]>;
 type StagesCopy = NonNullable<FrameworkCopy["stages"]>;
+type WorkspaceCopy = NonNullable<FrameworkCopy["workspace"]>;
+
+const ENGLISH_WORKSPACE: WorkspaceCopy = {
+  title: "In the workspace",
+  palette: "Search and open",
+  back: "Back to where you were",
+  maximize: "Give the panel the whole window",
+  restore: "Put the panel back in its place",
+  close: "Close the panel",
+  print: "Print what you are working on",
+};
 
 const ENGLISH_STAGES: StagesCopy = {
   next: (stage) => `Before «${stage}»`,
@@ -444,6 +471,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   route: ENGLISH_ROUTE,
   upload: ENGLISH_UPLOAD,
   stages: ENGLISH_STAGES,
+  workspace: ENGLISH_WORKSPACE,
 };
 
 export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
@@ -617,6 +645,15 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     expired: "La subida tardó demasiado. Elegí el archivo de nuevo.",
     failed: "No se pudo enviar el archivo.",
   },
+  workspace: {
+    title: "En el espacio de trabajo",
+    palette: "Buscar y abrir",
+    back: "Volver a lo anterior",
+    maximize: "Darle toda la ventana al panel",
+    restore: "Devolver el panel a su lugar",
+    close: "Cerrar el panel",
+    print: "Imprimir lo que se está mirando",
+  },
   stages: {
     next: (stage) => `Antes de «${stage}»`,
     progress: (done, total) => `${done} de ${total}`,
@@ -653,6 +690,9 @@ export const uploadCopy = (): UploadCopy => installed.upload ?? ENGLISH_UPLOAD;
 
 /** The words of a record's way: the installed table's, or English when it has none. */
 export const stagesCopy = (): StagesCopy => installed.stages ?? ENGLISH_STAGES;
+
+/** The words of the workspace's keys: the installed table's, or English when it has none. */
+export const workspaceCopy = (): WorkspaceCopy => installed.workspace ?? ENGLISH_WORKSPACE;
 
 /**
  * The framework's Spanish in tú — what most of the region writes (Bolivia, Perú, México…);

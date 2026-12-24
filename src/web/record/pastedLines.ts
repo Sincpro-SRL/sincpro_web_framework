@@ -6,7 +6,15 @@ import {
   readPage,
   timeZoneNow,
 } from "@sincpro/client-framework";
-import { type AnyRecord, choicesOf, matching, type Meta } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  choicesOf,
+  type Criteria,
+  type Expression,
+  matching,
+  type Meta,
+  searchOver,
+} from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { viewOf } from "@sincpro/web-framework/core/present";
@@ -23,7 +31,8 @@ import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
  * read as the person's language writes it, a choice by its label, a yes by its word, and a
  * many2one by what its record is called — asked of the server, once per different text, and
  * taken only when ONE record says exactly that: a near miss is somebody else's product. What
- * cannot be read is left out and said, never guessed. A blank cell leaves its field as it is.
+ * cannot be read is left out and said, never guessed. A blank cell leaves its field as it is, and
+ * a blank row its line.
  *
  * The titles, when they were copied too, say which column is which: a supplier's come in another
  * order than the screen's, and a price read as a quantity is a wrong order nobody notices.
@@ -110,14 +119,8 @@ export function valuePasted(
     }
     case "date":
       return readDate(said, locale) ?? undefined;
-    case "datetime": {
-      // «24/12/2026 14:30»: the day as the language writes it, then the wall clock's hour.
-      const [, day = said, hour = "00:00"] = /^(.+?)[ T]+(\d{1,2}:\d{2})/.exec(said) ?? [];
-      const date = readDate(day, locale);
-      return date === null
-        ? undefined
-        : instantOf(`${date}T${hour.padStart(5, "0")}`, timeZoneNow());
-    }
+    case "datetime":
+      return instantSaid(said, locale);
     case "text":
       return text.trim();
     default:
@@ -125,14 +128,65 @@ export function valuePasted(
   }
 }
 
+/** «24/12/2026 14:30», «24/12/2026, 2:30 p. m.»: the day as the language writes it, then the hour
+ *  of the wall clock — the start of the day when it says none. */
+const WITH_HOUR =
+  /^(.+?),?[\sT]+(\d{1,2}):(\d{2})(?::\d{2}(?:[.,]\d+)?)?(?:\s*([ap])\.?\s*m\.?)?$/i;
+/** What a system exports: an instant whole, with its zone. */
+const WITH_ZONE = /^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+function instantSaid(said: string, locale: string): string | undefined {
+  if (WITH_ZONE.test(said)) {
+    const at = new Date(said);
+    return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
+  }
+  const found = WITH_HOUR.exec(said);
+  const date = readDate(found?.[1] ?? said, locale);
+  if (date === null) return undefined;
+  if (found === null) return instantOf(`${date}T00:00`, timeZoneNow()) ?? undefined;
+  const [, , hour = "", minute = "", half] = found;
+  const written = Number(hour);
+  const isPossible = half === undefined ? written <= 23 : written >= 1 && written <= 12;
+  if (!isPossible || Number(minute) > 59) return undefined;
+  const at =
+    half === undefined ? written : (written % 12) + (half.toLowerCase() === "p" ? 12 : 0);
+  return (
+    instantOf(`${date}T${String(at).padStart(2, "0")}:${minute}`, timeZoneNow()) ?? undefined
+  );
+}
+
 /** How many different texts are asked at once, and how many of one paste at most: past it they
  *  are said as not read, not asked in a row that never ends. */
 const AT_ONCE = 6;
 const MOST_ASKED = 200;
 
+/** The fields a record of `meta` is called by: its display, its key and the words it is searched
+ *  by — a product's code —, those that are text and can be asked for exactly. */
+function namesOf(meta: Meta | null, text: string): string[] {
+  const searched: string[] = [];
+  const collect = (one: Expression | undefined): void => {
+    if (one === undefined) return;
+    if ("field" in one) searched.push(one.field);
+    else if ("all" in one) one.all.forEach(collect);
+    else if ("any" in one) one.any.forEach(collect);
+  };
+  collect(searchOver(meta, text));
+  const names = [meta?.display, meta?.get_id, meta?.identity, ...searched];
+  return [...new Set(names)].filter((name): name is string => {
+    const field = name === undefined ? undefined : meta?.fields[name];
+    return field?.type === "text" && field.ops.includes("=");
+  });
+}
+
 /**
- * The record of `entity` a text names: its display, its key or any other word it is found by
- * (a product's code), exactly. The search is the entity's own (`matching`), as a picker's.
+ * The record of `entity` a text names, exactly: by its display, its key or another word it is
+ * searched by (a product's code).
+ *
+ * 1. Asked for as it is written, whatever page it would fall on: «Cemento» among two hundred that
+ *    say it.
+ * 2. None: the entity's own search, as a picker's, for the one that says it in other letters or
+ *    without its accent — known only when the search fits one page.
+ * Final: the one record, its display before its other words; `null` for none, or for two.
  */
 export async function recordNamed(
   operations: OperationTransport,
@@ -140,22 +194,43 @@ export async function recordNamed(
   meta: Meta | null,
   text: string,
 ): Promise<Found | null> {
-  const page = await readPage<AnyRecord>(operations, entity, matching(meta, text), { meta });
-  const wanted = folded(text);
-  const named = lookupOf(meta, page.rows, entity.summary).filter(
-    (one) =>
-      folded(one.label) === wanted ||
-      folded(one.id) === wanted ||
-      Object.values(one.record ?? {}).some(
-        (value) => typeof value === "string" && folded(value) === wanted,
-      ),
-  );
-  // The one whose NAME is that wins over one that only mentions it.
-  const exact = named.filter((one) => folded(one.label) === wanted);
-  const [only, other] = exact.length > 0 ? exact : named;
-  return only === undefined || other !== undefined
+  const said = text.trim();
+  const names = namesOf(meta, said);
+  const read = (criteria: Criteria<AnyRecord>) =>
+    readPage<AnyRecord>(operations, entity, criteria, { meta });
+  const [first, ...others] = names.map((field) => ({
+    field,
+    operator: "=" as const,
+    value: said,
+  }));
+  const { pagination } = matching(meta, said);
+  if (first !== undefined) {
+    const { rows } = await read({
+      selection: others.length === 0 ? first : { any: [first, ...others] },
+      pagination,
+    });
+    if (rows.length > 0) return theOne(rows);
+  }
+  const page = await read(matching(meta, said));
+  return page.cursor !== null || page.rows.length < (page.count?.value ?? 0)
     ? null
-    : { id: only.id, record: only.record ?? {} };
+    : theOne(page.rows);
+
+  function theOne(rows: readonly AnyRecord[]): Found | null {
+    const wanted = folded(said);
+    const named = lookupOf(meta, rows, entity.summary).filter(
+      (one) =>
+        folded(one.label) === wanted ||
+        folded(one.id) === wanted ||
+        names.some((name) => folded(String(one.record?.[name] ?? "")) === wanted),
+    );
+    // The one whose NAME is that wins over one that only mentions it.
+    const exact = named.filter((one) => folded(one.label) === wanted);
+    const [only, other] = exact.length > 0 ? exact : named;
+    return only === undefined || other !== undefined
+      ? null
+      : { id: only.id, record: only.record ?? {} };
+  }
 }
 
 export async function readPastedLines(
@@ -167,6 +242,7 @@ export async function readPastedLines(
     writable,
     relationOf,
     find,
+    headers = {},
   }: {
     definition: Meta | null;
     /** The fields on screen, one per column: what a title may name. */
@@ -177,6 +253,9 @@ export async function readPastedLines(
     relationOf: (field: string) => RelationField | undefined;
     /** The record a text names in the entity of `relation`. */
     find: (relation: RelationField, text: string) => Promise<Found | null>;
+    /** What the columns that are no field are called (`LinesLook extra`): nothing is written
+     *  under one, and it is said. */
+    headers?: Readonly<Record<string, string>>;
   },
 ): Promise<{ lines: ReadLine[]; unread: Unread[]; strange: string[] }> {
   const labelOf = (field: string) => viewOf(definition, field, locale).label;
@@ -204,7 +283,7 @@ export async function readPastedLines(
     for (const [field, text] of cells) {
       if (field === undefined || !known(field) || text.trim() === "") continue;
       const relation = relationOf(field);
-      if (relation !== undefined)
+      if (relation !== undefined && !relation.many)
         asked.set(keyOf(field, text), { relation, text: text.trim() });
     }
   const found = new Map<string, Found | null>();
@@ -230,13 +309,22 @@ export async function readPastedLines(
         unread.push({ label: "", text: text.trim() });
         continue;
       }
-      if (!known(field)) continue;
-      const refuse = () => unread.push({ label: labelOf(field), text: text.trim() });
-      if (place.kind === "refused" || !writable(place.line, field)) {
+      const refuse = () =>
+        unread.push({
+          label: known(field) ? labelOf(field) : (headers[field] ?? field),
+          text: text.trim(),
+        });
+      // Several records do not fit the text of one cell.
+      const relation = relationOf(field);
+      if (
+        place.kind === "refused" ||
+        !known(field) ||
+        relation?.many === true ||
+        !writable(place.line, field)
+      ) {
         refuse();
         continue;
       }
-      const relation = relationOf(field);
       if (relation !== undefined) {
         const record = found.get(keyOf(field, text)) ?? null;
         if (record === null) refuse();

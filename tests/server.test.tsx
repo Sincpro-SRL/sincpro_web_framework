@@ -97,6 +97,25 @@ test("a tree's first page is read on a server as the screen asks it, and exports
   assert.deepEqual(exported, [undefined]);
 });
 
+test("a tree that opens grouped is read flat on the server too", async () => {
+  const { transport, asked } = spied();
+  const named = defineList(clientes, {
+    id: "by-city",
+    title: "Clientes por ciudad",
+    tree: "parent_id",
+    groupBy: [{ field: "city" }],
+  });
+  let question: Listing<Cliente>["question"] | undefined;
+  function Grouped() {
+    question = useListing(named).question;
+    return null;
+  }
+  onServer(transport, <Grouped />);
+  await readListing(transport, named);
+  assert.deepEqual(asked[0]?.criteria, question);
+  assert.equal(question?.selection, undefined);
+});
+
 test("a listing renders on the server the page read there, its rows in the HTML", async () => {
   const { transport, asked } = spied();
   const page = await readListing(transport, clientes, { pageSize: 3 });

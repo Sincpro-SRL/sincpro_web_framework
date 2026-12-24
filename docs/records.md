@@ -318,8 +318,9 @@ Stories 68 and 76.
 A long record refused for its date, its line 34 and a field in another tab is marked in three places
 nobody is looking at. The screen says them together, at the top, by the name the person reads —
 «Lines 34 · Quantity» —, and each one leads to its field: it opens the tab, unfolds the section and
-leaves the cursor there. One field alone and in sight is not said twice; one the screen does not draw
-is said without promising a way to it.
+leaves the cursor there. A tab nobody had opened is drawn for it, and a line far down a table of
+hundreds, which draws only the ones in view, is brought to them. One field alone and in sight is not
+said twice; one the screen does not draw is said without promising a way to it.
 
 It is in the framework's screen. In a tree written by hand it is `<RecordScreen.Problems />`, inside
 the paper. A control of the application's own is found by its name: web-ui's `Field name="due_date"`.
@@ -332,11 +333,16 @@ in hand down, and new ones after the last. With the titles copied too, each colu
 whatever their order, and a title that names no column here is said and left out; without them, they
 fall on the ones on screen from the cell they were pasted on.
 
-Each cell is read by what the model says it is: a number as the person's language writes it, a choice
-by its label, a product by its name or its code — asked once per different text, and taken only when
-ONE record says exactly that. What could not be read is left out and **said**, with its value; nothing
-is guessed. «Undo» takes back the whole paste. Ctrl+D fills a cell with the one above. The server
-decides about each line, as if it had been typed. Story 120.
+Each cell is read by what the model says it is: a number as the person's language writes it, an
+instant with the hour of its AM or PM, a choice by its label, a product by its name or its code —
+asked once per different text, and taken only when ONE record says exactly that, however many say
+something like it. What could not be read is left out and **said**, with its value; nothing is
+guessed. So is a column the screen adds (`LinesLook.extra`) and a relation to several records, which a
+cell of text cannot write. A blank row between others leaves its line as it was.
+
+«Undo» takes back the whole paste, and goes away with the edit it was made in: once saved or
+discarded there is nothing to take back, and a paste still being read then is dropped. Ctrl+D fills a
+cell with the one above. The server decides about each line, as if it had been typed. Story 120.
 
 ## What it does not do
 

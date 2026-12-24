@@ -105,11 +105,15 @@ const proveedores = restEntity<Proveedor>("compras:proveedor", {
 });
 const FERRETERIA: Proveedor = { id: "P-1", nombre: "Ferretería del Norte", banco: "" };
 
-const items = Array.from({ length: 40 }, (_, at) => ({
-  id: `L-${String(at + 1)}`,
-  detalle: `Insumo ${String(at + 1)}`,
-  cantidad: at + 1,
-}));
+const lineasDe = (cuantas: number): Compra["lineas"] => ({
+  items: Array.from({ length: cuantas }, (_, at) => ({
+    id: `L-${String(at + 1)}`,
+    detalle: `Insumo ${String(at + 1)}`,
+    cantidad: at + 1,
+  })),
+  count: { value: cuantas, exact: true },
+  cursor: null,
+});
 const COMPRA: Compra = {
   id: "C-1",
   numero: "OC-0107",
@@ -117,7 +121,7 @@ const COMPRA: Compra = {
   fecha: "2026-12-24",
   observacion: "",
   banco: "",
-  lineas: { items, count: { value: items.length, exact: true }, cursor: null },
+  lineas: lineasDe(40),
   version: 1,
 };
 
@@ -178,19 +182,48 @@ function Lineas() {
   return <RecordField record={useScreenRecord(compras)} name="lineas" bare />;
 }
 
-function App({ errores, ficha }: { errores: readonly Rechazo[]; ficha?: () => ReactNode }) {
+/** Las mismas páginas con el pago primero: la que se abre sola no es la de las líneas. */
+function PagoPrimero(): ReactNode {
+  return (
+    <RecordScreen entity={compras}>
+      <RecordScreen.Rail />
+      <RecordScreen.Paper>
+        <RecordScreen.Problems />
+        <RecordScreen.Fields names={["proveedor", "fecha"]} />
+        <RecordScreen.Pages>
+          <Record.Page id="pago" label="Pago">
+            <Banco />
+          </Record.Page>
+          <Record.Page id="lineas" label="Líneas">
+            <Lineas />
+          </Record.Page>
+        </RecordScreen.Pages>
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+
+function App({
+  errores,
+  ficha,
+  compra = COMPRA,
+}: {
+  errores: readonly Rechazo[];
+  ficha?: () => ReactNode;
+  compra?: Compra;
+}) {
   const operations = useMemo(
     () =>
       restOperations(
         memoryTransport(
           {
-            "/compras": { meta: compraMeta, rows: [COMPRA] as unknown as AnyRecord[] },
+            "/compras": { meta: compraMeta, rows: [compra] as unknown as AnyRecord[] },
             "/proveedores": { meta: proveedorMeta, rows: [FERRETERIA] },
           },
           { latency: 20, handle: rechazar(errores) },
         ),
       ),
-    [errores],
+    [errores, compra],
   );
   const views = useMemo(
     () => [entityView(compras, { operations, name: "Compras", record: ficha })],
@@ -235,9 +268,7 @@ export const CadaFraseLlevaASuCampo: Story = {
   render: () => <App errores={VARIOS} ficha={FichaDeCompra} />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
-    // La pestaña del pago se abrió una vez: su campo ya existe, fuera de la vista.
-    await userEvent.click(await canvas.findByRole("tab", { name: "Pago" }));
-    await userEvent.click(canvas.getByRole("tab", { name: "Líneas" }));
+    // Nadie abrió la pestaña del pago: su campo igual se encuentra.
     await guardar(canvasElement);
     const lista = await loPorCorregir(canvas, "4 cosas por corregir");
 
@@ -289,8 +320,45 @@ export const UnoLejosSiSeDice: Story = {
       return expect(box.top > 0 && box.bottom < window.innerHeight).toBe(true);
     });
     // El cursor quedó en la línea: Intro la abre, con su motivo en el campo.
+    await waitFor(() => expect(linea(canvasElement, "L-34")).toHaveFocus());
     await userEvent.keyboard("{Enter}");
-    const ventana = await within(canvasElement.ownerDocument.body).findByRole("dialog");
-    await expect(within(ventana).getByText("No hay tantas.")).toBeInTheDocument();
+    const abierta = within(linea(canvasElement, "L-34"));
+    await expect(await abierta.findByRole("textbox", { name: "Detalle" })).toHaveFocus();
+    await expect(abierta.getByText("No hay tantas.")).toBeVisible();
+  },
+};
+
+const ESA_PAGINA = [LINEA, BANCO];
+export const LaPaginaQueNoSeAbrio: Story = {
+  render: () => <App errores={ESA_PAGINA} ficha={PagoPrimero} />,
+  play: async ({ canvasElement }) => {
+    const canvas = await guardar(canvasElement);
+    const lista = await loPorCorregir(canvas, "2 cosas por corregir");
+    await userEvent.click(lista.getByRole("button", { name: /Líneas 34 · Cantidad/ }));
+    await waitFor(() =>
+      expect(linea(canvasElement, "L-34").contains(document.activeElement)).toBe(true),
+    );
+    await expect(canvas.getByRole("tab", { name: "Líneas" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  },
+};
+
+const MUY_LARGA: Compra = { ...COMPRA, lineas: lineasDe(600) };
+const LEJANA = [
+  { pointer: "#/values/lineas/L-480/cantidad", detail: "No hay tantas." },
+] as const;
+/** De una tabla de seiscientas se dibujan las que se ven: la 480 no está en la página. */
+export const UnaLineaQueNoSeDibujo: Story = {
+  render: () => <App errores={LEJANA} compra={MUY_LARGA} />,
+  play: async ({ canvasElement }) => {
+    const canvas = await guardar(canvasElement);
+    const lista = await loPorCorregir(canvas, "Una cosa por corregir");
+    await expect(linea(canvasElement, "L-480")).toBeNull();
+    await userEvent.click(lista.getByRole("button", { name: /Líneas 480 · Cantidad/ }));
+    await waitFor(() =>
+      expect(linea(canvasElement, "L-480").contains(document.activeElement)).toBe(true),
+    );
   },
 };

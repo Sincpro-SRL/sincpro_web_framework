@@ -1,5 +1,14 @@
 import type { Criteria, Problem } from "@sincpro/criteria";
-import { Action, defineList, EntityList, useListing } from "@sincpro/web-framework";
+import {
+  Action,
+  defineList,
+  EntityList,
+  EntityPicker,
+  type ListScope,
+  ListScopeProvider,
+  useCount,
+  useListing,
+} from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SlidersHorizontal } from "lucide-react";
@@ -203,7 +212,7 @@ export const LoDeAdentroEsUnaFila: Story = {
     // Se elige como cualquiera, y nadie ofrece «los que coinciden»: serían los del primer nivel.
     await userEvent.click(proveedores().getByRole("checkbox"));
     const canvas = within(canvasElement);
-    await expect(await canvas.findByText("elegidos")).toBeVisible();
+    await expect(await canvas.findByText("elegido")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: /coinciden/ })).toBeNull();
   },
 };
@@ -306,5 +315,175 @@ export const EnOtraCaraEstaTodo: Story = {
     await expect(canvas.getByText(/130/)).toBeVisible();
     await userEvent.click(canvas.getByLabelText("Tabla"));
     await veCodigos(canvasElement, ["1", "2", "3"]);
+  },
+};
+
+/** Lo que se eligió y lo que estaba abierto, después de mirar otra cosa. */
+export const VuelveComoEstaba: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(flecha(canvasElement, "1")!);
+    await veCodigos(canvasElement, ["1", "1.1", "1.2", "2", "3"]);
+    await step("lo elegido, en otra cara", async () => {
+      await userEvent.click(
+        within(fila(canvasElement, "1.2")!).getByRole("checkbox", { name: /1\.2|Elegir/ }),
+      );
+      await canvas.findByText("elegido");
+      await userEvent.click(canvas.getByLabelText("Filas"));
+      await expect(await canvas.findByText("Caja")).toBeVisible();
+      await expect(canvas.getByText("elegido")).toBeVisible();
+      await userEvent.click(canvas.getByLabelText("Tabla"));
+      await veCodigos(canvasElement, ["1", "1.1", "1.2", "2", "3"]);
+      const elegida = within(fila(canvasElement, "1.2")!).getByRole("checkbox");
+      await expect(elegida).toBeChecked();
+      await userEvent.click(elegida);
+      await waitFor(() => expect(canvas.queryByText("elegido")).toBeNull());
+    });
+    await step("lo abierto, aunque se haya escrito mientras se buscaba", async () => {
+      const buscar = canvas.getByRole("combobox", { name: "Buscar" });
+      await userEvent.type(buscar, "muebles");
+      await userEvent.click(await canvas.findByRole("option", { name: /Cuenta.*muebles/i }));
+      await veCodigos(canvasElement, ["1.2.01"]);
+      await userEvent.click(
+        within(fila(canvasElement, "1.2.01")!).getByRole("button", { name: /Desactivar/ }),
+      );
+      await canvas.findByText("Inactiva");
+      await userEvent.type(buscar, "{Backspace}{Backspace}");
+      await veCodigos(canvasElement, ["1", "1.1", "1.2", "2", "3"]);
+    });
+  },
+};
+
+/** En otra cara, agrupar y desagrupar: sigue estando el conjunto entero. */
+export const DesagruparEnOtraCara: Story = {
+  beforeEach: empezar,
+  render: () => <Escena />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(canvas.getByLabelText("Filas"));
+    await expect(await canvas.findByText("Caja")).toBeVisible();
+    await userEvent.click(
+      canvas.getByRole("button", { name: /^Filtrar, agrupar y favoritos/ }),
+    );
+    await userEvent.click(await pagina.findByRole("button", { name: /^Estado/ }));
+    await userEvent.keyboard("{Escape}");
+    await expect(await canvas.findByText("1 grupo · 130 registros")).toBeVisible();
+    const buscar = canvas.getByRole("combobox", { name: "Buscar" });
+    await userEvent.type(buscar, "{Backspace}{Backspace}");
+    await expect(await canvas.findByText("Caja")).toBeVisible();
+    await expect(canvas.getByText(/130/)).toBeVisible();
+  },
+};
+
+/** Lo que la pantalla deja ver, cuántas hay en total, y cuál se elige: nada de eso es «el primer
+ *  nivel». */
+function RecorteContarYElegir() {
+  const [plana, setPlana] = useState(false);
+  const todas = useCount(plan);
+  const [elegida, setElegida] = useState("");
+  const listing = useListing(plan, plana ? { tree: false } : {});
+  return (
+    <div className="flex flex-col gap-4">
+      <p>Hay {todas?.value ?? "…"} cuentas en total</p>
+      <EntityPicker
+        entity={plan}
+        value={elegida}
+        onChange={(id) => setElegida(id ?? "")}
+        aria-label="Cuenta"
+      />
+      <Button size="sm" onClick={() => setPlana(true)}>
+        Verla plana
+      </Button>
+      <EntityList listing={listing} selectable />
+    </div>
+  );
+}
+
+export const ContarYElegir: Story = {
+  beforeEach: empezar,
+  render: () => (
+    <Escena>
+      <RecorteContarYElegir />
+    </Escena>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Hay 130 cuentas en total")).toBeVisible();
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    // Se elige una que cuelga de otras dos.
+    await userEvent.click(canvas.getByRole("combobox", { name: "Cuenta" }));
+    const pagina = within(canvasElement.ownerDocument.body);
+    await expect(await pagina.findByRole("option", { name: /Caja/ })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(canvas.getByRole("button", { name: "Verla plana" }));
+    await waitFor(() => expect(codigos(canvasElement)).toHaveLength(50));
+  },
+};
+
+const SOLO_DOS: ListScope = {
+  key: cuentas.key,
+  selection: { field: "nombre", operator: "in", value: ["Muebles", "Bancos"] },
+};
+
+/** Un selector abre esta lista con su recorte. Lo que deja puede colgar de una que no deja: se
+ *  lee plana, o nadie lo encontraría. */
+export const BajoElRecorteDeUnSelector: Story = {
+  beforeEach: empezar,
+  render: () => (
+    <Escena>
+      <ListScopeProvider value={SOLO_DOS}>
+        <Plan />
+      </ListScopeProvider>
+    </Escena>
+  ),
+  play: async ({ canvasElement }) => {
+    await veCodigos(canvasElement, ["1.1.02", "1.2.01"]);
+  },
+};
+
+/** Una acción de la aplicación que escribe por su cuenta, sin que nadie lo avise. */
+function PlanConRenombrar({ filas: rows }: { filas: Cuenta[] }) {
+  const listing = useListing(plan);
+  return (
+    <EntityList listing={listing} selectable>
+      <EntityList.RowActions>
+        <Action
+          id="cerrar"
+          label="Cerrar"
+          icon={Ban}
+          run={(cuenta: Cuenta) => {
+            const una = rows.find((row) => row.id === cuenta.id);
+            if (una !== undefined) una.estado = "inactiva";
+          }}
+        />
+      </EntityList.RowActions>
+    </EntityList>
+  );
+}
+
+function EscenaConRenombrar() {
+  const servidor = useMemo(servidorCuentas, []);
+  return (
+    <Escenario tables={servidor.tables} handle={servidor.handle} entities={[cuentas]}>
+      <PlanConRenombrar filas={servidor.tables["/cuentas"].rows as Cuenta[]} />
+    </Escenario>
+  );
+}
+
+export const DespuesDeSuAccionSeLeeLaRama: Story = {
+  beforeEach: empezar,
+  render: () => <EscenaConRenombrar />,
+  play: async ({ canvasElement }) => {
+    await veCodigos(canvasElement, ["1", "2", "3"]);
+    await userEvent.click(flecha(canvasElement, "2")!);
+    await veCodigos(canvasElement, ["1", "2", "2.1", "3"]);
+    const proveedores = () => within(fila(canvasElement, "2.1")!);
+    await userEvent.click(proveedores().getByRole("button", { name: /Cerrar/ }));
+    await waitFor(() => expect(proveedores().getByText("Inactiva")).toBeVisible());
   },
 };

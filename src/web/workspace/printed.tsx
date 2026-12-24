@@ -52,6 +52,6 @@ function PrintMark({ api }: ViewProps) {
   useEffect(() => {
     box.current = mark.current?.parentElement ?? null;
   }, []);
-  usePrintTarget(box, focused !== null && sameRef(focused, api.self));
+  usePrintTarget(box, { enabled: focused !== null && sameRef(focused, api.self) });
   return <span ref={mark} hidden />;
 }

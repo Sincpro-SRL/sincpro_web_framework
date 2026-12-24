@@ -125,6 +125,7 @@ hook and draw your own, or go straight to the loose piece.
 | What happened to it                   | `Record.Activity` fed by `useHistory`                                        | `useHistory`                           | `historyOf`                                                  |
 | The application context               | `SincproApp`                                                                 | `useRecordInWorkspace`, `useFollowed`  | `FrameworkProvider`, `webUiSkin`                             |
 | What Ctrl+P prints                    | `SincproApp`, by itself                                                      | —                                      | web-ui's `usePrintTarget`                                    |
+| Which keys work here («?»)            | `SincproApp shortcuts`, `WorkspaceShortcuts`                                 | —                                      | web-ui's `KeyboardShortcuts`, `useShortcutGroup`             |
 
 The rules behind them, in short:
 

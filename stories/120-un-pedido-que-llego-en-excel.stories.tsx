@@ -46,7 +46,7 @@ function Pedido() {
 }
 
 /** El pedido y sus productos en memoria, y lo que recibió el servidor al guardar. */
-function Escena() {
+function Escena({ demora = 40 }: { demora?: number }) {
   const [guardado, setGuardado] = useState("—");
   const servidor = useMemo(() => {
     const propio = servidorPedidos();
@@ -71,7 +71,7 @@ function Escena() {
           servidor.tables as Readonly<Record<string, { meta: never; rows: AnyRecord[] }>>
         }
         handle={servidor.handle}
-        latency={40}
+        latency={demora}
         entities={[pedidos, productos]}
       >
         <Pedido />
@@ -164,6 +164,57 @@ export const DeshacerLoPegado: Story = {
     await userEvent.click(pagina.getByRole("button", { name: "Deshacer" }));
     await waitFor(() => expect(canvas.getByText("1 línea")).toBeVisible());
     await waitFor(() => expect(lineas(canvasElement)[0]).not.toContain("látex"));
+  },
+};
+
+/** Lo pegado es de la edición en que se pegó: guardada o descartada, ya no hay qué deshacer. */
+export const DeshacerSeVaConLaEdicion: Story = {
+  render: () => <Escena />,
+  play: async ({ canvasElement, step }) => {
+    const canvas = await abrirLaPrimera(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    const pegar = async () => {
+      await userEvent.paste("Pintura látex\t9\nFierro 12 mm\t2\n");
+      await expect(await pagina.findByRole("button", { name: "Deshacer" })).toBeVisible();
+      await userEvent.keyboard("{Escape}");
+    };
+    const nadaQueDeshacer = () =>
+      waitFor(() => expect(pagina.queryByRole("button", { name: "Deshacer" })).toBeNull());
+    await step("descartada", async () => {
+      await pegar();
+      await userEvent.click(await canvas.findByRole("button", { name: "Descartar" }));
+      await nadaQueDeshacer();
+      await expect(canvas.getByText("1 línea")).toBeVisible();
+    });
+    await step("guardada", async () => {
+      await abrirLaPrimera(canvasElement);
+      await pegar();
+      await userEvent.click(await canvas.findByRole("button", { name: "Guardar" }));
+      await nadaQueDeshacer();
+      await expect(canvas.getByText("2 líneas")).toBeVisible();
+    });
+  },
+};
+
+/** El servidor tarda en decir qué productos son, y entre tanto se descartó: no se escribe. */
+export const SeDescartaMientrasSeLee: Story = {
+  render: () => <Escena demora={700} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pagina = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("cell", { name: "4" }));
+    const cantidad = await canvas.findByRole("textbox", { name: "Cantidad" });
+    await userEvent.clear(cantidad);
+    await userEvent.type(cantidad, "8");
+    await userEvent.click(canvas.getByRole("combobox", { name: "Producto" }));
+    await userEvent.paste("Pintura látex\t9\nFierro 12 mm\t2\n");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await canvas.findByRole("button", { name: "Descartar" }));
+    // Lo que tarda el servidor, y un poco más.
+    await new Promise((listo) => setTimeout(listo, 2000));
+    await expect(canvas.getByText("1 línea")).toBeVisible();
+    await expect(pagina.queryByText(/Se pegaron/)).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull();
   },
 };
 

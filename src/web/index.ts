@@ -221,6 +221,7 @@ export {
   useScreenColumns,
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
+export { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 export {

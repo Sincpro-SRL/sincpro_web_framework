@@ -715,6 +715,8 @@ export function useRecord<T extends AnyRecord>(
     changed,
     dirty: Object.keys(changed).length > 0,
     set: (name, value) => {
+      // Written by a screen that waited —a range being read, an «undo»— for the record of before.
+      if (open.current !== opening) return;
       // Over what was typed last, not this render's: two fields set in one gesture (a key and
       // the record held beside it) both land.
       const next = { ...typedNow.current, [name]: value };

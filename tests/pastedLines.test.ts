@@ -75,6 +75,22 @@ test("an instant is read on the wall clock of the business", () => {
   );
 });
 
+test("an hour is read as it is written, and one that does not exist is not read", () => {
+  const instant = (said: string) => {
+    const value = read("at", said);
+    return value === undefined ? undefined : new Date(value as string).toISOString();
+  };
+  assert.equal(instant("24/12/2026 2:30 p. m."), "2026-12-24T18:30:00.000Z");
+  assert.equal(instant("24/12/2026, 2:30:15 PM"), "2026-12-24T18:30:00.000Z");
+  assert.equal(instant("24/12/2026 12:05 a.m."), "2026-12-24T04:05:00.000Z");
+  assert.equal(instant("2026-12-24T18:30:00Z"), "2026-12-24T18:30:00.000Z");
+  assert.equal(instant("24/12/2026"), "2026-12-24T04:00:00.000Z");
+  assert.equal(instant("24/12/2026 25:10"), undefined);
+  assert.equal(instant("24/12/2026 14:75"), undefined);
+  assert.equal(instant("24/12/2026 14:30 PM"), undefined);
+  assert.equal(instant("24/12/2026 0:30 am"), undefined);
+});
+
 test("a money keeps its currency", () => {
   assert.deepEqual(read("price", "320,50", { amount: "1", currency: "USD" }), {
     amount: "320.5",
@@ -198,4 +214,76 @@ test("a record is taken only when one says exactly that", async () => {
   assert.equal(await named("Cemento"), null);
   assert.equal(await named("Fierro 12 mm"), null);
   assert.equal(await named("Yeso"), null);
+});
+
+test("a record among many that say its name is found, and never by a word that is no name", async () => {
+  const row = (code: string, title: string, notes = "") => ({
+    code,
+    title,
+    picture: "",
+    availability: "",
+    notes,
+  });
+  const rows = [
+    ...Array.from({ length: 40 }, (_, at) => row(`A-${String(at)}`, `Cemento ${String(at)}`)),
+    row("CEM", "Cemento"),
+    row("YES", "Yeso", "Escayola"),
+    ...Array.from({ length: 40 }, (_, at) =>
+      row(`B-${String(at)}`, `CAL viva ${String(at)}`),
+    ),
+    row("CAL", "Cal Viva"),
+  ];
+  const meta = { ...productoMeta, search: undefined } as typeof productoMeta;
+  const operations = restOperations(memoryTransport({ "/productos": { meta, rows } }));
+  const named = async (text: string) =>
+    (await recordNamed(operations, productos, meta, text))?.id ?? null;
+  // Forty come before it, and the search answers eight.
+  assert.equal(await named("Cemento"), "CEM");
+  // In other letters, with more than a page that say it, nobody knows whether it is the only one.
+  assert.equal(await named("cal viva"), null);
+});
+
+test("what cannot go into a cell is said: a relation of many, a column that is no field", async () => {
+  const asked: string[] = [];
+  const { lines, unread } = await readPastedLines(
+    range([{ note: "Cemento, Yeso", picking: "12", quantity: "3" }]),
+    {
+      ...options,
+      headers: { picking: "Preparado" },
+      relationOf: (field) =>
+        field === "note"
+          ? ({ relation: "note", key: "note", many: true, held: true } as never)
+          : undefined,
+      find: (_relation, text) => {
+        asked.push(text);
+        return Promise.resolve(null);
+      },
+    },
+  );
+  assert.deepEqual(asked, []);
+  assert.deepEqual(lines[0]?.changes, { quantity: 3 });
+  assert.deepEqual(unread, [
+    { label: "Nota", text: "Cemento, Yeso" },
+    { label: "Preparado", text: "12" },
+  ]);
+});
+
+test("a blank row keeps its line, under the titles too", async () => {
+  const { lines, unread } = await readPastedLines(
+    range([
+      { note: "Nota", quantity: "Cantidad" },
+      { note: "uno", quantity: "1" },
+      { note: "", quantity: "" },
+      { note: "tres", quantity: "3" },
+    ]),
+    options,
+  );
+  assert.deepEqual(
+    lines.map((one) => [one.line["id"], one.changes["note"]]),
+    [
+      ["0", "uno"],
+      ["2", "tres"],
+    ],
+  );
+  assert.deepEqual(unread, []);
 });

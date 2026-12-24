@@ -153,7 +153,8 @@ export type NamedFilter<T> = {
 export type ListTree = { parent: string; holds?: string };
 
 /** What was given as a tree, whole: `"parent_id"` is `{ parent: "parent_id" }`. */
-export function treeOf(given: string | ListTree | undefined): ListTree | undefined {
+export function treeOf(given: string | ListTree | false | undefined): ListTree | undefined {
+  if (given === false) return undefined;
   return typeof given === "string" ? { parent: given } : given;
 }
 
@@ -266,8 +267,9 @@ export type ListingQuestion<T> = {
   criteria?: Criteria<T>;
   /** Rows per page. 50 by default; the server's own default too. */
   pageSize?: number;
-  /** The records hang from one another: the page is of the first level (`ListTree`). */
-  tree?: string | ListTree;
+  /** The records hang from one another: the page is of the first level (`ListTree`). `false`
+   *  reads a named list that says so flat. */
+  tree?: string | ListTree | false;
 };
 
 /**
@@ -323,7 +325,10 @@ export function readListing<T extends AnyRecord>(
   options: { signal?: AbortSignal; meta?: Meta | null } = {},
 ): Promise<Page<T>> {
   const { entity, input, criteria } = listingAsk(given, own);
-  const tree = treeOf(own.tree ?? (isList(given) ? given.tree : undefined));
+  const named = isList(given) ? given : undefined;
+  // One that opens grouped is read flat: its groups hold every level (`useListing`).
+  const tree =
+    (named?.groupBy ?? []).length > 0 ? undefined : treeOf(own.tree ?? named?.tree);
   const asked = tree === undefined ? criteria : firstLevelOf(criteria, tree);
   return readPage<T>(screensOperations(transport), entity, asked, {
     input,
