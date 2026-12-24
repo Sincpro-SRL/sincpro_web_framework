@@ -82,6 +82,7 @@ import {
   useFormStyle,
 } from "@sincpro/web-ui";
 import {
+  cloneElement,
   Fragment,
   type ReactElement,
   type ReactNode,
@@ -158,6 +159,27 @@ const Paper = screenPart<{
     )}
   </Record.Paper>
 ));
+
+const childrenOf = (one: ReactElement) => (one.props as { children?: ReactNode }).children;
+
+/**
+ * A tree written by hand with its way (`Stages`) at the top: the bar goes in the rail, the only
+ * place web-ui looks for it.
+ *
+ * 1. No rail written: the bar brings one.
+ * 2. A rail that draws its default content already has it, and one that writes `Stages` said where.
+ * Final: any other rail gets it after what it wrote.
+ */
+function railed(tree: ReactElement[], way: ReactElement | undefined): ReactElement[] {
+  if (way === undefined) return tree;
+  const rail = tree.find((one) => one.type === Rail || one.type === Record.Rail);
+  if (rail === undefined) return [<Rail key="way">{way}</Rail>, ...tree];
+  const inside = childrenOf(rail);
+  if ((rail.type === Rail && inside === undefined) || partsIn(inside, Stages).length > 0)
+    return tree;
+  const withTheBar = cloneElement(rail, undefined, inside, way);
+  return tree.map((one) => (one === rail ? withTheBar : one));
+}
 
 export type RecordScreenProps<T extends AnyRecord> = {
   entity: Entity<T>;
@@ -338,15 +360,19 @@ function RecordScreenRoot<T extends AnyRecord>({
   const top = children === undefined ? [] : topOf(children);
   // What adds to the default screen instead of replacing it: actions written in `Actions`, the
   // way it goes (`Stages`), and the screen's own notices.
-  const adds = (one: ReactElement) =>
-    one.type === Actions && (one.props as { children?: ReactNode }).children !== undefined;
+  const adds = (one: ReactElement) => one.type === Actions && childrenOf(one) !== undefined;
   const contributing =
     top.length > 0 &&
     top.every((one) => one.type === Notice || one.type === Stages || adds(one));
-  // Its way, added to the default screen: the bar in the rail and what its next stage asks.
-  const staged = contributing ? partsIn(children, Stages)[0] : undefined;
+  // Its way, written at the top: the bar goes in the rail (`railed`), and a paper that draws its
+  // default content opens with what the next stage asks. A paper written by hand asks only where
+  // it writes `NextStage` — else its form keeps those fields.
+  const way = top.find((one) => one.type === Stages) as ReactElement<StagesProps> | undefined;
+  const staged = way?.props;
+  const defaultPaper =
+    contributing || top.some((one) => one.type === Paper && childrenOf(one) === undefined);
   const asksNext =
-    staged ??
+    (defaultPaper ? staged : undefined) ??
     // An ordinary component, found as it was written: by its type, like a part.
     (children === undefined
       ? undefined
@@ -493,7 +519,10 @@ function RecordScreenRoot<T extends AnyRecord>({
     ) : (
       // A tree written with `RecordScreen.Actions` and its actions at the top: they go where the
       // rail draws its actions (`Rail`, or `Actions` inside it) — the tree keeps the rest.
-      top.filter((one) => !adds(one))
+      railed(
+        top.filter((one) => !adds(one) && one.type !== Stages),
+        way,
+      )
     );
 
   return (

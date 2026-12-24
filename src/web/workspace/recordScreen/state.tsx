@@ -26,8 +26,9 @@ export type RecordScreenState = {
   sections: readonly string[];
   /** The one2many drawn as pages. */
   pages: readonly string[];
-  /** The way it goes, added to the default screen (`Stages`): the bar in the rail, and what its
-   *  next stage asks at the top of the paper. */
+  /** The way it goes, written at the top of the screen (`Stages`): the regions that draw their
+   *  default content have the bar in the rail, and what its next stage asks at the top of the
+   *  paper. */
   staged: StagesProps | undefined;
   /** For which record of a pile (`screen.stored`) the cursor was already put in its first field
    *  to fill: the first `Fields` drawn takes it. */

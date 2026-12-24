@@ -19,6 +19,10 @@ so that no screen writes a rule.
   `RecordScreen.Stages` draws the bar and what the next stage asks for with its controls. One
   application in production bent a pivot into a single column to count its states in one question;
   another declared the record's stages beside the model ([research](prd/PRD_06_research.md)).
+- **The bar was not drawn in a screen written by parts** (2026-12-24, found writing it for an
+  application in production): `RecordScreen.Stages` beside a `Rail` was handed to web-ui as it was,
+  which looks for it only inside the rail, and nothing said so. The root takes it there now, as it
+  does with `Actions`, whatever the rail is.
 - **Not done, on purpose: `bulkFieldsOf` / `EntityBulkLoad`.** Two applications in production were
   read before writing it: none loads many records from a screen but one, once, when it starts, and
   that load does more than create rows. It enters when an application asks for it.

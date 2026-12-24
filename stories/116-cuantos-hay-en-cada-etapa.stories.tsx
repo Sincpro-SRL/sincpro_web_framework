@@ -29,7 +29,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Diez importaciones en camino: pedido, factura, packing list, embarque, aduana, recibida. **¿Cuántas hay en cada etapa, qué le falta a cada una y qué hago con esta?**\n\n- **En la lista**, `EntityList.Stages` (dentro de `Metrics`) dibuja una cifra por etapa, en orden y con las vacías también. El servidor las cuenta **en una sola pregunta** sobre la búsqueda de la lista; tocar una acota la lista a esa etapa. Con `sums` dice también cuánto suman.\n- **En cada fila o tarjeta**, `NextStageTag` dice qué le falta para seguir, o que está lista.\n- **En el registro**, `RecordScreen.Stages` agrega la barra de etapas y, arriba del papel, lo que pide la siguiente **con su control**: el número se escribe y el PDF se sube ahí mismo.\n\nNadie escribe una lista de etapas ni de requisitos en la pantalla: las etapas son los valores del estado y los requisitos, los `required_when` que el modelo publica. Lo único que dice la aplicación es cuáles son el camino (`presented(entity, { stages })`): «Anulada» es una salida. Avanzar es un Command de la aplicación, y la regla la tiene el servidor.",
+          "Diez importaciones en camino: pedido, factura, packing list, embarque, aduana, recibida. **¿Cuántas hay en cada etapa, qué le falta a cada una y qué hago con esta?**\n\n- **En la lista**, `EntityList.Stages` (dentro de `Metrics`) dibuja una cifra por etapa, en orden y con las vacías también. El servidor las cuenta **en una sola pregunta** sobre la búsqueda de la lista; tocar una acota la lista a esa etapa. Con `sums` dice también cuánto suman.\n- **En cada fila o tarjeta**, `NextStageTag` dice qué le falta para seguir, o que está lista.\n- **En el registro**, `RecordScreen.Stages` agrega la barra de etapas y, arriba del papel, lo que pide la siguiente **con su control**: el número se escribe y el PDF se sube ahí mismo. En una ficha escrita por partes se pone igual, arriba: la barra va al rail.\n\nNadie escribe una lista de etapas ni de requisitos en la pantalla: las etapas son los valores del estado y los requisitos, los `required_when` que el modelo publica. Lo único que dice la aplicación es cuáles son el camino (`presented(entity, { stages })`): «Anulada» es una salida. Avanzar es un Command de la aplicación, y la regla la tiene el servidor.",
       },
     },
   },
@@ -96,6 +96,69 @@ function UnaImportacion() {
   );
 }
 
+/** Its actions, for the screens written by parts below. */
+const PASAR = (
+  <RecordScreen.Actions>
+    <Action<Importacion>
+      id="avanzar"
+      label="Pasar a la siguiente"
+      icon={ArrowRight}
+      primary
+      command="avanzar"
+    />
+  </RecordScreen.Actions>
+);
+
+/** The application lays out its paper: the bar is written beside the regions, as the actions. */
+function FichaPorPartes() {
+  return (
+    <RecordScreen entity={importaciones}>
+      {PASAR}
+      <RecordScreen.Stages />
+      <RecordScreen.Rail />
+      <RecordScreen.Paper>
+        <RecordScreen.Fields title="La compra" />
+      </RecordScreen.Paper>
+    </RecordScreen>
+  );
+}
+
+/** Both regions are the framework's: as `Stages` alone, with no activity. */
+function FichaSinActividad() {
+  return (
+    <RecordScreen entity={importaciones}>
+      {PASAR}
+      <RecordScreen.Stages />
+      <RecordScreen.Rail />
+      <RecordScreen.Paper />
+    </RecordScreen>
+  );
+}
+
+/** The rail is the application's, and does not say where the bar goes. */
+function FichaConSuRail() {
+  return (
+    <RecordScreen entity={importaciones}>
+      {PASAR}
+      <RecordScreen.Stages />
+      <RecordScreen.Rail>
+        <RecordScreen.Actions />
+      </RecordScreen.Rail>
+      <RecordScreen.Paper />
+    </RecordScreen>
+  );
+}
+
+/** No rail at all: the bar brings the one it is drawn in. */
+function FichaSinRail() {
+  return (
+    <RecordScreen entity={importaciones}>
+      <RecordScreen.Stages />
+      <RecordScreen.Paper />
+    </RecordScreen>
+  );
+}
+
 /** What the service was asked, to say how many questions a screen cost. */
 let preguntas: Criteria[] = [];
 
@@ -104,6 +167,7 @@ function App({
   sinAgrupar = false,
   retirados = 0,
   lista = Importaciones,
+  ficha = UnaImportacion,
 }: {
   abre?: string;
   sinAgrupar?: boolean;
@@ -111,6 +175,7 @@ function App({
    *  these come first. */
   retirados?: number;
   lista?: () => ReactNode;
+  ficha?: () => ReactNode;
 }) {
   const { transport, uploads } = useMemo(() => {
     const servidor = servidorDeImportaciones();
@@ -141,10 +206,10 @@ function App({
         operations,
         name: "Importaciones",
         list: lista,
-        record: UnaImportacion,
+        record: ficha,
       }),
     ],
-    [operations, lista],
+    [operations, lista, ficha],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
@@ -399,5 +464,57 @@ export const FueraDelCamino: Story = {
     await expect(await canvas.findByText("Anulada")).toBeVisible();
     await expect(canvas.queryByText(/Antes de «/)).toBeNull();
     await expect(canvas.queryByText("Embarque")).toBeNull();
+  },
+};
+
+/** How many bars are drawn: «Aduana» is a stage none of these records is in, so only the bar
+ *  says it alone. */
+const barras = (root: HTMLElement) => within(root).queryAllByText("Aduana").length;
+
+/** A screen written by parts says where its regions go; the bar still goes in the rail. Its
+ *  paper does not draw what the next stage asks, so its form keeps those fields. */
+export const EscritaPorPartes: Story = {
+  render: () => <App abre="imp-1" ficha={FichaPorPartes} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("heading", { name: "La compra" });
+    await expect(barras(canvasElement)).toBe(1);
+    await expect(canvas.getByRole("button", { name: "Pasar a la siguiente" })).toBeVisible();
+    await expect(canvas.queryByText("Antes de «Factura»")).toBeNull();
+    await expect(canvas.getAllByLabelText("N.º de factura")).toHaveLength(1);
+  },
+};
+
+/** The regions written empty are the framework's: the bar, and what the next stage asks — once,
+ *  not in the form too. */
+export const ConLasRegionesDelFramework: Story = {
+  render: () => <App abre="imp-1" ficha={FichaSinActividad} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Antes de «Factura»")).toBeVisible();
+    await expect(barras(canvasElement)).toBe(1);
+    await expect(canvas.getByRole("button", { name: "Pasar a la siguiente" })).toBeVisible();
+    await expect(canvas.getAllByLabelText("N.º de factura")).toHaveLength(1);
+  },
+};
+
+/** A rail of the application's own gets the bar too, beside what it wrote. */
+export const ConSuPropioRail: Story = {
+  render: () => <App abre="imp-1" ficha={FichaConSuRail} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("heading", { name: "IMP-001" });
+    await expect(barras(canvasElement)).toBe(1);
+    await expect(canvas.getByRole("button", { name: "Pasar a la siguiente" })).toBeVisible();
+  },
+};
+
+/** With no rail written, the bar brings its own: what is written is on screen. */
+export const SinRail: Story = {
+  render: () => <App abre="imp-1" ficha={FichaSinRail} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("heading", { name: "IMP-001" });
+    await expect(barras(canvasElement)).toBe(1);
   },
 };
