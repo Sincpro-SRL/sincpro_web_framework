@@ -177,6 +177,28 @@ test("a record is opened from the list, by what its row says", async ({ openBrow
   await client.expectField("NIT", "1020335676"); // only read: no control
 });
 
+test("a row chosen by the words of several cells opens, whatever lies in its middle", async ({
+  openBrowser,
+}) => {
+  const accountant = await openBrowser("the accountant");
+  await accountant.openList(clientes);
+  const row = accountant.page
+    .getByRole("row")
+    .filter({ hasText: "Agroindustrial Chiquitano" });
+  // What another font does to the columns: the row's middle is the button that copies a value.
+  await row.getByRole("button", { name: "Copiar «NIT»" }).evaluate((button) => {
+    const { left, top, width, height } = button.closest("tr")!.getBoundingClientRect();
+    const size = button.getBoundingClientRect();
+    button.style.position = "fixed";
+    button.style.left = `${left + (width - size.width) / 2}px`;
+    button.style.top = `${top + (height - size.height) / 2}px`;
+  });
+
+  const client = await accountant.chooseRow(/C-005.*Agroindustrial Chiquitano/);
+
+  await client.expectTitle("Agroindustrial Chiquitano");
+});
+
 test("an action that asks is answered, and one refused says why", async ({ openBrowser }) => {
   const accountant = await openBrowser("the accountant");
   const invoice = await accountant.openRecord(facturas, DRAFT);

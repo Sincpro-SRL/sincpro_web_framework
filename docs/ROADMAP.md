@@ -3006,3 +3006,34 @@ Not done, and why:
   and its refusals; from its record it already is.
 - **Search inside one branch**: the criteria has no «hangs from, at any depth»; a server that keeps
   the path of each record can be asked with its own filter.
+
+## A refusal is seen and heard (2026-12-24)
+
+Found adopting 5.20 in an application that uses it every day, in its back office and in its portal:
+
+- **A step refused at the foot of a long process looked like a dead button** (story 115): the answer
+  is written over the process, out of the window. `InteractionScreen` brings it into view, and
+  announces «somebody answered first». In web-ui, `Failed` is an `alert` since the version after
+  2.34.1: every `Refused` of this package is heard with it, with no change here. `Callout live` is
+  there too; the `role="alert"` around ours leaves when that version is the one required.
+- **A tour of a process pointed at `ol` and `footer`**, and each application kept by itself who had
+  seen which: web-ui names `StepFlow`'s parts and has `useGuide`, one tour at a time.
+
+- **`chooseRow` pressed the middle of the row** when its words were several cells': on a CI, whose
+  fonts are wider, that was the button that copies a value, and the record never opened — it passed
+  on every machine but that one. It presses the first of the words it was found by
+  (`tests/browser/record.spec.ts` puts the button in the middle; red before).
+
+### Found on the way, not done
+
+- **The stage bar on a phone draws a number for every stage but the current one** («1 · In review ·
+  3 · 4»): nobody knows what 3 is. It is web-ui's `StatusBar`.
+- **A file that arrived and is not in the record yet.** An application whose own command takes the
+  upload joins by hand what is on its way, what arrived and what was refused, to hand
+  `Attachments` one list: over a hundred lines that `useUploads` could answer.
+- **A stored record that is closed.** «Read only once it is stored and of last year» is not the
+  model's to say: `readonly_when` freezes the new record too. It is sincpro_framework's to say.
+- **`SincproApp` takes no `savedViews`**: they are `FrameworkProvider`'s, and an application that
+  only writes `SincproApp` does not find them.
+- **A step that only calculates and gets no answer** says «it is not known whether it was done»:
+  true of a write, and a scare for a calculation. The member would have to say it writes nothing.

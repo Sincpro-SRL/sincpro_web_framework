@@ -110,7 +110,8 @@ export type InteractionScreenProps<G extends InteractionGroup, S = AnyRecord> = 
  *    gesture it does not allow is not drawn. No screen repeats the rules of the process.
  * 4. Somebody wrote first (a 409 whose state moved): nothing was overwritten, the state is
  *    already the new one, and it is said over the blocks. Any other refusal — a 409 too: a receipt
- *    used twice, a step not allowed there — is said in its own words.
+ *    used twice, a step not allowed there — is said in its own words. Either is brought into view:
+ *    the step may have been pressed far below.
  *
  * What is written to a record stays the record's (`RecordScreen`); this is for what is decided
  * between calls. It imports no composer: a process works in a page, a modal or a kiosk.
@@ -184,6 +185,13 @@ function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
     });
   else if (!interaction.busy) versionBefore.current = interaction.version;
 
+  /* The answer is written over the process, and the step was pressed wherever it is: at the foot
+     of a long one it would be out of sight, and the button would look dead. */
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (interaction.error !== null) answer.current?.scrollIntoView({ block: "nearest" });
+  }, [interaction.error]);
+
   if (interaction.state === undefined) {
     return interaction.error === null ? (
       <Skeleton rows={4} label={copy.opening} />
@@ -205,13 +213,22 @@ function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
         gesture,
       }}
     >
-      {interaction.error === null ? null : refusal.isLate ? (
-        <Callout tone="warn">{copy.someoneFirst}</Callout>
-      ) : (
-        <Refused
-          error={interaction.error}
-          onRetry={isOut ? () => void opening.current() : undefined}
-        />
+      {interaction.error === null ? null : (
+        <div
+          ref={answer}
+          /* A `Callout` waits for a pause to be read, and this answers what was just pressed. */
+          role={refusal.isLate ? "alert" : undefined}
+          className="scroll-mt-(--size-appbar)"
+        >
+          {refusal.isLate ? (
+            <Callout tone="warn">{copy.someoneFirst}</Callout>
+          ) : (
+            <Refused
+              error={interaction.error}
+              onRetry={isOut ? () => void opening.current() : undefined}
+            />
+          )}
+        </div>
       )}
       {children}
     </InteractionContext.Provider>

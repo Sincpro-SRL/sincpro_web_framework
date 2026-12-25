@@ -316,3 +316,81 @@ export const PasarAOtroPago: Story = {
     await expect(c.queryByText("Ana: Del primero")).toBeNull();
   },
 };
+
+/** A process longer than the window, with its step at the foot. */
+function LongReview() {
+  return (
+    <InteractionScreen<typeof revisionInteraction, RevisionState>
+      interaction={revisionInteraction}
+      id="PAY-7"
+      activity="revisando"
+    >
+      <ol aria-label="Movimientos" className="text-meta text-ink">
+        {Array.from({ length: 60 }, (_, n) => (
+          <li key={n}>{`Movimiento ${n + 1}`}</li>
+        ))}
+      </ol>
+      <Notas />
+      <InteractionScreen.Gesture
+        name="add_note"
+        label="Anotar"
+        input={{ text: "Coincide" }}
+      />
+      <InteractionScreen.Gesture name="approve" label="Aprobar" primary />
+    </InteractionScreen>
+  );
+}
+
+/** One person on each side of the same process, and Luis with nothing but his button. */
+function LongReviewDesk() {
+  const server = useMemo(() => servidorDeRevision(), []);
+  const doors = useMemo(
+    () => ({ Ana: server.doorOf("Ana"), Luis: server.doorOf("Luis") }),
+    [server],
+  );
+  const approveAsLuis = () =>
+    void doors.Luis.call(revisionInteraction.approve, { id: "PAY-7", version: 2 } as never);
+  return (
+    <FrameworkProvider operations={doors.Ana} locale="es">
+      <div className="flex flex-col items-start gap-3 p-6">
+        <LongReview />
+        <Button size="sm" onClick={approveAsLuis}>
+          Luis aprueba
+        </Button>
+      </div>
+    </FrameworkProvider>
+  );
+}
+
+/** **La respuesta se ve donde uno está.** El paso se da al pie de un proceso largo y la respuesta
+ *  se escribe arriba: la pantalla la trae a la vista, y un lector de pantalla la anuncia. */
+export const LaRespuestaALaVista: Story = {
+  render: () => <LongReviewDesk />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const isInView = (element: HTMLElement) => {
+      const { top, bottom } = element.getBoundingClientRect();
+      return top >= 0 && bottom <= window.innerHeight;
+    };
+    const note = await c.findByRole("button", { name: "Anotar" });
+    await userEvent.click(note);
+    await c.findByText("Ana: Coincide");
+
+    /* The server's own reason: the note was already there. */
+    note.scrollIntoView({ block: "end" });
+    await expect(isInView(c.getByText("Movimiento 1"))).toBe(false);
+    await userEvent.click(note);
+    const reason = await c.findByText(/Esa nota ya está anotada/);
+    await waitFor(() => expect(isInView(reason)).toBe(true));
+
+    /* Somebody answered first: brought into view too, and heard. */
+    const approve = c.getByRole("button", { name: "Aprobar" });
+    approve.scrollIntoView({ block: "end" });
+    await userEvent.click(c.getByRole("button", { name: "Luis aprueba" }));
+    await expect(isInView(reason)).toBe(false);
+    await userEvent.click(approve);
+    const notice = await c.findByText(/Alguien contestó antes/);
+    await waitFor(() => expect(isInView(notice)).toBe(true));
+    await expect(notice.closest("[role=alert]")).not.toBeNull();
+  },
+};
