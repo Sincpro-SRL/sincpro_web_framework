@@ -3019,6 +3019,11 @@ Found adopting 5.20 in an application that uses it every day, in its back office
 - **A tour of a process pointed at `ol` and `footer`**, and each application kept by itself who had
   seen which: web-ui names `StepFlow`'s parts and has `useGuide`, one tour at a time.
 
+- **`chooseRow` pressed the middle of the row** when its words were several cells': on a CI, whose
+  fonts are wider, that was the button that copies a value, and the record never opened — it passed
+  on every machine but that one. It presses the first of the words it was found by
+  (`tests/browser/record.spec.ts` puts the button in the middle; red before).
+
 ### Found on the way, not done
 
 - **The stage bar on a phone draws a number for every stage but the current one** («1 · In review ·

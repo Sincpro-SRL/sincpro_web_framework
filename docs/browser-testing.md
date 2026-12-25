@@ -191,12 +191,15 @@ A plan and a test an agent wrote are reviewed as any other code.
 | ------------------------ | --------------------------------------------------------------------- |
 | `openRecord(entity, id)` | Goes straight to a record, as a link does; answers a `RecordOnScreen` |
 | `openList(entity)`       | Goes to an entity's list                                              |
-| `chooseRow(text)`        | Opens a record from the list on screen; `text` is only in its row     |
+| `chooseRow(text)`        | Opens a record from the list on screen, by words only its row says    |
 | `expectMessage(text)`    | What the application told them, wherever it is written                |
 | `record`, `page`         | The record on screen; Playwright's page, for all that is not a record |
 
 A name that two buttons, or two rows, could be is an error that shows them: the first is never taken for the
 one meant.
+
+A row is pressed on the first of the words it was found by, never in its middle: with another font — a
+CI's —, the middle of a row may be the button that copies a value.
 
 `testSystem()` answers where each process of the worker's system is — `address(name)`,
 `testEnvironment(name)` —, and `numberOfSystems()` how many there are.

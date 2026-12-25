@@ -57,7 +57,9 @@ export class Person {
   async chooseRow(text: string | RegExp): Promise<RecordOnScreen> {
     const row = this.page.getByRole("row").filter({ hasText: text });
     await expect(row, `one row says ${String(text)}`).toHaveCount(1);
-    await row.getByText(text).first().click();
+    // Its first words, never its middle: a text that several cells make up is the whole row's, and
+    // the middle of a row is any button — the one that copies a value, by the width of a font.
+    await row.getByText(text).first().getByText(/\S/).first().click();
     return this.record;
   }
 
