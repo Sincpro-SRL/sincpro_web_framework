@@ -68,7 +68,10 @@ export const OtraMientrasSeGuardaba: Story = {
     await userEvent.click(await boton(canvas, "Guardar"));
     await waitFor(() => expect(deSumar.guardados).toHaveLength(2));
     await expect(deSumar.guardados[1]).toEqual({
-      fotos: [expect.objectContaining({ key: "entregas/up-1" }), "up-2"],
+      fotos: [
+        expect.objectContaining({ key: "entregas/up-1" }),
+        expect.objectContaining({ key: "entregas/up-2" }),
+      ],
     });
   },
 };
@@ -106,7 +109,7 @@ export const LaNuevaNoPierdeLaQueFallo: Story = {
       expect(deNacer.guardados.at(-1)).toEqual({
         fotos: [
           expect.objectContaining({ name: "IMG_2.png" }),
-          expect.stringMatching(/^up-/),
+          expect.objectContaining({ key: expect.stringMatching(/up-/) }),
         ],
       }),
     );

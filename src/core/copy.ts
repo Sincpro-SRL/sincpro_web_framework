@@ -695,9 +695,18 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
 
 let installed: FrameworkCopy = ENGLISH_FRAMEWORK_COPY;
 
-/** Install the framework's words once, where the application starts. */
-export function installFrameworkCopy(copy: FrameworkCopy): void {
-  installed = copy;
+/** A table as an application writes it: the words it says its own way, the rest in English. */
+export type FrameworkWords = { [S in keyof FrameworkCopy]?: Partial<FrameworkCopy[S]> };
+
+/** Install the framework's words once, where the application starts. What the table does not say
+ *  — a word a newer version writes — is read in English, never as nothing. */
+export function installFrameworkCopy(copy: FrameworkWords): void {
+  installed = Object.fromEntries(
+    Object.entries({ ...ENGLISH_FRAMEWORK_COPY, ...copy }).map(([section, words]) => [
+      section,
+      { ...ENGLISH_FRAMEWORK_COPY[section as keyof FrameworkCopy], ...words },
+    ]),
+  ) as FrameworkCopy;
 }
 
 /** The words in use. A plain read: they are installed before anything draws. */

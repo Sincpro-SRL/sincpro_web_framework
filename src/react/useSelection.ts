@@ -208,10 +208,14 @@ export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSele
   const total = listing.count?.exact === true ? listing.count.value : null;
   const { wholes, paths } = now;
   /* «All that match» is a question, and what is done to it is done to the ones that match THEN:
-     it says how many the server counts now, not how many there were when it was chosen. */
+     it says how many the server counts now, not how many there were when it was chosen. Only of
+     its own question: a tree counts its first level, and «2 chosen» would be done to the 9. */
   const { selection: kept } = now;
+  const isCounted =
+    kept.by === "matching" &&
+    JSON.stringify(kept.matching ?? null) === JSON.stringify(asked ?? null);
   const selection: Selection<T> =
-    kept.by === "matching" && wholes.length === 0 && total !== null && kept.total !== total
+    isCounted && wholes.length === 0 && total !== null && kept.total !== total
       ? { ...kept, total }
       : kept;
   /** The rows ticked by their key, whether or not a group is chosen beside them. */

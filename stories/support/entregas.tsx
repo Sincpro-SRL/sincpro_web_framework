@@ -145,16 +145,19 @@ export function servicio({
   const subidos = new Map<string, StoredFileValue>();
   const guardados: AnyRecord[] = [];
   const uploads: Uploads = {
-    publish: async (file) => {
+    publish: async (file, { entity }) => {
       const id = `up-${subidos.size + 1}`;
-      subidos.set(id, {
+      const suyo = {
         key: `entregas/${id}`,
         name: file.name,
         content_type: file.type,
         size: file.size,
-        url: dibujo(file.name, "slategray"),
-      });
-      return { link: `/files/uploads/${id}`, ...(poneSolo ? {} : { value: id }) };
+      };
+      subidos.set(id, { ...suyo, url: dibujo(file.name, "slategray") });
+      if (poneSolo) return { link: `/files/uploads/${id}` };
+      // El acta se crea con un Command de la aplicación, que nombra la subida; lo demás se guarda
+      // con el `Edit` del framework, que recibe el archivo como el registro lo va a tener.
+      return { link: `/files/uploads/${id}`, value: entity === "Acta" ? id : suyo };
     },
   };
   const upload = async (link: string, file: Blob): Promise<Uploaded> => {
@@ -166,17 +169,18 @@ export function servicio({
     }
     return { key: link, size: file.size, content_type: file.type };
   };
-  /** Cada id de subida, el archivo que llegó con él. */
+  /** Cada subida —por su id o por su clave—, el archivo que llegó con ella y dónde se ve. */
+  const llegado = (one: unknown) =>
+    [...subidos].find(
+      ([id, { key }]) => id === one || key === (one as { key?: string } | null)?.key,
+    )?.[1] ?? one;
   const conSusArchivos = (values: AnyRecord): AnyRecord =>
     Object.fromEntries(
       Object.entries(values).map(([name, value]) => [
         name,
-        Array.isArray(value)
-          ? value.map((one) => (typeof one === "string" ? subidos.get(one) : one))
-          : value,
+        Array.isArray(value) ? value.map(llegado) : value,
       ]),
     );
-  // El Command del guardado nombra las que ya estaban y el id de cada una nueva.
   const handle = async (method: string, route: string, body: unknown) => {
     await guarda();
     const [, tabla, clave] = route.split("/");
@@ -207,6 +211,18 @@ export function servicio({
         errors: [],
         extensions: {},
       });
+    // `Edit` lee cada archivo como `StoredFile`: el id de una subida no es uno.
+    for (const [name, value] of Object.entries(values))
+      if (Array.isArray(value) && value.some((one) => typeof one === "string"))
+        throw new TransportError(route, 422, {
+          kind: "invalid",
+          reason: "INVALID_VALUE",
+          detail: `Entrega.${name}: Input should be a valid dictionary or instance of StoredFile`,
+          next_step: "fix_request",
+          retryable: false,
+          errors: [],
+          extensions: {},
+        });
     guardados.push(structuredClone(values));
     const version = Number(row["version"]) + 1;
     return { entrega: { ...Object.assign(row, conSusArchivos(values), { version }) } };

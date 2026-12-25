@@ -67,6 +67,7 @@ export {
   ENGLISH_FRAMEWORK_COPY,
   type FrameworkCopy,
   frameworkCopy,
+  type FrameworkWords,
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
   SPANISH_FRAMEWORK_COPY_TU,

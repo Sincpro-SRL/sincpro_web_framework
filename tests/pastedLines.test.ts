@@ -13,6 +13,7 @@ import {
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework/core/copy";
+import { installRegion, numberTextOf } from "@sincpro/web-framework/core/present";
 import {
   readPastedLines,
   recordNamed,
@@ -47,10 +48,32 @@ beforeEach(() => {
   installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
   installTimeZone("America/La_Paz");
 });
-afterEach(() => installTimeZone(undefined));
+afterEach(() => {
+  installTimeZone(undefined);
+  installRegion(undefined);
+});
 
 const read = (name: string, text: string, held?: unknown) =>
   valuePasted(line, name, text, "es-BO", held);
+
+test("a number is read in the region it was drawn in, whatever the language", () => {
+  for (const [language, region] of [
+    ["es", "es-MX"],
+    ["en", "es-BO"],
+    ["es", "es-BO"],
+  ] as const) {
+    installRegion(region);
+    // «1,500» is a thousand and a half in one region, and one and a half in the other.
+    for (const price of [1500, 1500.5, 0.125]) {
+      const drawn = numberTextOf(price, language) ?? "";
+      assert.equal(
+        valuePasted(line, "price", drawn, language),
+        price,
+        `${language} ${region}`,
+      );
+    }
+  }
+});
 
 test("each cell is read by the type of its field", () => {
   assert.equal(read("quantity", "1.200"), 1200);

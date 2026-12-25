@@ -1,14 +1,12 @@
 "use client";
 
-import {
-  type InteractionGroup,
-  type InteractionMembers,
-  TransportError,
-} from "@sincpro/client-framework";
+import type { InteractionGroup, InteractionMembers } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { isLate } from "@sincpro/web-framework/core/late";
 import {
   type Interaction,
+  type StateOf,
   useInteraction,
 } from "@sincpro/web-framework/react/useInteraction";
 import { Refused } from "@sincpro/web-framework/web/Refused";
@@ -45,7 +43,7 @@ function useRoot(part: string): Root {
 }
 
 /** The interaction of the screen around, with a state that is already there. */
-export type ScreenInteraction<G extends InteractionGroup, S> = Omit<
+export type ScreenInteraction<G extends InteractionGroup, S = StateOf<G>> = Omit<
   Interaction<G, S>,
   "state" | "id"
 > & { id: string; state: S };
@@ -53,14 +51,13 @@ export type ScreenInteraction<G extends InteractionGroup, S> = Omit<
 /**
  * The interaction of the `InteractionScreen` around, for the application's own blocks:
  *
- *     const review = useScreenInteraction<typeof api.paymentReviewInteraction, ReviewState>(
- *       api.paymentReviewInteraction,
- *     );
+ *     const review = useScreenInteraction(api.paymentReviewInteraction);
  *     <p>{review.state.notes.length} notes</p>
  *
- * `state` is never missing here: the root draws its children once there is one.
+ * `state` is never missing here — the root draws its children once there is one — and its type is
+ * what the generated client says (`StateOf`).
  */
-export function useScreenInteraction<G extends InteractionGroup, S = AnyRecord>(
+export function useScreenInteraction<G extends InteractionGroup, S = StateOf<G>>(
   group: G,
 ): ScreenInteraction<G, S> {
   const root = useRoot("useScreenInteraction");
@@ -69,7 +66,7 @@ export function useScreenInteraction<G extends InteractionGroup, S = AnyRecord>(
   return root.interaction as unknown as ScreenInteraction<G, S>;
 }
 
-export type InteractionScreenProps<G extends InteractionGroup, S = AnyRecord> = {
+export type InteractionScreenProps<G extends InteractionGroup, S = StateOf<G>> = {
   /** The generated group: `api.paymentReviewInteraction`. */
   interaction: G;
   /** Which one: clients that say the same id share it. */
@@ -116,7 +113,7 @@ export type InteractionScreenProps<G extends InteractionGroup, S = AnyRecord> = 
  * What is written to a record stays the record's (`RecordScreen`); this is for what is decided
  * between calls. It imports no composer: a process works in a page, a modal or a kiosk.
  */
-export function InteractionScreen<G extends InteractionGroup, S = AnyRecord>(
+export function InteractionScreen<G extends InteractionGroup, S = StateOf<G>>(
   props: InteractionScreenProps<G, S>,
 ) {
   /* Another process is another screen: kept mounted, it would show the one before until the
@@ -125,7 +122,7 @@ export function InteractionScreen<G extends InteractionGroup, S = AnyRecord>(
   return <OpenInteraction key={which} {...props} />;
 }
 
-function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
+function OpenInteraction<G extends InteractionGroup, S = StateOf<G>>({
   interaction: group,
   id,
   start,
@@ -166,25 +163,7 @@ function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
   const starts = members["start"];
   useEffect(() => void opening.current(), [starts, id]);
 
-  /* What a 409 was, told once, when it is answered: the session read the state again by then, so
-     a version other than the one before the gesture is somebody's. What moves it later is not
-     what refused this one. */
-  const versionBefore = useRef(interaction.version);
-  const [refusal, setRefusal] = useState<{ error: unknown; isLate: boolean }>({
-    error: null,
-    isLate: false,
-  });
-  if (refusal.error !== interaction.error)
-    setRefusal({
-      error: interaction.error,
-      isLate:
-        interaction.error instanceof TransportError &&
-        interaction.error.status === 409 &&
-        (interaction.error.problem?.reason === "ENTRY_CONFLICT" ||
-          interaction.version !== versionBefore.current),
-    });
-  else if (!interaction.busy) versionBefore.current = interaction.version;
-
+  const someoneFirst = isLate(interaction.error);
   /* The answer is written over the process, and the step was pressed wherever it is: at the foot
      of a long one it would be out of sight, and the button would look dead. */
   const answer = useRef<HTMLDivElement>(null);
@@ -217,10 +196,10 @@ function OpenInteraction<G extends InteractionGroup, S = AnyRecord>({
         <div
           ref={answer}
           /* A `Callout` waits for a pause to be read, and this answers what was just pressed. */
-          role={refusal.isLate ? "alert" : undefined}
+          role={someoneFirst ? "alert" : undefined}
           className="scroll-mt-(--size-appbar)"
         >
-          {refusal.isLate ? (
+          {someoneFirst ? (
             <Callout tone="warn">{copy.someoneFirst}</Callout>
           ) : (
             <Refused
@@ -296,8 +275,8 @@ type GestureProps = {
 
 /**
  * One step of the process as a button. It is there while the server allows it (`allowed`) and
- * not otherwise; while one is on its way the others wait, because they would be sent with a
- * version that is about to change. Out of the process — joining it again failed — every step
+ * not otherwise; while one is on its way the others wait: what it answers may take them
+ * away. Out of the process — joining it again failed — every step
  * waits: the root says why and offers to join.
  */
 function Gesture({
@@ -311,6 +290,11 @@ function Gesture({
   onDone,
 }: GestureProps) {
   const root = useRoot("InteractionScreen.Gesture");
+  if (!(name in root.group))
+    throw new Error(
+      `InteractionScreen.Gesture: this interaction has no «${name}». ` +
+        `It has ${Object.keys(root.group).join(", ")}.`,
+    );
   if (!root.interaction.allowed.includes(name)) return null;
   return (
     <span className="inline-flex items-center gap-2">

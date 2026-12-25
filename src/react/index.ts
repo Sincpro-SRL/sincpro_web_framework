@@ -42,6 +42,7 @@ export { useHistory } from "@sincpro/web-framework/react/useHistory";
 export {
   type Interaction,
   type InteractionGestures,
+  type StateOf,
   useInteraction,
 } from "@sincpro/web-framework/react/useInteraction";
 export {

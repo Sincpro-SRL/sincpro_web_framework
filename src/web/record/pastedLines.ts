@@ -17,7 +17,7 @@ import {
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
-import { viewOf } from "@sincpro/web-framework/core/present";
+import { regionNow, viewOf } from "@sincpro/web-framework/core/present";
 import { type RelationField } from "@sincpro/web-framework/core/relation";
 import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
 
@@ -110,7 +110,8 @@ export function valuePasted(
     }
     case "integer":
     case "number": {
-      const number = readNumber(said, locale);
+      // Numbers are written in the region, words in the language: read as they are drawn.
+      const number = readNumber(said, regionNow() ?? locale);
       if (number === null || (type === "integer" && !Number.isInteger(number)))
         return undefined;
       if (Money.isMoney(held)) return { amount: String(number), currency: held.currency };

@@ -145,7 +145,8 @@ rows, board and tiles). Each size answers web-ui's props for it, over the defaul
 
 ```tsx
 export const customers = presented(
-  entity<Customer>("sales:customer", { list: "/customers" }),
+  // Generated: `generated.customers`. By hand: its search, as in «Lists of records».
+  entity<Customer>("sales:customer", { model: "Customer", search: searchCustomers }),
   {
     option: (c) => ({ meta: `NIT ${c.tax_id}`, aside: <Balance value={c.balance} /> }),
     row: (c) => (c.blocked ? { tags: <Tag tone="bad">Blocked</Tag> } : {}),
