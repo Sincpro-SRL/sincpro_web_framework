@@ -21,6 +21,9 @@ export type AutoReload =
       seconds?: number | undefined;
       /** The intervals offered, in seconds. */
       choices?: readonly number[] | undefined;
+      /** Read again when the person comes back — to the tab, or to a network — after being away
+       *  for a while (`ABSENCE`), with an interval or without one. */
+      onReturn?: boolean | undefined;
     };
 
 export type AutoReloadState = {
@@ -36,6 +39,10 @@ export type AutoReloadState = {
 /** What the change feed calls a reading asked again. No operation has this name: nothing was
  *  written, and what was read may be old. */
 const RELOAD = "screens.Reload";
+
+/** How long, in milliseconds, someone must have been away for their return to read again: a
+ *  glance at another tab changes nothing worth asking for. */
+const ABSENCE = 5_000;
 
 /** Nobody is looking, or there is no network to ask. */
 const away = (): boolean =>
@@ -55,7 +62,15 @@ const away = (): boolean =>
  * `reload()` of one reading may be answered from the cache; this never is.
  *
  * It waits while `paused`, while nobody looks at the tab and without a network. What was due
- * meanwhile is read once, as soon as someone is back.
+ * meanwhile is read once, as soon as someone is back and nothing holds it.
+ *
+ * With `onReturn` it needs no interval: it asks nothing while the person works, and reads once when
+ * they come back — what an administration wants, where a minute's clock on every screen of every
+ * person is a request nobody looks at. Around a whole application, one hook reads what is on
+ * screen, whatever it is:
+ *
+ *     const reloading = useAutoReload({ onReturn: true });
+ *     <ReadingsBoundary readings={reloading.readings}>{children}</ReadingsBoundary>
  */
 export function useAutoReload(
   options: AutoReload | undefined,
@@ -70,6 +85,8 @@ export function useAutoReload(
   );
   const held = useRef(paused);
   held.current = paused;
+  /** Something should have been read and could not be. */
+  const due = useRef(false);
 
   const reload = useCallback(() => {
     const entities = readings.models();
@@ -77,25 +94,42 @@ export function useAutoReload(
   }, [changes, readings]);
 
   const on = options !== undefined;
+  const onReturn = typeof options === "object" && options.onReturn === true;
   useEffect(() => {
-    if (!on || seconds === null) return;
-    let due = false;
+    if (!on || (seconds === null && !onReturn)) return;
+    due.current = false;
+    let awaySince = away() ? Date.now() : null;
     const read = () => {
-      due = away() || held.current;
-      if (!due) reload();
+      due.current = away() || held.current;
+      if (!due.current) reload();
     };
-    const back = () => {
-      if (due) read();
+    const moved = () => {
+      if (away()) {
+        awaySince ??= Date.now();
+        return;
+      }
+      const returned = onReturn && awaySince !== null && Date.now() - awaySince >= ABSENCE;
+      awaySince = null;
+      if (due.current || returned) read();
     };
-    const timer = setInterval(read, seconds * 1000);
-    document.addEventListener("visibilitychange", back);
-    globalThis.addEventListener("online", back);
+    const timer = seconds === null ? undefined : setInterval(read, seconds * 1000);
+    document.addEventListener("visibilitychange", moved);
+    globalThis.addEventListener("online", moved);
+    globalThis.addEventListener("offline", moved);
     return () => {
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", back);
-      globalThis.removeEventListener("online", back);
+      document.removeEventListener("visibilitychange", moved);
+      globalThis.removeEventListener("online", moved);
+      globalThis.removeEventListener("offline", moved);
     };
-  }, [on, seconds, reload]);
+  }, [on, onReturn, seconds, reload]);
+
+  // What a pause held is read when it ends: without an interval no tick would come for it.
+  useEffect(() => {
+    if (paused || !due.current || away()) return;
+    due.current = false;
+    reload();
+  }, [paused, reload]);
 
   return { seconds, setSeconds, reload, readings };
 }

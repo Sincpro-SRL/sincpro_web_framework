@@ -4,12 +4,15 @@ import {
   Dashboard,
   EntityList,
   entityView,
+  FrameworkProvider,
+  ReadingsBoundary,
   RecordScreen,
   SincproApp,
+  useAutoReload,
   useListing,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { type Cobro, cobros, servidorCobros } from "./support/cobros";
@@ -22,7 +25,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una caja, una recepción o un tablero en la pared miran datos que cambian otros. `autoReload` pone el botón de recargar y, al lado, **cada cuánto hacerlo solo** — la misma prop en `EntityList`, `RecordScreen` y `Dashboard`. Se relee todo lo que está en pantalla (el registro, sus relaciones, su historial) sin listarlo, y nunca desde la memoria. **Espera** mientras hay algo escrito sin guardar, con la pestaña oculta o sin conexión.",
+          "Una caja, una recepción o un tablero en la pared miran datos que cambian otros. `autoReload` pone el botón de recargar y, al lado, **cada cuánto hacerlo solo** — la misma prop en `EntityList`, `RecordScreen` y `Dashboard`. Se relee todo lo que está en pantalla (el registro, sus relaciones, su historial) sin listarlo, y nunca desde la memoria. **Espera** mientras hay algo escrito sin guardar, con la pestaña oculta o sin conexión. Con `onReturn` no hace falta un intervalo: no pregunta nada mientras se trabaja y lee una vez al volver a la pestaña — y con `useAutoReload` alrededor de la aplicación, vale para todo lo que esté en pantalla.",
       },
     },
   },
@@ -141,6 +144,17 @@ function App({ start }: { start: "payments" | "member" | "board" }) {
   );
 }
 
+/** A list that reads nothing again by itself: what is around it does. */
+function PlainPayments() {
+  return <EntityList listing={useListing(cobros)} columns={["detalle", "estado", "total"]} />;
+}
+
+/** Around whatever the application shows, inside its provider: no interval, only the return. */
+function ReadOnReturn({ children }: { children: ReactNode }) {
+  const reloading = useAutoReload({ onReturn: true });
+  return <ReadingsBoundary readings={reloading.readings}>{children}</ReadingsBoundary>;
+}
+
 const reviewed = (): Cobro =>
   server.payments.find((one) => one["estado"] === "EN_REVISION") as unknown as Cobro;
 
@@ -247,5 +261,63 @@ export const LaPestanaOculta: Story = {
     await expect(
       await canvas.findByText("Cambió mientras no mirabas", {}, { timeout: 700 }),
     ).toBeVisible();
+  },
+};
+
+/** Sin intervalo: una mirada a otra pestaña no relee nada; volver después de un rato, sí. */
+export const SoloAlVolver: Story = {
+  beforeEach: () => {
+    startServer();
+    const clock = Date.now;
+    return () => {
+      Date.now = clock;
+      Reflect.deleteProperty(document, "visibilityState");
+    };
+  },
+  render: function Render() {
+    const operations = useMemo(
+      () =>
+        restOperations(
+          memoryTransport(server.tables, { latency: 20, handle: server.handle }),
+        ),
+      [],
+    );
+    return (
+      <FrameworkProvider
+        operations={operations}
+        locale="es"
+        metas={metasOfTables(server.tables)}
+      >
+        <ReadOnReturn>
+          <PlainPayments />
+        </ReadOnReturn>
+      </FrameworkProvider>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const show = (state: DocumentVisibilityState) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: state,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+    const payment = reviewed();
+    await canvas.findByText(payment.detalle);
+    someoneChanges("/cobros", payment.id, { detalle: "Aprobado por tesorería" });
+
+    // A glance at another tab.
+    show("hidden");
+    show("visible");
+    await new Promise((done) => setTimeout(done, 400));
+    await expect(canvas.queryByText("Aprobado por tesorería")).toBeNull();
+
+    // A while: the clock moves, nobody waits for it.
+    show("hidden");
+    const clock = Date.now;
+    Date.now = () => clock() + 60_000;
+    show("visible");
+    await expect(await canvas.findByText("Aprobado por tesorería")).toBeVisible();
   },
 };

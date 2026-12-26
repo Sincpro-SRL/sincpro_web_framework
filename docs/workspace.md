@@ -205,6 +205,35 @@ Every level can be taken over:
 An application that mounts the composer itself hands its registry to `WorkspaceViewsProvider`, so
 its views know which lists have a view of their own.
 
+<a id="a-screen-of-your-own"></a>
+
+### A screen of your own as a view: `screenView`
+
+An assistant, a settings page or a board is not an entity's list nor its record: it is composer's
+`ViewSpec`, written by hand. `screenView` gives it what `entityView` and `listView` give theirs:
+
+```tsx
+export const generateDues = screenView({
+  domain: "billing",
+  kind: "generate_dues",
+  title: () => "Generate dues",
+  load: () => import("./page").then((module) => module.GenerateDues),
+});
+```
+
+| Inside it                        | With `screenView`                        | A bare `ViewSpec`            |
+| -------------------------------- | ---------------------------------------- | ---------------------------- |
+| `EntityPicker`'s «Search more…»  | the entity's list, in the workspace      | a window of the picker's own |
+| `EntityTags`' «Search more…»     | the entity's list, to choose several     | not offered                  |
+| A search bar's «Search more…»    | the same lists                           | not offered                  |
+| The chosen record, a related one | opens where the workspace puts it        | a value                      |
+| «Add» on a one2many              | the new record's form                    | not offered                  |
+| A key pressed in it              | is the view's (web-ui's `ShortcutScope`) | is everybody's               |
+
+What the workspace opens cannot be used from inside a web-ui `Dialog` the screen draws itself: the
+dialog makes everything outside it inert. A picker in one goes in `<OwnChooser>`, which leaves it its
+own window. Story 128.
+
 ### The application in one place: `SincproApp`
 
 Operations, models, language (web-ui's, composer's and the framework's
@@ -233,9 +262,9 @@ buttons. A dialog over it prints itself. What a view leaves out of paper says so
 
 **A key is the view's where it was pressed.** With an invoice on the page and its customer in a panel,
 Mod+S saves the one being written; pressed with the cursor nowhere, it saves the one the workspace has
-the focus on; under a modal, nothing answers. Each `entityView` and the workspace's
-modal (`webUiSkin`) are a `ShortcutScope` of web-ui; a view the application writes by hand goes in one of
-its own. Story 124.
+the focus on; under a modal, nothing answers. Each `entityView`, `listView` and
+`screenView` and the workspace's modal (`webUiSkin`) are a `ShortcutScope` of web-ui; a bare `ViewSpec`
+goes in one of its own. Story 124.
 
 **«?» says which keys work there** (`WorkspaceShortcuts`, mounted by `SincproApp`): the ones of the
 screen — read from what is bound: an action's `keys`, a table's, a photo's —, the workspace's — ⌘K,
@@ -271,9 +300,8 @@ There is no store of ours to learn: each kind of state already has its owner.
 - It does not route: URLs and history are composer's and the application's.
 - A named list chooses in its own view only when the workspace registered it (`listView`);
   otherwise the entity's list chooses, under the same cut, without the list's columns.
-- A picker inside a screen that is not an `entityView` or a `listView` (a `ViewSpec` written by
-  hand) has no `RecordOpening`: it chooses in web-ui's `Dialog` with the list's columns and
-  title. The screen wraps its content in a `RecordOpeningProvider` to choose in the workspace.
+- A picker inside a bare `ViewSpec` has no `RecordOpening`: it chooses in web-ui's `Dialog` with the
+  list's columns and title. Declared with `screenView`, it chooses in the workspace.
 - A list's own screen chooses only if it draws a list that answers (`ListScreen`, or
   `EntityList` with the view's `api`).
 - It does not draw a record itself: web-ui draws, composer places, this package connects them.

@@ -156,6 +156,23 @@ export const customers = presented(
 );
 ```
 
+A picker says the key, and the record behind it when it is in hand — chosen in the field or in the
+workspace's list alike —, so a screen that keeps a name beside the key asks nothing again:
+
+```tsx
+<EntityPicker entity={customers} value={id} onChange={(id, chosen) => set({ id, name: chosen?.name ?? id })} />
+<EntityTags
+  entity={people}
+  value={guests.map((guest) => guest.id)}
+  onChange={(keys, chosen) =>
+    setGuests(keys.map((id) => ({ id, name: chosen.get(id)?.name ?? id })))
+  }
+/>
+```
+
+`EntityTags` gives the records by their key, not as a second list: one saved long ago may still be on
+its way, and a list without it would put every name after it on the wrong key. Story 128.
+
 Any record, at any size, from its summary:
 
 ```tsx

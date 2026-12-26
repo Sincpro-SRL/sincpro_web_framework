@@ -250,6 +250,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   The cut is the two parts of a criteria a scope says — its `selection` and its `archived`
   (`chooserScopeOf`) —, so a picker over a trash or an «every record» list offers what it lists. Inside a line the
   lines editor gives an opening without `choose`; `ownChooser` asks for the built-in one.
+- **A view written by hand is a `screenView`**, never a bare `ViewSpec`: without it `EntityTags` offers
+  no «Buscar más…», `EntityPicker` opens its own window and a related record is a value. A picker inside
+  a web-ui `Dialog` of the screen's own goes in `OwnChooser`.
+- **A chooser answers a KEY; the picker reads its record before saying it** (`useLookup().recordsOf`),
+  and drops the answer when the person chose again meanwhile. Say it late, never without its record.
 - **A new record of an entity with `edit`, keyed by `id`, gets its id HERE** (`newEntityId`, a
   UUID v7 as 32 hex, sincpro_framework's format): its draft and its save go through the `Edit`
   route under it. Without `edit` no id is sent — a `create` DTO is the application's.

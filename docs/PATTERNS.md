@@ -252,7 +252,7 @@ molecule, organism, template and screen.
 - **A component that renders nothing is a hook.**
 - **A template is composition, never a factory.** A factory is a function that returns a
   component or a `ViewSpec`, called at module scope (`registroEnRevision(opts) => View`):
-  forbidden — except the framework's view builders (`entityView`, `listView`) in a screen folder's
+  forbidden — except the framework's view builders (`entityView`, `listView`, `screenView`) in a screen folder's
   main file (`cursos/cursos.ts`); its `index.ts` only exports it — **an index never holds logic**. A template is a component in the tree — a root, or one that renders a framework root
   and leaves its regions to `children`. It turns into a factory when it stops taking `children`,
   or takes a callback returning JSX for a region it could take as a child. A record's callbacks

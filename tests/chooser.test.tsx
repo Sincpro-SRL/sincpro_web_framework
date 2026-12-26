@@ -4,6 +4,7 @@ import { archivedOfRef, scopeOfRef } from "@sincpro/client-framework";
 import {
   defineList,
   EntityPicker,
+  EntityTags,
   listChooserRef,
   listingAsk,
   namedListOf,
@@ -18,6 +19,7 @@ import { test } from "vitest";
 import { type Cliente, clientes, facturas } from "../stories/support/ventas";
 
 declare const setCustomer: Dispatch<SetStateAction<string>>;
+declare const setCustomers: Dispatch<SetStateAction<string[]>>;
 declare const setMaybe: Dispatch<SetStateAction<string | null>>;
 declare const required: boolean;
 
@@ -41,6 +43,18 @@ export const WHAT_COMPILES = () => (
     {/* @ts-expect-error it says `null` to somebody who does not take it */}
     <EntityPicker entity={clientes} clearable onChange={setCustomer} />
     <CustomerPicker none="Sin cliente" onChange={(id) => setCustomer(id)} />
+    <EntityTags entity={clientes} value={[]} onChange={setCustomers} />
+    <EntityTags
+      entity={clientes}
+      value={[]}
+      onChange={(keys, chosen) => setCustomers(keys.map((id) => chosen.get(id)?.name ?? id))}
+    />
+    <EntityTags
+      entity={clientes}
+      value={[]}
+      // @ts-expect-error a record may not be in hand yet, and whoever reads it says what then
+      onChange={(keys, chosen) => setCustomers(keys.map((id) => chosen.get(id).name))}
+    />
   </>
 );
 

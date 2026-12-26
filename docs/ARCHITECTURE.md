@@ -484,7 +484,7 @@ view. Module Federation only if third-party extensions are someday installed at 
 | Meta from the contract (`metasOf`), `relationFieldOf`, `entityFor`, texts                    | They stay; no definition is read at runtime                                                             |
 | `useListing`, `useRecord`, `useCommand`, `useLookup`, `useHistory`, `useGroups`, `usePivot`… | Their logic moves to the framework's Features; the hooks stay as the UI's entrypoint, with the same API |
 | `EntityList`, `EntityRecord`, `RecordField`, pickers, lines, `CommandButton`, `presented`    | Components: N0 and N1; `presented` grows into the kit                                                   |
-| `SincproApp`, `entityView`, `listView`, skin                                                 | The backoffice shell; it receives bounded contexts                                                      |
+| `SincproApp`, `entityView`, `listView`, `screenView`, skin                                   | The backoffice shell; it receives bounded contexts                                                      |
 | `FrameworkProvider`                                                                          | App level                                                                                               |
 | `ListScopeProvider`, `RecordOpeningProvider`                                                 | Window level                                                                                            |
 | `sincpro-client generate`                                                                    | `generated/` per bounded context, plus the scaffolding                                                  |
