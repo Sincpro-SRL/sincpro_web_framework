@@ -17,11 +17,14 @@ import {
   type People,
   useFramework,
 } from "@sincpro/web-framework";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
 import { issues } from "../stories/support/forge-contract/project/adapters/generated/entities";
+import { installDocument } from "./support/document";
 
 const invoice = defineMeta({
   aggregate: "Invoice",
@@ -206,4 +209,35 @@ test("an entity's model as the screens know it: the store's, else the one it car
 
 test("a generated entity carries the model of its contract", () => {
   assert.equal(issues.meta?.aggregate, "Issue");
+});
+
+test("what a running application is given later is known too, and nothing it knew is forgotten", async () => {
+  let known: (key: string) => string | undefined = () => undefined;
+  function Learns() {
+    const { metas } = useFramework();
+    known = (key) => metas.get(key)?.name?.default;
+    return null;
+  }
+  const operations = restOperations(memoryTransport({}));
+  const { container } = installDocument();
+  const root = createRoot(container());
+  const draw = (props: Partial<React.ComponentProps<typeof FrameworkProvider>>) =>
+    act(async () =>
+      root.render(
+        <FrameworkProvider operations={operations} {...props}>
+          <Learns />
+        </FrameworkProvider>,
+      ),
+    );
+
+  await draw({ metas: { "billing:invoice": invoice } });
+  assert.equal(known("billing:invoice"), "Invoices");
+  assert.equal(known(issues.key), undefined);
+
+  // Another bounded context: its model beside it, and one its entity carries.
+  await draw({ metas: { "billing:paid": paid }, entities: [issues] });
+  assert.equal(known("billing:paid"), "Invoice paid");
+  assert.equal(known(issues.key), issues.meta?.name?.default);
+  assert.equal(known("billing:invoice"), "Invoices");
+  await act(async () => root.unmount());
 });

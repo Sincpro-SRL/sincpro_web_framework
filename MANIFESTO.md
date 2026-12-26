@@ -194,10 +194,15 @@ screen arrives filled too: the server reads the record and its model (`readRecor
 `useRecord` starts from it, with nothing asked again on mount. Taken from what a Next.js
 application proved, with its site, portal and backoffice as separate zones.
 
+**Extended across bounded contexts:** a record's screen takes what other contexts know about it — a
+block, actions, links — without knowing them (`recordPoint`), an application opens places of its
+own (`extensionPoint`), and a bounded context comes and goes whole, also while the application runs
+(`SincproApp boundedContexts`) ([`docs/extension.md`](docs/extension.md)).
+
 **Next — the rest of the framework of work** ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 [`docs/prd/PRD_02_how-an-application-is-built.md`](docs/prd/PRD_02_how-an-application-is-built.md)):
-a server-state cache that refreshes every open window; the extension model with anchors and
-widgets; live sources (waiting on sincpro_framework #201); and a reference application built the
+a server-state cache that refreshes every open window; the extension model for a list's columns and
+a tenant's own order of the widgets; live sources (waiting on sincpro_framework #201); and a reference application built the
 way this page says.
 
 ## How we decide

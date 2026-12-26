@@ -207,12 +207,16 @@ function InvoiceView() {
         <RecordScreen.Notices />
         <InvoiceTotals /> {/* useScreenRecord(invoices) */}
         <RecordScreen.Fields names={["customer_id", "due_date"]} />
+        <RecordScreen.Added /> {/* what other bounded contexts add to it */}
         <RecordScreen.Audit />
       </RecordScreen.Paper>
     </RecordScreen>
   );
 }
 ```
+
+`RecordScreen.Added` is where the blocks of other bounded contexts go, without this screen
+importing them: see [extension.md](extension.md). The framework's own screen has it already.
 
 ### Reading it again every so often
 

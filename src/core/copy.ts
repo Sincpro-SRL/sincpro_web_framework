@@ -182,6 +182,8 @@ export type FrameworkCopy = {
     draftKept: string;
     finished: string;
   };
+  /** A piece of another bounded context that broke while drawing (`Isolated`). */
+  piece: { broke: string; sentence: string };
   /** A screen that reads itself again. */
   autoReload: {
     /** Why it waits: something typed is not saved. */
@@ -448,6 +450,10 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     draftKept: "You keep a draft of this record. Save it or discard it first.",
     finished: "Done",
   },
+  piece: {
+    broke: "This part could not be shown",
+    sentence: "The rest of the screen goes on working.",
+  },
   autoReload: { unsaved: "there are unsaved changes" },
   board: { period: "Period" },
   failure: {
@@ -615,6 +621,10 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     readonlyThere: (fields) => `Acá no se puede cambiar: ${fields.join(", ")}.`,
     draftKept: "Tenés un borrador de este registro. Guardalo o descartalo primero.",
     finished: "Listo",
+  },
+  piece: {
+    broke: "No se pudo mostrar esta parte",
+    sentence: "El resto de la pantalla sigue funcionando.",
   },
   autoReload: { unsaved: "hay cambios sin guardar" },
   board: { period: "Período" },

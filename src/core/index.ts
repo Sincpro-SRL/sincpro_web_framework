@@ -111,6 +111,13 @@ export {
   exportColumnsOf,
 } from "@sincpro/web-framework/core/export";
 export {
+  type Addition,
+  type ExtensionPoint,
+  extensionPoint,
+  type Piece,
+  type Placement,
+} from "@sincpro/web-framework/core/extension";
+export {
   FILE_WIDGETS,
   FileNotSent,
   holdsFile,

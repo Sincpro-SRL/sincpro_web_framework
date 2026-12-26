@@ -34,6 +34,9 @@ type Story = StoryObj;
 /** A draft invoice, cash: everything editable. */
 const NUMERO = "F-2026-0007";
 
+/** One stored as paid by card, with its reference. */
+const CON_TARJETA = "F-2026-0001";
+
 function Cable({ calls }: { calls: readonly Call[] }) {
   return (
     <ol aria-label="Lo que viajó" className="px-4 pb-4 font-mono text-micro text-muted">
@@ -114,12 +117,12 @@ function Formulario({ factura }: { factura: RecordReading<Factura> }) {
   );
 }
 
-function Escena() {
+function Escena({ numero }: { numero?: string }) {
   return (
     <EscenarioRest>
       {({ calls }) => (
         <>
-          <Conectado />
+          <Conectado numero={numero} />
           <Cable calls={calls} />
         </>
       )}
@@ -127,8 +130,8 @@ function Escena() {
   );
 }
 
-function Conectado() {
-  const factura = useRecord(facturas, NUMERO);
+function Conectado({ numero = NUMERO }: { numero?: string }) {
+  const factura = useRecord(facturas, numero);
   return <Formulario factura={factura} />;
 }
 
@@ -212,6 +215,24 @@ export const ElServidorAconseja: Story = {
     await expect(
       await canvas.findByText(/La nota es larga/, {}, { timeout: 3000 }),
     ).toBeVisible();
+  },
+};
+
+export const LoGuardadoTambienDecide: Story = {
+  name: "Lo guardado también decide qué campos se ven",
+  render: () => <Escena numero={CON_TARJETA} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const referencia = () =>
+      canvas.queryByRole("textbox", { name: /Referencia de la tarjeta/ });
+    await waitFor(() => expect(referencia()).toBeVisible());
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Nota" }),
+      "Entregar en el depósito del parque industrial, puerta 3, con la orden de compra impresa.",
+    );
+    // The server answered: the form sent the note alone, and it is still paid by card.
+    await expect(await canvas.findByText(/La nota es larga/)).toBeVisible();
+    await expect(referencia()).toBeVisible();
   },
 };
 

@@ -370,7 +370,10 @@ export function servidorVentas() {
 
     if (method === "POST" && route === "/facturas/preview") {
       const values = sent["values"] as AnyRecord;
-      const card = values["payment"] === "card";
+      // Over the stored record, as sincpro_framework's `Preview` reads it: a stored one's form
+      // sends only what changed.
+      const stored = facturas.find((f) => f.number === sent["id"]);
+      const card = (values["payment"] ?? stored?.payment) === "card";
       const lines = Array.isArray(values["lines"])
         ? computed(values["lines"] as AnyRecord[])
         : undefined;
