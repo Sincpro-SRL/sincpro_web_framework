@@ -177,6 +177,19 @@ and is drawn from its meta (grow with evidence, as Sincpro's architecture guide 
   one face's screens never import another's. So nothing of one face is reachable from another: a
   hook defined in a portal screen and re-exported by the context's index put the portal in the
   public site's bundle.
+- **An application with several faces says which files do something by being imported**
+  (`sideEffects` in its `package.json`): its styles, the services that register themselves, what a
+  face starts. A door exports pieces of several faces in one file, and a bundler keeps the whole
+  file unless it is told that it may drop what nobody names. In an application in production the
+  public home went from 877 to 462 kB of JavaScript (compressed) with that list, and its sign-in
+  from 862 to 439: they had carried the back office's tables and records. An application of one face,
+  loaded at once, gains nothing.
+
+  ```json
+  "sideEffects": ["**/*.css", "./src/entrypoints/**", "./src/domains/*/services/**",
+                  "./src/domains/*/infrastructure/**", "./src/domains/*/adapters/**"]
+  ```
+
 - **Inside a bounded context, files import each other by path**; the doors are for the outside.
   The doors' rules hold over everything a door reaches, not one import.
 - **Which entity each door holds**: `entrypoints/index.ts` exports the generated one (no React);
