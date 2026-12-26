@@ -177,6 +177,19 @@ and is drawn from its meta (grow with evidence, as Sincpro's architecture guide 
   one face's screens never import another's. So nothing of one face is reachable from another: a
   hook defined in a portal screen and re-exported by the context's index put the portal in the
   public site's bundle.
+- **An application with several faces says which files do something by being imported**
+  (`sideEffects` in its `package.json`): its styles, the services that register themselves, what a
+  face starts. A door exports pieces of several faces in one file, and a bundler keeps the whole
+  file unless it is told that it may drop what nobody names. In an application in production the
+  public home went from 877 to 462 kB of JavaScript (compressed) with that list, and its sign-in
+  from 862 to 439: they had carried the back office's tables and records. An application of one face,
+  loaded at once, gains nothing.
+
+  ```json
+  "sideEffects": ["**/*.css", "./src/entrypoints/**", "./src/domains/*/services/**",
+                  "./src/domains/*/infrastructure/**", "./src/domains/*/adapters/**"]
+  ```
+
 - **Inside a bounded context, files import each other by path**; the doors are for the outside.
   The doors' rules hold over everything a door reaches, not one import.
 - **Which entity each door holds**: `entrypoints/index.ts` exports the generated one (no React);
@@ -385,7 +398,7 @@ An entity moves up a level only when it needs to:
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
 | **N0**            | It is in the contract: regenerate and it already has a list, a record, a picker, ⌘K and commands, drawn from its meta                                                                                                             | Nothing, not even a folder          |
 | **N1 — present**  | How it looks: its row, card, option; the control of a field, typed by entity and field                                                                                                                                            | `components/<aggregate>/` (its kit) |
-| **N2 — insert**   | A section, column, action or tile in a **slot**, `{ after \| before: anchor }`. The backend publishes the anchor (a field, a section of the form hints, a command)                                                                | the kit                             |
+| **N2 — insert**   | A block, actions and links another bounded context adds to its record (`recordPoint(entity).add`), or a piece for a place an application opens (`extensionPoint`), `{ before \| after: id }` ([extension](extension.md))          | `entrypoints/<face>/` of who adds   |
 | **N3 — new view** | A view built with the framework's parts (`RecordScreen.*`, `EntityList.*`, `useScreenRecord`) or its blocks (`useRecordScreen`, `RecordField`, the lines editor, `useRecord`), which keep the draft, the preview and the commands | `entrypoints/<face>/<screen>/`      |
 | **N4 — replace**  | A screen written whole over services and hooks                                                                                                                                                                                    | `entrypoints/<face>/<screen>/`      |
 
@@ -400,33 +413,46 @@ validated against its schema.
 **What keeps order** (what SAP Fiori, Power Apps PCF, Salesforce and Backstage do, and what Odoo
 does not):
 
-- each extension has a unique id; two with the same id in the same layer are an error at
-  start-up;
+- each extension has a unique id, its bounded context's name first (`billing.dues`); two with the
+  same id in the same place are an error at start-up;
 - an override creates something new; nothing mutates globally — **never `patch()`**: if a slot is
   missing, it is added to the framework and noted in the ROADMAP;
-- an anchor that does not exist is an error in development and in the tests, not a «goes at the
-  end»;
+- an anchor names a piece, never a position. One whose bounded context is not installed is not a
+  mistake — a context comes and goes, and the piece goes in the order it was given —; one whose
+  context IS installed is a misspelling, and the console says it;
+- each piece is drawn alone (`Isolated`): one that breaks takes only its place;
 - only lists (sections, columns, actions, tiles) are merged, by anchor; in everything else the
   upper layer wins;
 - components are assigned by typed reference, **never a widget named by a string**;
 - visibility and rules are sent by the backend; variants go by surface (page, peek, modal, POS,
   portal) and by application, never by role — permissions are business.
 
-**Widgets** (tiles on the home page and the POS, portal blocks, the side of a record): a host's
+**A bounded context is given whole** (`BoundedContextScreens`, `SincproApp boundedContexts`): its
+views, its entities and their models, its events and what it adds to the others, in one value its
+face's door exports. The application's root is the list of them, and it may change while it runs.
+
+**Which way the arrow goes.** Two contexts that show each other's data choose one direction: the one
+whose data makes no sense without the other's (a payment without its member) imports the other's
+entity and adds to its record. The other never imports it back — a block of it that the first one's
+own record needs is embedded there, by the door (`react.ts`).
+
+**Widgets** (tiles on the home page and the POS, portal blocks, the side of a record): a host is an
+`extensionPoint` the application declares in `common/components/hosts/`, drawn with `useAdded`. A
+catalog a face orders by hand, or that a tenant configures, says more than a place: a host's
 contract is a type (`common/components/hosts/<host>.ts`: `{ id, View, can? }` and what the host
 hands every piece; a dashboard's period is the `Dashboard` root's — its pieces read over it with
 `useBoardListing` —, in the window's `params` when it must survive a reload, never in a context a
 face declares); each bounded context exports its contributions by its face's door
 (`entrypoints/<face>/hosts/<host>/`); the face places and orders them (`entrypoints/<face>/hosts/
-<host>.tsx`) — it is the composition root, so a new context's piece is one line there. A host
-inside a context's screen (`RecordAside` beside a record, `RecordLines` columns on its lines) has
-its contract and its context in `common/components/hosts/`; the face provides the catalog at its
-root, and the screen renders the host (`<RecordAside of={ref} />`), which reads it — so another
+<host>.tsx`) — it is the composition root, so a new context's piece is one line there. A record's
+host is `recordPoint(entity)`, and the application declares nothing; one inside it (`RecordLines`,
+columns on its lines) has its contract and its context in `common/components/hosts/`; the face
+provides the catalog at its root, and the screen renders the host, which reads it — so another
 context adds to a screen it never imports. A host column of lines reads once per page, by the
 lines' keys — never one reading per line. An upstream's `react.ts` is for what a screen embeds by
 its own choice; a host, for what another context adds.
 The owning bounded context declares them — a stable id (`ventas:widget/por-cobrar`), the host where it may go
-(`Home`, `PortalPage`, `RecordAside`, `RecordLines`, each with its type), its configuration schema and
+(`Home`, `PortalPage`, `RecordLines`, each with its type), its configuration schema and
 its data, always from the server (counts and sums the server aggregates). The application builds
 each host's catalog with imports; the tenant's design is data,
 `{ host, items: [{ id, config, order }] }`, validated against that catalog. The only string is the

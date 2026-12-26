@@ -1,3 +1,7 @@
+// The screens' whole stack, loaded with the file and not inside a test: cold, beside the stories in
+// Chrome, it alone took longer than an example is given (see `tests/index.test.ts`).
+import "@sincpro/web-framework";
+
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -23,6 +27,7 @@ const RUNNABLE = [
   "docs/queries-and-changes.md",
   "docs/server-rendering.md",
   "docs/workspace.md",
+  "docs/extension.md",
   "docs/telemetry-and-errors.md",
 ];
 

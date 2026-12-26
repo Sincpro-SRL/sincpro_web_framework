@@ -28,6 +28,12 @@ import {
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { type AutoReload, useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import { type RecordTag, useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
+import {
+  Added,
+  AddedActions,
+  useLeftOut,
+  useRecordAdditions,
+} from "@sincpro/web-framework/web/workspace/recordScreen/added";
 import { Aggregate } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 import {
   BlockActions,
@@ -135,6 +141,7 @@ function paperContent(titled: boolean, staged: StagesProps | undefined): ReactNo
       <Sections />
       <Advice />
       <Pages />
+      <Added />
       <Audit />
     </>
   );
@@ -328,12 +335,14 @@ function RecordScreenRoot<T extends AnyRecord>({
   const setPage = (next: string) => setOpened({ of: screen.stored, page: next });
   const cursorFor = useRef(screen.stored);
   const [restoredAway, setRestoredAway] = useState(false);
+  const stored =
+    reading.status === "ready" && !reading.isNew ? (reading.record as T) : undefined;
+  // What other bounded contexts know about it: their blocks, their actions and their links.
+  const added = useRecordAdditions(entity, stored);
   // The related lists it links to, counted together — before anything returns early: the hook
   // asks nothing while the record is not read.
   const linked =
-    reading.status === "ready" && !reading.isNew
-      ? filled(links?.(reading.record as T) ?? [])
-      : [];
+    stored === undefined ? [] : [...filled(links?.(stored) ?? []), ...added.links];
   const related = linked.filter(isRelated);
   const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
   const phone = usePhone(api);
@@ -345,17 +354,17 @@ function RecordScreenRoot<T extends AnyRecord>({
     done === "restore" ? reading.reload() : api.close(),
   );
   // The `<Action>`s written in `RecordScreen.Actions`: on the record, once it is stored.
-  const stored =
-    reading.status === "ready" && !reading.isNew ? (reading.record as T) : undefined;
-  const recordScope = useActionScope<T>({
-    name: "RecordScreen.Actions",
+  const onTheRecord = {
     keyOf: () => "record",
     subjects: stored === undefined ? [] : [stored],
     meta: reading.status === "ready" ? reading.meta : null,
     entity,
     record: true,
     afterRun: () => reading.refresh(),
-  });
+  };
+  const recordScope = useActionScope<T>({ name: "RecordScreen.Actions", ...onTheRecord });
+  // Other contexts' are a scope of their own: a name they repeat is not the screen's mistake.
+  const addedScope = useActionScope<T>({ name: "RecordScreen.Added", ...onTheRecord });
   const status = useStatus(reading);
   const top = children === undefined ? [] : topOf(children);
   // What adds to the default screen instead of replacing it: actions written in `Actions`, the
@@ -377,6 +386,11 @@ function RecordScreenRoot<T extends AnyRecord>({
     (children === undefined
       ? undefined
       : partsIn<StagesProps>(children, NextStage as never)[0]);
+  const addedDrawn = useLeftOut(
+    entity as Entity,
+    added.pieces,
+    defaultPaper || children === undefined || partsIn(children, Added as never).length > 0,
+  );
   const writtenActions =
     children === undefined ? [] : partsIn(children, Actions, [Aggregate, Summary, Related]);
 
@@ -417,7 +431,14 @@ function RecordScreenRoot<T extends AnyRecord>({
         };
   const ofMine = (one: DockAction): DockAction =>
     whose === undefined || one.group !== undefined ? one : { ...one, group: whose };
-  const mine = [...own.dock, ...offeredHere].map(ofMine);
+  // What was added goes after the screen's own: the dock calls for the first that asks for it.
+  const addedHere =
+    stored === undefined
+      ? []
+      : addedScope
+          .offered(stored)
+          .map((one) => ({ ...dockActionOf(one), id: `added/${one.id}` }));
+  const mine = [...own.dock, ...offeredHere, ...addedHere].map(ofMine);
   // The same record in two blocks offers its steps once.
   const theirs = [
     ...new Map([...others.values()].flat().map((one) => [one.id, one])).values(),
@@ -466,7 +487,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       own.drawn === null
         ? [...mine, ...besides, ...lifecycle.actions.map(ofMine)]
         : // Drawn by hand, the rail holds the screen's node: the written `<Action>`s still float.
-          [...offeredHere.map(ofMine), ...besides],
+          [...[...offeredHere, ...addedHere].map(ofMine), ...besides],
     drawn:
       own.drawn === null ? null : (
         <>
@@ -484,6 +505,7 @@ function RecordScreenRoot<T extends AnyRecord>({
     restoredAway,
     putRestoredAway: () => setRestoredAway(true),
     talk: activityOf(talk),
+    addedDrawn,
     links: linked.map((one) => {
       if (!isRelated(one)) return one;
       const count = counts[related.indexOf(one)];
@@ -546,6 +568,8 @@ function RecordScreenRoot<T extends AnyRecord>({
             : writtenActions.map((one, i) => <Fragment key={i}>{one.children}</Fragment>),
         )}
         {recordScope.window}
+        {addedScope.host(<AddedActions pieces={added.pieces} />)}
+        {addedScope.window}
       </RecordScreenContext.Provider>
     </ReadingsBoundary>
   );
@@ -579,6 +603,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   WhenVisible,
   Advice,
   Pages,
+  Added,
   Audit,
   Activity,
 });

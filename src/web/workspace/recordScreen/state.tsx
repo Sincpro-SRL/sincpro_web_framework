@@ -50,6 +50,8 @@ export type RecordScreenState = {
   drawn: ReactNode | null;
   /** The control that reads the screen again (`autoReload`), when it has one. */
   autoReload: ReloadControlProps | undefined;
+  /** Whether `Added` is on screen: what others add to the record has where to be drawn. */
+  addedDrawn: { current: boolean };
   /** What hangs off the record, opened in the workspace (`links`). */
   links: readonly SmartLink[];
   /** The root record's own `<Action>`s, written in its `Aggregate`: they join the screen's. */

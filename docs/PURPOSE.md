@@ -130,7 +130,8 @@ Three forms, from the most common to the most special:
 - It is not for mobile: `sincpro_mobile` has its own core.
 - It does not handle session or login (the app's), it has no router (composer), it is not a
   general state manager.
-- It has no registry of widgets by name in text: a control is replaced with `as`, in code.
+- It has no registry of widgets by name in text: a control is replaced with `as`, in code, and a
+  piece is added to a typed place (`extensionPoint`), never looked up.
 - It does not draw technical logs: a record's activity is business events.
 - It does not hold business rules: if a rule matters, the backend enforces it.
 

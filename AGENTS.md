@@ -110,6 +110,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   redraws nothing; a changed label, look or `when`/`disabled` over the subjects on screen does.
   Registration is a layout effect: nothing registers on a server render. Do not turn it into a
   part (it would lose wrapping and hooks), nor read it from `children` (same).
+- **What another bounded context adds is drawn by the root, each piece alone** (`recordPoint`,
+  `web/workspace/recordScreen/added.tsx`): blocks where `RecordScreen.Added` is — an ordinary
+  component, not a mark —, `<Action>`s in a scope of their own (`RecordScreen.Added`), so an id a
+  context repeats is not the screen's error. A `key` of the entity is the place: never ask the owner
+  to export one.
 - **A contribution adds, a region replaces.** A root whose top-level children are all
   contributions (`kind: "contribution"`, or `Actions` with children) draws its default tree with
   them; a region written means the whole tree is the one written.
@@ -264,7 +269,8 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   that echo out). The server puts the edit over what it stored and the caller's draft. The fake
   server reads `values` as the real `Edit` does (`applied` in `stories/support/servidor.ts`):
   when it filtered them by `changed`, stories passed while a stored record could not be edited
-  against the real backend.
+  against the real backend. Its `Preview` starts from the stored record too: when it decided over
+  the sent values alone, typing a note hid the card's reference of an invoice paid by card.
 - **An archived record is out of every reading but the trash** (sincpro_framework 3.37,
   `ArchivableMixin`): the trash is the entity's own list asking `archived: "only"` (`trashOf`,
   sincpro_framework 3.52), never a route of its own; a read by identity finds an archived record.

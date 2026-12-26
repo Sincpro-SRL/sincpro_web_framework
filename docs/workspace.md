@@ -251,6 +251,14 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 />
 ```
 
+Made of several bounded contexts, each one comes in a single value — its views, its entities, their
+models, its events and what it adds to the others' records —, and the list may change while the
+application runs ([extension](extension.md)):
+
+```tsx
+<SincproApp operations={operations} boundedContexts={[members, billing]} start={dues.ref()} />
+```
+
 An application with its own shell mounts the same pieces itself: `FrameworkProvider`, composer's
 `Composer` with `webUiSkin`, `WorkspaceShortcuts` beside it, and the three copy tables.
 

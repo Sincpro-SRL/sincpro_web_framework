@@ -224,9 +224,10 @@ export function FrameworkProvider({
     styled.current = style;
   }
   // One store for the provider's life: a new seed object on a re-render must not forget what
-  // the screens already learned.
-  // What the entities carry (a generated entity has its model), under what the app gives.
-  const [metas] = useState(() => metaStore({ ...modelsOf(entities), ...seed }));
+  // the screens already learned — and what it brings that they did not know is added, as when a
+  // bounded context is added to an application that is running.
+  const [metas] = useState(() => metaStore());
+  useBroughtModels(metas, entities, seed);
   const [trails] = useState(() => new Map<string, Trail>());
   const [queries] = useState(() => new QueryCache());
   // What the screens read and write is a use case of `screens` (`screensOperations`,
@@ -313,6 +314,28 @@ export function useFramework(): FrameworkContextValue {
   return value;
 }
 
+/**
+ * Puts in the store the models it does not know yet: what was given, and under it what the
+ * entities carry (a generated entity has its model). While rendering, before the screens under it
+ * render: they read the store as they draw. What the store already knows is never replaced.
+ */
+function useBroughtModels(
+  store: MetaStore,
+  entities: readonly Entity[] | undefined,
+  metas: Readonly<Record<string, Meta>> | undefined,
+) {
+  const brought = useRef<Readonly<Record<string, Meta>> | undefined>(undefined);
+  const carried = useRef<readonly Entity[] | undefined>(undefined);
+  const bring = (models: Readonly<Record<string, Meta>>) => {
+    for (const [key, meta] of Object.entries(models))
+      if (store.get(key) === undefined) store.set(key, meta);
+  };
+  if (metas !== undefined && brought.current !== metas) bring(metas);
+  brought.current = metas;
+  if (entities !== undefined && carried.current !== entities) bring(modelsOf(entities));
+  carried.current = entities;
+}
+
 /** The provider's values, or `null` outside one: for a piece that works without it
  *  (`ServiceButton` runs a use case, which needs no provider). */
 export function useFrameworkIfAny(): FrameworkContextValue | null {
@@ -364,20 +387,7 @@ export function ModelDefinitions({
   children?: ReactNode;
 }) {
   const above = useFramework();
-  // Added while rendering, before the screens under it render: they read the store as they draw.
-  const brought = useRef<Readonly<Record<string, Meta>> | undefined>(undefined);
-  const carried = useRef<readonly Entity[] | undefined>(undefined);
-  if (metas !== undefined && brought.current !== metas) {
-    for (const [key, meta] of Object.entries(metas))
-      if (above.metas.get(key) === undefined) above.metas.set(key, meta);
-    brought.current = metas;
-  }
-  // The models its entities carry, under what it brought: a face's entities are its models.
-  if (entities !== undefined && carried.current !== entities) {
-    for (const [key, meta] of Object.entries(modelsOf(entities)))
-      if (above.metas.get(key) === undefined) above.metas.set(key, meta);
-    carried.current = entities;
-  }
+  useBroughtModels(above.metas, entities, metas);
   const value = useMemo(
     () =>
       entities === undefined && events === undefined && people === undefined

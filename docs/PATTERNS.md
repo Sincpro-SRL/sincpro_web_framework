@@ -351,6 +351,11 @@ function PersonRecord({ entity }: { entity: Entity }) {
 | One list to search both?            | A read model on the server: one entity over both, its own `Search`; a row opens the record it is about (`onOpen`). Never two searches joined on the page: neither could be paged, sorted or counted |
 | When is a smart button enough?      | When the other is somewhere to go, not part of the answer: «Payments (12)»                                                                                                                          |
 
+**The other belongs to another bounded context?** The block is the same; who writes it into the
+record is not. Its context adds it (`recordPoint(members).add`), and the record's never imports it
+([extension](extension.md)). `RecordScreen.Aggregate` written in the record's own file is for two
+aggregates of one context, or of one it already depends on.
+
 **Where a button goes** says what it is. Four places, and never the same thing in two:
 
 | Place                                                        | What goes there                                                                                                                              | Written as                                          |
@@ -490,9 +495,9 @@ down; the data stays in the framework's hooks and their cache, never in the cont
 
 - **N aggregates of one context**: that context's screen — one root (the main aggregate's) and a
   block for each other.
-- **Another context's data on a record** (an order's customer credit, each line's stock): a host
-  of that record (`RecordAside`, a region of the paper) the owning context contributes, keyed by
-  reference; data per line is **one reading per page** by the lines' keys, as a name is
+- **Another context's data on a record** (an order's customer credit, each line's stock): what
+  the owning context adds to that record (`recordPoint(orders).add`, [extension](extension.md)); data
+  per line is **one reading per page** by the lines' keys, as a name is
   (`useNameOf`). A figure that decides (is the credit enough?) is a backend query: the front never
   joins contexts to decide.
 - **N bounded contexts on one view** (a portal's home, a dashboard): the face's host

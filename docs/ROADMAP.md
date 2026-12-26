@@ -3081,3 +3081,25 @@ other would write the same.
 - **Back from «Search more…», the field's own list opened over what was just answered** and covered the
   button under it: a window that closes gives the focus back, and web-ui's `Picker` and `TagsField`
   open on focus. Fixed in web-ui, not here.
+
+## One bounded context adds to another's screens (2026-12-26)
+
+Found in an application in production whose member's record shows the account, the dues and the
+payments of three other contexts: eleven imports among the three, going round. And its root was four
+lists of every context's entities, models, views and menu.
+
+- **`recordPoint(entity).add({ id, before | after, Block, Actions, links })`** (story 129): the place
+  of a record is its entity's, so its owner opens nothing. The framework's screen draws what was
+  added; one written by parts, where it writes `RecordScreen.Added` — left out, the console says it.
+- **`extensionPoint<T>(key)`, `useAdded`, `Isolated`, `AdditionsProvider`** (story 130): the same for a
+  place of the application's own, in a face with no workspace.
+- **`SincproApp boundedContexts`** (`BoundedContextScreens`): a context comes whole, and the list may
+  change while the application runs. A record that was open keeps what was typed.
+- **`FrameworkProvider` read the models once**: an entity, or a model, given later drew a list with rows
+  and no columns. It learns them as `ModelDefinitions` did; both do it in one place now.
+- **The first error boundary of this package**: until now one block that threw took the whole view,
+  and the composer's notice took the place of what was typed.
+
+**Not done, on purpose:** a list's columns from another context. A column needs its data in the page's
+reading — else it reads once per row —, and what the server lets another context add to a search is
+not decided. It enters with an application that needs it.

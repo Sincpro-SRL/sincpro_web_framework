@@ -10,6 +10,7 @@ export {
 } from "@sincpro/web-framework/web/files";
 export { FileShown } from "@sincpro/web-framework/web/FileShown";
 export * from "@sincpro/web-framework/web/interaction";
+export { Isolated, type IsolatedProps } from "@sincpro/web-framework/web/Isolated";
 export { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
 export {
   aggregateOf,
@@ -189,6 +190,7 @@ export {
   type AutoReloadState,
   useAutoReload,
 } from "@sincpro/web-framework/web/useAutoReload";
+export { type BoundedContextScreens } from "@sincpro/web-framework/web/workspace/boundedContexts";
 export {
   entityView,
   type EntityViewOptions,
@@ -220,6 +222,10 @@ export {
   type RecordScreenProps,
   type RelatedLink,
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
+export {
+  type RecordAddition,
+  recordPoint,
+} from "@sincpro/web-framework/web/workspace/recordScreen/added";
 export type { FieldDrawn } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 export { useRecordNotices } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
 export {

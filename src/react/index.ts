@@ -3,6 +3,7 @@
  * DOM, no design system — so a screen can drop `EntityList` and still keep it. `make doctor`
  * keeps it that way.
  */
+export { AdditionsProvider, useAdded } from "@sincpro/web-framework/react/additions";
 export {
   FrameworkProvider,
   ModelDefinitions,

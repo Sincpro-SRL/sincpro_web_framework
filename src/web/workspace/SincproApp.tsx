@@ -35,13 +35,19 @@ import {
 import type { Uploads } from "@sincpro/web-framework/core/files";
 import type { DateStyle } from "@sincpro/web-framework/core/present";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
+import { AdditionsProvider } from "@sincpro/web-framework/react/additions";
 import {
   FrameworkProvider,
   ModelDefinitions,
   type People,
   useFrameworkIfAny,
 } from "@sincpro/web-framework/react/context";
+import { useSameList } from "@sincpro/web-framework/react/useSameList";
 import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
+import {
+  type BoundedContextScreens,
+  joinedScreens,
+} from "@sincpro/web-framework/web/workspace/boundedContexts";
 import {
   WorkspaceModels,
   WorkspaceViewsProvider,
@@ -84,7 +90,7 @@ import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } fr
  *
  *     <FrameworkProvider operations={operations} timeZone="America/La_Paz" currency="BOB">
  *       <Site />
- *       <SincproApp views={views} entities={billing.entities} metas={metasOf(billing)} />
+ *       <SincproApp boundedContexts={[members, billing]} />
  *     </FrameworkProvider>
  */
 /** Narrower than composer's phone (`PHONE_WIDTH`): the workspace fills the window here, so the
@@ -123,10 +129,14 @@ function FrameworkSearch({ children }: { children: ReactNode }) {
 const reportViewError: OnViewError = (error, { resource }) =>
   reportError(error, `view ${formatRef(resource)}`);
 
+const NO_VIEWS: readonly ViewSpec[] = [];
+const NO_BOUNDED_CONTEXTS: readonly BoundedContextScreens[] = [];
+
 export function SincproApp({
   operations,
   transport,
-  views,
+  boundedContexts = NO_BOUNDED_CONTEXTS,
+  views = NO_VIEWS,
   start,
   language = "es",
   voice = "vos",
@@ -154,9 +164,17 @@ export function SincproApp({
   operations?: OperationTransport;
   /** Where a file goes (`uploadTo`): the REST transport, when the app takes files. */
   transport?: Transport;
-  /** The entities as composer views — `entityView(…)` — and any other view of the app. */
-  views: readonly ViewSpec[];
-  /** The application's entities: a form draws a many2one of any of them without being told. */
+  /**
+   * What the workspace is made of, one value per bounded context: its views, its entities and
+   * their models, its events, and what it adds to the others' screens. The list may change while
+   * the application runs — another plan, another role —: a context added is there whole, and the
+   * screens that are open keep what was typed.
+   */
+  boundedContexts?: readonly BoundedContextScreens[];
+  /** The views of no bounded context, before theirs — `entityView(…)`, `screenView(…)`. */
+  views?: readonly ViewSpec[];
+  /** The application's entities, beside its bounded contexts': a form draws a many2one of any of
+   *  them without being told. */
   entities?: readonly Entity[];
   /** What opens first: a list, usually — `invoices.ref()`. */
   start?: ResourceRef;
@@ -169,7 +187,7 @@ export function SincproApp({
    * addresses the person, so it has one table.
    */
   voice?: "vos" | "tú";
-  /** Definitions known before any request, by entity key. */
+  /** Definitions known before any request, by entity key, over its bounded contexts'. */
   metas?: Readonly<Record<string, Meta>>;
   /** Drawn when nothing is open. */
   empty?: ReactNode;
@@ -264,7 +282,20 @@ export function SincproApp({
   const phone = useSyncExternalStore(onPhone, isPhone, () => false);
   const own = useWorkspace();
   const workspace = given ?? own;
-  const registry = useMemo(() => createRegistry(views.map(printed)), [views]);
+  const contexts = useSameList(boundedContexts);
+  const joined = useMemo(() => joinedScreens(contexts), [contexts]);
+  const registry = useMemo(
+    () => createRegistry([...views, ...joined.views].map(printed)),
+    [views, joined],
+  );
+  const known = useMemo(
+    () => ({
+      entities: [...new Set([...(entities ?? []), ...joined.entities])],
+      metas: { ...joined.metas, ...metas },
+      events: { ...joined.events, ...events },
+    }),
+    [entities, metas, events, joined],
+  );
   useEffect(() => {
     if (start !== undefined) workspace.push(start);
     // The first screen only: a re-render must not push it again.
@@ -272,34 +303,36 @@ export function SincproApp({
   }, [workspace]);
 
   const shell = (
-    <FrameworkSearch>
-      <WorkspaceModels />
-      {shortcuts === false ? null : (
-        <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
-      )}
-      <ToastProvider>
-        <div className="flex h-dvh min-h-0 flex-col bg-ground">
-          {bar}
-          <div className="flex min-h-0 flex-1 flex-col">
-            <WorkspaceViewsProvider value={registry}>
-              <Composer
-                workspace={workspace}
-                registry={registry}
-                skin={skin}
-                onViewError={onViewError}
-                empty={empty ?? undefined}
-              />
-            </WorkspaceViewsProvider>
+    <AdditionsProvider additions={joined.additions}>
+      <FrameworkSearch>
+        <WorkspaceModels />
+        {shortcuts === false ? null : (
+          <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
+        )}
+        <ToastProvider>
+          <div className="flex h-dvh min-h-0 flex-col bg-ground">
+            {bar}
+            <div className="flex min-h-0 flex-1 flex-col">
+              <WorkspaceViewsProvider value={registry}>
+                <Composer
+                  workspace={workspace}
+                  registry={registry}
+                  skin={skin}
+                  onViewError={onViewError}
+                  empty={empty ?? undefined}
+                />
+              </WorkspaceViewsProvider>
+            </div>
           </div>
-        </div>
-      </ToastProvider>
-    </FrameworkSearch>
+        </ToastProvider>
+      </FrameworkSearch>
+    </AdditionsProvider>
   );
 
   // One face of a product: the provider around it is the app's, and this brings only its own.
   if (cached === undefined)
     return (
-      <ModelDefinitions entities={entities} metas={metas} events={events} people={people}>
+      <ModelDefinitions {...known} people={people}>
         {shell}
       </ModelDefinitions>
     );
@@ -309,8 +342,7 @@ export function SincproApp({
       transport={transport}
       locale={language}
       changes={changes}
-      metas={metas}
-      entities={entities}
+      {...known}
       timeZone={timeZone}
       dateStyle={dateStyle ?? (phone ? "literal" : "numeric")}
       currency={currency}
@@ -318,7 +350,6 @@ export function SincproApp({
       richText={richText}
       uploads={uploads}
       people={people}
-      events={events}
     >
       {shell}
     </FrameworkProvider>
