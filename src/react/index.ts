@@ -5,6 +5,12 @@
  */
 export { AdditionsProvider, useAdded } from "@sincpro/web-framework/react/additions";
 export {
+  AggregatesProvider,
+  useAggregate,
+  useAggregatesContext,
+  useJoinedAggregate,
+} from "@sincpro/web-framework/react/aggregates";
+export {
   FrameworkProvider,
   ModelDefinitions,
   type People,
@@ -18,6 +24,20 @@ export {
   ListScopeProvider,
   useListScope,
 } from "@sincpro/web-framework/react/scope";
+export {
+  type AggregateDeclaration,
+  type AggregateDeclarations,
+  type AggregateReading,
+  type AggregateReadings,
+  type AggregateRecords,
+  type AggregateResource,
+  type Aggregates,
+  type AggregatesOptions,
+  type AggregatesOutcome,
+  type SettledAggregate,
+  type SettledAggregates,
+  useAggregates,
+} from "@sincpro/web-framework/react/useAggregates";
 export { BATCH_LIMIT, type BatchOptions } from "@sincpro/web-framework/react/useBatch";
 export {
   type BatchCommandState,
@@ -63,7 +83,9 @@ export {
 } from "@sincpro/web-framework/react/usePivot";
 export { useQueryCache } from "@sincpro/web-framework/react/useQueryCache";
 export {
+  type AbsentRecord,
   type Editing,
+  type ReadyRecord,
   type RecordReading,
   type RecordState,
   type StoredRecord,

@@ -21,7 +21,7 @@ import {
   type ViewSpec,
   type WorkspaceStore,
 } from "@sincpro/web-composer";
-import { createRegistry, formatRef, PHONE_WIDTH } from "@sincpro/web-composer/domain";
+import { createRegistry, formatRef } from "@sincpro/web-composer/domain";
 import {
   type CachedOperations,
   cachedOperations,
@@ -52,6 +52,7 @@ import {
   WorkspaceModels,
   WorkspaceViewsProvider,
 } from "@sincpro/web-framework/web/workspace/composer";
+import { useWindowPhone } from "@sincpro/web-framework/web/workspace/phone";
 import { printed } from "@sincpro/web-framework/web/workspace/printed";
 import { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
@@ -64,7 +65,7 @@ import {
   ToastProvider,
   useSearchSettings,
 } from "@sincpro/web-ui";
-import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 /**
  * The application context in one place: who answers (the operations), in which language, which
@@ -93,23 +94,6 @@ import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } fr
  *       <SincproApp boundedContexts={[members, billing]} />
  *     </FrameworkProvider>
  */
-/** Narrower than composer's phone (`PHONE_WIDTH`): the workspace fills the window here, so the
- *  window's width is the workspace's. */
-const PHONE = `(max-width: ${PHONE_WIDTH - 1}px)`;
-
-function onPhone(changed: () => void): () => void {
-  if (typeof window === "undefined" || window.matchMedia === undefined)
-    return () => undefined;
-  const query = window.matchMedia(PHONE);
-  query.addEventListener("change", changed);
-  return () => query.removeEventListener("change", changed);
-}
-
-const isPhone = () =>
-  typeof window !== "undefined" && window.matchMedia !== undefined
-    ? window.matchMedia(PHONE).matches
-    : false;
-
 /**
  * The framework's search of a relation's records for every web-ui bar and builder below — a
  * screen's own `SearchBar` included —, unless the application put its own around the app.
@@ -279,7 +263,7 @@ export function SincproApp({
     // The cache is read once, as `cached` is.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cached, changes]);
-  const phone = useSyncExternalStore(onPhone, isPhone, () => false);
+  const phone = useWindowPhone();
   const own = useWorkspace();
   const workspace = given ?? own;
   const contexts = useSameList(boundedContexts);

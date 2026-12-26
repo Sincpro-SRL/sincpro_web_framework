@@ -215,6 +215,9 @@ function InvoiceView() {
 }
 ```
 
+Another record beside it — an invoice's customer — is a `RecordScreen.Aggregate`. When no record is the
+owner of the others, the screen is about all of them: [several aggregates](aggregates.md).
+
 `RecordScreen.Added` is where the blocks of other bounded contexts go, without this screen
 importing them: see [extension.md](extension.md). The framework's own screen has it already.
 

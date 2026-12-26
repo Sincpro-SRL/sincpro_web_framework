@@ -115,6 +115,16 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   component, not a mark —, `<Action>`s in a scope of their own (`RecordScreen.Added`), so an id a
   context repeats is not the screen's error. A `key` of the entity is the place: never ask the owner
   to export one.
+- **A block is about the record around it, never about the screen.** A part drawn inside a record's
+  screen, a screen about several (`AggregatesScreen`) or a page with only an `AggregatesProvider` reads
+  `useBlocksState` / `screenPart`; one that needs a single record is a `recordPart`, and says so where
+  there is none. Never read the workspace in a block, nor assume a dock (`offerInDock` may be `null`).
+- **`useAggregates` saves each aggregate by itself, in order.** Do not make it look like a transaction:
+  all or nothing is one Command of the backend (`store`). Whatever it awaits, it asks after it whether
+  the opening is still the same one (`opening`): what a save left is of the sale it stored, never of the
+  one opened meanwhile. Change it with `AGGREGATES_SEEDS=60` in `tests/aggregatesAtRandom.test.tsx`.
+- **Never await inside `act` a save that creates**: it waits for the created record to be on screen, and
+  React draws nothing until the `act` ends.
 - **A contribution adds, a region replaces.** A root whose top-level children are all
   contributions (`kind: "contribution"`, or `Actions` with children) draws its default tree with
   them; a region written means the whole tree is the one written.

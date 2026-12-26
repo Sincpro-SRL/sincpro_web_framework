@@ -4,6 +4,7 @@ import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
+import { type ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
 import {
   presentationOf,
@@ -16,10 +17,7 @@ import {
   aggregateParts,
   useBlockActions,
 } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
-import {
-  type ReadyRecord,
-  useScreenState,
-} from "@sincpro/web-framework/web/workspace/recordScreen/state";
+import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Button, FormSection, Skeleton } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext, useMemo, useRef } from "react";
 

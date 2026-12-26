@@ -10,7 +10,7 @@ import {
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { useAdded } from "@sincpro/web-framework/react/additions";
 import { Isolated } from "@sincpro/web-framework/web/Isolated";
-import type { RelatedLink } from "@sincpro/web-framework/web/workspace/RecordScreen";
+import type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { type SmartLink } from "@sincpro/web-ui";
 import { type ComponentType, useEffect, useLayoutEffect, useMemo, useRef } from "react";

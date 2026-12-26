@@ -7,6 +7,7 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
+import { inDocumentOrder } from "@sincpro/web-framework/web/documentOrder";
 import {
   type ActionDialog,
   AskDialog,
@@ -189,14 +190,9 @@ function createRegistry(name: string): Registry {
     snapshot: () => version,
     get: (id) => entries.get(id),
     ordered() {
-      // The written order: the marks in the document. One not in the document yet goes last.
-      return [...entries.values()].sort((a, b) => {
-        const one = a.marker.current;
-        const other = b.marker.current;
-        if (one === null || other === null)
-          return one === null ? (other === null ? 0 : 1) : -1;
-        return one.compareDocumentPosition(other) & 4 /* FOLLOWING */ ? -1 : 1;
-      });
+      return [...entries.values()].sort((one, other) =>
+        inDocumentOrder(one.marker.current, other.marker.current),
+      );
     },
   };
 }

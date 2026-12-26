@@ -351,6 +351,19 @@ function PersonRecord({ entity }: { entity: Entity }) {
 | One list to search both?            | A read model on the server: one entity over both, its own `Search`; a row opens the record it is about (`onOpen`). Never two searches joined on the page: neither could be paged, sorted or counted |
 | When is a smart button enough?      | When the other is somewhere to go, not part of the answer: «Payments (12)»                                                                                                                          |
 
+**None is the owner of the others?** A sale, its invoice and its deliveries move by turns: a screen that
+belongs to one of them hides the other two. `AggregatesScreen` over `useAggregates` is about all of them,
+with the same blocks inside and one save ([several aggregates](aggregates.md)):
+
+| The screen          | What it is about             | Its save                                                               |
+| ------------------- | ---------------------------- | ---------------------------------------------------------------------- |
+| `RecordScreen`      | One record; the others visit | The record's; each other saves in its block                            |
+| `AggregatesScreen`  | Several, none the owner      | One for all, in order; what was refused is said, and only it is resent |
+| `InteractionScreen` | One process of the backend   | The step's Command: the server says which one follows                  |
+
+A section — `InvoiceSection`, with its `RecordScreen.Aggregate` inside — belongs to whoever owns the
+aggregate, and is written once for the three.
+
 **The other belongs to another bounded context?** The block is the same; who writes it into the
 record is not. Its context adds it (`recordPoint(members).add`), and the record's never imports it
 ([extension](extension.md)). `RecordScreen.Aggregate` written in the record's own file is for two

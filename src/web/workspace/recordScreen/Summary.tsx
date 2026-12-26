@@ -3,21 +3,26 @@
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { useRecord } from "@sincpro/web-framework/react/useRecord";
+import {
+  type ReadyRecord,
+  type RecordReading,
+  useRecord,
+} from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
 import { factsOf } from "@sincpro/web-framework/web/record/record";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,
+  type BlockRecord,
   stateWithin,
   useBlockActions,
+  useBlockRecord,
   useStatus,
 } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
 import {
-  type ReadyRecord,
   RecordScreenContext,
-  useScreenState,
+  useBlocksState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Button, FormSection, RecordCard, Skeleton, Tag } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
@@ -41,14 +46,27 @@ import type { ReactNode } from "react";
  *
  * When facts do not say it — a chart, a map, a photograph —, what is written in it is its body.
  */
-export function Summary<T extends AnyRecord>({
-  id: which,
-  absent,
-  ...card
-}: {
-  entity: Entity<T>;
-  /** Which one: its key, or the key read off the screen's record. `null`: there is none. */
-  id: string | null | ((record: never) => string | null | undefined);
+export function Summary<T extends AnyRecord>(props: SummaryProps<T>) {
+  const which = useBlockRecord("Summary", props);
+  const { absent = null, id: _id, name: _name, ...card } = props;
+  // One that is not stored yet has nothing to sum up.
+  if (which.held !== undefined)
+    return which.held.status === "absent" || which.held.isNew ? (
+      absent
+    ) : (
+      <SummaryCard {...card} reading={which.held} />
+    );
+  if (which.id === null || which.id === undefined || which.id === "") return absent;
+  return <ReadSummary key={which.id} {...card} id={which.id} />;
+}
+
+type SummaryProps<T extends AnyRecord> = BlockRecord<T> &
+  CardProps<T> & {
+    /** What is drawn when there is none; without it, nothing. */
+    absent?: ReactNode;
+  };
+
+type CardProps<T extends AnyRecord> = {
   /** What it is to this record: «Account», «Last payment». Without it, its model's name. */
   title?: string | undefined;
   /** The fields that answer the usual question about it. More than four is the record. */
@@ -56,36 +74,29 @@ export function Summary<T extends AnyRecord>({
   /** What a press opens, when it is not the record itself: a variant has no page, its product
    *  does. `null`: nothing opens. */
   opens?: ((record: T) => ResourceRef | null) | undefined;
-  /** What is drawn when there is none; without it, nothing. */
-  absent?: ReactNode;
   /** `RecordScreen.Actions`: the buttons of the card, on the record it sums up. Anything else is
    *  the card's body, in place of the facts: a component of the application's, which reads that
    *  record by `useScreenRecord(accounts)`. */
   children?: ReactNode;
-}) {
-  const { reading } = useScreenState("Summary");
-  const id = typeof which === "function" ? which(reading.record as never) : which;
-  if (reading.isNew || id === null || id === undefined || id === "") return absent ?? null;
-  return <SummaryCard key={id} {...card} id={id} />;
+};
+
+/** One the card reads by itself. */
+function ReadSummary<T extends AnyRecord>({
+  id,
+  ...card
+}: CardProps<T> & { entity: Entity<T>; id: string }) {
+  return <SummaryCard {...card} reading={useRecord(card.entity, id)} />;
 }
 
 function SummaryCard<T extends AnyRecord>({
   entity,
-  id,
+  reading,
   title,
   facts = [],
   opens,
   children,
-}: {
-  entity: Entity<T>;
-  id: string;
-  title?: string | undefined;
-  facts?: readonly (keyof T & string)[] | undefined;
-  opens?: ((record: T) => ResourceRef | null) | undefined;
-  children?: ReactNode;
-}) {
-  const state = useScreenState("Summary");
-  const reading = useRecord(entity, id);
+}: CardProps<T> & { entity: Entity<T>; reading: RecordReading<T> }) {
+  const state = useBlocksState("Summary");
   const status = useStatus(reading);
   const own = useBlockActions(reading);
   const summarize = useSummaryOf(entity);
@@ -95,7 +106,7 @@ function SummaryCard<T extends AnyRecord>({
   if (reading.status === "failed")
     return <Refused error={reading.error} onRetry={reading.reload} />;
   const { record, meta, locale } = reading;
-  const target = opens === undefined ? entity.ref(id) : opens(record);
+  const target = opens === undefined ? entity.ref(reading.id) : opens(record);
   const open =
     opening === null || target === null || opening.holds?.(target) === false
       ? undefined

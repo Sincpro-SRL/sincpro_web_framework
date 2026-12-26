@@ -21,7 +21,6 @@ import {
   creationOf,
   defaultsOf,
   editedOf,
-  errorsByField,
   type FieldState,
   fieldStateOf,
   type FieldStates,
@@ -33,6 +32,7 @@ import {
   typedToAsk,
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
+import { fieldErrorsOf } from "@sincpro/web-framework/core/explain";
 import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { linesAnswered } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -95,6 +95,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
  *     const invoice = useRecord(invoices, "F-2026-7");  // an existing one
  *     const invoice = useRecord(invoices, resource);    // what the workspace opened
  *     const invoice = useRecord(invoices, id, { initial }); // what the server already read
+ *     const invoice = useRecord(invoices, order.invoice_id); // `null`: there is none
+ *
+ * With `null` there is no record: nothing is asked, nothing can be typed, and its status is
+ * `absent`. An empty text is a NEW one, so a key that may be missing is never written `id ?? ""`:
+ * that would draw the form of a record nobody asked to create.
  */
 export type RecordState<T> =
   | { status: "loading"; record: null; meta: Meta | null; error: null }
@@ -164,7 +169,8 @@ export type Editing = {
  *  — the form's values and what the server answered over them. */
 export type StoredRecord = { id: string | null; values: AnyRecord };
 
-export type RecordReading<T> = RecordState<T> & {
+/** What a record's reading gives besides the record: whose it is, and what is done with it. */
+export type RecordHandle<T> = {
   entity: Entity<T & AnyRecord>;
   /** The record's key — `""` while it is new, its identity once created. */
   id: string;
@@ -177,6 +183,19 @@ export type RecordReading<T> = RecordState<T> & {
    *  typed stays, and in a conflict it does nothing: reading theirs is the person's to ask. */
   refresh: () => void;
   edit: Editing;
+};
+
+export type RecordReading<T> = RecordState<T> & RecordHandle<T>;
+
+/** A record that is on screen: read, never loading or failed. */
+export type ReadyRecord<T> = RecordReading<T> & { status: "ready"; record: T; error: null };
+
+/** There is no record to read: `useRecord(invoices, null)`. */
+export type AbsentRecord<T> = RecordHandle<T> & {
+  status: "absent";
+  record: null;
+  meta: Meta | null;
+  error: null;
 };
 
 /** sincpro_framework's `ResponsePreviewEntity` (3.28.2): computed values, each field's state
@@ -196,7 +215,8 @@ type Edited = { draft?: { version: number; origin_version?: number } | null };
  */
 type Opening = {
   entity: string;
-  given: string;
+  /** The id it was opened with: `""` a new one, `null` none at all. */
+  given: string | null;
   start: unknown;
   /** What a new one starts with besides, taken from the one stored before it (`saveAndNew`). */
   carried: AnyRecord;
@@ -223,7 +243,7 @@ type Opening = {
 
 const openingOf = (
   entity: string,
-  given: string,
+  given: string | null,
   start: unknown,
   readFor: string | null = null,
   carried: AnyRecord = {},
@@ -254,17 +274,14 @@ const newRecordOf = (
   ...carried,
 });
 
-/** What a refused save said of each field: the server's word, or that its file did not arrive. */
-const errorsOf = (failure: unknown): Record<string, string> => {
-  if (failure instanceof TransportError) return errorsByField(failure.problem?.errors);
-  if (failure instanceof FileNotSent)
-    return Object.fromEntries(failure.fields.map((name) => [name, failure.message]));
-  return {};
-};
-
 /** Whether the screen still asks for the record that is open: the same reference, or the id the
  *  new one took. A new one started with something else is another record. */
-const isSameRecord = (opening: Opening, entity: string, given: string, start: unknown) =>
+const isSameRecord = (
+  opening: Opening,
+  entity: string,
+  given: string | null,
+  start: unknown,
+) =>
   opening.entity === entity &&
   (given === opening.given
     ? given !== "" || start === opening.start
@@ -273,20 +290,34 @@ const isSameRecord = (opening: Opening, entity: string, given: string, start: un
 /** How long typing has to pause before the server is asked what the record becomes. */
 const PREVIEW_PAUSE = 300;
 
+type RecordOptions<T> = {
+  /** The record and its model already read on the server that renders the screen
+   *  (`readRecordOnServer`): the hook starts from it when it mounts on that same record. */
+  initial?: RecordRead<T> | undefined;
+};
+
 export function useRecord<T extends AnyRecord>(
   entity: Entity<T>,
   opened: string | ResourceRef,
-  options: {
-    /** The record and its model already read on the server that renders the screen
-     *  (`readRecordOnServer`): the hook starts from it when it mounts on that same record. */
-    initial?: RecordRead<T> | undefined;
-  } = {},
-): RecordReading<T> {
+  options?: RecordOptions<T>,
+): RecordReading<T>;
+export function useRecord<T extends AnyRecord>(
+  entity: Entity<T>,
+  opened: string | ResourceRef | null,
+  options?: RecordOptions<T>,
+): RecordReading<T> | AbsentRecord<T>;
+export function useRecord<T extends AnyRecord>(
+  entity: Entity<T>,
+  opened: string | ResourceRef | null,
+  options: RecordOptions<T> = {},
+): RecordReading<T> | AbsentRecord<T> {
   const { operations, locale, metas, context } = useFramework();
-  const given = typeof opened === "string" ? opened : (opened.id ?? "");
+  const isAbsent = opened === null;
+  const given = opened === null || typeof opened === "string" ? opened : (opened.id ?? "");
   // As written in the reference: a text compares by value, so a new render with the same
   // reference is not a new start.
-  const start = typeof opened === "string" ? undefined : opened.params?.[WITH_PARAM];
+  const start =
+    opened === null || typeof opened === "string" ? undefined : opened.params?.[WITH_PARAM];
   // What the server read, when it is THIS record — the entity and the id it opens with, a stored
   // one with its record. Read only by the first render's initial values: an `initial` that
   // arrives later, or one read for another record, is never shown.
@@ -316,8 +347,8 @@ export function useRecord<T extends AnyRecord>(
   // A create that answered its identity turns this into that record — until the screen asks
   // for another one.
   const [born, setBorn] = useState<string | null>(null);
-  const id = born ?? given;
-  const isNew = id === "";
+  const id = born ?? given ?? "";
+  const isNew = id === "" && !isAbsent;
   const [created, setCreated] = useState<unknown>(null);
   const creating = useRef(retryKeys());
   const [state, setState] = useState<RecordState<T>>(() =>
@@ -473,6 +504,7 @@ export function useRecord<T extends AnyRecord>(
   }, [state, opening]);
 
   useEffect(() => {
+    if (opening.given === null) return;
     // The server's question (`initial`) is answered already: nothing to read.
     const asked = [operations, metas, entity, id, isNew, start, round];
     const before = answered.current;
@@ -605,7 +637,7 @@ export function useRecord<T extends AnyRecord>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opening]);
   const refresh = useCallback(() => {
-    if (inConflict.current || open.current !== opening) return;
+    if (inConflict.current || open.current !== opening || opening.given === null) return;
     if (opening.coming === null) {
       let land = () => {};
       const landed = new Promise<void>((resolve) => (land = resolve));
@@ -618,7 +650,7 @@ export function useRecord<T extends AnyRecord>(
   // panel beside —: a record with nothing typed reads again; one being edited keeps what was
   // typed — losing it is never the framework's decision, and its save still meets the version
   // it read (a 409 when someone saved). Its own save reads it again by itself.
-  const writes = useWrites(isNew ? undefined : entity);
+  const writes = useWrites(isNew || isAbsent ? undefined : entity);
   const askedFor = useRef({ context, writes });
   useEffect(() => {
     if (askedFor.current.context === context && askedFor.current.writes === writes) return;
@@ -644,7 +676,8 @@ export function useRecord<T extends AnyRecord>(
   // key), a stored one by `edit`. A payment or an order that only Commands move has
   // neither — every field of it is read only, whatever the model's hints say: an input nothing
   // can save is an invitation that lies.
-  const writable = isNew ? canCreate(entity, state.meta) : editing !== undefined;
+  const writable =
+    !isAbsent && (isNew ? canCreate(entity, state.meta) : editing !== undefined);
   /** The record's key for a write: its own, or the one minted for it while it is new. */
   const keyNow = (): string => {
     if (!byEdit) return id;
@@ -869,7 +902,7 @@ export function useRecord<T extends AnyRecord>(
     key: String(sitting),
     set: (name, value) => {
       // Written by a screen that waited —a range being read, an «undo»— for the record of before.
-      if (open.current !== opening) return;
+      if (open.current !== opening || isAbsent) return;
       // Over what was typed last, not this render's: two fields set in one gesture (a key and
       // the record held beside it) both land.
       const next = { ...typedNow.current, [name]: value };
@@ -898,7 +931,7 @@ export function useRecord<T extends AnyRecord>(
     // A refusal's word on a field holds until the field is written again: corrected, it is
     // the next save's to judge — a flow would otherwise stay blocked by what no longer holds.
     errors: Object.fromEntries(
-      Object.entries(errorsOf(failure)).filter(
+      Object.entries(fieldErrorsOf(failure)).filter(
         ([at]) => !rewritten.has(at.split("/")[0] ?? at),
       ),
     ),
@@ -956,7 +989,7 @@ export function useRecord<T extends AnyRecord>(
     },
     created,
     // A draft is kept against a record: a stored one, or a new one born by `Edit` under its key.
-    ...(editing === undefined || (isNew && !byEdit)
+    ...(editing === undefined || isAbsent || (isNew && !byEdit)
       ? {}
       : {
           keep: async () => {
@@ -1041,6 +1074,7 @@ export function useRecord<T extends AnyRecord>(
    *  that brings one the backend put. The wait is written here and not in a function of its own:
    *  one step later, a draft kept after the save was pressed would go before it. */
   async function storeForm(landing: Landing): Promise<boolean> {
+    if (isAbsent) return false;
     // More may come while the first ones are waited for: another file, a draft being kept.
     while (opening.held.size > 0 || opening.coming !== null) {
       setSaving(true);
@@ -1126,5 +1160,10 @@ export function useRecord<T extends AnyRecord>(
     }
   }
 
-  return { ...state, entity, id, isNew, locale, reload, refresh, edit };
+  const handle = { entity, id, isNew, locale, reload, refresh, edit };
+  if (isAbsent) {
+    const meta = knownModelOf(metas, entity) ?? null;
+    return { status: "absent", record: null, meta, error: null, ...handle };
+  }
+  return { ...state, ...handle };
 }

@@ -1,16 +1,16 @@
 "use client";
 
 import { type Entity } from "@sincpro/client-framework";
-import { type AnyRecord, type Expression, nameOf } from "@sincpro/criteria";
+import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { formOf } from "@sincpro/web-framework/core/form";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { type RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
-import { useCounts } from "@sincpro/web-framework/react/useCounts";
-import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { type ReadyRecord, type RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
@@ -39,6 +39,10 @@ import {
   BlockActions,
   useStatus,
 } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
+import {
+  besideTheScreens,
+  useOffers,
+} from "@sincpro/web-framework/web/workspace/recordScreen/dock";
 import { Fields, Sections } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {
   Columns,
@@ -46,11 +50,16 @@ import {
   WhenVisible,
 } from "@sincpro/web-framework/web/workspace/recordScreen/layout";
 import {
+  type RelatedLink,
+  useSmartLinks,
+} from "@sincpro/web-framework/web/workspace/recordScreen/links";
+import {
   Advice,
   Notice,
   Notices,
 } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
 import { isPageOf, Pages } from "@sincpro/web-framework/web/workspace/recordScreen/pages";
+import { Paper } from "@sincpro/web-framework/web/workspace/recordScreen/paper";
 import { Problems } from "@sincpro/web-framework/web/workspace/recordScreen/problems";
 import {
   Actions,
@@ -71,11 +80,9 @@ import {
 } from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import {
   activityOf,
-  type ReadyRecord,
   RecordScreenContext,
   type RecordScreenState,
   type Screen,
-  screenPart,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Summary } from "@sincpro/web-framework/web/workspace/recordScreen/Summary";
 import { useViewOf } from "@sincpro/web-framework/web/workspace/view";
@@ -146,26 +153,6 @@ function paperContent(titled: boolean, staged: StagesProps | undefined): ReactNo
     </>
   );
 }
-
-/** The paper: the record itself. Empty, it draws the default content. */
-const Paper = screenPart<{
-  children?: ReactNode;
-  layout?: "horizontal" | "stacked";
-  width?: "reading" | "full";
-  /** `false`: no index of its sections beside them — two or three cards, or two columns. */
-  index?: boolean;
-}>("Paper", ({ children, layout, width, index }, state) => (
-  <Record.Paper
-    layout={layout ?? (state.phone ? "stacked" : "horizontal")}
-    width={width}
-    index={index}
-  >
-    {resolveParts(
-      children ?? paperContent(state.settings && state.sections.length > 0, state.staged),
-      state,
-    )}
-  </Record.Paper>
-));
 
 const childrenOf = (one: ReactElement) => (one.props as { children?: ReactNode }).children;
 
@@ -274,7 +261,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   children,
 }: RecordScreenProps<T>) {
   const { api, resource } = useViewOf("RecordScreen", ownApi, ownResource);
-  // The screen's other records with unsaved work (`Aggregate`).
+  // The screen's other records with unsaved work (`Aggregate`), and what they offer.
   const [unsaved, setUnsaved] = useState<ReadonlySet<string>>(() => new Set());
   const holdUnsaved = useCallback((record: string, holds: boolean) => {
     setUnsaved((now) => {
@@ -285,19 +272,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       return next;
     });
   }, []);
-  // What the screen's other records offer in the dock, by record.
-  const [others, setOthers] = useState<ReadonlyMap<string, readonly DockAction[]>>(
-    () => new Map(),
-  );
-  const offerInDock = useCallback((record: string, offers: readonly DockAction[]) => {
-    setOthers((now) => {
-      if (offers.length === 0 && !now.has(record)) return now;
-      const next = new Map(now);
-      if (offers.length === 0) next.delete(record);
-      else next.set(record, offers);
-      return next;
-    });
-  }, []);
+  const [others, offerInDock] = useOffers();
   const fresh = useRecordScreen(
     entity,
     { api, resource },
@@ -341,10 +316,10 @@ function RecordScreenRoot<T extends AnyRecord>({
   const added = useRecordAdditions(entity, stored);
   // The related lists it links to, counted together — before anything returns early: the hook
   // asks nothing while the record is not read.
-  const linked =
-    stored === undefined ? [] : [...filled(links?.(stored) ?? []), ...added.links];
-  const related = linked.filter(isRelated);
-  const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
+  const smart = useSmartLinks(
+    stored === undefined ? [] : [...filled(links?.(stored) ?? []), ...added.links],
+    (ref) => api.open(ref),
+  );
   const phone = usePhone(api);
   const formStyle = useFormStyle();
   const settings = formStyle === "settings";
@@ -419,9 +394,8 @@ function RecordScreenRoot<T extends AnyRecord>({
   );
   const offeredHere =
     stored === undefined ? [] : recordScope.offered(stored).map(dockActionOf);
-  // One call to action: the screen's record's; when it has none, the first another gives.
   // With another record's beside them, each says whose it is: «Más» reads by record.
-  const name = others.size === 0 ? "" : nameOf(meta, reading.locale);
+  const name = others.length === 0 ? "" : nameOf(meta, reading.locale);
   const whose =
     name === ""
       ? undefined
@@ -439,24 +413,14 @@ function RecordScreenRoot<T extends AnyRecord>({
           .offered(stored)
           .map((one) => ({ ...dockActionOf(one), id: `added/${one.id}` }));
   const mine = [...own.dock, ...offeredHere, ...addedHere].map(ofMine);
-  // The same record in two blocks offers its steps once.
-  const theirs = [
-    ...new Map([...others.values()].flat().map((one) => [one.id, one])).values(),
-  ];
-  const calling = mine.some((one) => one.primary === true)
-    ? undefined
-    : theirs.find((one) => one.primary === true);
-  const besides = [
-    ...(calling === undefined ? [] : [calling]),
-    ...theirs
-      .filter((one) => one !== calling)
-      .map((one) => ({ ...one, primary: undefined, tucked: mine.length > 0 || one.tucked })),
-  ];
+  const besides = besideTheScreens(mine, others);
   const byItsWay =
     asksNext === undefined
       ? undefined
       : askedFields(stillAskedOf(reading as unknown as ReadyRecord<AnyRecord>, asksNext));
   const notByItsWay = (name: string) => byItsWay?.has(name) !== true;
+  // Chosen fields are the whole form: the embedded sections come only with the model's.
+  const sections = fields === undefined ? layout.sections.filter(notByItsWay) : [];
   const state: RecordScreenState = {
     screen: screen as unknown as Screen,
     reading: reading as unknown as ReadyRecord<AnyRecord>,
@@ -468,8 +432,8 @@ function RecordScreenRoot<T extends AnyRecord>({
       )
     ).filter(notByItsWay),
     staged,
-    // Chosen fields are the whole form: the embedded sections come only with the model's.
-    sections: fields === undefined ? layout.sections.filter(notByItsWay) : [],
+    sections,
+    paper: paperContent(settings && sections.length > 0, staged),
     pages: (pages ?? layout.pages).filter(
       (name) => notByItsWay(name) && isPageOf(reading, name),
     ),
@@ -501,21 +465,13 @@ function RecordScreenRoot<T extends AnyRecord>({
         : reloadControlOf({ options: autoReload, state: reloading, unsaved: hasUnsaved }),
     hostActions: recordScope.host,
     offerInDock,
+    tellsRefusals: false,
     holdUnsaved,
     restoredAway,
     putRestoredAway: () => setRestoredAway(true),
     talk: activityOf(talk),
     addedDrawn,
-    links: linked.map((one) => {
-      if (!isRelated(one)) return one;
-      const count = counts[related.indexOf(one)];
-      return {
-        icon: one.icon,
-        label: one.label,
-        ...(count === null || count === undefined ? {} : { count }),
-        onClick: () => api.open(one.list.listRef(one.where as never, one.title)),
-      };
-    }),
+    links: smart,
   };
   const fallback = (
     <>
@@ -547,30 +503,33 @@ function RecordScreenRoot<T extends AnyRecord>({
       )
     );
 
+  // It is about its record: the aggregates of a screen around it are not its blocks'.
   return (
     <ReadingsBoundary readings={reloading.readings}>
-      <RecordScreenContext.Provider value={state}>
-        {refused === undefined ? null : (
-          <Refused error={refused.error} onRetry={refused.reload} />
-        )}
-        {/* The next one of a pile starts clean: nothing half written in a control stays. */}
-        <Record key={screen.stored} {...screen.record}>
-          {resolveParts(tree, state)}
-        </Record>
-        {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
-        {lifecycle.dialog}
-        {docked.map((one) => (
-          <Fragment key={one.action.id}>{one.dialog}</Fragment>
-        ))}
-        {recordScope.host(
-          writtenActions.length === 0
-            ? null
-            : writtenActions.map((one, i) => <Fragment key={i}>{one.children}</Fragment>),
-        )}
-        {recordScope.window}
-        {addedScope.host(<AddedActions pieces={added.pieces} />)}
-        {addedScope.window}
-      </RecordScreenContext.Provider>
+      <AggregatesContext.Provider value={null}>
+        <RecordScreenContext.Provider value={state}>
+          {refused === undefined ? null : (
+            <Refused error={refused.error} onRetry={refused.reload} />
+          )}
+          {/* The next one of a pile starts clean: nothing half written in a control stays. */}
+          <Record key={screen.stored} {...screen.record}>
+            {resolveParts(tree, state)}
+          </Record>
+          {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
+          {lifecycle.dialog}
+          {docked.map((one) => (
+            <Fragment key={one.action.id}>{one.dialog}</Fragment>
+          ))}
+          {recordScope.host(
+            writtenActions.length === 0
+              ? null
+              : writtenActions.map((one, i) => <Fragment key={i}>{one.children}</Fragment>),
+          )}
+          {recordScope.window}
+          {addedScope.host(<AddedActions pieces={added.pieces} />)}
+          {addedScope.window}
+        </RecordScreenContext.Provider>
+      </AggregatesContext.Provider>
     </ReadingsBoundary>
   );
 }
@@ -622,27 +581,4 @@ export function EntityRecord<T extends AnyRecord>(
   props: Omit<RecordScreenProps<T>, "children" | "history">,
 ) {
   return <RecordScreen {...props} />;
-}
-
-/**
- * A list of records related to this one, declared — Odoo's smart button: its icon and words, the
- * entity it lists and what keeps them (`where`, from the record), and the title its list opens
- * with. The screen counts it and opens it; the application writes no hook for it.
- *
- *     links={(pago) => [
- *       { icon: Receipt, label: "Sus pagos", list: pagos, title: pago.colegiado_nombre,
- *         where: { field: "colegiado_id", operator: "=", value: pago.colegiado_id } },
- *     ]}
- */
-export type RelatedLink = {
-  icon: SmartLink["icon"];
-  label: string;
-  list: Entity;
-  where: Expression;
-  /** Whose the list is: «María» of «Pagos · María». */
-  title?: string;
-};
-
-function isRelated(one: SmartLink | RelatedLink): one is RelatedLink {
-  return "list" in one;
 }

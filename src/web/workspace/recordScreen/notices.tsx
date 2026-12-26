@@ -4,7 +4,7 @@ import { type AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { type NoProps } from "@sincpro/web-framework/web/parts";
-import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
+import { recordPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Button, Record } from "@sincpro/web-ui";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
@@ -58,7 +58,7 @@ function adviceOf(reading: RecordReading<AnyRecord>): ReactNode[] {
 }
 
 /** The edit's notices, at the top of the screen or inside the paper (`noticesOf`). */
-export const Notices = screenPart<NoProps>("Notices", (_props, state) =>
+export const Notices = recordPart<NoProps>("Notices", (_props, state) =>
   noticesOf(state.reading, state.restoredAway, state.putRestoredAway),
 );
 
@@ -71,7 +71,7 @@ export const Notices = screenPart<NoProps>("Notices", (_props, state) =>
  *       No puede ingresar al portal.
  *     </RecordScreen.Notice>
  */
-const NoticePart = screenPart<
+const NoticePart = recordPart<
   ComponentProps<typeof Record.Notice> & { when?: ((record: never) => boolean) | undefined }
 >("Notice", ({ when, ...notice }, { reading }) =>
   when === undefined || when(reading.record as never) ? <Record.Notice {...notice} /> : null,
@@ -84,7 +84,7 @@ export const Notice = NoticePart as unknown as (<T>(
 ) => null) & { displayName: string };
 
 /** The server's advice, as notices of the record (`adviceOf`). */
-export const Advice = screenPart<NoProps>("Advice", (_props, { reading }) =>
+export const Advice = recordPart<NoProps>("Advice", (_props, { reading }) =>
   adviceOf(reading),
 );
 
