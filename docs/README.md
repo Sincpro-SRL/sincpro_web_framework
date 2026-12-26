@@ -6,23 +6,22 @@ runnable example, the reference, and what it does not do.
 
 ## Where to start
 
-| If you are…                                        | Start here                                                              |
-| -------------------------------------------------- | ----------------------------------------------------------------------- |
-| Setting up an application                          | [Getting started](getting-started.md)                                   |
-| Showing N records: search, filter, group, page     | [Lists](lists.md)                                                       |
-| Showing and editing one record                     | [Records](records.md)                                                   |
-| Writing how a value or a record reads              | [Values and records](values-and-records.md)                             |
-| Showing where N records are on their way           | [Stages](stages.md)                                                     |
-| Acting: a Command or a use case                    | [Commands](commands.md)                                                 |
-| Moving one process between several people          | [Interactions](interactions.md)                                         |
-| Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md)          |
-| Opening a related record, mounting the application | [The workspace](workspace.md)                                           |
-| Adding to the screens of another bounded context   | [Extension](extension.md)                                               |
-| Rendering pages on a server                        | [Server rendering](server-rendering.md)                                 |
-| Tracing and reporting errors                       | [Telemetry and errors](telemetry-and-errors.md)                         |
-| [Browser tests](browser-testing.md)                | How does a test say what a person does, and check what the backend did? |
-| Testing the application in a browser               | [Browser tests](browser-testing.md)                                     |
-| Adopting the generated client                      | [ADOPTION](ADOPTION.md)                                                 |
+| If you are…                                        | Start here                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| Setting up an application                          | [Getting started](getting-started.md)                          |
+| Showing N records: search, filter, group, page     | [Lists](lists.md)                                              |
+| Showing and editing one record                     | [Records](records.md)                                          |
+| Writing how a value or a record reads              | [Values and records](values-and-records.md)                    |
+| Showing where N records are on their way           | [Stages](stages.md)                                            |
+| Acting: a Command or a use case                    | [Commands](commands.md)                                        |
+| Moving one process between several people          | [Interactions](interactions.md)                                |
+| Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md) |
+| Opening a related record, mounting the application | [The workspace](workspace.md)                                  |
+| Adding to the screens of another bounded context   | [Extension](extension.md)                                      |
+| Rendering pages on a server                        | [Server rendering](server-rendering.md)                        |
+| Tracing and reporting errors                       | [Telemetry and errors](telemetry-and-errors.md)                |
+| Testing the application in a browser               | [Browser tests](browser-testing.md)                            |
+| Adopting the generated client                      | [ADOPTION](ADOPTION.md)                                        |
 
 ## Every page
 
@@ -40,6 +39,7 @@ runnable example, the reference, and what it does not do.
 | [The workspace](workspace.md)                     | Where does a related record open, and who owns each kind of state?               |
 | [Extension](extension.md)                         | How does one bounded context add to another's screens, and come or go whole?     |
 | [Telemetry and errors](telemetry-and-errors.md)   | How is one trace kept from the click to the database, and a fault reported once? |
+| [Browser tests](browser-testing.md)               | How does a test say what a person does, and check what the backend did?          |
 | [LIVE](LIVE.md)                                   | What reads again when someone else writes, and how is it turned on?              |
 | [ADOPTION](ADOPTION.md)                           | How does an application adopt what is generated from the contract?               |
 | [ARCHITECTURE](ARCHITECTURE.md)                   | How is any Sincpro web application laid out?                                     |
