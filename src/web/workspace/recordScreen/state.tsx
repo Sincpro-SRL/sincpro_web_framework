@@ -10,7 +10,8 @@ import { part } from "@sincpro/web-framework/web/parts";
 import type { useConversationActivity } from "@sincpro/web-framework/web/record/conversation";
 import { type ConversationActivity } from "@sincpro/web-framework/web/record/conversation";
 import type { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
-import { type DockAction, type ReloadControlProps, type SmartLink } from "@sincpro/web-ui";
+import { type OfferInDock } from "@sincpro/web-framework/web/workspace/recordScreen/dock";
+import { type ReloadControlProps, type SmartLink } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext } from "react";
 
 /** What a screen's parts draw around the paper. One about several records has the same places,
@@ -68,7 +69,7 @@ export type ScreenState = {
   hostActions: (children: ReactNode) => ReactNode;
   /** What another record of the screen offers in the dock — nothing, once it is gone. `null`
    *  where there is no dock: each block draws its own. */
-  offerInDock: ((block: string, actions: readonly DockAction[]) => void) | null;
+  offerInDock: OfferInDock | null;
   /** The screen says which record was refused and why, in one place: its block marks the fields
    *  and does not say it again. */
   tellsRefusals: boolean;

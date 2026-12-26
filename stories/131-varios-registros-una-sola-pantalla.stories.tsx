@@ -22,7 +22,7 @@ import {
 } from "@sincpro/web-framework";
 import { Button, Callout, ViewStyleProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Ban, HandCoins, PackageCheck } from "lucide-react";
+import { Ban, HandCoins, Mail, PackageCheck } from "lucide-react";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -98,6 +98,7 @@ function SeccionDeVenta() {
   return (
     <RecordScreen.Aggregate entity={ventas} title="Venta">
       <RecordScreen.Actions>
+        <Action id="avisar" label="Avisar al cliente" icon={Mail} command="avisar" />
         <Action
           id="cancelar"
           label="Cancelar la venta"
@@ -358,6 +359,25 @@ export const ElFlujoDeTodosEnUnLugar: Story = {
     await waitFor(() => expect(bloque(canvas, "Factura").getByText("Cobrada")).toBeVisible());
     await expect(canvas.getByText("Cobrado hasta hoy: Bs 1200")).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Registrar cobro" })).toBeNull();
+  },
+};
+
+const FLUJO = /^(Registrar cobro|Avisar al cliente|Marcar entregada)$/;
+
+/** The order of the workflow is the order of the page: a section typed into and saved takes its place
+ *  back, before the ones written after it. */
+export const ElFlujoConservaSuOrden: Story = {
+  render: () => <App start={pantalla("seguimiento", VENTA)} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const enLaBarra = () =>
+      canvas.queryAllByRole("button", { name: FLUJO }).map((boton) => boton.textContent);
+    const escrito = ["Registrar cobro", "Avisar al cliente", "Marcar entregada"];
+    await waitFor(() => expect(enLaBarra()).toEqual(escrito));
+    await escribir(canvas.getByRole("textbox", { name: "Vendedor" }), "Luis Paz");
+    await userEvent.click(canvas.getByRole("button", { name: /^Guardar/ }));
+    await waitFor(() => expect(escritos()).toEqual(["guardar ventas"]));
+    await waitFor(() => expect(enLaBarra()).toEqual(escrito));
   },
 };
 

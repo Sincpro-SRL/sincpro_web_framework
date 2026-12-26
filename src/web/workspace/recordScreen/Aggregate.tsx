@@ -320,21 +320,20 @@ function AggregateBlock<T extends AnyRecord>({
   const latest = useRef(offered);
   latest.current = offered;
   const told = useRef<readonly DockAction[]>([]);
+  const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (offerInDock === null || drawnAlike(told.current, latest.current)) return;
     told.current = latest.current;
-    offerInDock(
-      block,
-      latest.current.map((one) => ({
-        ...one,
-        onSelect: () => latest.current.find((now) => now.id === one.id)?.onSelect?.(),
-      })),
-    );
+    const actions = latest.current.map((one) => ({
+      ...one,
+      onSelect: () => latest.current.find((now) => now.id === one.id)?.onSelect?.(),
+    }));
+    offerInDock(block, actions.length === 0 ? null : { actions, place });
   });
   useEffect(
     () => () => {
       told.current = [];
-      offerInDock?.(block, []);
+      offerInDock?.(block, null);
     },
     [offerInDock, block],
   );
@@ -354,7 +353,7 @@ function AggregateBlock<T extends AnyRecord>({
   const inside = stateWithin(state, reading as ReadyRecord<T>);
   return (
     // Its fields are its own: the screen's record may have some of the same name (`Problems`).
-    <div data-record-aggregate={entity.key} className="contents">
+    <div ref={place} data-record-aggregate={entity.key} className="contents">
       <AggregateFrame
         grouped={grouped}
         title={named}

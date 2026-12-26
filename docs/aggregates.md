@@ -72,7 +72,7 @@ Three shapes of the hook itself were weighed:
 - **The sections do not know where they are.** `RecordScreen.Aggregate` is the same block on a record's
   screen, here and in a page: each is about its record, never about the screen.
 - **One place for the workflow.** The actions of every aggregate are in the dock, with one call to action,
-  each saying whose it is. With no dock around — a page of the application's —, each block draws its own.
+  each saying whose it is, in the order their sections are written. With no dock around — a page of the application's —, each block draws its own.
 
 ```mermaid
 sequenceDiagram

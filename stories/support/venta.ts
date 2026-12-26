@@ -103,10 +103,11 @@ export const entregaMeta = defineMeta({
 });
 
 export const ventas = presented(
-  restEntity<Venta, "cancelar" | "corregir">("comercial:venta", {
+  restEntity<Venta, "avisar" | "cancelar" | "corregir">("comercial:venta", {
     list: "/ventas",
     edit: "PUT /ventas/{id}/edit",
     commands: {
+      avisar: "POST /ventas/{id}/avisar",
       cancelar: "POST /ventas/{id}/cancelar",
       // One use case over the two: one transaction, both or neither.
       corregir: { route: "POST /ventas/{id}/corregir", changes: ["Venta", "Factura"] },
@@ -258,6 +259,7 @@ export function servidorDeLaVenta() {
     }
     escritos.push(`${gesture} ${kind}`);
     const answered: Record<string, AnyRecord> = {
+      avisar: {},
       cancelar: { estado: "CANCELADA" },
       cobrar: { estado: "COBRADA", cobrado: 1200 },
       entregar: { estado: "ENTREGADA" },
