@@ -5,6 +5,7 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
 import { fieldStateOf } from "@sincpro/web-framework/core/edit";
 import { textOf } from "@sincpro/web-framework/core/present";
+import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -25,9 +26,13 @@ import {
   arrangeColumns,
   type CardWays,
   type ColumnLayout,
+  laidOutIds,
+  layoutShowing,
   RecordCard,
   type RowOf,
+  specsFromColumns,
   Tag,
+  visibleColumns,
 } from "@sincpro/web-ui";
 import { type ReactNode, useMemo, useRef } from "react";
 
@@ -68,8 +73,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   columns,
   cells,
   yesNo,
-  columnsChosen,
-  columnsLayout,
+  columnsLeft,
   embedded,
   editable,
   choosing,
@@ -87,10 +91,8 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   columns: readonly string[] | undefined;
   cells: EntityListProps<T, O>["cells"];
   yesNo: EntityListProps<T, O>["yesNo"];
-  /** The columns the person chose; `undefined`: the list's own. */
-  columnsChosen: readonly string[] | undefined;
-  /** How they arranged them: the sheet reads the same order as the table. */
-  columnsLayout: ColumnLayout | undefined;
+  /** How the person left the columns: the sheet reads them as the table does. */
+  columnsLeft: Pick<SavedLook, "columns" | "layout">;
   embedded: boolean;
   editable: EntityListProps<T, O>["editable"];
   choosing: boolean;
@@ -199,26 +201,33 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
     ],
   );
 
+  const specs = useMemo(() => specsFromColumns(shown, false), [shown]);
+  // A view kept before 6.0 says every column it had on screen: read here, where the list's own are
+  // known, and from the first change on it is only what changed.
+  const columnsLayout: ColumnLayout | undefined = useMemo(
+    () =>
+      columnsLeft.columns === undefined
+        ? columnsLeft.layout
+        : layoutShowing(specs, columnsLeft.layout, columnsLeft.columns),
+    [specs, columnsLeft],
+  );
   // The sheet's columns are the table's on screen: one set of fields, two ways to read them.
   const sheetColumns = useMemo(
     () =>
-      arrangeColumns(shown, columnsLayout)
-        .filter((column) =>
-          columnsChosen === undefined
-            ? !column.defaultHidden
-            : columnsChosen.includes(column.id),
-        )
-        .map((column) => ({
-          id: column.id,
-          header: String(column.header),
-          ...(column.numeric === true ? { numeric: true } : {}),
-          // A state in a toned tag, as the table draws it — not a painted cell, which is how
-          // a sheet marks a value out of range.
-          ...(look.tones?.[column.id as keyof T & string] === undefined
-            ? {}
-            : { look: "tag" as const }),
-        })),
-    [shown, look.tones, columnsChosen, columnsLayout],
+      visibleColumns(
+        arrangeColumns(shown, columnsLayout),
+        laidOutIds(specs, columnsLayout),
+      ).map((column) => ({
+        id: column.id,
+        header: String(column.header),
+        ...(column.numeric === true ? { numeric: true } : {}),
+        // A state in a toned tag, as the table draws it — not a painted cell, which is how
+        // a sheet marks a value out of range.
+        ...(look.tones?.[column.id as keyof T & string] === undefined
+          ? {}
+          : { look: "tag" as const }),
+      })),
+    [shown, specs, look.tones, columnsLayout],
   );
   const sortStates = useMemo(
     () =>
@@ -330,6 +339,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
 
   return {
     columns: shown,
+    columnsLayout,
     sheetColumns,
     sortStates,
     sortable,

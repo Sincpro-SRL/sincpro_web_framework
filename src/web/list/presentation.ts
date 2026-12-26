@@ -84,12 +84,12 @@ export type Presentation<T> = {
    */
   moment?: (record: T) => DockMoment | undefined;
   /**
-   * The values of its state that are STAGES, in the order a record goes through them, when the
-   * state holds ways out too: `["ordered", "invoiced", "shipped"]` leaves «Cancelled» out of the
-   * way. Without it, every value of the state is a stage, in the model's order. Read by
-   * `EntityList.Stages`, `RecordScreen.Stages` and `RecordScreen.NextStage`.
+   * The values of its state that are ways OUT, not stages: `exits: ["cancelled"]`. Every other one
+   * is a stage, in the model's order, the ones the backend adds later too. Read by
+   * `EntityList.Stages`, `RecordScreen.Stages`, `RecordScreen.NextStage` and `NextStageTag`; a
+   * place that looks at a stretch of the way says it there (`only`).
    */
-  stages?: readonly string[];
+  exits?: readonly string[];
   /** The colour of each kind of fact in its history, by its `name` — whole, or its last part
    *  (`pago_aprobado`) — over the framework's own (`FACT_TONES`). */
   facts?: Readonly<Record<string, Tone>>;

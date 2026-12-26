@@ -214,8 +214,9 @@ with its own `List` hands `saved` to `EntitySearchBar`. Story 110.
 Where views are kept, the table lets each person put its columns in their order, leave some in
 sight at the left while the rest scrolls, and widen one by the edge of its header. The arrangement
 is kept with the view — `SavedView.layout` —, so «mine, by due date» comes back as it was left.
-What the screen declares is where everyone starts, and one press returns to it. A column added
-later to the screen appears in its own place, not at the end.
+What the screen declares is where everyone starts, and one press returns to it. What is kept is
+only what the person changed — which columns they took off, brought, moved —: a column added
+later to the screen appears in its own place, in their views too.
 
 ```tsx
 <EntityList listing={listing} arrangeable />          // also where no view is kept: while on screen

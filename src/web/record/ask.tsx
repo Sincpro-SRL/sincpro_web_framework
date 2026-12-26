@@ -149,12 +149,12 @@ export function askFormOf(
                 target={target}
                 value={
                   control.value === null || control.value === undefined
-                    ? ""
+                    ? null
                     : String(control.value)
                 }
                 onChange={(id) => control.set(id)}
                 label={control.label}
-                onClear={() => control.set(null)}
+                clearable
               />
             )),
     });

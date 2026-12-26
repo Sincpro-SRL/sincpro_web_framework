@@ -5,13 +5,15 @@ import type { GroupLevel } from "@sincpro/web-framework/core/list";
  *  reads and what it asks. Plain data, kept and put back whole. */
 export type SavedFilter = { id: string; label: string } & Readonly<Record<string, unknown>>;
 
-/** How a person arranged a table's columns, by field: their order, their widths in pixels, and
- *  which ones stay at the left while the rest scrolls. Only what was changed: a column added
- *  since appears where the code puts it. */
+/** How a person arranged a table's columns, by field: their order, their widths in pixels, which
+ *  ones stay at the left while the rest scrolls, and which they took off or brought. Only what was
+ *  changed: a column added since appears where the code puts it. */
 export type SavedLayout = {
   readonly order?: readonly string[];
   readonly widths?: Readonly<Record<string, number>>;
   readonly pinned?: readonly string[];
+  readonly hidden?: readonly string[];
+  readonly shown?: readonly string[];
 };
 
 /**
@@ -27,10 +29,11 @@ export type SavedView = {
   order: readonly Sort[];
   /** The face: `table`, `board`, or one of the screen's own. */
   face: string;
-  /** The table's columns, by field, when the person chose them; without it, the list's own. */
-  columns?: readonly string[] | undefined;
-  /** How they arranged them, when they did. */
+  /** How they arranged the table's columns, when they did. */
   layout?: SavedLayout | undefined;
+  /** Every column on screen, by field, of a view kept before 6.0. It is read, and kept in `layout`
+   *  the next time the view is: whole, it hid the columns the list gained since. */
+  columns?: readonly string[] | undefined;
   /** The one the list opens on. One per list, at most. */
   initial?: boolean;
 };

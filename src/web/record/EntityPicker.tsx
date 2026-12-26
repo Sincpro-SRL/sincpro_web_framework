@@ -17,6 +17,17 @@ import { TextSearch } from "lucide-react";
 import { useState } from "react";
 
 /**
+ * What a picker of records says: the key, and its record when the choice brought it — what a line
+ * keeps beside the key so its cell names the choice without asking again. `null` arrives only from
+ * a field that may stay empty (`clearable`): a × beside the name, or the name erased and the field
+ * left — the same door as every other control's, so a form that keeps what it hears is right.
+ */
+export type RecordChoice<T, MayBeEmpty extends boolean = false> = {
+  clearable?: MayBeEmpty;
+  onChange: (id: MayBeEmpty extends true ? string | null : string, chosen?: T) => void;
+};
+
+/**
  * A many2one: pick ONE record of an entity — web-ui's `Picker` fed by `useLookup`, with a way
  * into the whole set however big it is.
  *
@@ -46,9 +57,10 @@ import { useState } from "react";
  * way to the server's literal search. The chooser is a table — the columns the list declares,
  * or `columns` — searched by the entity's literal search on the server.
  *
- * A field that may stay empty says so with `onClear`: a × beside the chosen name, or the name
- * erased and the field left (web-ui's `Picker onClear`). Where the empty choice has a word of its
- * own («Sin tenant»), `none` also offers it as the first option, answered as `""`. `exclude` leaves keys out of the choices — the
+ * A field that may stay empty says so with `clearable`: a × beside the chosen name, or the name
+ * erased and the field left, and `onChange` hears `null`. `none` is another thing: an OPTION, the
+ * first one, with a word of its own («Sin tenant») and `""` as its key, for a backend where none is
+ * a value too. `exclude` leaves keys out of the choices — the
  * tenants a project is already shared with —, in the picker and its chooser, and the SERVER
  * leaves them out (`useLookup exclude`).
  *
@@ -56,10 +68,11 @@ import { useState } from "react";
  *     <EntityPicker entity={activeCustomers} columns={["name", "tax_id", "city"]} … />
  *     <EntityPicker entity={tenants} none="Sin tenant" exclude={sharedWith} … />
  */
-export function EntityPicker<T extends AnyRecord>({
+export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = false>({
   entity,
   value,
   onChange,
+  clearable,
   onOpen,
   openTargets,
   onBrowseAll,
@@ -68,7 +81,6 @@ export function EntityPicker<T extends AnyRecord>({
   columns,
   browse = true,
   none,
-  onClear,
   exclude,
   placeholder,
   disabled,
@@ -82,18 +94,13 @@ export function EntityPicker<T extends AnyRecord>({
   browse?: boolean;
   /** Which records may be chosen at all: applied by the server under what is typed. */
   criteria?: Criteria<T>;
-  /** The field may stay empty: a first choice that answers `""` — `true` says «Ninguno», a
-   *  text is the screen's own word for it. */
+  /** A first choice that is none of the records, answered as `""` — `true` says «Ninguno», a text
+   *  is the screen's own word for it. */
   none?: boolean | string;
-  /** The choice can be removed: a × beside it, and erasing the name and leaving the field
-   *  (web-ui's `Picker onClear`). A field that is not required passes it. */
-  onClear?: () => void;
   /** Keys never offered — those already chosen elsewhere. Left out by the server. */
   exclude?: readonly string[];
-  value?: string;
-  /** The key chosen (`""` for `none`), and its record when the choice brought it — what a line
-   *  keeps beside the key so its cell names the choice without asking again. */
-  onChange: (id: string, chosen?: T) => void;
+  /** The key chosen; `null`, none. */
+  value?: string | null;
   /** Open the chosen record where the person asked — in composer,
    *  `(id, to) => openIn(api, entity.ref(id), to)`. */
   onOpen?: (id: string, to: OpenTarget) => void;
@@ -108,13 +115,16 @@ export function EntityPicker<T extends AnyRecord>({
   placeholder?: string;
   disabled?: boolean;
   "aria-label"?: string;
-}) {
+} & RecordChoice<T, MayBeEmpty>) {
+  // `RecordChoice` ties the two where the picker is written: one that may be left empty was given
+  // an `onChange` that takes `null`, and only that one says it.
+  const say = onChange as (id: string | null, chosen?: T) => void;
   const base = isList(entity) ? entity.entity : entity;
   const { metas } = useFramework();
   const opening = useRecordOpening();
   const lookup = useLookup(entity, {
     ...(criteria === undefined ? {} : { criteria }),
-    ...(value === undefined ? {} : { value }),
+    ...(value === undefined || value === null ? {} : { value }),
     ...(exclude === undefined ? {} : { exclude }),
   });
   // The chooser opens after the picker read the definition: it excludes from its first page.
@@ -141,7 +151,7 @@ export function EntityPicker<T extends AnyRecord>({
           const offered = chooserScopeOf(entity, scope);
           choose(
             base,
-            (id) => onChange(id),
+            (id) => say(id),
             query,
             offered.selection,
             offered.archived,
@@ -177,15 +187,17 @@ export function EntityPicker<T extends AnyRecord>({
               : look(lookup.chosen.record as T).name) ?? lookup.chosen.label)
       }
       onChange={(id) =>
-        onChange(id, lookup.options.find((one) => one.id === id)?.record as T | undefined)
+        id === null
+          ? say(null)
+          : say(id, lookup.options.find((one) => one.id === id)?.record as T | undefined)
       }
       // Typed text is the server's literal search; the options are its answer, drawn whole.
       onSearch={lookup.searchable ? lookup.search : undefined}
       // «Loading» only before there is anything: refining keeps the ten on screen.
       loading={lookup.loading && lookup.options.length === 0}
       // No «load more»: ten, and past them the server's search or the chooser.
-      onClear={onClear === undefined || disabled === true ? undefined : onClear}
-      onOpen={opens === undefined || value === "" ? undefined : opens}
+      clearable={clearable === true && disabled !== true}
+      onOpen={opens === undefined || !value ? undefined : opens}
       openTargets={targets}
       onBrowseAll={browseAll}
       placeholder={placeholder}
@@ -214,7 +226,7 @@ export function EntityPicker<T extends AnyRecord>({
           columns={columns}
           criteria={scope}
           onChoose={(id, row) => {
-            onChange(id, row);
+            say(id, row);
             setChoosing(false);
           }}
           onClose={() => setChoosing(false)}

@@ -41,7 +41,7 @@ export type Importacion = {
   version: number;
 };
 
-/** The way, in order. «Anulada» is a way out: the entity leaves it apart. */
+/** The way, in order: what the server moves a record along, and asks for from each step on. */
 export const CAMINO = [
   "ordered",
   "invoiced",
@@ -130,7 +130,7 @@ const rutas = restEntity<Importacion, "avanzar" | "anular">("compras:importacion
 });
 
 export const importaciones = presented(rutas, {
-  stages: CAMINO,
+  exits: ["cancelled"],
   tones: { state: { received: "good", cancelled: "bad" } },
   columns: ["code", "supplier", "country", "state", "value"],
   card: (one) => ({
@@ -260,6 +260,6 @@ export function servidorDeImportaciones() {
 }
 
 /** The stages by their word, as the model says them. */
-export const ETAPAS = stagesOf(importacionMeta, "state", { only: CAMINO }).map(
+export const ETAPAS = stagesOf(importacionMeta, "state", { exits: ["cancelled"] }).map(
   (one) => one.label,
 );

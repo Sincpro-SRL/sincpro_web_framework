@@ -255,7 +255,12 @@ function InvoiceView({ api, resource }: ViewProps) {
           name="customer_id"
           // Inside a workspace the picker opens the chosen and «see all…» there by itself.
           as={({ value, set }) => (
-            <EntityPicker entity={customers} value={String(value ?? "")} onChange={set} />
+            <EntityPicker
+              entity={customers}
+              value={typeof value === "string" ? value : null}
+              onChange={set}
+              clearable
+            />
           )}
         />
         <RecordField record={invoice} name="notes" />
@@ -358,8 +363,21 @@ with the camera:
 
 Pictures are a grid and the rest a list, unless `layout` says otherwise. In a screen that names no
 fields each is a page of its own, as any list inside a record. A page of a longer list is only read:
-written back whole it would delete what it did not bring. `useUploads` is the same with a drawing of
-your own. Story 126.
+written back whole it would delete what it did not bring. Story 126.
+
+`useUploads` is the same sending with a drawing of your own, and `attachmentOfSending` hands each one
+to web-ui as it draws files — how far it is, or why it did not arrive and whether to offer it again:
+
+```tsx
+const uploads = useUploads({ entity: "gallery:album", id: album.id, field: "photos" });
+
+<Attachments
+  files={[...attachmentsOf(album.photos), ...uploads.files.map(attachmentOfSending)]}
+  onAdd={(files) => files.forEach((file) => uploads.send(file))}
+  onRetry={(file) => void uploads.retry(file.id)}
+  onRemove={(file) => uploads.remove(file.id)}
+/>;
+```
 
 ### A pile of them, one after another
 

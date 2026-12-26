@@ -199,6 +199,10 @@ export async function sendFile(
   return published;
 }
 
+/** How much of a transfer went, as a person reads it: 0 to 100, whole. */
+export const percentOf = (fraction: number): number =>
+  Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+
 /** A size as a person reads it: «5 MB», «300 KB». */
 function sizeText(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;

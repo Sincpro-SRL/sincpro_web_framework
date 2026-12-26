@@ -29,7 +29,7 @@ export function NextStageTag<T extends AnyRecord>({
   const meta = knownModelOf(metas, entity);
   const way = wayOf("NextStageTag", entity, meta, asked);
   const [next] =
-    way === undefined ? [] : stagesAhead(meta, record, way.field, { only: way.only, locale });
+    way === undefined ? [] : stagesAhead(meta, record, way.field, { ...way.path, locale });
   if (next === undefined || next.needs.length === 0) return null;
   const copy = stagesCopy();
   return next.missing.length === 0 ? (

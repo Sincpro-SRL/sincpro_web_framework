@@ -16,7 +16,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowRight } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { CAMINO } from "./support/importaciones";
 import { operations as commands } from "./support/imports-contract/imports/adapters/generated/client";
 import { shipments as generated } from "./support/imports-contract/imports/adapters/generated/entities";
 import type {
@@ -45,7 +44,7 @@ export default meta;
 type Story = StoryObj;
 
 const importaciones = presented(generated, {
-  stages: CAMINO,
+  exits: ["cancelled"],
   tones: { state: { received: "good", cancelled: "bad" } },
   columns: ["code", "supplier", "country", "state", "value"],
 });

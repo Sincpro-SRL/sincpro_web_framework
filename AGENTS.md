@@ -143,9 +143,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **A chip of the bar is read by its `title`** (web-ui 2.14): it is drawn in parts —
   `campo · comparación · valor` —, so «Cliente: Globex Bolivia» is no element's text. And
   Backspace on the empty bar MARKS the last chip; a second one removes it.
-- **The way of a record is said once, with its entity** (`presented(entity, { stages })`): the list's
-  figures, the bar, `NextStage` and `NextStageTag` read it through `wayOf`. A screen never lists the
-  stages again, nor counts them one by one: `useStages` is ONE grouped question. What the next stage
+- **The ways OUT of a record's state are said once, with its entity** (`presented(entity, { exits })`),
+  and never its stages: the list's figures, the bar, `NextStage` and `NextStageTag` read it through
+  `wayOf`, and a stage the backend adds appears by itself. A screen does not list the stages, nor
+  counts them one by one: `useStages` is ONE grouped question. What the next stage
   asks for is read over what is typed; which stage it is and what comes later, over the STORED
   record — else a field leaves «Further on» under the hand that types it.
 - **How a record LOOKS is declared with `presented(entity, { option, row, card })`**

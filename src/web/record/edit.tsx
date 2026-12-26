@@ -393,19 +393,15 @@ export function RecordField<T extends Record<string, unknown>>({
     return (
       <RelationPicker
         target={target}
-        value={id}
-        onChange={(next) => edit.set(relation.key, next)}
+        value={id === "" ? null : id}
+        // Emptied, the record held beside the key goes too.
+        onChange={(next) => {
+          edit.set(relation.key, next);
+          if (next === null && relation.held) edit.set(relation.relation, null);
+        }}
         label={view.label}
-        // Not required, it can be emptied: the key — and the record held beside it — go null.
         // The relation's own state, and its key's: a screen may name either.
-        onClear={
-          state.required || edit.state(relation.key).required
-            ? undefined
-            : () => {
-                edit.set(relation.key, null);
-                if (relation.held) edit.set(relation.relation, null);
-              }
-        }
+        clearable={!state.required && !edit.state(relation.key).required}
       />
     );
   }

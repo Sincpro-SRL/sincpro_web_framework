@@ -2,6 +2,7 @@
 
 import {
   isWorthSendingAgain,
+  percentOf,
   type Published,
   sendFile,
   type UploadAbout,
@@ -15,8 +16,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type SendingFile = {
   id: string;
   file: File;
-  /** 0 to 1 while it goes; `null` before its turn. */
-  progress: number | null;
+  /** 0 to 100 while it goes; `null` before its turn. */
+  percent: number | null;
   /** Why it was not taken, in the copy's words; `null` while it goes. */
   error: string | null;
   /** Whether the same file is worth sending again (`isWorthSendingAgain`). */
@@ -50,6 +51,7 @@ let given = 0;
  *
  *     const uploads = useUploads({ entity: "Entrega", id, field: "fotos" });
  *     for (const file of files) void uploads.send(file).published.then(…);
+ *     <Attachments files={[...stored, ...uploads.files.map(attachmentOfSending)]} … />
  *
  * Context: one file at a time is a field that holds one; a delivery is photographed ten times.
  * One that is refused does not stop the others, and leaving the screen stops them all.
@@ -90,14 +92,14 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
         if (signal.aborted || where === undefined || wire === undefined) return undefined;
         const published = await sendFile(wire, where, file, target, {
           signal,
-          onProgress: (fraction) => say({ progress: Math.min(1, Math.max(0, fraction)) }),
+          onProgress: (fraction) => say({ percent: percentOf(fraction) }),
         });
         if (signal.aborted) return undefined;
         setFiles((was) => was.filter((one) => one.id !== id));
         return published;
       } catch (error) {
         say({
-          progress: null,
+          percent: null,
           error: uploadRefusalOf(error),
           retryable: isWorthSendingAgain(error),
         });
@@ -119,10 +121,7 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
       const id = `sending-${given}`;
       // Nowhere to send it: as `useUpload`, nothing is kept.
       if (!available) return { id, published: Promise.resolve(undefined) };
-      setFiles((was) => [
-        ...was,
-        { id, file, progress: null, error: null, retryable: false },
-      ]);
+      setFiles((was) => [...was, { id, file, percent: null, error: null, retryable: false }]);
       return { id, published: transfer(id, file) };
     },
     [transfer, available],

@@ -3,7 +3,7 @@
 import type { Published } from "@sincpro/web-framework/core/files";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { useUploads } from "@sincpro/web-framework/react/useUploads";
-import { attachmentOf } from "@sincpro/web-framework/web/files";
+import { attachmentOf, attachmentOfSending } from "@sincpro/web-framework/web/files";
 import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import type { FileLook } from "@sincpro/web-framework/web/record/fileControl";
 import { useNotSent } from "@sincpro/web-framework/web/record/notSent";
@@ -105,16 +105,12 @@ export function FilesControl({
   });
   const files: AttachmentFile[] = [
     ...stored,
-    ...uploads.files.map(({ id, file, progress, error, retryable }): AttachmentFile => {
-      const { url, ...local } = localOf(id, file);
-      return {
-        ...local,
-        ...(file.type.startsWith("image/") ? { thumbnail: url } : {}),
-        ...(error === null
-          ? { status: "uploading", progress: Math.round((progress ?? 0) * 100) }
-          : { status: "failed", error, retryable }),
-      };
-    }),
+    ...uploads.files.map((one): AttachmentFile => ({
+      ...attachmentOfSending(one),
+      ...(one.file.type.startsWith("image/")
+        ? { thumbnail: localOf(one.id, one.file).url }
+        : {}),
+    })),
   ];
   const window = (
     <FilePreviewDialog

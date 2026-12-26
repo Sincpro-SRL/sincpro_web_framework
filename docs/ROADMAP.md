@@ -3051,8 +3051,8 @@ Found adopting 5.20 in an application that uses it every day, in its back office
 - **The stage bar on a phone draws a number for every stage but the current one** («1 · In review ·
   3 · 4»): nobody knows what 3 is. It is web-ui's `StatusBar`.
 - **A file that arrived and is not in the record yet.** An application whose own command takes the
-  upload joins by hand what is on its way, what arrived and what was refused, to hand
-  `Attachments` one list: over a hundred lines that `useUploads` could answer.
+  upload joins by hand what is on its way, what arrived and what was refused. `attachmentOfSending`
+  draws the first; the other two are still over fifty lines that `useUploads` could answer.
 - **A stored record that is closed.** «Read only once it is stored and of last year» is not the
   model's to say: `readonly_when` freezes the new record too. It is sincpro_framework's to say.
 - **`SincproApp` takes no `savedViews`**: they are `FrameworkProvider`'s, and an application that

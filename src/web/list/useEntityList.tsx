@@ -232,10 +232,8 @@ export function useEntityList<
   const identity = meta?.identity ?? "id";
   const idOf = (row: T) => String(row[identity]);
   const [present, setPresent] = useState<string>(views[0] ?? "table");
-  /** The columns the person chose; `undefined`: the list's own. */
-  const [columnsChosen, setColumnsChosen] = useState<readonly string[] | undefined>();
-  /** How they arranged them; `undefined`: as the list says. */
-  const [columnsLayout, setColumnsLayout] = useState<ColumnLayout | undefined>();
+  /** How the person left the columns: as they arranged them here, or as the view they opened. */
+  const [columnsLeft, setColumnsLeft] = useState<Pick<SavedLook, "columns" | "layout">>({});
 
   // 2. The box search: opened to choose on what was typed in a picker (`chooserRef(query)`), it
   // starts searched; then its text is a draft until Enter — typing asks the server nothing.
@@ -310,8 +308,7 @@ export function useEntityList<
     present,
     views,
     pivot,
-    columnsChosen,
-    columnsLayout,
+    columnsLeft,
     embedded,
     editable,
   });
@@ -473,11 +470,10 @@ export function useEntityList<
         ? undefined
         : {
             list: definition?.key ?? listing.entity.kind,
-            look: { face: present, columns: columnsChosen, layout: columnsLayout },
+            look: { face: present, layout: face.columnsLayout },
             onLook: (look: SavedLook) => {
               if (views.includes(look.face)) setPresent(look.face);
-              setColumnsChosen(look.columns);
-              setColumnsLayout(look.layout);
+              setColumnsLeft({ columns: look.columns, layout: look.layout });
             },
           },
       draft,
@@ -495,11 +491,9 @@ export function useEntityList<
     /** The faces' pieces: the same set read as a table, rows, a sheet, a pivot, cards, tiles. */
     face: {
       columns: face.columns,
-      columnsChosen,
-      chooseColumns: setColumnsChosen,
       arrangeable: arrangeable ?? (keepsViews && own && savedViews !== undefined),
-      columnsLayout,
-      arrangeColumns: setColumnsLayout,
+      columnsLayout: face.columnsLayout,
+      arrangeColumns: (layout: ColumnLayout) => setColumnsLeft({ layout }),
       totalled,
       rowActions: rows.rowActions,
       // A record of a tree is moved to another place by its field, never dragged among the rest.
