@@ -4,8 +4,9 @@ import { type AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { Fields } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {
+  aboutOne,
   RecordScreenContext,
-  useScreenState,
+  useBlocksState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Disclosure as FoldedSection, Skeleton, useFormIndexEntry } from "@sincpro/web-ui";
 import {
@@ -31,7 +32,7 @@ import {
  * line, and where two columns would be two strips — a phone, a panel — the side follows below.
  */
 export function Columns({ side, children }: { side: ReactNode; children: ReactNode }) {
-  const state = useScreenState("Columns");
+  const state = useBlocksState("Columns");
   const [place, width] = useOwnWidth();
   // The same tree in all three: a window made narrower moves the side, never starts over what is
   // being typed in it.
@@ -124,14 +125,15 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
   title: string;
   /** Its fields. */
   names?: readonly string[] | undefined;
-  /** What it says closed: a count, a date, «Nothing yet». */
+  /** What it says closed: a count, a date, «Nothing yet». A function reads the record it is about:
+   *  on a screen about several, inside one of their blocks. */
   detail?: ReactNode | ((record: T) => ReactNode);
   /** Its blocks, drawn when it is first opened. */
   children?: ReactNode;
 }) {
-  const { reading } = useScreenState("Disclosure");
-  const { edit, entity } = reading;
-  const kept = `sincpro/record/${entity.key}/${id}`;
+  const state = useBlocksState("Disclosure");
+  const { reading } = state;
+  const kept = `sincpro/record/${reading?.entity.key ?? "several"}/${id}`;
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState(false);
   // After the first drawing: a server draws it closed, and so must the browser's first.
@@ -146,8 +148,9 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
       return said === at || said.startsWith(`${at}/`);
     });
   const needed =
-    Object.keys(edit.errors).some(calls) ||
-    ((edit.dirty || reading.isNew) && edit.missing.some(calls));
+    reading !== null &&
+    (Object.keys(reading.edit.errors).some(calls) ||
+      ((reading.edit.dirty || reading.isNew) && reading.edit.missing.some(calls)));
   const expanded = open || needed;
   const place = useFormIndexEntry(title);
   useEffect(() => {
@@ -157,7 +160,11 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
     <div id={place} className="min-w-0 scroll-mt-3">
       <FoldedSection
         title={title}
-        detail={typeof detail === "function" ? detail(reading.record as T) : detail}
+        detail={
+          typeof detail === "function"
+            ? detail(aboutOne("Disclosure", state).reading.record as T)
+            : detail
+        }
         expanded={expanded}
         onExpandedChange={(next) => {
           setOpen(next);

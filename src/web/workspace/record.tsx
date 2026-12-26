@@ -5,7 +5,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { nameOf } from "@sincpro/criteria";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain } from "@sincpro/web-framework/core/explain";
+import { refusalOf } from "@sincpro/web-framework/core/explain";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
@@ -21,12 +21,6 @@ import { placementIn, useViewOf } from "@sincpro/web-framework/web/workspace/vie
 import { useRecordInWorkspace } from "@sincpro/web-framework/web/workspace/workspace";
 import { type DockMoment, useToastIfAny } from "@sincpro/web-ui";
 import { useRef, useState } from "react";
-
-/** A save's refusal as a sentence — its heading when the server gave no detail. */
-function refusalOf(failure: unknown): string {
-  const said = explain(failure);
-  return said.sentence || said.heading;
-}
 
 /** Who made a record, or changed it last, and when: `Record.Audit`'s. */
 export type Stamp = { at: string; by?: string };

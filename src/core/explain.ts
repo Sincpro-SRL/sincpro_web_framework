@@ -1,6 +1,6 @@
 import { failureOf, TransportError } from "@sincpro/client-framework";
 import { frameworkCopy, notStoredCopy } from "@sincpro/web-framework/core/copy";
-import { NotChangeable } from "@sincpro/web-framework/core/edit";
+import { errorsByField, NotChangeable } from "@sincpro/web-framework/core/edit";
 import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { NotGrouped } from "@sincpro/web-framework/core/groups";
 import { isRepeatable } from "@sincpro/web-framework/core/repeatable";
@@ -102,4 +102,19 @@ function declaresKind(error: unknown): boolean {
   const own = (error as { failureKind?: unknown }).failureKind;
   const ofClass = (error.constructor as { failureKind?: unknown } | undefined)?.failureKind;
   return typeof own === "string" || typeof ofClass === "string";
+}
+
+/** What a refused save said of each field, by where it points (`pathOf`): the server's word, or that
+ *  its file did not arrive. */
+export function fieldErrorsOf(failure: unknown): Record<string, string> {
+  if (failure instanceof TransportError) return errorsByField(failure.problem?.errors);
+  if (failure instanceof FileNotSent)
+    return Object.fromEntries(failure.fields.map((name) => [name, failure.message]));
+  return {};
+}
+
+/** A save's refusal as a sentence — its heading when the server gave no detail. */
+export function refusalOf(failure: unknown): string {
+  const said = explain(failure);
+  return said.sentence || said.heading;
 }

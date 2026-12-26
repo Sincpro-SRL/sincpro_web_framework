@@ -3103,3 +3103,28 @@ lists of every context's entities, models, views and menu.
 **Not done, on purpose:** a list's columns from another context. A column needs its data in the page's
 reading — else it reads once per row —, and what the server lets another context add to a search is
 not decided. It enters with an application that needs it.
+
+## Several aggregates, none the owner (2026-12-26)
+
+A record screen is about one record, and every other one on it is its guest. The screen that follows a
+sale, its invoice and its deliveries is about none in particular, and an application in production that
+needed one wrote by hand what waits for what, two saves and which of them arrived.
+[Several aggregates](aggregates.md), story 131.
+
+- **`useAggregates`** declares them by name — each one read off the ones before it — and governs them:
+  what is unsaved, one save in order, what was refused, the key a new one takes from another. **`store`**
+  hands the same save to one use case of the backend, when all or nothing is the rule.
+- **`AggregatesProvider`, `useAggregate(entity)`** share them: a section asks for its own.
+- **`AggregatesScreen`** is the screen, with the blocks of `RecordScreen`. A block is about the record
+  around it and never about the screen, so one written for a record is drawn there and in a page with no
+  workspace.
+- **`useRecord(entity, null)`** answers `absent`: there is none, and it says so in its type.
+- **What a sequence of gestures at random found** (`tests/aggregatesAtRandom.test.tsx`), and no scene
+  had: what a save left was still said of the next sale opened, and a sale opened while another was being
+  stored was the one `onSaved` told. Every opening is its own now.
+- **`useScreenRecord(entity)` answered the nearest record whatever its entity.** It walks up to the one
+  asked for; with none around, it still answers the nearest, and the console says it. **For the next
+  major:** that is an error.
+
+**Not done, on purpose:** the set read on the server (`initial`), a draft of the set, and N new children
+declared at once — new lines are their parent's. Each enters with an application that needs it.

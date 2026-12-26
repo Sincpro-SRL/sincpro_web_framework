@@ -103,6 +103,10 @@ export {
   type Asked,
 } from "@sincpro/web-framework/web/record/ActionButton";
 export {
+  dirtyOfAggregates,
+  refusalOfAggregates,
+} from "@sincpro/web-framework/web/record/aggregates";
+export {
   type AnswersOf,
   type AskedField,
   type AskField,
@@ -190,6 +194,10 @@ export {
   type AutoReloadState,
   useAutoReload,
 } from "@sincpro/web-framework/web/useAutoReload";
+export {
+  AggregatesScreen,
+  type AggregatesScreenProps,
+} from "@sincpro/web-framework/web/workspace/AggregatesScreen";
 export { type BoundedContextScreens } from "@sincpro/web-framework/web/workspace/boundedContexts";
 export {
   entityView,
@@ -220,20 +228,19 @@ export {
   EntityRecord,
   RecordScreen,
   type RecordScreenProps,
-  type RelatedLink,
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
 export {
   type RecordAddition,
   recordPoint,
 } from "@sincpro/web-framework/web/workspace/recordScreen/added";
 export type { FieldDrawn } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
+export type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";
 export { useRecordNotices } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
 export {
   type RelatedRecords,
   useRelatedRecords,
 } from "@sincpro/web-framework/web/workspace/recordScreen/Related";
 export {
-  type ReadyRecord,
   useScreenColumns,
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";

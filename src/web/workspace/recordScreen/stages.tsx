@@ -6,8 +6,8 @@ import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages"
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
 import { Disclosure } from "@sincpro/web-framework/web/workspace/recordScreen/layout";
 import {
+  recordPart,
   type RecordScreenState,
-  screenPart,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Block, FormSection, Record } from "@sincpro/web-ui";
@@ -71,7 +71,7 @@ export function askedFields({ next, later }: StillAsked): ReadonlySet<string> {
  * bar (forge's `ISSUE_STAGES`). Which values are ways out is said once with the entity
  * (`presented(entity, { exits })`); the stages, their names and their order are the model's.
  */
-export const Stages = screenPart<StagesProps>("Stages", (asked, { reading }) => {
+export const Stages = recordPart<StagesProps>("Stages", (asked, { reading }) => {
   const { meta, locale, entity, record } = reading;
   const way = wayOf("RecordScreen.Stages", entity, meta, asked);
   if (way === undefined) return null;

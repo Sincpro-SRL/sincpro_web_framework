@@ -21,6 +21,7 @@ const RUNNABLE = [
   "docs/values-and-records.md",
   "docs/lists.md",
   "docs/records.md",
+  "docs/aggregates.md",
   "docs/interactions.md",
   "docs/stages.md",
   "docs/commands.md",

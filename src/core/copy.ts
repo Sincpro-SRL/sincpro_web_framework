@@ -112,6 +112,10 @@ export type FrameworkCopy = {
     noneRelated: string;
     saveAggregate: string;
     discardAggregate: string;
+    /** Several records saved together: which ones a save stores, by their names. */
+    savesTogether: (names: readonly string[]) => string;
+    /** What a save left undone, and the ones stored before it. */
+    refusedTogether: (refused: readonly string[], saved: readonly string[]) => string;
   };
   picker: {
     /** The button beside a many2one that opens the chooser over the whole set. */
@@ -397,6 +401,9 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     noneRelated: "None yet.",
     saveAggregate: "Save",
     discardAggregate: "Discard",
+    savesTogether: (names) => `Saves ${names.join(", ")}.`,
+    refusedTogether: (refused, saved) =>
+      `${saved.length === 0 ? "" : `Saved: ${saved.join(", ")}. `}Not saved: ${refused.join(", ")}.`,
   },
   picker: {
     browse: "Search all",
@@ -569,6 +576,9 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     noneRelated: "Todavía no hay.",
     saveAggregate: "Guardar",
     discardAggregate: "Descartar",
+    savesTogether: (names) => `Se guarda ${names.join(", ")}.`,
+    refusedTogether: (refused, saved) =>
+      `${saved.length === 0 ? "" : `Se guardó: ${saved.join(", ")}. `}No se guardó: ${refused.join(", ")}.`,
   },
   picker: {
     browse: "Buscar en todos",

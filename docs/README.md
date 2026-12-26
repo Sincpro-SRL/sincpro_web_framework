@@ -11,6 +11,7 @@ runnable example, the reference, and what it does not do.
 | Setting up an application                          | [Getting started](getting-started.md)                          |
 | Showing N records: search, filter, group, page     | [Lists](lists.md)                                              |
 | Showing and editing one record                     | [Records](records.md)                                          |
+| Following several records in one screen            | [Several aggregates](aggregates.md)                            |
 | Writing how a value or a record reads              | [Values and records](values-and-records.md)                    |
 | Showing where N records are on their way           | [Stages](stages.md)                                            |
 | Acting: a Command or a use case                    | [Commands](commands.md)                                        |
@@ -31,6 +32,7 @@ runnable example, the reference, and what it does not do.
 | [Values and records](values-and-records.md)       | How does a value or a record read the same in a cell, a card and a link?         |
 | [Lists](lists.md)                                 | How are N records searched, grouped and paged without freezing?                  |
 | [Records](records.md)                             | How is one record edited without losing or overwriting work?                     |
+| [Several aggregates](aggregates.md)               | How are a sale, its invoice and its deliveries worked on as one?                 |
 | [Stages](stages.md)                               | How many wait in each stage, and what does each one lack?                        |
 | [Commands](commands.md)                           | How does a screen act once, after showing what it would do?                      |
 | [Interactions](interactions.md)                   | How do several people move one process, and who says which step follows?         |
@@ -90,6 +92,7 @@ hook and draw your own, or go straight to the loose piece.
 | What hangs off a record, counted      | `RecordScreen links` (`RelatedLink`: entity, `where`, title)                 | `useCounts`                            | `listRef`                                                    |
 | A relation as a card                  | `RecordScreen.Related`, `RecordScreen.Summary`                               | `useRelatedRecords`, `useScreenRecord` | web-ui's `RecordCard`                                        |
 | Several records in one screen         | `RecordScreen.Aggregate`                                                     | `useScreenRecord`                      | —                                                            |
+| Several records, none the owner       | `AggregatesScreen`, `AggregatesProvider`                                     | `useAggregates`, `useAggregate`        | `dirtyOfAggregates`, `refusalOfAggregates`                   |
 | The notices, on a hand-written screen | —                                                                            | `useRecordNotices`                     | web-ui's `Record.Notice`                                     |
 | A block laid out as the form          | —                                                                            | `useScreenColumns`                     | —                                                            |
 | Who is who in a history               | `SincproApp people`, `FrameworkProvider people`, `ModelDefinitions people`   | `usePeopleOf`                          | the application's use case                                   |

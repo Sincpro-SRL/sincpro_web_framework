@@ -1,22 +1,32 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
+import {
+  AggregatesContext,
+  useJoinedAggregate,
+} from "@sincpro/web-framework/react/aggregates";
+import {
+  type ReadyRecord,
+  type RecordReading,
+  useRecord,
+} from "@sincpro/web-framework/react/useRecord";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,
+  type BlockRecord,
+  buttonsOf,
   stateWithin,
   useBlockActions,
+  useBlockRecord,
   useReloadUntyped,
   useStatus,
 } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
 import { Fields } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {
-  type ReadyRecord,
   RecordScreenContext,
+  useBlocksState,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import {
@@ -30,6 +40,7 @@ import {
 import {
   type ComponentProps,
   type ReactNode,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -37,12 +48,8 @@ import {
 } from "react";
 
 /** The words, the state and the ways in of a record that is not the screen's: what the screen's
- *  own says in its heading. */
-type AggregateProps<T extends AnyRecord> = {
-  /** Whose record it is. The screen's own entity: the screen's record, nothing read again. */
-  entity: Entity<T>;
-  /** Which one: its key, or the key read off the screen's record. `null`: there is none. */
-  id?: string | null | ((record: never) => string | null | undefined) | undefined;
+ *  own says in its heading. The screen's own entity is the screen's record: nothing read again. */
+type AggregateProps<T extends AnyRecord> = BlockRecord<T> & {
   /** What heads its block. Without it, its model's name. */
   title?: string | undefined;
   hint?: string | undefined;
@@ -92,6 +99,11 @@ type AggregateProps<T extends AnyRecord> = {
  * «More», each saying whose it is — in sight when the opened record has no step of its own. A button in the form is for what is beside the workflow
  * (`BlockActions`).
  *
+ * On a screen about several (`AggregatesScreen`, or anything under an `AggregatesProvider`) no one is
+ * the screen's: each is typed into where it is and stored with the others by the one save of the
+ * screen. One the screen did not declare — each of the deliveries of a list — joins that save. With
+ * no dock around, a block draws its workflow in its own heading.
+ *
  * Each reads again when a write names its entity (`Change.entities`): a Command that changes two
  * aggregates declares both on the server (sincpro_framework's `entity_tags`), and every screen
  * that shows either hears it.
@@ -100,18 +112,25 @@ type AggregateProps<T extends AnyRecord> = {
  * with — were two screens joined by a smart button, each with half of the answer.
  */
 export function Aggregate<T extends AnyRecord>(props: AggregateProps<T>) {
-  const state = useScreenState("Aggregate");
-  const { entity } = props;
+  const { reading } = useBlocksState("Aggregate");
+  const isAmongSeveral = useContext(AggregatesContext) !== null;
+  const which = useBlockRecord("Aggregate", props);
   const [typedIn, setTypedIn] = useState<string | null>(null);
-  if (entity.key === state.reading.entity.key) return <OwnAggregate {...props} />;
-  const id =
-    typeof props.id === "function" ? props.id(state.reading.record as never) : props.id;
-  // A new record has no other yet; and another one opened starts its block over — once what is
-  // typed in this one is saved or discarded: a refresh that points elsewhere never drops it.
-  const asked = state.reading.isNew ? null : id;
-  const shown = typedIn ?? asked;
-  if (shown === null || shown === undefined || shown === "") return props.absent ?? null;
-  return <OtherAggregate key={shown} {...props} id={shown} onTyped={setTypedIn} />;
+  const { entity, absent = null } = props;
+  if (which.held !== undefined)
+    return which.held.status === "absent" ? (
+      absent
+    ) : (
+      <AggregateBlock {...props} reading={which.held} isBeingTyped={which.held.edit.dirty} />
+    );
+  if (!isAmongSeveral && entity.key === reading?.entity.key)
+    return <OwnAggregate {...props} />;
+  // Another one opened starts its block over — once what is typed in this one is saved or
+  // discarded: a refresh that points elsewhere never drops it.
+  const shown = typedIn ?? which.id;
+  if (shown === null || shown === undefined || shown === "") return absent;
+  const Block = isAmongSeveral ? JoinedAggregate : OtherAggregate;
+  return <Block key={shown} {...props} id={shown} onTyped={setTypedIn} />;
 }
 
 /** What heads an aggregate's blocks: a group of sections, or one section. */
@@ -181,37 +200,104 @@ function drawnAlike(before: readonly DockAction[], now: readonly DockAction[]): 
   );
 }
 
-function OtherAggregate<T extends AnyRecord>({
-  entity,
+type ReadAggregateProps<T extends AnyRecord> = AggregateProps<T> & {
+  id: string;
+  /** This record holds what was typed (its key), or no longer does (`null`). */
+  onTyped: (id: string | null) => void;
+};
+
+/** One a block reads by itself on a screen about several — each delivery of a sale —: typed into
+ *  where it is, and stored with the others. */
+function JoinedAggregate<T extends AnyRecord>({
   id,
+  onTyped,
+  ...props
+}: ReadAggregateProps<T>) {
+  const reading = useRecord(props.entity, id);
+  useJoinedAggregate(reading);
+  const { dirty } = reading.edit;
+  useEffect(() => onTyped(dirty ? id : null), [onTyped, id, dirty]);
+  return <AggregateBlock {...props} reading={reading} isBeingTyped={dirty} />;
+}
+
+/** Another record on the screen of one: read until its «Edit» is pressed, and it saves itself. */
+function OtherAggregate<T extends AnyRecord>({
+  id,
+  onTyped,
+  ...props
+}: ReadAggregateProps<T>) {
+  const read = useRecord(props.entity, id);
+  const [editing, setEditing] = useState(false);
+  const { edit } = read;
+  useEffect(() => onTyped(edit.dirty ? id : null), [onTyped, id, edit.dirty]);
+  const copy = frameworkCopy().record;
+  const save = () => void edit.save().then((stored) => stored && setEditing(false));
+  const discard = () => {
+    edit.discard();
+    setEditing(false);
+  };
+  return (
+    <AggregateBlock
+      {...props}
+      reading={editing ? read : readOnly(read)}
+      isBeingTyped={editing}
+      editControls={
+        editing ? (
+          <>
+            <Button size="sm" role="secondary" onClick={discard} disabled={edit.saving}>
+              {copy.discardAggregate}
+            </Button>
+            <Button
+              size="sm"
+              role="primary"
+              onClick={save}
+              busy={edit.saving}
+              disabled={!edit.dirty || edit.missing.length > 0}
+            >
+              {copy.saveAggregate}
+            </Button>
+          </>
+        ) : edit.writable ? (
+          <Button size="sm" role="ghost" onClick={() => setEditing(true)}>
+            {copy.editAggregate}
+          </Button>
+        ) : null
+      }
+    />
+  );
+}
+
+/** A record drawn as a block: its name and its state, its workflow, and its fields. */
+function AggregateBlock<T extends AnyRecord>({
+  entity,
   title,
   hint,
   grouped,
   children,
-  onTyped,
-}: AggregateProps<T> & {
-  id: string;
-  /** This record holds what was typed (its key), or no longer does (`null`). */
-  onTyped: (id: string | null) => void;
+  reading,
+  isBeingTyped,
+  editControls = null,
+}: Omit<AggregateProps<T>, "id" | "name" | "absent"> & {
+  reading: RecordReading<T>;
+  /** Its save comes first: its actions wait. */
+  isBeingTyped: boolean;
+  /** The buttons that open and close its edit, when it is edited apart. */
+  editControls?: ReactNode;
 }) {
-  const state = useScreenState("Aggregate");
-  const read = useRecord(entity, id);
-  const [editing, setEditing] = useState(false);
-  const reading = editing ? read : readOnly(read);
-  const { edit } = read;
+  const state = useBlocksState("Aggregate");
+  const { edit, id } = reading;
   // Leaving the screen asks for this record's unsaved work as it does for the screen's own.
-  const { holdUnsaved } = state;
+  const { holdUnsaved, offerInDock } = state;
   const block = useId();
   useEffect(() => {
     holdUnsaved(block, edit.unsaved);
-    onTyped(edit.dirty ? id : null);
     return () => holdUnsaved(block, false);
-  }, [holdUnsaved, onTyped, block, id, edit.dirty, edit.unsaved]);
-  const ready = reading.status === "ready";
+  }, [holdUnsaved, block, edit.unsaved]);
+  const stored = reading.status === "ready" && !reading.isNew ? reading.record : undefined;
   const scope = useActionScope<T>({
     name: `RecordScreen.Aggregate(${entity.key})`,
     keyOf: () => id,
-    subjects: ready ? [reading.record] : [],
+    subjects: stored === undefined ? [] : [stored],
     meta: reading.meta,
     entity,
     record: true,
@@ -221,25 +307,21 @@ function OtherAggregate<T extends AnyRecord>({
   const copy = frameworkCopy().record;
   const named = title ?? (nameOf(reading.meta, reading.locale) || undefined);
   const status = useStatus(reading);
-  // Its workflow goes to the dock, saying whose it is — not while it is being typed into: its
-  // save comes first. The dock is told when what it draws changes; a press runs the latest.
-  const offered: DockAction[] =
-    !ready || editing || state.hidden
-      ? []
-      : scope.offered(reading.record).map((one) => {
-          const action = dockActionOf(one);
-          return {
-            ...action,
-            id: `${entity.key}/${id}/${one.id}`,
-            group: named === undefined ? undefined : { label: named, status },
-          };
-        });
+  const workflow = stored === undefined || isBeingTyped ? [] : scope.offered(stored);
+  // Its workflow goes to the dock, saying whose it is. The dock is told when what it draws
+  // changes; a press runs the latest.
+  const offered: DockAction[] = state.hidden
+    ? []
+    : workflow.map((one) => ({
+        ...dockActionOf(one),
+        id: `${entity.key}/${id}/${one.id}`,
+        group: named === undefined ? undefined : { label: named, status },
+      }));
   const latest = useRef(offered);
   latest.current = offered;
   const told = useRef<readonly DockAction[]>([]);
-  const { offerInDock } = state;
   useEffect(() => {
-    if (drawnAlike(told.current, latest.current)) return;
+    if (offerInDock === null || drawnAlike(told.current, latest.current)) return;
     told.current = latest.current;
     offerInDock(
       block,
@@ -252,7 +334,7 @@ function OtherAggregate<T extends AnyRecord>({
   useEffect(
     () => () => {
       told.current = [];
-      offerInDock(block, []);
+      offerInDock?.(block, []);
     },
     [offerInDock, block],
   );
@@ -270,11 +352,6 @@ function OtherAggregate<T extends AnyRecord>({
     );
   const { actions, beside, blocks } = aggregateParts(children);
   const inside = stateWithin(state, reading as ReadyRecord<T>);
-  const save = () => void edit.save().then((stored) => stored && setEditing(false));
-  const discard = () => {
-    edit.discard();
-    setEditing(false);
-  };
   return (
     // Its fields are its own: the screen's record may have some of the same name (`Problems`).
     <div data-record-aggregate={entity.key} className="contents">
@@ -284,31 +361,11 @@ function OtherAggregate<T extends AnyRecord>({
         hint={hint}
         status={status}
         actions={
-          editing ? (
-            <>
-              <Button size="sm" role="secondary" onClick={discard} disabled={edit.saving}>
-                {copy.discardAggregate}
-              </Button>
-              <Button
-                size="sm"
-                role="primary"
-                onClick={save}
-                busy={edit.saving}
-                disabled={!edit.dirty || edit.missing.length > 0}
-              >
-                {copy.saveAggregate}
-              </Button>
-            </>
-          ) : (
-            <>
-              {blockActions.buttons}
-              {edit.writable ? (
-                <Button size="sm" role="ghost" onClick={() => setEditing(true)}>
-                  {copy.editAggregate}
-                </Button>
-              ) : null}
-            </>
-          )
+          <>
+            {isBeingTyped && editControls !== null ? null : blockActions.buttons}
+            {offerInDock === null ? buttonsOf(workflow, reading, "workflow") : null}
+            {editControls}
+          </>
         }
       >
         {/* Under its own record: an action's component reads it as its blocks do. */}
@@ -320,12 +377,14 @@ function OtherAggregate<T extends AnyRecord>({
         </RecordScreenContext.Provider>
         {edit.conflict ? (
           <Callout tone="bad" title={copy.conflict}>
-            <Button size="sm" role="secondary" onClick={read.reload}>
+            <Button size="sm" role="secondary" onClick={reading.reload}>
               {copy.reload}
             </Button>
           </Callout>
         ) : null}
-        {edit.failure == null ? null : <Refused error={edit.failure} />}
+        {edit.failure == null || state.tellsRefusals ? null : (
+          <Refused error={edit.failure} />
+        )}
         <RecordScreenContext.Provider value={inside}>
           {blocks.length === 0 ? <Fields /> : blocks}
         </RecordScreenContext.Provider>

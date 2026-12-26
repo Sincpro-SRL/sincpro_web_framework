@@ -2,7 +2,8 @@
 
 import { type Entity } from "@sincpro/client-framework";
 import { type AnyRecord } from "@sincpro/criteria";
-import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
+import { type ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import type { actionsOf } from "@sincpro/web-framework/web/list/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { part } from "@sincpro/web-framework/web/parts";
@@ -12,14 +13,23 @@ import type { useRecordScreen } from "@sincpro/web-framework/web/workspace/recor
 import { type DockAction, type ReloadControlProps, type SmartLink } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext } from "react";
 
-/** A record that is on screen: read, never loading or failed. */
-export type ReadyRecord<T> = RecordReading<T> & { status: "ready"; record: T; error: null };
+/** What a screen's parts draw around the paper. One about several records has the same places,
+ *  with nothing in the ones that are of a single record: its pager, its audit, its history. */
+export type Screen = Pick<
+  ReturnType<typeof useRecordScreen<AnyRecord>>,
+  "stored" | "crumbs" | "pager" | "moment" | "audit" | "history"
+>;
 
-export type Screen = ReturnType<typeof useRecordScreen<AnyRecord>>;
-
-export type RecordScreenState = {
+/** A screen, or a block of it, as what is written inside reads it. */
+export type ScreenState = {
   screen: Screen;
-  reading: ReadyRecord<AnyRecord>;
+  /** The record it is about: the screen's, or the block's around. `null` on a screen about
+   *  several (`AggregatesScreen`), outside their blocks. */
+  reading: ReadyRecord<AnyRecord> | null;
+  /** The screen or the block around this block. */
+  around?: ScreenState | undefined;
+  /** What the paper draws when nothing is written in it. */
+  paper: ReactNode;
   /** The fields the screen shows by default: the root's `fields`, or the model's form. */
   fields: readonly string[];
   /** The embedded values drawn as sections of their own (a payment's receipt). */
@@ -56,8 +66,12 @@ export type RecordScreenState = {
   links: readonly SmartLink[];
   /** The root record's own `<Action>`s, written in its `Aggregate`: they join the screen's. */
   hostActions: (children: ReactNode) => ReactNode;
-  /** What another record of the screen offers in the dock — nothing, once it is gone. */
-  offerInDock: (block: string, actions: readonly DockAction[]) => void;
+  /** What another record of the screen offers in the dock — nothing, once it is gone. `null`
+   *  where there is no dock: each block draws its own. */
+  offerInDock: ((block: string, actions: readonly DockAction[]) => void) | null;
+  /** The screen says which record was refused and why, in one place: its block marks the fields
+   *  and does not say it again. */
+  tellsRefusals: boolean;
   /** Another record of the screen holds unsaved work, or no longer does — by the block that
    *  edits it: the same record in two blocks is two edits. */
   holdUnsaved: (block: string, unsaved: boolean) => void;
@@ -77,27 +91,119 @@ export function activityOf(
   return props;
 }
 
-export const RecordScreenContext = createContext<RecordScreenState | null>(null);
+/** A screen or a block about ONE record. */
+export type RecordScreenState = ScreenState & { reading: ReadyRecord<AnyRecord> };
 
-export function useScreenState(part: string): RecordScreenState {
+export const RecordScreenContext = createContext<ScreenState | null>(null);
+
+/** Where a block is drawn with no screen around, only the aggregates (`AggregatesProvider` in a
+ *  page of the application's): one column, no dock, and nothing to say to a screen. */
+const NO_SCREEN: ScreenState = {
+  screen: {
+    stored: 0,
+    crumbs: [],
+    pager: undefined,
+    moment: undefined,
+    audit: undefined,
+    history: undefined,
+  },
+  reading: null,
+  paper: null,
+  fields: [],
+  sections: [],
+  pages: [],
+  staged: undefined,
+  cursorFor: { current: 0 },
+  page: undefined,
+  setPage: () => undefined,
+  columns: 1,
+  phone: false,
+  settings: false,
+  sectioned: false,
+  hidden: false,
+  docked: [],
+  drawn: null,
+  autoReload: undefined,
+  addedDrawn: { current: true },
+  links: [],
+  hostActions: () => null,
+  offerInDock: null,
+  tellsRefusals: false,
+  holdUnsaved: () => undefined,
+  restoredAway: false,
+  putRestoredAway: () => undefined,
+  talk: undefined,
+};
+
+/** The screen around a block, whether it is about one record or about several. */
+export function useBlocksState(part: string): ScreenState {
   const state = useContext(RecordScreenContext);
-  if (state === null) throw new Error(`RecordScreen.${part} is drawn inside a RecordScreen.`);
-  return state;
+  const aggregates = useContext(AggregatesContext);
+  if (state !== null) return state;
+  if (aggregates !== null) return NO_SCREEN;
+  throw new Error(`RecordScreen.${part} is drawn inside a RecordScreen.`);
 }
 
+/** The state of a screen or a block about one record, for what only makes sense about one. */
+export function aboutOne(part: string, state: ScreenState): RecordScreenState {
+  if (state.reading === null)
+    throw new Error(
+      `RecordScreen.${part} is about one record, and this screen is about several: write it ` +
+        "inside the RecordScreen.Aggregate of the one it is about.",
+    );
+  return state as RecordScreenState;
+}
+
+export function useScreenState(part: string): RecordScreenState {
+  return aboutOne(part, useBlocksState(part));
+}
+
+const said = new Set<string>();
+
 /**
- * The record on the screen around it, for a block the application writes inside a
- * `RecordScreen`. It is always read: the screen draws its children only then.
+ * The record a block is written in: the screen's, or its `RecordScreen.Aggregate`'s. It is always
+ * read: both draw their children only then.
  *
  *     function InvoiceTotals() {
  *       const invoice = useScreenRecord(invoices);
  *       return <Money value={invoice.record.total} />;
  *     }
  *
- * The entity is only its type: the record is the screen's.
+ * With its entity it is the nearest one OF THAT entity: a block of the account, written in the
+ * member's screen, reads either. Without it, the nearest one, whatever it is.
+ *
+ * Another aggregate of the screen — the sale, from the invoice's block — is `useAggregate(sales)`:
+ * it may still be on its way, and says so.
  */
-export function useScreenRecord<T extends AnyRecord>(_entity?: Entity<T>): ReadyRecord<T> {
-  return useScreenState("useScreenRecord").reading as unknown as ReadyRecord<T>;
+export function useScreenRecord<T extends AnyRecord>(entity?: Entity<T>): ReadyRecord<T> {
+  const isAmongSeveral = useContext(AggregatesContext) !== null;
+  const state = useBlocksState("useScreenRecord");
+  let holder: ScreenState | undefined = state;
+  while (entity !== undefined && holder !== undefined && !isAbout(holder, entity))
+    holder = holder.around;
+  const found = holder?.reading ?? null;
+  if (found !== null) return found as unknown as ReadyRecord<T>;
+  if (isAmongSeveral || state.reading === null)
+    throw new Error(
+      `useScreenRecord${entity === undefined ? "" : `("${entity.key}")`} is read inside the ` +
+        "RecordScreen.Aggregate of that record; another aggregate of the screen is read with " +
+        "useAggregate(entity).",
+    );
+  // It answered the nearest one whatever entity it was asked for: an application may count on it,
+  // so it still does, and says it.
+  const mistaken = `${entity?.key} in ${state.reading.entity.key}`;
+  if (!said.has(mistaken)) {
+    said.add(mistaken);
+    console.warn(
+      `[web-framework] useScreenRecord("${entity?.key}") is read in a block about ` +
+        `"${state.reading.entity.key}", and answers that one: no "${entity?.key}" is around it.`,
+    );
+  }
+  return state.reading as unknown as ReadyRecord<T>;
+}
+
+function isAbout<T extends AnyRecord>(state: ScreenState, entity: Entity<T>): boolean {
+  return state.reading?.entity.key === entity.key;
 }
 
 /**
@@ -107,13 +213,21 @@ export function useScreenRecord<T extends AnyRecord>(_entity?: Entity<T>): Ready
  * asks the workspace where it opened.
  */
 export function useScreenColumns(): 1 | 2 {
-  return useScreenState("useScreenColumns").columns;
+  return useBlocksState("useScreenColumns").columns;
 }
 
-/** A part of the record screen, resolved against its state. */
+/** A part of the screen — its rail, its paper —, whether it is about one record or several. */
 export function screenPart<P>(
+  name: string,
+  resolve: (props: P, state: ScreenState) => ReactNode,
+) {
+  return part<P, ScreenState>(`RecordScreen.${name}`, resolve);
+}
+
+/** A part about the record of the screen: on one about several, it says where it goes. */
+export function recordPart<P>(
   name: string,
   resolve: (props: P, state: RecordScreenState) => ReactNode,
 ) {
-  return part<P, RecordScreenState>(`RecordScreen.${name}`, resolve);
+  return screenPart<P>(name, (props, state) => resolve(props, aboutOne(name, state)));
 }

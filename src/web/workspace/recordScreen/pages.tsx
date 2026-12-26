@@ -6,8 +6,8 @@ import { fieldMetaOf } from "@sincpro/web-framework/core/present";
 import { topOf } from "@sincpro/web-framework/web/parts";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
 import {
+  recordPart,
   RecordScreenContext,
-  screenPart,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Record } from "@sincpro/web-ui";
@@ -28,7 +28,7 @@ import { cloneElement, type ReactElement, type ReactNode, useEffect, useState } 
  * from there on: what was typed, searched or is being sent in one survives a look at another. A
  * refused save draws them all: what has to be corrected may be in one nobody opened.
  */
-export const Pages = screenPart<{ names?: readonly string[]; children?: ReactNode }>(
+export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNode }>(
   "Pages",
   ({ names, children }, state) => {
     const { reading, page, setPage } = state;
