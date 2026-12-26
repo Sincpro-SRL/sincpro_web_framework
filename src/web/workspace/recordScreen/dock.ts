@@ -1,3 +1,5 @@
+"use client";
+
 import { inDocumentOrder } from "@sincpro/web-framework/web/documentOrder";
 import { type DockAction } from "@sincpro/web-ui";
 import { type RefObject, useCallback, useState } from "react";
