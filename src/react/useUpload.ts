@@ -2,6 +2,7 @@
 
 import {
   isWorthSendingAgain,
+  percentOf,
   type Published,
   sendFile,
   type UploadAbout,
@@ -16,8 +17,8 @@ export type Upload = {
   /** Whether files can be sent here at all: the application gave `uploads`. */
   available: boolean;
   busy: boolean;
-  /** 0 to 1 while it goes; `null` before. */
-  progress: number | null;
+  /** 0 to 100 while it goes — the scale of `DropZone` and `ProgressBar` —; `null` before. */
+  percent: number | null;
   /** Why the last one was not taken, in the copy's words; `null` when nothing failed. */
   error: string | null;
   /** Whether the same file is worth sending again: nobody refused it (`isWorthSendingAgain`). */
@@ -32,7 +33,7 @@ export type Upload = {
   retry: () => Promise<Published | undefined>;
 };
 
-const IDLE = { busy: false, progress: null, error: null, retryable: false, name: null };
+const IDLE = { busy: false, percent: null, error: null, retryable: false, name: null };
 
 /**
  * A file sent to where the application says (`FrameworkProvider uploads`, or `own`): its
@@ -41,7 +42,7 @@ const IDLE = { busy: false, progress: null, error: null, retryable: false, name:
  *
  *     const upload = useUpload({ entity: "Organo", id, field: "foto" });
  *     <DropZone onFile={(file) => void upload.send(file)} busy={upload.busy}
- *       progress={(upload.progress ?? 0) * 100} error={upload.error} onCancel={upload.cancel}
+ *       progress={upload.percent ?? 0} error={upload.error} onCancel={upload.cancel}
  *       onSendAgain={upload.retryable ? () => void upload.retry() : undefined} />
  *
  * Context: the state, never the drawing — `RecordField` of a file and a rich text's pictures draw
@@ -53,7 +54,7 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
   const uploads = own ?? given;
   const [state, setState] = useState<{
     busy: boolean;
-    progress: number | null;
+    percent: number | null;
     error: string | null;
     retryable: boolean;
     name: string | null;
@@ -73,13 +74,13 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
     const control = new AbortController();
     running.current = control;
     last.current = file;
-    setState({ ...IDLE, busy: true, progress: 0, name: file.name });
+    setState({ ...IDLE, busy: true, percent: 0, name: file.name });
     try {
       const published = await sendFile(wire, where, file, target, {
         signal: control.signal,
         onProgress: (fraction) =>
           !control.signal.aborted &&
-          setState((was) => ({ ...was, progress: Math.min(1, Math.max(0, fraction)) })),
+          setState((was) => ({ ...was, percent: percentOf(fraction) })),
       });
       if (control.signal.aborted) return undefined;
       setState(IDLE);

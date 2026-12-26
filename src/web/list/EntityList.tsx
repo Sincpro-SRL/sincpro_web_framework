@@ -274,11 +274,9 @@ const Table = listPart<NoProps>(
   (_props, { face }) => (
     <List.Table<AnyRecord>
       columns={face.columns}
-      visibleColumnIds={face.columnsChosen}
-      onVisibleColumnIdsChange={face.chooseColumns}
       arrangeable={face.arrangeable}
       columnLayout={face.columnsLayout}
-      onColumnLayoutChange={face.arrangeable ? face.arrangeColumns : undefined}
+      onColumnLayoutChange={face.arrangeColumns}
       totals={face.totalled ? true : undefined}
       rowActions={face.rowActions}
       onReorder={face.reorder}
@@ -647,15 +645,14 @@ function Metric<T extends AnyRecord = AnyRecord>({
  *       </EntityList.Metrics>
  *     </EntityList>
  *
- * The stages are the model's (`useStages`): its state's values, or the ones the entity declares as
- * its way (`presented(entity, { stages })`). Every count comes in one question, whatever the
+ * The stages are the model's (`useStages`): its state's values, less the ones the entity declares as
+ * ways out (`presented(entity, { exits })`). Every count comes in one question, whatever the
  * number of stages; the colour of each is its state's (`tones`). `sums={["value"]}` adds up each
  * stage in that same question and says it under its count.
  */
 function Stages({
-  field,
-  only,
   sums,
+  ...asked
 }: StagesProps & {
   /** The fields each stage adds up under its count — how many and how much: `sums={["value"]}`. */
   sums?: readonly string[];
@@ -664,9 +661,9 @@ function Stages({
   if (state === null) throw new Error("EntityList.Stages is written inside an EntityList.");
   const { listing } = state;
   const { meta, pin } = listing;
-  const way = wayOf("EntityList.Stages", listing.entity, meta, { field, only });
+  const way = wayOf("EntityList.Stages", listing.entity, meta, asked);
   const { stages, loading } = useStages(listing, way?.field ?? "", {
-    only: way?.only,
+    ...way?.path,
     sums,
   });
   if (way === undefined) return null;

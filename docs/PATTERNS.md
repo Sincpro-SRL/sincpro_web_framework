@@ -539,7 +539,34 @@ never `...(can(X) ? [{ … }] : [])`. The same for `actions`, `rowActions` and
 - **A face's name is technical**, in English: `site`, `portal`, `admin`, `pos` — the folders and
   the doors (`site.ts`) say it the same in every application.
 
-## 11. Comments
+## 11. One word for one thing
+
+What a prop is called and what it hands back is web-ui's to say
+([its standards](https://github.com/Sincpro-SRL/sincpro_web_ui/blob/main/docs/API.md)): a screen
+writes both packages in the same tag, and must not have to remember whose prop it is. What this
+package adds to them:
+
+- **What the backend can add is never listed; what the front knows is.** The ways out of a state
+  (`presented(entity, { exits })`), the fields a screen leaves aside. A list of what the model already
+  says is a copy that goes stale with nothing failing. A place that wants exactly some of them says
+  `only`.
+- **A value emptied is `null`, through the `onChange` that hears every other value.** `EntityPicker`
+  says so with `clearable`, as web-ui's controls do; without it `null` cannot arrive, and the type says
+  so. `none` is something else: an option of the application's, with a word of its own and `""` as its
+  key, for a backend where «no tenant» is a value.
+- **What a person arranged is kept as what they CHANGED** (`SavedView.layout`): what the screen gains
+  later is there for them too.
+- **A share that is read goes from 0 to 100** (`useUpload().percent`), as everywhere it is drawn. The
+  0 to 1 of a transfer stays in the function that sends it (`sendFile`), under its own name
+  (`fraction`).
+- **What a hook answers is handed to web-ui whole** (`attachmentsOf`, `attachmentOfSending`): two
+  pieces used together never need a translation written by the screen.
+
+A break is worth it when the shape there is lets a mistake through in silence, or makes everybody
+translate between two pieces used together. Everything else is added beside what there is.
+`tests/apiStandards.test.ts` holds these names over the public entry.
+
+## 12. Comments
 
 A comment says **why** in plain English, short. The file's top block is the design record: what
 the piece is for and what it replaced. A reader who does not know this repository's history must

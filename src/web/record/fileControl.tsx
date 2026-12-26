@@ -132,7 +132,7 @@ export function FileControl({
       camera={camera}
       microphone={microphone}
       busy={upload.busy}
-      progress={Math.round((upload.progress ?? 0) * 100)}
+      progress={upload.percent ?? 0}
       fileName={upload.busy ? (upload.name ?? undefined) : undefined}
       value={held}
       error={upload.error}

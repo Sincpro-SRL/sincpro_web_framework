@@ -362,6 +362,32 @@ Nothing has to be written, and people will notice:
 - **«?» opens the list of keys that work on the screen**, and Ctrl+/ (⌘/) while typing. An application
   that already answers «?» passes `shortcuts={false}` to `SincproApp`.
 
+## From 5 to 6
+
+It asks for web-ui 3; what changes in web-ui is in
+[its own guide](https://github.com/Sincpro-SRL/sincpro_web_ui/blob/main/docs/API.md). The compiler
+finds the first three; the last one goes on working as it is written:
+
+| Before                                                                             | Now                                                           | Why                                                                           |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `presented(entity, { stages: ["ordered", "packed", "shipped"] })`                  | `presented(entity, { exits: ["cancelled"] })`                 | a stage the backend added was missing from every screen, with nothing failing |
+| `<EntityPicker onChange={set} onClear={() => set(null)} />`, also `RelationPicker` | `<EntityPicker onChange={set} clearable />`                   | a form that listened to `onChange` kept the record the person had taken off   |
+| `useUpload().progress`, `useUploads().files[].progress`: 0 to 1                    | `percent`: 0 to 100                                           | every place that draws it takes 0 to 100, and each screen multiplied          |
+| `savedLook.columns`, all the ones on screen                                        | `savedLook.layout.hidden` and `.shown`, only what was changed | a view saved in June hid the column the list gained in July                   |
+
+What it does by itself:
+
+- **The views people saved keep opening as they left them.** One kept with every column is read as it
+  was, and written the new way the next time it is saved. A view saved with 6 and opened with 5 shows
+  the list's own columns: it matters only where both versions run at once.
+
+What the compiler does not say:
+
+- **A relation or a number that a control of the application's own draws (`as`)** hears `null` where it
+  heard `""`. `value !== ""` goes on compiling when the value is `unknown`, and is always true.
+- A list of stages had an ORDER of its own; without it the order is the model's. If they differed,
+  the backend's enum is the one to correct, or the place says `only`.
+
 ## Traps
 
 - What is generated is neither formatted nor edited: a formatter that touches it makes

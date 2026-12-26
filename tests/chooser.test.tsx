@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { archivedOfRef, scopeOfRef } from "@sincpro/client-framework";
 import {
   defineList,
+  EntityPicker,
   listChooserRef,
   listingAsk,
   namedListOf,
@@ -10,10 +11,38 @@ import {
 } from "@sincpro/web-framework";
 import { ListScopeProvider, useListScope } from "@sincpro/web-framework/react/scope";
 import { chooserScopeOf } from "@sincpro/web-framework/web/record/opening";
+import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
-import { facturas } from "../stories/support/ventas";
+import { type Cliente, clientes, facturas } from "../stories/support/ventas";
+
+declare const setCustomer: Dispatch<SetStateAction<string>>;
+declare const setMaybe: Dispatch<SetStateAction<string | null>>;
+declare const required: boolean;
+
+/** An application's own picker, as every application writes one: the entity is said, the rest is the
+ *  picker's. */
+function CustomerPicker(props: Omit<ComponentProps<typeof EntityPicker<Cliente>>, "entity">) {
+  return <EntityPicker entity={clientes} {...props} />;
+}
+
+/** What a picker of records hears, checked by the compiler: each `@ts-expect-error` fails the day the
+ *  mistake compiles. It is never run. */
+export const WHAT_COMPILES = () => (
+  <>
+    <EntityPicker entity={clientes} onChange={setCustomer} />
+    <EntityPicker
+      entity={clientes}
+      onChange={(id, chosen) => setCustomer(chosen?.name ?? id)}
+    />
+    <EntityPicker entity={clientes} clearable onChange={setMaybe} />
+    <EntityPicker entity={clientes} clearable={!required} onChange={(id) => setMaybe(id)} />
+    {/* @ts-expect-error it says `null` to somebody who does not take it */}
+    <EntityPicker entity={clientes} clearable onChange={setCustomer} />
+    <CustomerPicker none="Sin cliente" onChange={(id) => setCustomer(id)} />
+  </>
+);
 
 const delCliente = { field: "customer_id", operator: "=", value: "C-004" } as const;
 

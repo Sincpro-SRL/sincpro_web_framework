@@ -246,7 +246,7 @@ function LineValue({
     return (
       <RelationPicker
         target={target}
-        value={key === null || key === undefined ? "" : String(key)}
+        value={key === null || key === undefined ? null : String(key)}
         label={label}
         standalone={inCell}
         onChange={(id, chosen) =>
@@ -260,16 +260,9 @@ function LineValue({
           )
         }
         // A line's key that is not required can be emptied, the record beside it too.
-        onClear={
-          definition?.fields[relation.key]?.required === true ||
-          definition?.fields[relation.key]?.required_when !== undefined
-            ? undefined
-            : () =>
-                write(
-                  relation.held
-                    ? { [relation.key]: null, [relation.relation]: null }
-                    : { [relation.key]: null },
-                )
+        clearable={
+          definition?.fields[relation.key]?.required !== true &&
+          definition?.fields[relation.key]?.required_when === undefined
         }
       />
     );

@@ -10,8 +10,12 @@ export type RecordStage = {
   label: string;
 };
 
-/** Which stages: a path of values, in order. Without it, every value the model has. */
+/** Which of the model's values are stages. Without either, all of them. */
 export type StagesAsked = {
+  /** The values that are ways OUT, not stages: «Cancelled». The rest are the way, the ones the
+   *  backend adds later too. */
+  exits?: readonly string[] | undefined;
+  /** Exactly these, in this order: a screen that looks at a stretch of the way. */
   only?: readonly string[] | undefined;
   locale?: string | undefined;
 };
@@ -21,23 +25,23 @@ export type StagesAsked = {
  * stands, as the model publishes them.
  *
  *     stagesOf(importMeta, "state")
- *     stagesOf(importMeta, "state", { only: ["ordered", "invoiced", "shipped"] })
+ *     stagesOf(importMeta, "state", { exits: ["cancelled"] })
+ *     stagesOf(importMeta, "state", { only: ["ordered", "invoiced"] })
  *
  * Context: the order IS the way, and the backend already says it — an enum's values come as they
- * were written. `only` leaves out the exits («Cancelled»): the model does not say which value is
- * a stage and which a way out, so the screen does. A value the model does not have is dropped:
- * nobody can stand there.
+ * were written. What the model does not say is which value is a stage and which a way out, so the
+ * front says the EXITS. It used to say the stages, and that is the backend's list copied again:
+ * the day «inspected» was added between two of them, no screen showed it and nothing failed. A
+ * value the model does not have is dropped: nobody can stand there.
  */
 export function stagesOf(
   meta: Meta | null | undefined,
   field: string,
-  { only, locale }: StagesAsked = {},
+  { exits = [], only, locale }: StagesAsked = {},
 ): RecordStage[] {
-  const all = choicesOf(meta, field, locale).map(({ value, label }) => ({
-    id: String(value),
-    value,
-    label,
-  }));
+  const all = choicesOf(meta, field, locale)
+    .map(({ value, label }) => ({ id: String(value), value, label }))
+    .filter(({ id }) => !exits.includes(id));
   if (only === undefined) return all;
   return only.flatMap((id) => all.find((one) => one.id === id) ?? []);
 }

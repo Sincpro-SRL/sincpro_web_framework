@@ -31,7 +31,7 @@ export function stillAskedOf(
   // A record that does not exist yet goes nowhere: its form asks for what it needs to exist.
   const way = reading.isNew ? undefined : wayOf("RecordScreen", entity, meta, asked);
   if (way === undefined) return { next: undefined, later: [] };
-  const options = { only: way.only, locale };
+  const options = { ...way.path, locale };
   const typed = { ...edit.values, [way.field]: record[way.field] };
   const [next] = stagesAhead(meta, typed, way.field, options);
   const later = stagesAhead(meta, record, way.field, options)
@@ -68,14 +68,14 @@ export function askedFields({ next, later }: StillAsked): ReadonlySet<string> {
  * hand says where, with `NextStage`.
  *
  * Context: every application declared the list of stages again beside the model to draw web-ui's
- * bar (forge's `ISSUE_STAGES`). Which values are stages is said once with the entity
- * (`presented(entity, { stages })`); their names and their order are the model's.
+ * bar (forge's `ISSUE_STAGES`). Which values are ways out is said once with the entity
+ * (`presented(entity, { exits })`); the stages, their names and their order are the model's.
  */
 export const Stages = screenPart<StagesProps>("Stages", (asked, { reading }) => {
   const { meta, locale, entity, record } = reading;
   const way = wayOf("RecordScreen.Stages", entity, meta, asked);
   if (way === undefined) return null;
-  const stages = stagesOf(meta, way.field, { only: way.only, locale });
+  const stages = stagesOf(meta, way.field, { ...way.path, locale });
   const current = String(record[way.field]);
   if (!stages.some((one) => one.id === current)) return null;
   return (

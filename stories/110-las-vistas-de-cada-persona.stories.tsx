@@ -201,11 +201,60 @@ export const LasColumnasQueEligio: Story = {
     await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Sin vencimiento");
     await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    // Se guarda lo que cambió y no la lista entera: una columna que la pantalla gane mañana
+    // aparece también en esta vista.
+    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    await expect(guardada?.layout).toEqual({ hidden: ["due_date"] });
+    await expect(guardada).not.toHaveProperty("columns");
     await elegir();
     await waitFor(() => expect(columna()).toBeInTheDocument());
     await abrirCortes(canvasElement);
     await userEvent.click(await page.findByText("Sin vencimiento"));
     await waitFor(() => expect(columna()).toBeNull());
+  },
+};
+
+/** Una vista guardada antes de la 6.0 decía todas las columnas que tenía a la vista: se sigue
+ *  abriendo como quedó, y al cambiarle una se guarda como las de ahora. */
+export const UnaVistaDeAntes: Story = {
+  beforeEach: async () => {
+    olvidar();
+    await browserSavedViews({ owner: "ana" }).write(facturas.kind, [
+      {
+        ...PAGADAS,
+        columns: ["number", "customer_id", "state"],
+        layout: { pinned: ["state"] },
+      },
+    ]);
+  },
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Estado: Pagada");
+    const page = within(canvasElement.ownerDocument.body);
+    const titulos = () =>
+      canvas
+        .getAllByRole("columnheader")
+        .map((una) => una.textContent?.trim() ?? "")
+        .filter((una) => una !== "");
+    await waitFor(() => expect(titulos()).toHaveLength(3));
+    await expect(titulos()[0]).toMatch(/^Estado/);
+
+    await userEvent.click(canvas.getByRole("button", { name: /columnas/i }));
+    await userEvent.click(await page.findByRole("checkbox", { name: "Mostrar Total" }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(titulos()).toHaveLength(4));
+    await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Pagadas");
+    await userEvent.click(ventana.getByRole("button", { name: "Reemplazar" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    await expect(guardada).not.toHaveProperty("columns");
+    await expect(guardada?.layout?.pinned).toEqual(["state"]);
+    await expect(guardada?.layout?.hidden).toContain("due_date");
+    await expect(guardada?.layout?.hidden).not.toContain("amount_total");
   },
 };
 

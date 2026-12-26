@@ -36,9 +36,12 @@ The day the backend adds «inspected», the screen shows nothing between two sta
 
 ## How Sincpro does it, and why
 
-- **The way is the state's values, in the model's order.** What the application says, once, is
-  which of them are stages: «Cancelled» is a way out. `presented(entity, { stages })` holds it and
-  every place reads it.
+- **The way is the state's values, in the model's order.** What the model does not say is which of
+  them is a way OUT, so the application says that, once: `presented(entity, { exits: ["cancelled"] })`,
+  and every place reads it. The stages are never listed: a list is the backend's enum copied again,
+  and the stage it adds tomorrow would be missing between two others, with nothing failing.
+- **A stretch of the way is said where it is drawn**: `<EntityList.Stages only={["packed",
+"shipped"]} />` in the warehouse's list.
 - **One question for all the counts.** The server groups the list's own search by the field and
   answers how many are in each, whatever the number of stages; a stage nobody is in reads 0. A
   count that could not be read is «—», never 0. `sums={["value"]}` adds up each stage in that same
@@ -121,7 +124,7 @@ const shipmentMeta = defineMeta({
     bill_of_lading: field.text({ requiredWhen: from("shipped") }),
   },
 });
-const way = { only: ["invoiced", "packed", "shipped"] };
+const way = { exits: ["cancelled"] };
 
 assert.deepEqual(
   stagesOf(shipmentMeta, "state", way).map((stage) => stage.label),
@@ -145,7 +148,7 @@ The two screens, whole — story 116 runs them in memory:
 
 ```tsx
 export const shipments = presented(generated.shipments, {
-  stages: ["ordered", "invoiced", "packed", "shipped", "customs", "received"],
+  exits: ["cancelled"],
   tones: { state: { received: "good", cancelled: "bad" } },
   card: (one) => ({ tags: <NextStageTag entity={shipments} record={one} /> }),
 });
@@ -174,19 +177,19 @@ function ShipmentRecord() {
 
 ## Reference
 
-| Piece                                       | What it does                                                                                           |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `presented(entity, { stages })`             | Which values of the state are the way, in order. Without it, all of them                               |
-| `EntityList.Stages` / `ListScreen.Stages`   | A figure per stage, alone or in `Metrics`; pressed, the list narrowed to it. `sums` adds up its fields |
-| `NextStageTag entity record`                | «Missing: …» or «Ready for …», in a cell, a row or a card                                              |
-| `RecordScreen.Stages`                       | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper           |
-| — in a screen written by parts              | At the top, as `Actions`: the bar goes to the rail, and a `Paper` left empty asks the same             |
-| `RecordScreen.NextStage`                    | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own                |
-| `useStages(listing, field, { only, sums })` | `{ stages: [{ id, value, label, count, measures }], loading }`, to draw them another way               |
-| `stagesOf`, `stagesAhead`                   | The logic with no React: the way, and what each stage ahead asks for                                   |
+| Piece                                     | What it does                                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `presented(entity, { exits })`            | Which values of the state are ways out. The rest are the way; without it, all of them                              |
+| `EntityList.Stages` / `ListScreen.Stages` | A figure per stage, alone or in `Metrics`; pressed, the list narrowed to it. `sums` adds up its fields             |
+| `NextStageTag entity record`              | «Missing: …» or «Ready for …», in a cell, a row or a card                                                          |
+| `RecordScreen.Stages`                     | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper                       |
+| — in a screen written by parts            | At the top, as `Actions`: the bar goes to the rail, and a `Paper` left empty asks the same                         |
+| `RecordScreen.NextStage`                  | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own                            |
+| `useStages(listing, field, options)`      | `exits`, `only`, `sums` → `{ stages: [{ id, value, label, count, measures }], loading }`, to draw them another way |
+| `stagesOf`, `stagesAhead`                 | The logic with no React: the way, and what each stage ahead asks for                                               |
 
-Every part takes `field` and `only`, for a way that is not the entity's state: a payment's, a
-delivery's. The colour of a stage is its value's (`tones`); on the record, a stage toned `bad` is
+Every part takes `field`, for a way that is not the entity's state — a payment's, a delivery's —,
+its own `exits`, and `only`: exactly those stages, in that order. The colour of a stage is its value's (`tones`); on the record, a stage toned `bad` is
 drawn as failed.
 
 ## What it does not do

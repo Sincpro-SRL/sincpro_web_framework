@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
-import { stagesAhead, stagesOf } from "@sincpro/web-framework";
+import { presented, stagesAhead, stagesOf } from "@sincpro/web-framework";
+import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import { test } from "vitest";
 
 import { CAMINO, importacionMeta } from "../stories/support/importaciones";
@@ -29,12 +30,45 @@ test("the stages are the model's values, in its order and its words", () => {
     ["ordered", "packed", "shipped", "cancelled"],
   );
   assert.deepEqual(
-    stagesOf(shipment, "state", { only: WAY }).map((one) => one.label),
+    stagesOf(shipment, "state", { exits: ["cancelled"] }).map((one) => one.label),
     ["Pedido", "Empacado", "Embarcado"],
+  );
+  // A stretch of the way, in the order it is asked.
+  assert.deepEqual(
+    stagesOf(shipment, "state", { only: ["packed", "shipped"] }).map((one) => one.id),
+    ["packed", "shipped"],
   );
   // One the model does not have is nowhere to stand; without a model there is nothing yet.
   assert.deepEqual(stagesOf(shipment, "state", { only: ["ordered", "lost"] }).length, 1);
   assert.deepEqual(stagesOf(null, "state"), []);
+});
+
+test("a stage the backend adds is on the way without touching the front", () => {
+  const tomorrow = defineMeta({
+    aggregate: "Shipment",
+    identity: "id",
+    fields: {
+      id: field.text(),
+      state: field.choice(["ordered", "inspected", "packed", "shipped", "cancelled"]),
+    },
+  });
+  assert.deepEqual(
+    stagesOf(tomorrow, "state", { exits: ["cancelled"] }).map((one) => one.id),
+    ["ordered", "inspected", "packed", "shipped"],
+  );
+});
+
+test("the entity says its ways out once, and a place that names a stretch gets it whole", () => {
+  const parcels = presented(shipments, { exits: ["cancelled"] });
+  const pathOf = (asked: StagesProps) => wayOf("Stages", parcels, shipment, asked)?.path;
+  assert.deepEqual(pathOf({}), { exits: ["cancelled"], only: undefined });
+  assert.deepEqual(pathOf({ exits: [] }), { exits: [], only: undefined });
+  assert.deepEqual(pathOf({ only: ["shipped", "cancelled"] }), {
+    exits: undefined,
+    only: ["shipped", "cancelled"],
+  });
+  // Another field is another way: what the entity says is about its state.
+  assert.deepEqual(pathOf({ field: "carrier" }), { exits: undefined, only: undefined });
 });
 
 test("a stage keeps the value the model publishes, to be compared by the server", () => {
@@ -72,7 +106,7 @@ test("nothing is ahead of the last stage, nor of a record off the path", () => {
 });
 
 test("the example of story 116 asks for what sincpro_framework publishes, stage by stage", () => {
-  const way = { only: CAMINO };
+  const way = { exits: ["cancelled"] };
   const published = shipments.meta;
   // What is asked, not in which order: a contract publishes its fields by their name.
   const asSet = (names: readonly string[]) => [...names].sort();

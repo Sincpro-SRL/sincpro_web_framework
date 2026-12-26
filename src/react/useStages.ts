@@ -8,7 +8,11 @@ import {
   levelQuestion,
 } from "@sincpro/web-framework/core/groups";
 import { measuresOf } from "@sincpro/web-framework/core/measure";
-import { type RecordStage, stagesOf } from "@sincpro/web-framework/core/stages";
+import {
+  type RecordStage,
+  type StagesAsked,
+  stagesOf,
+} from "@sincpro/web-framework/core/stages";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import {
   type Listing,
@@ -39,7 +43,7 @@ const RETIRED_VALUES = 20;
  * How many records of a list stand in each stage of their way — «Invoice 4 · Packing list 3 ·
  * Shipped 0» —, counted by the SERVER, all of them in ONE grouped question.
  *
- *     const { stages } = useStages(listing, "state", { only: ["ordered", "invoiced", "shipped"] });
+ *     const { stages } = useStages(listing, "state", { exits: ["cancelled"] });
  *
  * `sums` names the fields each stage adds up in that same question — how many AND how much.
  *
@@ -53,8 +57,7 @@ const RETIRED_VALUES = 20;
 export function useStages<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
   listing: Listing<T, O>,
   field: string,
-  options: {
-    only?: readonly string[] | undefined;
+  options: Pick<StagesAsked, "exits" | "only"> & {
     /** The fields added up in each stage, by the server (as `EntityList sums`). None by default. */
     sums?: readonly string[] | undefined;
   } = {},
@@ -118,7 +121,7 @@ export function useStages<T extends AnyRecord, O extends EntityOperations = Enti
   }, [read, question, field, known, limit, measures, context, writes]);
 
   return {
-    stages: stagesOf(meta, field, { only: options.only, locale }).map((one) => ({
+    stages: stagesOf(meta, field, { ...options, locale }).map((one) => ({
       ...one,
       count:
         counts === null ? undefined : (counts.get(one.id)?.count ?? (isCut ? undefined : 0)),

@@ -11,7 +11,10 @@ import {
 import type { AnyRecord } from "@sincpro/criteria";
 import type { UploadAbout } from "@sincpro/web-framework/core/files";
 import { currencyNow } from "@sincpro/web-framework/core/present";
-import { EntityPicker } from "@sincpro/web-framework/web/record/EntityPicker";
+import {
+  EntityPicker,
+  type RecordChoice,
+} from "@sincpro/web-framework/web/record/EntityPicker";
 import {
   Checkbox,
   CheckList,
@@ -132,9 +135,9 @@ export function controlFor(
     case "number":
       return (
         <NumberInput
-          value={value === null || value === undefined || value === "" ? "" : Number(value)}
+          value={value === null || value === undefined || value === "" ? null : Number(value)}
           // A decimal travels as text so no digit is lost; the server reads it that way back.
-          onChange={(next) => set(next === "" ? null : exact ? String(next) : next)}
+          onChange={(next) => set(next !== null && exact ? String(next) : next)}
           {...named}
         />
       );
@@ -202,36 +205,31 @@ export function controlFor(
  * workspace's chooser (`RecordLinesEditor`), so «Buscar más…» is the picker's own there;
  * `ownChooser` asks for it anywhere else.
  */
-export function RelationPicker({
+export function RelationPicker<MayBeEmpty extends boolean = false>({
   target,
   value,
-  onChange,
   label,
   ownChooser = false,
   standalone = false,
-  onClear,
+  ...choice
 }: {
   target: Entity;
-  value: string;
-  onChange: (id: string, chosen?: AnyRecord) => void;
+  value: string | null;
   label: string;
   ownChooser?: boolean;
-  /** The choice can be removed — a field that is not required. */
-  onClear?: () => void;
   /** No `Field` names it (a cell): it carries `label` itself — as `FieldControl.standalone`. */
   standalone?: boolean;
-}) {
+} & RecordChoice<AnyRecord, MayBeEmpty>) {
   // Opening the chosen record and «Buscar más…» are the workspace's when there is one: the
   // picker reads it (`RecordOpening`); a line keeps its own chooser.
   return (
-    <EntityPicker
+    <EntityPicker<AnyRecord, MayBeEmpty>
       entity={target}
       value={value}
-      onChange={onChange}
+      {...choice}
       // «Buscar más…» is an option of the picker already: no second button beside it.
       browse={false}
       ownChooser={ownChooser}
-      onClear={onClear}
       aria-label={standalone ? label : undefined}
     />
   );
@@ -274,7 +272,7 @@ function moneyInput(
   const code = held?.currency ?? currencyNow();
   const amount = held === null ? value : held.amount;
   const typed =
-    amount === null || amount === undefined || amount === "" ? "" : Number(amount);
+    amount === null || amount === undefined || amount === "" ? null : Number(amount);
   const decimals = code === undefined ? 2 : Money.decimalsOf(code);
   const known = code !== undefined && isCurrency(code);
   const format: Intl.NumberFormatOptions = {
@@ -284,11 +282,11 @@ function moneyInput(
   };
   return (
     <NumberInput
-      value={Number.isNaN(typed) ? "" : typed}
+      value={Number.isNaN(typed) ? null : typed}
       format={format}
       unit={code !== undefined && !known ? code : undefined}
       onChange={(next) => {
-        if (next === "") return set(null);
+        if (next === null) return set(null);
         if (held !== null) return set({ amount: String(next), currency: held.currency });
         set(exact ? String(next) : next);
       }}

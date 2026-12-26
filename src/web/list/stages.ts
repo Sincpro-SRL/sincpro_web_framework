@@ -1,5 +1,6 @@
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { StagesAsked } from "@sincpro/web-framework/core/stages";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import type { Tone } from "@sincpro/web-ui";
@@ -9,15 +10,19 @@ export type StagesProps = {
   /** The field that says where a record stands. Without it, the entity's state
    *  (`summary.state`, or the model's `state` / `status`). */
   field?: string | undefined;
-  /** The values that are stages, in order. Without it, the ones the entity declares
-   *  (`presented(entity, { stages })`), else every value of the field. */
+  /** The values that are ways out. Without it, the ones the entity declares
+   *  (`presented(entity, { exits })`). */
+  exits?: readonly string[] | undefined;
+  /** Exactly these stages, in this order, whatever the entity declares: this place looks at a
+   *  stretch of the way. */
   only?: readonly string[] | undefined;
 };
 
 /** The way as it is drawn: its field, its stages and the colour of each. */
 export type Way = {
   field: string;
-  only: readonly string[] | undefined;
+  /** Which of the field's values are stages: what `stagesOf` takes. */
+  path: Pick<StagesAsked, "exits" | "only">;
   toneOf: (id: string) => Tone | undefined;
 };
 
@@ -46,9 +51,11 @@ export function wayOf<T extends AnyRecord>(
   const look = presentationOf(entity);
   const tones: Readonly<Record<string, Tone>> | undefined =
     look.tones?.[field as keyof T & string];
+  // A stretch asked for by name is said whole: what the entity leaves out does not cut it.
+  const declared = field === state && asked.only === undefined ? look.exits : undefined;
   return {
     field,
-    only: asked.only ?? (field === state ? look.stages : undefined),
+    path: { exits: asked.exits ?? declared, only: asked.only },
     toneOf: (id) => tones?.[id],
   };
 }
