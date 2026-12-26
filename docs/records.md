@@ -282,15 +282,16 @@ application says. What is the application's is said once, on the provider:
   uploads={{
     // sincpro_framework takes no file inside a Command (#364): the application's Command asks
     // for an upload id for this record's field; the framework sends the bytes there, with
-    // progress, and the field holds `value` — what the save's Command names.
+    // progress, and the field holds `value` — the file as the record will hold it, which is what
+    // the framework's `Edit` takes. A Command of your own may take the upload's id instead.
     publish: async (file, { entity, id, field }, signal) => {
-      const { upload_id } = await mediaBoundedContext.execute(
+      const { upload_id, key } = await mediaBoundedContext.execute(
         new CommandStartUpload({ entity, id, field, name: file.name }),
         { signal },
       );
       return {
         link: `/files/uploads/${upload_id}`,
-        value: upload_id,
+        value: { key, name: file.name, content_type: file.type, size: file.size },
         src: `/media/${upload_id}`,
       };
     },

@@ -8,6 +8,7 @@ import {
   type MemberAnswer,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { isLate, markLate, saysLate } from "@sincpro/web-framework/core/late";
 import { markRepeatable } from "@sincpro/web-framework/core/repeatable";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useRunning } from "@sincpro/web-framework/react/useRunning";
@@ -21,11 +22,26 @@ export type InteractionGestures<G extends InteractionGroup> = {
   ) => Promise<MemberAnswer<G[M]> | undefined>;
 };
 
+/** The state of an interaction, as its generated `read` answers it (its `start` when it has no
+ *  `read`): no screen says it again. A group written by hand, with no types, is any record. */
+export type StateOf<G extends InteractionGroup> =
+  AnswerOf<G, "read"> extends {
+    state: infer S extends object;
+  }
+    ? S
+    : AnswerOf<G, "start"> extends { state: infer S extends object }
+      ? S
+      : AnyRecord;
+
+type AnswerOf<G extends InteractionGroup, M extends string> = M extends keyof G
+  ? MemberAnswer<G[M]>
+  : unknown;
+
 /** What a screen keeps of an interaction: the snapshot, whether a gesture is on its way, why
  *  the last one failed, and each member. */
 export type Interaction<
   G extends InteractionGroup,
-  S = AnyRecord,
+  S = StateOf<G>,
 > = InteractionSnapshot<S> & {
   /** A gesture is on its way. */
   busy: boolean;
@@ -63,8 +79,11 @@ const KEPT = new Set([
  * drives. A gesture never throws at the screen: it answers `undefined` and the failure is in
  * `error`, as `useServiceCommand`. With `id`, it reads that one when it mounts — a link that
  * opens it on another device. A member named like the snapshot (`state`, `busy`, …) is refused.
+ *
+ * Gestures go one at a time, in the order they were made: call the next without waiting for the
+ * one before.
  */
-export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
+export function useInteraction<G extends InteractionGroup, S = StateOf<G>>(
   group: G,
   options: {
     /** Read this one on mount. */
@@ -102,20 +121,46 @@ export function useInteraction<G extends InteractionGroup, S = AnyRecord>(
       string,
       (input?: AnyRecord) => Promise<unknown>
     >;
-    /* Joining a process by its id twice is being in it once: refused by nobody — the network
-       down —, it may be tried again. Without an id each `start` opens another one. */
     const call = async (member: string, input?: AnyRecord) => {
+      const { version } = session.snapshot();
       try {
         return await members[member]!(input);
       } catch (error) {
+        /* The session read the state again by then: a version other than the one it was sent with
+           is somebody's. */
+        if (saysLate(error, session.snapshot().version !== version)) markLate(error);
+        /* Joining a process by its id twice is being in it once: refused by nobody — the network
+           down —, it may be tried again. Without an id each `start` opens another one. */
         if (member === "start" && typeof input?.["id"] === "string") markRepeatable(error);
         throw error;
       }
     };
+    /* One at a time, each with the version the one before left: a second answer sent before the
+       first was answered was refused, and one person alone read «somebody answered first». What
+       waited behind one that WAS late is late with it: it was said over a state that moved. */
+    let last: Promise<unknown> = Promise.resolve();
+    /* The same one again while it is on its way — a double press, StrictMode opening twice — is
+       that one. */
+    const onItsWay = new Map<string, Promise<unknown>>();
+    const inTurn = (member: string, input?: AnyRecord) => {
+      const said = JSON.stringify([member, input ?? null]);
+      const same = onItsWay.get(said);
+      if (same !== undefined) return same;
+      const next = () => call(member, input);
+      const turn = last
+        .then(next, (error: unknown) => {
+          if (isLate(error)) throw error;
+          return next();
+        })
+        .finally(() => onItsWay.delete(said));
+      onItsWay.set(said, turn);
+      last = turn;
+      return turn;
+    };
     return Object.fromEntries(
       Object.keys(group).map((member) => [
         member,
-        (input?: AnyRecord) => run(() => call(member, input)),
+        (input?: AnyRecord) => run(() => inTurn(member, input)),
       ]),
     ) as InteractionGestures<G>;
   }, [group, session, run]);

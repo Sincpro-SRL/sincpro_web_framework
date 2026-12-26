@@ -37,6 +37,10 @@ const enOrden = (link: string) =>
   new Promise<void>((llegar) => enCamino.set(link.split("/").at(-1)!, llegar));
 const deTanda = servicio({ llegada: enOrden });
 
+/** Lo que el guardado manda de cada foto recién subida: el archivo entero, no el id de la subida. */
+const subidas = (...cuales: number[]) =>
+  cuales.map((one) => expect.objectContaining({ key: `entregas/up-${one}` }));
+
 /** Cinco de una vez, y la última llega primero: quedan como se dieron. */
 export const LaTandaEntera: Story = {
   render: () => <App de={deTanda} abre={CON_FOTOS} />,
@@ -70,7 +74,7 @@ export const LaTandaEntera: Story = {
         await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
         await waitFor(() => expect(deTanda.guardados).toHaveLength(1));
         await expect(deTanda.guardados[0]).toEqual({
-          fotos: [PORTON, CAJA, SELLO, "up-1", "up-2", "up-3", "up-4", "up-5"],
+          fotos: [PORTON, CAJA, SELLO, ...subidas(1, 2, 3, 4, 5)],
         });
         await waitFor(() =>
           expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull(),
@@ -237,7 +241,7 @@ export const OtraPestanaNoLasCorta: Story = {
       );
       queEsperan.get("up-3")!();
       queEsperan.get("up-2")!();
-      await waitFor(() => expect(deEsperar.guardados).toEqual([{ fotos: ["up-1", "up-3"] }]));
+      await waitFor(() => expect(deEsperar.guardados).toEqual([{ fotos: subidas(1, 3) }]));
     });
   },
 };
@@ -257,7 +261,7 @@ export const UnaEntregaNueva: Story = {
     await waitFor(() =>
       expect(deNacer.guardados.at(-1)).toMatchObject({
         guia: "GR-0420",
-        fotos: ["up-1", "up-2"],
+        fotos: subidas(1, 2),
       }),
     );
     await canvas.findByRole("heading", { level: 1, name: "GR-0420" });

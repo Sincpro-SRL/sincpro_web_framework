@@ -639,7 +639,7 @@ function Metric<T extends AnyRecord = AnyRecord>({
 /**
  * The way the list's records go: a figure per stage, in order, with how many stand there —
  * «Pedido 2 › Factura 4 › Packing list 3 › Embarque 0» —, and pressed, the list narrowed to it.
- * Written in `EntityList.Metrics`, beside any other figure:
+ * Written alone, or in `EntityList.Metrics` beside any other figure:
  *
  *     <EntityList listing={shipments} api={api}>
  *       <EntityList.Metrics>
@@ -692,6 +692,9 @@ function Stages({
     </MetricsRow>
   );
 }
+
+/** What is drawn among the list's figures, written in `Metrics` or alone. */
+const FIGURES: readonly unknown[] = [Metric, Stages];
 
 /** The built-in faces in the order the switcher offers them. */
 const FACES = [
@@ -809,6 +812,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     top.every(
       (one) =>
         (one.type as { kind?: string }).kind === CONTRIBUTION ||
+        FIGURES.includes(one.type) ||
         (one.type === Actions &&
           (one.props as { children?: ReactNode }).children !== undefined),
     );
@@ -888,7 +892,20 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     ) : contributing ? (
       <>
         {fallback}
-        {top.filter((one) => one.type === Metrics)}
+        {/* A figure written alone goes where the figures do, with the others when there are. */}
+        {top.some((one) => FIGURES.includes(one.type)) ? (
+          <Metrics>
+            {top.map((one) =>
+              one.type === Metrics
+                ? (one.props as { children?: ReactNode }).children
+                : FIGURES.includes(one.type)
+                  ? one
+                  : null,
+            )}
+          </Metrics>
+        ) : (
+          top.filter((one) => one.type === Metrics)
+        )}
       </>
     ) : (
       children

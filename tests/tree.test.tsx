@@ -10,8 +10,10 @@ import { memoryLogger } from "@sincpro/client-framework/testing";
 import {
   FrameworkProvider,
   type Listing,
+  type ListSelection,
   type TreeBranches,
   useListing,
+  useSelection,
   useTree,
 } from "@sincpro/web-framework";
 import { act } from "react";
@@ -49,10 +51,15 @@ async function opened() {
   const { container } = installDocument();
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(container());
-  const seen = {} as { listing: Listing<Import>; tree: TreeBranches<Import> };
+  const seen = {} as {
+    listing: Listing<Import>;
+    tree: TreeBranches<Import>;
+    chosen: ListSelection<Import>;
+  };
   function Screen() {
     seen.listing = useListing(imports, { pageSize: 2, tree: "above" });
     seen.tree = useTree(seen.listing, { maxRows: 4 });
+    seen.chosen = useSelection(seen.listing);
     return null;
   }
   const after = async (gesture: () => void) => {
@@ -97,5 +104,16 @@ test("an answer to the question of before fills no branch: opened later, it is r
   await after(() => service.waiting.forEach((letGo) => letGo()));
   await after(() => seen.tree.toggle(top()));
   assert.equal(under(), "7 6");
+  await close();
+});
+
+test("every record chosen flat is still every record over the tree, which counts its first level", async () => {
+  const { seen, after, close } = await opened();
+  await after(() => seen.listing.tree!.show(false));
+  await after(() => seen.chosen.chooseAllMatching());
+  assert.equal(seen.chosen.size, 8);
+  await after(() => seen.listing.tree!.show(true));
+  assert.equal(seen.listing.count?.value, 1);
+  assert.equal(seen.chosen.size, 8);
   await close();
 });

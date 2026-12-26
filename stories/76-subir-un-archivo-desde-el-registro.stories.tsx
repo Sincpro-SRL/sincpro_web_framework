@@ -17,7 +17,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Un campo de archivo o de foto (`widget: file` / `image`) se **cambia en el registro**: se suelta, se pega o se elige, y viaja con su progreso, se cancela y se reintenta — sin «guardar primero, después subir». sincpro_framework no recibe un archivo dentro de un Command (#364): un Command **de la aplicación** pide un id de subida para ese registro y ese campo (`FrameworkProvider uploads`), el framework manda los bytes ahí (`uploadTo`, client-framework 2.7) y el campo queda con lo que la aplicación contestó (`value`: el id que nombra el Command del guardado) — el registro queda modificado como con cualquier campo. Si el servicio no lo acepta, el campo dice **por qué** con las palabras de la tabla, según el motivo y lo que el backend dijo (`FILE_TYPE_NOT_ALLOWED` y los tipos que acepta, `FILE_TOO_LARGE` y su límite) — nunca lo que la pantalla cree que un archivo puede ser. Sin `uploads`, el campo solo se lee (historia 68).",
+          "Un campo de archivo o de foto (`widget: file` / `image`) se **cambia en el registro**: se suelta, se pega o se elige, y viaja con su progreso, se cancela y se reintenta — sin «guardar primero, después subir». sincpro_framework no recibe un archivo dentro de un Command (#364): un Command **de la aplicación** pide un id de subida para ese registro y ese campo (`FrameworkProvider uploads`), el framework manda los bytes ahí (`uploadTo`, client-framework 2.7) y el campo queda con lo que la aplicación contestó (`value`: el archivo como el registro lo va a tener —clave, nombre, tipo y tamaño—, que es lo que recibe el `Edit` del framework) — el registro queda modificado como con cualquier campo. Si el servicio no lo acepta, el campo dice **por qué** con las palabras de la tabla, según el motivo y lo que el backend dijo (`FILE_TYPE_NOT_ALLOWED` y los tipos que acepta, `FILE_TOO_LARGE` y su límite) — nunca lo que la pantalla cree que un archivo puede ser. Sin `uploads`, el campo solo se lee (historia 68).",
       },
     },
   },
@@ -77,14 +77,24 @@ const organos = restEntity("contenido:organo", {
   edit: "PUT /organos/{id}",
 });
 
-/** What the application's Command was asked, and the id it answered. */
+/** What the application's Command was asked. */
 const pedidos: string[] = [];
 /** What each save stored. */
 const guardados: AnyRecord[] = [];
+/** The file as the record will hold it: what the framework's `Edit` takes — never an id. */
+const subido = (key: string, { name, type, size }: File) => ({
+  key,
+  name,
+  content_type: type,
+  size,
+});
 const uploads: Uploads = {
   publish: async (file, { entity: owner, id, field: where }) => {
     pedidos.push(`${owner}/${id}/${where}: ${file.name}`);
-    return { link: `/files/uploads/up-${pedidos.length}`, value: `up-${pedidos.length}` };
+    return {
+      link: `/files/uploads/up-${pedidos.length}`,
+      value: subido(`up-${pedidos.length}`, file),
+    };
   },
 };
 
@@ -227,10 +237,10 @@ export const SeCambiaEnElRegistro: Story = {
     await expect(canvas.getByRole("button", { name: /Tomar foto/ })).toBeVisible();
     const foto = new File(["\x89PNG"], "Directorio 2026.png", { type: "image/png" });
     await userEvent.upload(input(canvasElement), foto);
-    // Asked for THIS record and field; the field holds the id the save names, and shows the
-    // file by its name — the record is dirty, as with any field.
+    // Asked for THIS record and field; the field holds the file the save writes, and shows it by
+    // its name — the record is dirty, as with any field.
     await expect(
-      await canvas.findByText(`foto: ${JSON.stringify("up-1")} · modificado`),
+      await canvas.findByText(`foto: ${JSON.stringify(subido("up-1", foto))} · modificado`),
     ).toBeVisible();
     await expect(pedidos).toEqual(["Organo/o1/foto: Directorio 2026.png"]);
     await expect(canvas.getByText("Directorio 2026.png")).toBeVisible();
@@ -265,7 +275,9 @@ export const GrabarUnaNotaDeVoz: Story = {
     await expect(await canvas.findByLabelText("Lo que se grabó")).toBeVisible();
     await expect(pedidos).toEqual([]);
     await userEvent.click(await boton("Usar la grabación"));
-    await expect(await canvas.findByText('mensaje: "up-1"')).toBeVisible();
+    await expect(
+      await canvas.findByText(/^mensaje: \{"key":"up-1","name":"Nota de voz/),
+    ).toBeVisible();
     await expect(pedidos).toEqual([
       expect.stringMatching(/^Organo\/o1\/mensaje: Nota de voz .*\.(webm|m4a)$/),
     ]);
@@ -372,7 +384,10 @@ export const GuardarMientrasSube: Story = {
     await expect(guardarBoton()).toHaveAttribute("aria-busy", "true");
     enCamino.abrir();
     await waitFor(() => expect(guardarBoton()).toBeDisabled());
-    await expect(guardados.at(-1)).toMatchObject({ nombre: "Directorio 2026", foto: "up-1" });
+    await expect(guardados.at(-1)).toMatchObject({
+      nombre: "Directorio 2026",
+      foto: { key: "up-1", name: "Directorio 2026.png" },
+    });
   },
 };
 

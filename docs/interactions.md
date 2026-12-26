@@ -134,14 +134,14 @@ On screen, the same session with its root and parts:
 
 ## Reference
 
-| Piece                            | What it is                                                                               |
-| -------------------------------- | ---------------------------------------------------------------------------------------- |
-| `InteractionScreen`              | the root: `interaction`, `id`, `start`, `activity`, `statusOf`                           |
-| `InteractionScreen.At status`    | its children while the process stands there: one status, or several                      |
-| `InteractionScreen.Gesture name` | one step as a button: `label`, `icon`, `input`, `primary`, `danger`, `blocked`, `onDone` |
-| `InteractionScreen.Presence`     | who else is here; `activityOf` puts each activity in the application's words             |
-| `useScreenInteraction(group)`    | the process around, for a block of the application: its `state` is always there          |
-| `useInteraction(group, options)` | the hook: the snapshot, `busy`, `error`, each member as a gesture                        |
+| Piece                            | What it is                                                                                                                                          |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `InteractionScreen`              | the root: `interaction`, `id`, `start`, `activity`, `statusOf`                                                                                      |
+| `InteractionScreen.At status`    | its children while the process stands there: one status, or several                                                                                 |
+| `InteractionScreen.Gesture name` | one step as a button, `name` a member of the interaction — another one throws —: `label`, `icon`, `input`, `primary`, `danger`, `blocked`, `onDone` |
+| `InteractionScreen.Presence`     | who else is here; `activityOf` puts each activity in the application's words                                                                        |
+| `useScreenInteraction(group)`    | the process around, for a block of the application: its `state` is always there                                                                     |
+| `useInteraction(group, options)` | the hook: the snapshot, `busy`, `error`, each member as a gesture                                                                                   |
 
 `statusOf` reads the status when the state does not call it `status`. Whether another device's
 write arrives by itself depends on the provider's `notices` ([LIVE](LIVE.md)); without them, it is

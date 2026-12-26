@@ -3024,6 +3024,28 @@ Found adopting 5.20 in an application that uses it every day, in its back office
   on every machine but that one. It presses the first of the words it was found by
   (`tests/browser/record.spec.ts` puts the button in the middle; red before).
 
+### What a review of 5.20 found (2026-12-25)
+
+- **One person answering twice in a row was told «somebody answered first»** (`tests/interaction.test.tsx`):
+  the second gesture left with the version the first was about to change. `useInteraction` sends them one
+  at a time now; the same one pressed twice is one; and what waited behind one that WAS late is not sent
+  over what somebody else wrote.
+- **The state of an interaction was typed by hand** in every block that reads it: it comes from the
+  generated client (`StateOf`), and a misspelled field does not compile.
+- **A gesture the interaction does not have drew nothing**, as one that is not allowed now: it throws,
+  with the ones there are.
+- **A number pasted into lines was read in the language and drawn in the region** (`tests/pastedLines.test.ts`):
+  in Spanish with the numbers of Mexico, «1,500» was one and a half.
+- **«All that match» took the count of the tree's first level** when the list went from flat to tree
+  (`tests/tree.test.tsx`): 8 chosen said 1.
+- **`Stages` written alone in a list took the bar, the table and the pager away** (story 116): alone, it
+  adds itself to the figures, as `Metrics` does.
+- **An installed copy table without a new word left a hole**: what it does not say is read in English
+  (`tests/words.test.ts`), so a new word never forces an application to translate it to compile.
+- **The guide of files taught a value the backend refuses.** `Edit` reads a file field as `StoredFile` —
+  its key, name, type and size — and not as an upload's id; the fake server of stories 126 and 127
+  turned one into the other, and hid it. It refuses it now, as the real one does.
+
 ### Found on the way, not done
 
 - **The stage bar on a phone draws a number for every stage but the current one** («1 · In review ·

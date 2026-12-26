@@ -6,7 +6,7 @@ import {
 } from "@sincpro/web-framework";
 import { Block, Button, Callout, Field, TextInput } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo, useState } from "react";
+import { Component, type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import {
@@ -392,5 +392,37 @@ export const LaRespuestaALaVista: Story = {
     const notice = await c.findByText(/Alguien contestó antes/);
     await waitFor(() => expect(isInView(notice)).toBe(true));
     await expect(notice.closest("[role=alert]")).not.toBeNull();
+  },
+};
+
+/** What the application's error boundary does with a screen that fails: here, it says why. */
+class Frontera extends Component<{ children: ReactNode }, { why: string | null }> {
+  state = { why: null };
+  static getDerivedStateFromError(error: Error) {
+    return { why: error.message };
+  }
+  render() {
+    return this.state.why ?? this.props.children;
+  }
+}
+
+/** **Un paso mal escrito se dice.** Un botón que no está porque el servidor no lo permite ahora y uno
+ *  que nunca va a estar porque su nombre no existe se veían igual: nada. El segundo es un error. */
+export const UnPasoMalEscrito: Story = {
+  render: () => (
+    <FrameworkProvider operations={servidorDeRevision().doorOf("Ana")} locale="es">
+      <Frontera>
+        <InteractionScreen interaction={revisionInteraction} id="PAY-7">
+          <InteractionScreen.Gesture name="aprove" label="Aprobar" />
+        </InteractionScreen>
+      </Frontera>
+    </FrameworkProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(
+        /this interaction has no «aprove»\. It has .*approve/,
+      ),
+    ).toBeVisible();
   },
 };

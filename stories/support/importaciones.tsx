@@ -205,14 +205,12 @@ const refuse = (route: string, status: number, problem: Record<string, unknown>)
   } as never);
 
 /**
- * The service in memory: `Edit` keeps what the form changed — a file named by its upload id
- * becomes the stored file, as the application's backend does —, and `avanzar` moves an import to
- * its next stage or refuses naming what is missing. The rule is the server's; the screen only
- * showed it before.
+ * The service in memory: `Edit` keeps what the form changed — a file comes as the record will
+ * hold it —, and `avanzar` moves an import to its next stage or refuses naming what is missing.
+ * The rule is the server's; the screen only showed it before.
  */
 export function servidorDeImportaciones() {
   const rows = sembradas();
-  const subidos = new Map<string, Archivo>();
   const tables: Record<string, MemoryTable> = {
     "/importaciones": { meta: importacionMeta, rows: rows as unknown as AnyRecord[] },
   };
@@ -243,17 +241,15 @@ export function servidorDeImportaciones() {
     }
     if (method !== "PUT") return undefined;
     const sent = (body as { values?: AnyRecord }).values ?? {};
-    for (const [name, value] of Object.entries(sent))
-      Object.assign(one, { [name]: subidos.get(String(value)) ?? value });
+    Object.assign(one, sent);
     one.version += 1;
     return { id, version: one.version };
   }
   const uploads: Uploads = {
-    publish: async (file) => {
-      const upload = `up-${subidos.size + 1}`;
-      subidos.set(upload, pdf(file.name));
-      return { link: `/files/uploads/${upload}`, value: upload };
-    },
+    publish: async (file) => ({
+      link: `/files/uploads/${encodeURIComponent(file.name)}`,
+      value: pdf(file.name),
+    }),
   };
   const upload = (link: string, file: Blob): Uploaded => ({
     key: link,

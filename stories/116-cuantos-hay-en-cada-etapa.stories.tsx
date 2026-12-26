@@ -159,6 +159,15 @@ function FichaSinRail() {
   );
 }
 
+/** The way written alone, with no `Metrics` around it: it adds itself to the list. */
+function ImportacionesConSuCamino() {
+  return (
+    <ListScreen listing={useListing(importaciones, { pageSize: 50 })}>
+      <ListScreen.Stages />
+    </ListScreen>
+  );
+}
+
 /** What the service was asked, to say how many questions a screen cost. */
 let preguntas: Criteria[] = [];
 
@@ -267,6 +276,17 @@ export const EnLaLista: Story = {
     );
     // And pressed again, all of them: the cancelled one too, which is a record like any other.
     await userEvent.click(canvas.getByRole("button", { name: /Factura/ }));
+    await waitFor(() => expect(filas(canvasElement)).toHaveLength(11));
+  },
+};
+
+/** Escrita sola se suma a la lista: la barra, la tabla y el paginado siguen ahí. */
+export const EscritaSola: Story = {
+  render: () => <App lista={ImportacionesConSuCamino} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(cifras(canvasElement)[0]).toBe("Pedido 2"));
+    await expect(await canvas.findByRole("combobox", { name: /Buscar/ })).toBeVisible();
     await waitFor(() => expect(filas(canvasElement)).toHaveLength(11));
   },
 };

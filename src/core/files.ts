@@ -139,9 +139,11 @@ export type UploadAbout = {
 export type Published = {
   /** Where its bytes are sent: the service's `/files/uploads/{id}`, or a bucket's signed URL. */
   link: string;
-  /** What the field holds once the bytes are there — the id the save's Command names, or the
-   *  file as the record will hold it. Left out when the backend already put it in the record
-   *  (its Command claims the upload): the record is read again. */
+  /** What the field holds once the bytes are there, as the Command that saves it takes it. The
+   *  framework's `Edit` takes the file as the record will hold it (`StoredFile`: its key, name,
+   *  type and size) and refuses an id; a Command of the application's may take the upload's id.
+   *  Left out when the backend already put it in the record (its Command claims the upload): the
+   *  record is read again. */
   value?: unknown;
   /** Where the file is seen — a picture inside a rich text: `/media/…`, a CDN's address. */
   src?: string;
@@ -152,12 +154,15 @@ export type Published = {
 /**
  * How a file a person chose reaches the backend — the application's, because sincpro_framework
  * publishes no route for it: a Command of its own asks for an upload id (`ObjectStorage.publish`
- * with `Access.WRITE`, what it may be, how large), and the next Command names it.
+ * with `Access.WRITE`, what it may be, how large), and the next Command holds it.
  *
  *     uploads={{
  *       publish: async (file, { entity, id, field }, signal) => {
- *         const { upload_id } = await media.execute(new CommandStartUpload(entity, id, field, file.name), { signal });
- *         return { link: `/files/uploads/${upload_id}`, value: upload_id };
+ *         const { upload_id, key } = await media.execute(new CommandStartUpload(entity, id, field, file.name), { signal });
+ *         return {
+ *           link: `/files/uploads/${upload_id}`,
+ *           value: { key, name: file.name, content_type: file.type, size: file.size },
+ *         };
  *       },
  *     }}
  */
