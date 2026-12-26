@@ -34,7 +34,14 @@ import { useRef } from "react";
  * `onOpen` / `onBrowseAll` replace either.
  * Without a workspace a chip is a value.
  *
+ * `onChange` says the keys, and beside them the records in hand by their key — what a screen that
+ * keeps a name beside each key needs, as `EntityPicker` says its one record. By key and not as a
+ * second list: the record of a chip that was saved long ago may still be on its way, and a list
+ * without it would put every name after it on the wrong key.
+ *
  *     <EntityTags entity={people} value={followers} onChange={setFollowers} />
+ *     <EntityTags entity={people} value={keys} onChange={(next, chosen) =>
+ *       save(next.map((id) => ({ id, name: chosen.get(id)?.name ?? id })))} />
  */
 export function EntityTags<T extends AnyRecord>({
   entity,
@@ -52,7 +59,8 @@ export function EntityTags<T extends AnyRecord>({
   entity: Entity<T> | ListDefinition<T>;
   /** The keys chosen, in the order they were added — what the backend stores. */
   value: readonly string[];
-  onChange: (next: string[]) => void;
+  /** The keys now chosen, and the records in hand among them, each by its key. */
+  onChange: (next: string[], chosen: ReadonlyMap<string, T>) => void;
   /** Which records may be put at all: applied by the server under what is typed. */
   criteria?: Criteria<T>;
   /** Open the record behind a chip — in composer, `(id, to) => openIn(api, entity.ref(id), to)`. */
@@ -68,18 +76,23 @@ export function EntityTags<T extends AnyRecord>({
   const opening = useRecordOpening();
   const toast = useToastIfAny();
   const base = isList(entity) ? entity.entity : entity;
-  // «Buscar más…» answers after the chooser closes: it adds to the chips on screen THEN.
-  const now = useRef(value);
-  now.current = value;
+  // «Buscar más…» answers after the chooser closes: it adds to the chips on screen THEN, and
+  // tells the screen as it is THEN.
+  const now = useRef({ value, onChange });
+  now.current = { value, onChange };
   const opens =
     onOpen ??
     (opening === null
       ? undefined
       : (id: string, to: OpenTarget) => opening.open(base.ref(id), to));
-  /** Added after the chips on screen THEN, each once, in the order they came. */
-  const add = (keys: readonly string[]) => {
-    const fresh = keys.filter((key) => !now.current.includes(key));
-    if (fresh.length > 0) onChange([...now.current, ...fresh]);
+  /** Added after the chips on screen THEN, each once, in the order they came. A chooser answers
+   *  keys: their records are read before they are said, the read their chips' names needed anyway. */
+  const add = async (keys: readonly string[]) => {
+    const records = await lookup.recordsOf([...now.current.value, ...keys]);
+    const { value: chosen, onChange: say } = now.current;
+    const fresh = keys.filter((key) => !chosen.includes(key));
+    if (fresh.length > 0)
+      say([...chosen, ...fresh], records as unknown as ReadonlyMap<string, T>);
   };
   /** The keys of what a chooser of several answered — in hand, or read once with a ceiling. */
   const addChosen = (selection: Selection) => {
@@ -114,7 +127,7 @@ export function EntityTags<T extends AnyRecord>({
             const offered = scope();
             choose(
               base,
-              (id) => add([id]),
+              (id) => void add([id]),
               query,
               offered.selection,
               offered.archived,
@@ -147,10 +160,18 @@ export function EntityTags<T extends AnyRecord>({
     ...lookup.options.map(asTag),
     ...lookup.chosenAll.filter((one) => !offered.has(one.id)).map(asTag),
   ];
+  /** Chosen or taken off here: every record is one the field is showing. */
+  const change = (next: string[]) => {
+    const records = new Map<string, T>();
+    for (const one of [...lookup.options, ...lookup.chosenAll])
+      if (one.record !== undefined && next.includes(one.id))
+        records.set(one.id, one.record as T);
+    onChange(next, records);
+  };
   return (
     <TagsField
       value={value}
-      onChange={onChange}
+      onChange={change}
       options={options}
       onSearch={lookup.searchable ? lookup.search : undefined}
       onOpen={opens}

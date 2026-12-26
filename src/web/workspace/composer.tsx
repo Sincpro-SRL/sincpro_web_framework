@@ -454,3 +454,41 @@ function definedList<T extends AnyRecord>(list: ListDefinition<T>): ComponentTyp
   DefinedList.displayName = `List(${list.key})`;
   return DefinedList;
 }
+
+/**
+ * A screen of one's own as a view, with what `entityView` and `listView` give theirs: a related
+ * record opens in the workspace, «Buscar más…» — of a picker, of several, of a search bar — is the
+ * list that answers, a one2many's «Agregar» opens the new record's form, and a key pressed in the
+ * view is the view's (`ShortcutScope`).
+ *
+ *     export const generateDues = screenView({
+ *       domain: "billing",
+ *       kind: "generate_dues",
+ *       title: () => "Generate dues",
+ *       load: () => import("./page").then((m) => m.GenerateDues),
+ *     });
+ *
+ * Context: an assistant, a settings page, a board is a composer `ViewSpec` written by hand. Its
+ * pickers knew no workspace: `EntityPicker` chose in a window of its own, `EntityTags` offered no
+ * «Buscar más…» at all, a related record did not open — and giving it by hand was copying what
+ * `entityView` does inside. It is asked for, and not given to every view: what the workspace opens
+ * cannot be used from inside a web-ui `Dialog` the screen draws itself, so a screen with a picker
+ * in one wraps it in `OwnChooser`.
+ *
+ * Called at module scope, as `entityView`: the composer keeps a view's component by its spec.
+ */
+export function screenView(spec: ViewSpec): ViewSpec {
+  return {
+    ...spec,
+    load: async () => {
+      const Screen = await spec.load();
+      return function ScreenView(props: ViewProps) {
+        return (
+          <InWorkspace api={props.api}>
+            <Screen {...props} />
+          </InWorkspace>
+        );
+      };
+    },
+  };
+}

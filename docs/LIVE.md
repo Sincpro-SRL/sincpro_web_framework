@@ -63,6 +63,9 @@ it. One prop, the same on the three, draws a reload button and beside it how oft
 - **It waits** while a record has something typed and not saved (the button says so), while nobody
   looks at the tab and without a network; what was due is read when someone is back.
 - **The interval is the screen's**: it is not remembered between visits.
+- **`onReturn` needs no interval**: `autoReload={{ onReturn: true }}` asks nothing while the person
+  works and reads once when they come back to the tab, or to a network, after five seconds away or
+  more. It goes with an interval too. A glance at another tab reads nothing.
 
 A screen of its own uses the hook, with the button it wants:
 
@@ -74,6 +77,19 @@ const reloading = useAutoReload({ seconds: 30 }, { paused: dirty });
   <Orders />
 </ReadingsBoundary>;
 ```
+
+Around a whole application, the same hook reads whatever is on screen — inside the
+`FrameworkProvider`, without naming a single entity:
+
+```tsx
+function ReadOnReturn({ children }: { children: ReactNode }) {
+  const reloading = useAutoReload({ onReturn: true });
+  return <ReadingsBoundary readings={reloading.readings}>{children}</ReadingsBoundary>;
+}
+```
+
+A query of the application's own (`useServiceQuery`) is read again when it says what it `follows`:
+without it, nothing tells which entities it is about.
 
 In a rail written by hand the control is `<RecordScreen.Reload />`. Each interval is a request per
 reading on screen and per person: thirty seconds for a wall, never one for a hundred people.

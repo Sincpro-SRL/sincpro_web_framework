@@ -57,6 +57,7 @@ asking us for permission. So:
 | `entityView()`                  | The entity as composer views: open, search in ⌘K (each hit says what it is), actions                             | ✅ (`entityView`, `noun`)   |
 | `<SincproApp>`                  | The application's context: operations, language, metas, composer, shortcuts                                      | ✅                          |
 | `defineList` / `listView`       | An entity with a fixed cut (receivable, drafts): data, list and view                                             | ✅                          |
+| `screenView`                    | A screen of the application's own as a view, with the same doors: choose, open, add, its keys                    | ✅                          |
 | `useGroups`                     | Group on the server: groups counted over the whole set, rows on open                                             | ✅                          |
 | `useFollowed`                   | A detail panel that follows the record the person is on                                                          | ✅                          |
 | `summaryOf` / `useSummaryOf`    | What is known about any record: name, description, state, type, image, authorship                                | ✅ (`cardOf`, `relationOf`) |

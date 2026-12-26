@@ -3059,3 +3059,25 @@ Found adopting 5.20 in an application that uses it every day, in its back office
   only writes `SincproApp` does not find them.
 - **A step that only calculates and gets no answer** says «it is not known whether it was done»:
   true of a write, and a scare for a calculation. The member would have to say it writes nothing.
+
+## What a screen of its own had to write by hand (2026-12-26)
+
+Found moving an application in production to 6.0: three things it kept writing for itself that any
+other would write the same.
+
+- **`EntityTags` said only the keys.** A screen that keeps a name beside each key had to draw its own
+  chips over `EntityPicker` (65 lines). `onChange(keys, records)` now, the records by key.
+- **The workspace's chooser answered `EntityPicker` a key with no record**, while the picker's own
+  window brought its row: the same field said more or less depending on where it was drawn. The
+  record is read before it is said now, and another choice made meanwhile is the one that stands.
+- **A view written by hand knew no workspace**: `EntityTags` offered no «Search more…», a related
+  record did not open. `screenView` gives it what `entityView` gives inside. It is asked for and not
+  given to every view by `SincproApp`: a screen that draws a picker in a web-ui `Dialog` of its own
+  works today, and would find the workspace's list inert under it. **For the next major:** give it to
+  every view, with that dialog bringing `OwnChooser` by itself.
+- **Reading again on coming back asked for an interval.** `autoReload={{ onReturn: true }}`, on a
+  list, a record or a board, and `useAutoReload` around the whole application. A `useServiceQuery`
+  that says what it `follows` is read again with what is around it: it was left out.
+- **Back from «Search more…», the field's own list opened over what was just answered** and covered the
+  button under it: a window that closes gives the focus back, and web-ui's `Picker` and `TagsField`
+  open on focus. Fixed in web-ui, not here.

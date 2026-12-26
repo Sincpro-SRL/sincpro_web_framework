@@ -7,7 +7,7 @@ import { lookupOf, type LookupOption } from "@sincpro/web-framework/core/lookup"
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListing } from "@sincpro/web-framework/react/useListing";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * The records of an entity as choices — the literal search of a many2one.
@@ -42,6 +42,12 @@ export type Lookup = {
   /** The chosen records of a many2many (`values`), in their order, each as a choice — those
    *  not known yet are asked of the server in one question. */
   chosenAll: LookupOption[];
+  /**
+   * The records of these keys, each by its key: the ones already seen, and the rest asked of the
+   * server in one question. What a chooser answers is a key; this is the record behind it. A key
+   * that could not be read is not in the map — never an error.
+   */
+  recordsOf: (ids: readonly string[]) => Promise<ReadonlyMap<string, AnyRecord>>;
 };
 
 /** Ten: what a dropdown shows without scrolling, and what Odoo's many2one asks for. */
@@ -115,33 +121,54 @@ export function useLookup<T extends AnyRecord>(
   const missing = wanted.filter((id) => !seen.current.has(id));
   const missingKey = missing.join("\u0000");
 
+  /** Records never seen, asked by their keys in one question and remembered. */
+  const learn = useCallback(
+    async (keys: readonly string[], meta: Meta, signal?: AbortSignal) => {
+      const key = meta.get_id || meta.identity || "id";
+      const page = await readPage<AnyRecord>(
+        operations,
+        base as Entity,
+        {
+          selection:
+            keys.length === 1
+              ? { field: key, operator: "=", value: keys[0] ?? "" }
+              : { field: key, operator: "in", value: [...keys] },
+          pagination: { limit: keys.length },
+        },
+        { signal, meta },
+      );
+      for (const one of lookupOf(meta, page.rows, base.summary))
+        seen.current.set(one.id, one);
+    },
+    [operations, base],
+  );
+
   // Chosen but never seen (a form opened on a saved record): their names, asked ONCE by key.
   const meta = listing.meta;
   useEffect(() => {
     if (missingKey === "" || meta === null) return;
-    const keys = missingKey.split("\u0000");
-    const key = meta.get_id || meta.identity || "id";
     const aborter = new AbortController();
-    readPage<AnyRecord>(
-      operations,
-      base as Entity,
-      {
-        selection:
-          keys.length === 1
-            ? { field: key, operator: "=", value: keys[0] ?? "" }
-            : { field: key, operator: "in", value: keys },
-        pagination: { limit: keys.length },
-      },
-      { signal: aborter.signal, meta },
-    )
-      .then((page) => {
-        for (const one of lookupOf(meta, page.rows, base.summary))
-          seen.current.set(one.id, one);
-        setNamed((n) => n + 1);
-      })
+    learn(missingKey.split("\u0000"), meta, aborter.signal)
+      .then(() => setNamed((n) => n + 1))
       .catch(() => undefined); // unnamed is not an error: the field shows its key
     return () => aborter.abort();
-  }, [operations, base, meta, missingKey, context]);
+  }, [learn, meta, missingKey, context]);
+
+  const model = meta ?? keyed;
+  const recordsOf = useCallback(
+    async (ids: readonly string[]) => {
+      const unseen = ids.filter((id) => seen.current.get(id)?.record === undefined);
+      if (unseen.length > 0 && model !== undefined)
+        await learn(unseen, model).catch(() => undefined);
+      const found = new Map<string, AnyRecord>();
+      for (const id of ids) {
+        const record = seen.current.get(id)?.record;
+        if (record !== undefined) found.set(id, record);
+      }
+      return found;
+    },
+    [learn, model],
+  );
 
   const known = value === "" ? undefined : seen.current.get(value);
   const chosenAll = wanted.map((id) => seen.current.get(id) ?? { id, label: id });
@@ -156,5 +183,6 @@ export function useLookup<T extends AnyRecord>(
     more: listing.more,
     chosen: known,
     chosenAll,
+    recordsOf,
   };
 }

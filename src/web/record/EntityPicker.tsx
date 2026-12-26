@@ -14,7 +14,7 @@ import { over, presentationOf } from "@sincpro/web-framework/web/list/presentati
 import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/record/opening";
 import { Dialog, IconButton, type OpenTarget, Picker } from "@sincpro/web-ui";
 import { TextSearch } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
  * What a picker of records says: the key, and its record when the choice brought it — what a line
@@ -118,7 +118,13 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
 } & RecordChoice<T, MayBeEmpty>) {
   // `RecordChoice` ties the two where the picker is written: one that may be left empty was given
   // an `onChange` that takes `null`, and only that one says it.
-  const say = onChange as (id: string | null, chosen?: T) => void;
+  const latest = useRef(onChange as (id: string | null, chosen?: T) => void);
+  latest.current = onChange as (id: string | null, chosen?: T) => void;
+  const answers = useRef(0);
+  const say = (id: string | null, chosen?: T) => {
+    answers.current += 1;
+    latest.current(id, chosen);
+  };
   const base = isList(entity) ? entity.entity : entity;
   const { metas } = useFramework();
   const opening = useRecordOpening();
@@ -143,6 +149,14 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
       : (id: string, to: OpenTarget) => opening.open(base.ref(id), to));
   const targets = openTargets ?? opening?.targets;
   const choose = ownChooser ? undefined : opening?.choose;
+  /** The workspace's chooser answers a key: its record is read before it is said, as the built-in
+   *  one brings its row. Another choice made meanwhile is the one that stands. */
+  const answered = (id: string) => {
+    const mine = (answers.current += 1);
+    void lookup.recordsOf([id]).then((records) => {
+      if (mine === answers.current) say(id, records.get(id) as T | undefined);
+    });
+  };
   const browseAll: (query: string) => void =
     onBrowseAll ??
     (choose === undefined
@@ -151,7 +165,7 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
           const offered = chooserScopeOf(entity, scope);
           choose(
             base,
-            (id) => say(id),
+            answered,
             query,
             offered.selection,
             offered.archived,

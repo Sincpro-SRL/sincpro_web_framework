@@ -8,6 +8,7 @@ import {
 } from "@sincpro/web-framework/core/queries";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useHydratedState } from "@sincpro/web-framework/react/hydration";
+import { useReadings } from "@sincpro/web-framework/react/readings";
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 /** What a screen shows of a query: the Response to the Command it runs NOW. */
@@ -94,6 +95,14 @@ export function useServiceQuery<C extends Command<unknown>>(
   useEffect(() => {
     if (followed !== "") queries.follow(key, followed.split("\n"));
   }, [queries, followed, key]);
+
+  // Whoever reads this part of the screen again by itself reads this too (`useAutoReload`).
+  const readings = useReadings();
+  useEffect(() => {
+    if (followed === "" || readings === null) return;
+    const leave = followed.split("\n").map((model) => readings.add(model));
+    return () => leave.forEach((left) => left());
+  }, [readings, followed]);
 
   const refetch = useCallback(() => queries.invalidate(key), [queries, key]);
   if (state === undefined || state.status === "loading")

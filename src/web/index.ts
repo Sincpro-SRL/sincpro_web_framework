@@ -147,6 +147,7 @@ export {
   RecordLinesEditor,
 } from "@sincpro/web-framework/web/record/lines";
 export {
+  OwnChooser,
   type RecordOpening,
   RecordOpeningProvider,
   useRecordOpening,
@@ -193,6 +194,7 @@ export {
   type EntityViewOptions,
   listView,
   type ListViewOptions,
+  screenView,
   WorkspaceViewsProvider,
 } from "@sincpro/web-framework/web/workspace/composer";
 export {
