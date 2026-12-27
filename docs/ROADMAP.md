@@ -2120,7 +2120,7 @@ web-ui 2.8 (Sincpro-SRL/sincpro_web_ui#55) offers «Buscar más…» under a rel
 bar and the builder (`browseRecords`), and walks paths in the builder — «Cliente › País (el
 registro)» — through `loadModel`. Its PR names what is ours:
 
-- **`recordsBrowser`** (web/list/records): the relation's entity opened to choose — several
+- **`recordsBrowser`** (`web/entity/records.tsx`): the relation's entity opened to choose — several
   (`RecordOpening.chooseMany`, #61) when the place takes several, one otherwise —, on what was
   typed, without what is already chosen (`not in`), the keys answered named (`NameBook`).
   `entityView` gives it to every view (`RecordsBrowserProvider`); `EntitySearchBar` hands it to
@@ -3128,3 +3128,25 @@ needed one wrote by hand what waits for what, two saves and which of them arrive
 
 **Not done, on purpose:** the set read on the server (`initial`), a draft of the set, and N new children
 declared at once — new lines are their parent's. Each enters with an application that needs it.
+
+## The code read as a whole (2026-12-27, SP-2026-2690)
+
+After 78 releases in two months, the package was measured as one piece of software. Nothing here
+changes what an application writes: every public name stays, with the same type.
+
+- **`web/list` and `web/record` imported each other**: 24 modules in one cycle, 16 at run time, so
+  neither could be read, nor loaded, without the other. What both need is `web/entity/`; the order of
+  the folders is a test.
+- **`useRecord` was a state machine inside a hook** (1200 lines). It is `RecordSession` in `core/`, drawn
+  by the hook. Old and new were given the same 1000 sequences of gestures at random: the same requests
+  (6048 reads, 1536 saves), and 3% fewer renders.
+- **A save could go out twice** (fixed): with a discard in between, «saving» went off while a save still
+  waited for a file, and pressing again sent a second one from the version the first had just replaced —
+  refused as a conflict with oneself. Found by the sequences at random, in the old hook too.
+- **An aggregate's block replaced its own heading when its record came** (fixed, story 104): it drew one
+  tree while waiting and another afterwards. One frame holds the three.
+- **Assertions**: 105 the compiler no longer needed, and the four `as unknown as` left. The build loaded 50
+  modules for nothing, by types imported as values. Lint holds both in `src/`.
+
+**Left, in the order they would pay:** `useGroups` (546 lines) and `useListing` are conversations too, and
+would read as sessions; `RecordField` and `useEntityList` are the most branched pieces left.
