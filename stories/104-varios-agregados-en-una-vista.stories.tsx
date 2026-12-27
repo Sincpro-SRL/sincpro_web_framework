@@ -173,14 +173,22 @@ function ListaDePersonas() {
 
 type Estilo = "traditional" | "modern";
 
-function App({ start, estilo = "traditional" }: { start: ResourceRef; estilo?: Estilo }) {
+function App({
+  start,
+  estilo = "traditional",
+  latency = 20,
+}: {
+  start: ResourceRef;
+  estilo?: Estilo;
+  latency?: number;
+}) {
   const servidor = useMemo(() => {
     const { tables, handle } = servidorPersonas();
     return { tables: { ...tables, "/cobros": servidorCobros().tables["/cobros"]! }, handle };
   }, []);
   const transport = useMemo(
-    () => memoryTransport(servidor.tables, { latency: 20, handle: servidor.handle }),
-    [servidor],
+    () => memoryTransport(servidor.tables, { latency, handle: servidor.handle }),
+    [servidor, latency],
   );
   const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
@@ -272,6 +280,20 @@ export const EntrarPorLaCuenta: Story = {
     await expect(socio.queryByRole("textbox")).toBeNull();
     await expect(canvas.getByRole("textbox", { name: "Usuario" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Desactivar" })).toBeVisible();
+  },
+};
+
+/** The other record comes after the screen's: its block waits under the heading it will keep. */
+export const ElBloqueEsperaBajoSuTitulo: Story = {
+  render: () => <App start={socios.ref(SOCIA)} latency={300} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const titulo = await canvas.findByRole("heading", { name: "Cuenta de acceso" });
+    await expect(canvas.queryByText("Habilitada")).toBeNull();
+    await waitFor(() => expect(canvas.getByText("Habilitada")).toBeVisible());
+    // The same heading, not another one drawn in its place.
+    await expect(titulo).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Cuenta de acceso" })).toBe(titulo);
   },
 };
 
