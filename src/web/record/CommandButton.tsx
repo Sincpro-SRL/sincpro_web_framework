@@ -13,17 +13,17 @@ import {
   type Asked,
   type ButtonAction,
   useActionGesture,
-} from "@sincpro/web-framework/web/record/ActionButton";
+} from "@sincpro/web-framework/web/entity/ActionButton";
 import {
   type AskField,
   type AskForm,
   askFormOf,
-} from "@sincpro/web-framework/web/record/ask";
+} from "@sincpro/web-framework/web/entity/ask";
 import {
   type ActionLook,
   type DockedAction,
   dockedOf,
-} from "@sincpro/web-framework/web/record/dock";
+} from "@sincpro/web-framework/web/entity/dock";
 
 /**
  * An entity's Command as a button: sent as it is, over the screens' transport.

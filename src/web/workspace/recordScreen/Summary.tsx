@@ -9,7 +9,7 @@ import {
   useRecord,
 } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { factsOf } from "@sincpro/web-framework/web/record/record";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {

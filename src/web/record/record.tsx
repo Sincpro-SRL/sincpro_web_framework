@@ -13,16 +13,16 @@ import {
 import { holdsRichText } from "@sincpro/web-framework/core/richText";
 import { useEntityFor, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import { columnsOf } from "@sincpro/web-framework/web/list/columns";
+import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
 import {
   type ChoiceTones,
   type PartLook,
   partLookOf,
   presentationOf,
   tonesOver,
-} from "@sincpro/web-framework/web/list/presentation";
-import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
-import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/record/person";
+} from "@sincpro/web-framework/web/entity/presentation";
+import { columnsOf } from "@sincpro/web-framework/web/list/columns";
 import { RichTextFact } from "@sincpro/web-framework/web/record/richText";
 import {
   type DockAction,

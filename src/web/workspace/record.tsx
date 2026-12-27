@@ -14,7 +14,7 @@ import { useHistory } from "@sincpro/web-framework/react/useHistory";
 import { usePeopleOf } from "@sincpro/web-framework/react/usePeopleOf";
 import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { dirtyOf } from "@sincpro/web-framework/web/record/edit";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import { placementIn, useViewOf } from "@sincpro/web-framework/web/workspace/view";

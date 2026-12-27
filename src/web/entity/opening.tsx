@@ -9,7 +9,7 @@ import {
   merge,
 } from "@sincpro/criteria";
 import { isList, type ListDefinition, scopeOf } from "@sincpro/web-framework/core/list";
-import type { Chooser } from "@sincpro/web-framework/web/list/records";
+import type { Chooser } from "@sincpro/web-framework/web/entity/records";
 import type { OpenTarget } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 

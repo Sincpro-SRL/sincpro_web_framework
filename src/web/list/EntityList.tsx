@@ -18,6 +18,7 @@ import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { useStages } from "@sincpro/web-framework/react/useStages";
 import { useTree } from "@sincpro/web-framework/react/useTree";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
+import { useActionScope } from "@sincpro/web-framework/web/entity/action";
 import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
 import type {
   EntityCalendar,
@@ -46,7 +47,6 @@ import {
   resolveParts,
   topOf,
 } from "@sincpro/web-framework/web/parts";
-import { useActionScope } from "@sincpro/web-framework/web/record/action";
 import {
   Button,
   Callout,

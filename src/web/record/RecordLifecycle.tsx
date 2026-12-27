@@ -7,8 +7,8 @@ import { useRecordLifecycle } from "@sincpro/web-framework/react/useRecordLifecy
 import {
   type ButtonAction,
   useActionGesture,
-} from "@sincpro/web-framework/web/record/ActionButton";
-import { dockedOf } from "@sincpro/web-framework/web/record/dock";
+} from "@sincpro/web-framework/web/entity/ActionButton";
+import { dockedOf } from "@sincpro/web-framework/web/entity/dock";
 import { Button, type DockAction } from "@sincpro/web-ui";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";

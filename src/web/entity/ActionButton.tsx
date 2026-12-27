@@ -1,7 +1,7 @@
 "use client";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
-import { AskFields, type AskForm, unansweredOf } from "@sincpro/web-framework/web/record/ask";
+import { AskFields, type AskForm, unansweredOf } from "@sincpro/web-framework/web/entity/ask";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Button, Dialog, FormSection } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";

@@ -3,8 +3,8 @@
 import type { Published } from "@sincpro/web-framework/core/files";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { useUploads } from "@sincpro/web-framework/react/useUploads";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { attachmentOf, attachmentOfSending } from "@sincpro/web-framework/web/files";
-import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import type { FileLook } from "@sincpro/web-framework/web/record/fileControl";
 import { useNotSent } from "@sincpro/web-framework/web/record/notSent";
 import { type AttachmentFile, Attachments, FilePreviewDialog } from "@sincpro/web-ui";

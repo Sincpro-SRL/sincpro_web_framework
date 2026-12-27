@@ -3,7 +3,7 @@
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import type { RecordOpening } from "@sincpro/web-framework/web/record/opening";
+import type { RecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { UserChip } from "@sincpro/web-ui";
 
 /** Whether a relation's records are people (or companies): `entity(…, { summary: { person } })`. */

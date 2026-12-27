@@ -12,15 +12,15 @@ import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
+import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
-import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
 import {
   type ConversationSetup,
   useConversationActivity,
 } from "@sincpro/web-framework/web/record/conversation";
-import { type DockedAction, isDocked } from "@sincpro/web-framework/web/record/dock";
 import {
   LifecycleButtons,
   useRecordLifecycleActions,

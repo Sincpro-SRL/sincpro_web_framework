@@ -6,7 +6,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { csvOf, exportColumnsOf } from "@sincpro/web-framework/core/export";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { refusalNotice } from "@sincpro/web-framework/web/list/records";
+import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type DockAction, useToastIfAny } from "@sincpro/web-ui";
 import { Download } from "lucide-react";
 

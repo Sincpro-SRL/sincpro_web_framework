@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { actionsOf } from "@sincpro/web-framework";
-import { dockedOf } from "@sincpro/web-framework/web/record/dock";
+import { dockedOf } from "@sincpro/web-framework/web/entity/dock";
 import { createElement } from "react";
 import { test } from "vitest";
 

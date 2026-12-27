@@ -1,4 +1,4 @@
-import type { ActionGesture } from "@sincpro/web-framework/web/record/ActionButton";
+import type { ActionGesture } from "@sincpro/web-framework/web/entity/ActionButton";
 import type { DockAction } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 

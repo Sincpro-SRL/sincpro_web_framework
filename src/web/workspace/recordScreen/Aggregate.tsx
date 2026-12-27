@@ -11,7 +11,7 @@ import {
   type RecordReading,
   useRecord,
 } from "@sincpro/web-framework/react/useRecord";
-import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
+import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,

@@ -13,6 +13,8 @@ import {
   useChosenGroups,
 } from "@sincpro/web-framework/react/useSelection";
 import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
+import type { OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import {
   purposeOf,
   useListChoosing,
@@ -30,8 +32,6 @@ import {
   NO_COMMANDS,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
-import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";

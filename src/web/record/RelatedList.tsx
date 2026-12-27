@@ -10,9 +10,9 @@ import { backReference, isKeyValue } from "@sincpro/web-framework/core/relation"
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useRelated } from "@sincpro/web-framework/react/useRelated";
+import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { EntityList, type EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
-import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
 import { Button } from "@sincpro/web-ui";
 import { useMemo, useRef } from "react";
 

@@ -165,7 +165,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   asks for is read over what is typed; which stage it is and what comes later, over the STORED
   record — else a field leaves «Further on» under the hand that types it.
 - **How a record LOOKS is declared with `presented(entity, { option, row, card })`**
-  (`web/list/presentation.ts`), not in `entity()`: `core/` cannot name a React node. Each size
+  (`web/entity/presentation.ts`), not in `entity()`: `core/` cannot name a React node. Each size
   answers web-ui's PROPS for it, merged over the default (`over`) — a place that draws a record
   of an entity reads `presentationOf(entity)` and applies it, or it is not «everywhere».
 - **A part's look is its record's** (`presented(issues, { parts: { runs: { tones, columns } } })`):

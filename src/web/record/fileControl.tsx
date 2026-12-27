@@ -2,9 +2,9 @@
 
 import type { Published } from "@sincpro/web-framework/core/files";
 import { useUpload } from "@sincpro/web-framework/react/useUpload";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
 import { FileShown } from "@sincpro/web-framework/web/FileShown";
-import type { FieldControl } from "@sincpro/web-framework/web/record/control";
 import { useNotSent } from "@sincpro/web-framework/web/record/notSent";
 import {
   type AttachmentFile,

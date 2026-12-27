@@ -5,13 +5,13 @@ import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
 import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
-import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
+import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import {
   presentationOf,
   presented,
   type RowLook,
-} from "@sincpro/web-framework/web/list/presentation";
-import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+} from "@sincpro/web-framework/web/entity/presentation";
+import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,

@@ -5,7 +5,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { Tag, type Tone } from "@sincpro/web-ui";
 
 /** A choice's value as a tag: its word and its tone. */

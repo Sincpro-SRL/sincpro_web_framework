@@ -13,19 +13,19 @@ import {
   type Asked,
   type ButtonAction,
   useActionGesture,
-} from "@sincpro/web-framework/web/record/ActionButton";
+} from "@sincpro/web-framework/web/entity/ActionButton";
 import {
   type AnswersOf,
   answersOf,
   type AskField,
   type AskForm,
   askFormOf,
-} from "@sincpro/web-framework/web/record/ask";
+} from "@sincpro/web-framework/web/entity/ask";
 import {
   type ActionLook,
   type DockedAction,
   dockedOf,
-} from "@sincpro/web-framework/web/record/dock";
+} from "@sincpro/web-framework/web/entity/dock";
 
 /** What the button runs when there is no dry run: nothing. */
 const NO_REHEARSAL = async (_asked: Asked): Promise<Rehearsal | undefined> => undefined;

@@ -14,7 +14,7 @@ import { currencyNow } from "@sincpro/web-framework/core/present";
 import {
   EntityPicker,
   type RecordChoice,
-} from "@sincpro/web-framework/web/record/EntityPicker";
+} from "@sincpro/web-framework/web/entity/EntityPicker";
 import {
   Checkbox,
   CheckList,

@@ -4,6 +4,73 @@
 export { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 export * from "@sincpro/web-framework/web/board";
 export {
+  Action,
+  type ActionProps,
+  type OfferedAction,
+  useActions,
+  useActionSubject,
+  useActionWindow,
+} from "@sincpro/web-framework/web/entity/action";
+export type { ActionDialog, Asked } from "@sincpro/web-framework/web/entity/ActionButton";
+export {
+  type AnswersOf,
+  type AskedField,
+  type AskField,
+  type AskForm,
+  askFormOf,
+  unansweredOf,
+} from "@sincpro/web-framework/web/entity/ask";
+export {
+  ChoiceTag,
+  type ChoiceTagLook,
+  choiceTagOf,
+} from "@sincpro/web-framework/web/entity/choice";
+export { RelationPicker } from "@sincpro/web-framework/web/entity/control";
+export type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
+export {
+  EntityPicker,
+  type RecordChoice,
+} from "@sincpro/web-framework/web/entity/EntityPicker";
+export { EntityTags } from "@sincpro/web-framework/web/entity/EntityTags";
+export {
+  OwnChooser,
+  type RecordOpening,
+  RecordOpeningProvider,
+  useRecordOpening,
+} from "@sincpro/web-framework/web/entity/opening";
+export { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
+export {
+  type CardLook,
+  type ChoiceTones,
+  type OptionLook,
+  type PartLook,
+  partLookOf,
+  type PartLooks,
+  type PartOf,
+  type Presentation,
+  presentationOf,
+  type Presented,
+  presented,
+  type RowLook,
+  type TileLook,
+  tonesOver,
+} from "@sincpro/web-framework/web/entity/presentation";
+export {
+  type Choice,
+  type Chooser,
+  findChoices,
+  type FrameworkReads,
+  modelLoader,
+  recordsBrowser,
+  RecordsBrowserProvider,
+  recordsSearch,
+  refusalNotice,
+  useLoadModel,
+  useRecordsBrowser,
+  useSearchRecords,
+} from "@sincpro/web-framework/web/entity/records";
+export { facetsOf, modelOf } from "@sincpro/web-framework/web/entity/search";
+export {
   attachmentOf,
   attachmentOfSending,
   attachmentsOf,
@@ -46,36 +113,6 @@ export {
   type PeriodFaceOptions,
 } from "@sincpro/web-framework/web/list/periodFace";
 export { pivotOf } from "@sincpro/web-framework/web/list/pivot";
-export {
-  type CardLook,
-  type ChoiceTones,
-  type OptionLook,
-  type PartLook,
-  partLookOf,
-  type PartLooks,
-  type PartOf,
-  type Presentation,
-  presentationOf,
-  type Presented,
-  presented,
-  type RowLook,
-  type TileLook,
-  tonesOver,
-} from "@sincpro/web-framework/web/list/presentation";
-export {
-  type Choice,
-  type Chooser,
-  findChoices,
-  type FrameworkReads,
-  modelLoader,
-  recordsBrowser,
-  RecordsBrowserProvider,
-  recordsSearch,
-  refusalNotice,
-  useLoadModel,
-  useRecordsBrowser,
-  useSearchRecords,
-} from "@sincpro/web-framework/web/list/records";
 export { type Reorder, useReorder } from "@sincpro/web-framework/web/list/reorder";
 export {
   type RowCommand,
@@ -83,7 +120,6 @@ export {
   useRowCommands,
 } from "@sincpro/web-framework/web/list/rowCommands";
 export { browserSavedViews } from "@sincpro/web-framework/web/list/savedViews";
-export { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
 export type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 export {
   type EntityListState,
@@ -91,37 +127,14 @@ export {
   useEntityList,
 } from "@sincpro/web-framework/web/list/useEntityList";
 export {
-  Action,
-  type ActionProps,
-  type OfferedAction,
-  useActions,
-  useActionSubject,
-  useActionWindow,
-} from "@sincpro/web-framework/web/record/action";
-export type { ActionDialog, Asked } from "@sincpro/web-framework/web/record/ActionButton";
-export {
   dirtyOfAggregates,
   refusalOfAggregates,
 } from "@sincpro/web-framework/web/record/aggregates";
-export {
-  type AnswersOf,
-  type AskedField,
-  type AskField,
-  type AskForm,
-  askFormOf,
-  unansweredOf,
-} from "@sincpro/web-framework/web/record/ask";
-export {
-  ChoiceTag,
-  type ChoiceTagLook,
-  choiceTagOf,
-} from "@sincpro/web-framework/web/record/choice";
 export {
   type CommandActionProps,
   CommandButton,
   useCommandAction,
 } from "@sincpro/web-framework/web/record/CommandButton";
-export { RelationPicker } from "@sincpro/web-framework/web/record/control";
 export {
   type ConversationActivity,
   type ConversationSetup,
@@ -129,17 +142,11 @@ export {
   type EntityConversationProps,
   useConversationActivity,
 } from "@sincpro/web-framework/web/record/conversation";
-export type { ActionLook, DockedAction } from "@sincpro/web-framework/web/record/dock";
 export {
   dirtyOf,
   type FieldControl,
   RecordField,
 } from "@sincpro/web-framework/web/record/edit";
-export {
-  EntityPicker,
-  type RecordChoice,
-} from "@sincpro/web-framework/web/record/EntityPicker";
-export { EntityTags } from "@sincpro/web-framework/web/record/EntityTags";
 export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
 export { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 export {
@@ -148,13 +155,6 @@ export {
   type LinesLook,
   RecordLinesEditor,
 } from "@sincpro/web-framework/web/record/lines";
-export {
-  OwnChooser,
-  type RecordOpening,
-  RecordOpeningProvider,
-  useRecordOpening,
-} from "@sincpro/web-framework/web/record/opening";
-export { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/record/person";
 export {
   countOf,
   factsOf,

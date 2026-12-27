@@ -8,9 +8,9 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
-import { refusalNotice } from "@sincpro/web-framework/web/list/records";
-import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
+import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type OpenTarget, type TagOption, TagsField, useToastIfAny } from "@sincpro/web-ui";
 import { useRef } from "react";
 

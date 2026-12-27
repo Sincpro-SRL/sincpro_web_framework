@@ -2,7 +2,7 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { StagesAsked } from "@sincpro/web-framework/core/stages";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import type { Tone } from "@sincpro/web-ui";
 
 /** Which way is drawn, when it is not the one the entity declares. */

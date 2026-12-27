@@ -9,12 +9,18 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
-import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
-import { over, presentationOf } from "@sincpro/web-framework/web/list/presentation";
-import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/record/opening";
-import { Dialog, IconButton, type OpenTarget, Picker } from "@sincpro/web-ui";
+import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import { over, presentationOf } from "@sincpro/web-framework/web/entity/presentation";
+import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
+import { Dialog, IconButton, type OpenTarget, Picker, Skeleton } from "@sincpro/web-ui";
 import { TextSearch } from "lucide-react";
-import { useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+
+/** The list the built-in chooser holds, loaded when it opens: a list edits its cells with the
+ *  controls a picker is one of, so a picker that imported it would be importing itself. */
+const EntityList = lazyComponent(() =>
+  import("@sincpro/web-framework/web/list/EntityList").then((module) => module.EntityList),
+);
 
 /**
  * What a picker of records says: the key, and its record when the choice brought it — what a line
@@ -280,13 +286,15 @@ function Chooser<T extends AnyRecord>({
       }
       onClose={onClose}
     >
-      <EntityList
-        listing={listing}
-        embedded
-        // The whole set to choose from is searched with the bar and its builder, like any list.
-        columns={columns}
-        onOpen={(row) => onChoose(String(row[key]), row)}
-      />
+      <Suspense fallback={<Skeleton rows={6} label={frameworkCopy().record.loading} />}>
+        <EntityList
+          listing={listing}
+          embedded
+          // The whole set to choose from is searched with the bar and its builder, like any list.
+          columns={columns}
+          onOpen={(row) => onChoose(String(row[key]), row)}
+        />
+      </Suspense>
     </Dialog>
   );
 }

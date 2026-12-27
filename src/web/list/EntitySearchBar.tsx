@@ -6,14 +6,14 @@ import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
 import type { SavedFilter, SavedLook } from "@sincpro/web-framework/core/savedViews";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { groupableOf } from "@sincpro/web-framework/web/list/groups";
 import {
   useLoadModel,
   useRecordsBrowser,
   useSearchRecords,
-} from "@sincpro/web-framework/web/list/records";
+} from "@sincpro/web-framework/web/entity/records";
+import { facetsOf, modelOf } from "@sincpro/web-framework/web/entity/search";
+import { groupableOf } from "@sincpro/web-framework/web/list/groups";
 import { useSavedViews } from "@sincpro/web-framework/web/list/savedViews";
-import { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
 import {
   CriteriaBuilder,
   describeFilter,

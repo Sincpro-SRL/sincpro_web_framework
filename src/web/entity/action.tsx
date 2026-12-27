@@ -15,12 +15,12 @@ import {
   type ButtonAction,
   ConsequenceDialog,
   wordsOf,
-} from "@sincpro/web-framework/web/record/ActionButton";
+} from "@sincpro/web-framework/web/entity/ActionButton";
 import {
   type AnswersOf,
   type AskField,
   askFormOf,
-} from "@sincpro/web-framework/web/record/ask";
+} from "@sincpro/web-framework/web/entity/ask";
 import { Dialog, type DockAction, type RowAction } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
 import {

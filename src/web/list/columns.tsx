@@ -15,9 +15,9 @@ import {
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { useEntityFor } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
+import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
 import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
 import { FileShown } from "@sincpro/web-framework/web/FileShown";
-import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
 import {
   type Aggregate,
   type AttachmentFile,

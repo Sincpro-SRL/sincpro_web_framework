@@ -24,6 +24,7 @@ import {
 } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import type {
   EntityCalendar,
   EntityCompare,
@@ -35,7 +36,6 @@ import type {
   EntityTimeline,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import type {
   CompareField,
   ListCalendar,

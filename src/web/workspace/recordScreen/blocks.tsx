@@ -8,9 +8,9 @@ import { aggregateIn, AggregatesContext } from "@sincpro/web-framework/react/agg
 import type { AggregateReading } from "@sincpro/web-framework/react/useAggregates";
 import type { ReadyRecord, RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
+import { type OfferedAction, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { part, topOf } from "@sincpro/web-framework/web/parts";
-import { type OfferedAction, useActionScope } from "@sincpro/web-framework/web/record/action";
 import { Actions } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import {
   type ScreenState,

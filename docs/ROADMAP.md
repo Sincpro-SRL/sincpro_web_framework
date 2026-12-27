@@ -681,7 +681,7 @@ a compound name like «[C-004] Globex» goes as a computed field of the aggregat
 belong to the summary (`entity(…, { summary })`).
 
 What is new is **how it is drawn**: `presented(entity, { option, row, card })` in
-`web/list/presentation.ts`.
+`web/entity/presentation.ts`.
 
 - Each size answers the web-ui piece's **props** (`PickerItem`, `RowOf`, `RecordCard`) and they go
   **over** the default (`over`): only what changes is given; without a presentation nothing
@@ -2032,7 +2032,7 @@ into its WORDS, and its builder to pick both. web-ui draws; the application sear
 function (`searchRecords`). What was ours:
 
 - **The framework answers `searchRecords`** (`recordsSearch` / `useSearchRecords`,
-  `web/list/records.ts`): the relation's aggregate → its entity (`entityFor`) → its literal search,
+  `web/entity/records.ts`): the relation's aggregate → its entity (`entityFor`) → its literal search,
   each record read as a choice (`findChoices`: its name and what tells it apart — the `option`
   look, else its summary). Keys read back from a link are named through the `NameBook` every cell
   asks (one request per entity, kept). `EntitySearchBar` uses it for its bar and its builder;

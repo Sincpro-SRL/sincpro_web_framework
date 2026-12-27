@@ -129,7 +129,7 @@ According to the phase 1 brief of PRD_33 (2026-11-05), which corrected the first
   `Transport.one` reads with GET. A `get` bound as POST stays in the client, but not in
   `entities.ts`. It is a framework gap: `rest.get` demands `Query` (forge `docs/26` §5).
 - **`x-sincpro.detail` / `search` without their defaults.** An absent key is worth its default.
-  `readCriteria` and `searchedFields` (`src/web/list/search.ts`) already tolerate it.
+  `readCriteria` and `searchedFields` (`src/web/entity/search.ts`) already tolerate it.
 - Event subscribers are no longer in `operations`. The history is the `events` role.
 
 ### 4. Permissive at runtime (phase B)

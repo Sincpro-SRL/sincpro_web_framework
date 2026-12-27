@@ -9,13 +9,13 @@ import { useBatchEdit } from "@sincpro/web-framework/react/useBatchEdit";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
-import { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
 import {
   type AskedField,
   type AskField,
   AskFields,
   askFormOf,
-} from "@sincpro/web-framework/web/record/ask";
+} from "@sincpro/web-framework/web/entity/ask";
+import { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
 import {
   Button,
   Checkbox,

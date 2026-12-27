@@ -3,6 +3,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldStateOf } from "@sincpro/web-framework/core/edit";
 import { textOf } from "@sincpro/web-framework/core/present";
 import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
@@ -10,18 +11,18 @@ import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { usePivot } from "@sincpro/web-framework/react/usePivot";
-import { CellEdit } from "@sincpro/web-framework/web/list/cellEdit";
+import {
+  over,
+  presentationOf,
+  type TileLook,
+} from "@sincpro/web-framework/web/entity/presentation";
+import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
 import type {
   EditableColumns,
   EntityListProps,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
-import {
-  over,
-  presentationOf,
-  type TileLook,
-} from "@sincpro/web-framework/web/list/presentation";
 import {
   arrangeColumns,
   type CardWays,
@@ -30,11 +31,18 @@ import {
   layoutShowing,
   RecordCard,
   type RowOf,
+  Skeleton,
   specsFromColumns,
   Tag,
   visibleColumns,
 } from "@sincpro/web-ui";
-import { type ReactNode, useMemo, useRef } from "react";
+import { type ReactNode, Suspense, useMemo, useRef } from "react";
+
+/** The record's own form with one field, loaded when a cell is first edited: it draws a relation
+ *  as a list, so a list that imported it would be importing itself. */
+const CellEdit = lazyComponent(() =>
+  import("@sincpro/web-framework/web/record/CellEdit").then((module) => module.CellEdit),
+);
 
 type Editors = Exclude<EditableColumns, readonly string[]>;
 
@@ -172,13 +180,17 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
                 return state.visible && !state.readonly;
               },
               render: (row: T, done: () => void) => (
-                <CellEdit
-                  entity={listing.entity}
-                  id={idOf(row)}
-                  name={column.id}
-                  as={controlOf(editableNow.current, column.id)}
-                  done={done}
-                />
+                <Suspense
+                  fallback={<Skeleton rows={2} label={frameworkCopy().record.loading} />}
+                >
+                  <CellEdit
+                    entity={listing.entity}
+                    id={idOf(row)}
+                    name={column.id}
+                    as={controlOf(editableNow.current, column.id)}
+                    done={done}
+                  />
+                </Suspense>
               ),
             },
           };

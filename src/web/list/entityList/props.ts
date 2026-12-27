@@ -6,11 +6,11 @@ import type { Hole } from "@sincpro/web-framework/core/holes";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import type { AskField } from "@sincpro/web-framework/web/entity/ask";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
+import type { DockedAction } from "@sincpro/web-framework/web/entity/dock";
 import type { ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
-import type { AskField } from "@sincpro/web-framework/web/record/ask";
-import type { FieldControl } from "@sincpro/web-framework/web/record/control";
-import type { DockedAction } from "@sincpro/web-framework/web/record/dock";
 import type { AutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type {
   CompareBest,
