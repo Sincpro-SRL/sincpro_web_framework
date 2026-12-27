@@ -3131,13 +3131,13 @@ declared at once — new lines are their parent's. Each enters with an applicati
 
 ## The code read as a whole (2026-12-27, SP-2026-2690)
 
-After 78 releases in two months, the package was measured as one piece of software. Nothing here
+After 73 releases in two months, the package was measured as one piece of software. Nothing here
 changes what an application writes: every public name stays, with the same type.
 
 - **`web/list` and `web/record` imported each other**: 24 modules in one cycle, 16 at run time, so
   neither could be read, nor loaded, without the other. What both need is `web/entity/`; the order of
   the folders is a test.
-- **`useRecord` was a state machine inside a hook** (1200 lines). It is `RecordSession` in `core/`, drawn
+- **`useRecord` was a state machine inside a hook** of 861 lines. It is `RecordSession` in `core/`, drawn
   by the hook. Old and new were given the same 1000 sequences of gestures at random: the same requests
   (6048 reads, 1536 saves), and 3% fewer renders.
 - **A save could go out twice** (fixed): with a discard in between, «saving» went off while a save still
