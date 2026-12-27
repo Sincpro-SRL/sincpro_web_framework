@@ -140,9 +140,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view
   // style (`List.Dock`). Actions drawn by hand stay in the bar, with «Nuevo» beside them.
   // An action that brings its own window: its action to the dock, its window to the root.
-  const given = Array.isArray(actions)
-    ? filled(actions as readonly (DockAction | DockedAction | Hole)[])
-    : null;
+  const given = Array.isArray(actions) ? filled(actions) : null;
   const docked = given === null ? [] : given.filter(isDocked);
   const started = actionsOf(
     given !== null

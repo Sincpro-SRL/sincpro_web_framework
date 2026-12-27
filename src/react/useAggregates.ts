@@ -206,7 +206,7 @@ function writtenBefore(
         },
       ]),
     ),
-  ) as SettledAggregates<AggregateRecords>;
+  );
 }
 
 /** What a new one takes from the ones before it, and which ones it points at. */
@@ -303,7 +303,7 @@ export function useAggregates<Records extends AggregateRecords>(
   declarations: AggregateDeclarations<Records>,
   options: AggregatesOptions<Records> = {},
 ): Aggregates<Records> {
-  const declared = declarations as unknown as Readonly<Record<string, AnyDeclaration>>;
+  const declared = declarations as Readonly<Record<string, AnyDeclaration>>;
   const names = Object.keys(declared);
   const written = useRef(names.join(", ")).current;
   if (written !== names.join(", "))
@@ -473,7 +473,7 @@ export function useAggregates<Records extends AggregateRecords>(
     toTell.current = null;
     // Another sale was opened before it could be told: this one is not the one that was saved.
     if (isAnother) return;
-    options.onSaved?.(readings as unknown as AggregateReadings<Records>);
+    options.onSaved?.(readings as AggregateReadings<Records>);
   });
 
   /** One that is unsaved, by its name or its block, as it is on screen now. */
@@ -563,9 +563,7 @@ export function useAggregates<Records extends AggregateRecords>(
     const refused = { opening, isComplete: false, saved: [], refused: null };
     const isAnother = () => latest.current.opening !== opening;
     try {
-      const answer = await store(
-        latest.current.readings as unknown as AggregateReadings<Records>,
-      );
+      const answer = await store(latest.current.readings as AggregateReadings<Records>);
       if (answer === undefined) return { ...refused, failure: null };
     } catch (failure) {
       return { ...refused, failure };
@@ -620,7 +618,7 @@ export function useAggregates<Records extends AggregateRecords>(
     ...latestJoined.current.values(),
   ];
   return {
-    records: readings as unknown as AggregateReadings<Records>,
+    records: readings as AggregateReadings<Records>,
     unsaved,
     changes: pending.reduce((sum, { edit }) => sum + Object.keys(edit.changed).length, 0),
     pending,

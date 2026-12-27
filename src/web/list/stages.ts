@@ -49,8 +49,7 @@ export function wayOf<T extends AnyRecord>(
         "Name the field that says where a record stands, or declare it: entity(…, { summary: { state } }).",
     );
   const look = presentationOf(entity);
-  const tones: Readonly<Record<string, Tone>> | undefined =
-    look.tones?.[field as keyof T & string];
+  const tones: Readonly<Record<string, Tone>> | undefined = look.tones?.[field];
   // A stretch asked for by name is said whole: what the entity leaves out does not cut it.
   const declared = field === state && asked.only === undefined ? look.exits : undefined;
   return {

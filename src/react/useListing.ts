@@ -227,7 +227,7 @@ function showsTree<T>(by: Narrowing<T>): boolean {
   );
 }
 
-const NOTHING_NARROWED = { text: "", selection: undefined, order: [] as readonly Sort[] };
+const NOTHING_NARROWED = { text: "", selection: undefined, order: [] };
 const FIRST_PAGE: (string | null)[] = [null];
 
 /** What a listing is of, and the question and the page its reading was opened with. */
@@ -564,7 +564,7 @@ export function useListing<
     order: narrowing.order,
     orderBy: (order) =>
       narrow({
-        order: order === null ? [] : Array.isArray(order) ? order : [order as Sort],
+        order: order === null ? [] : Array.isArray(order) ? order : [order],
       }),
     paging,
     page: {

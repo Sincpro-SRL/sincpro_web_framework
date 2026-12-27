@@ -1,7 +1,7 @@
 "use client";
 
 import { inDocumentOrder } from "@sincpro/web-framework/web/documentOrder";
-import { type DockAction } from "@sincpro/web-ui";
+import type { DockAction } from "@sincpro/web-ui";
 import { type RefObject, useCallback, useState } from "react";
 
 /** What a block offers in the dock: its record's steps, and where on the page it is drawn. */

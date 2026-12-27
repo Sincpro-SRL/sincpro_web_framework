@@ -179,13 +179,9 @@ export function usePartLook<T extends AnyRecord>(
   const related = relation?.many === true ? find(relation.target) : undefined;
   const itself = related === undefined ? {} : presentationOf(related);
   const columns = own.columns ?? declared.columns ?? itself.columns;
-  const tones = tonesOver<T>(
-    itself.tones as ChoiceTones<T> | undefined,
-    declared.tones as ChoiceTones<T> | undefined,
-    own.tones,
-  );
+  const tones = tonesOver<T>(itself.tones, declared.tones, own.tones);
   return {
-    ...(columns === undefined ? {} : { columns: columns as readonly (keyof T & string)[] }),
+    ...(columns === undefined ? {} : { columns: columns }),
     ...(tones === undefined ? {} : { tones }),
   };
 }

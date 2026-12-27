@@ -1,16 +1,16 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { formOf } from "@sincpro/web-framework/core/form";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import { type RecordRead } from "@sincpro/web-framework/core/server";
+import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
-import { type ReadyRecord, type RecordReading } from "@sincpro/web-framework/react/useRecord";
+import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
@@ -310,8 +310,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   const setPage = (next: string) => setOpened({ of: screen.stored, page: next });
   const cursorFor = useRef(screen.stored);
   const [restoredAway, setRestoredAway] = useState(false);
-  const stored =
-    reading.status === "ready" && !reading.isNew ? (reading.record as T) : undefined;
+  const stored = reading.status === "ready" && !reading.isNew ? reading.record : undefined;
   // What other bounded contexts know about it: their blocks, their actions and their links.
   const added = useRecordAdditions(entity, stored);
   // The related lists it links to, counted together — before anything returns early: the hook
@@ -362,7 +361,7 @@ function RecordScreenRoot<T extends AnyRecord>({
       ? undefined
       : partsIn<StagesProps>(children, NextStage as never)[0]);
   const addedDrawn = useLeftOut(
-    entity as Entity,
+    entity,
     added.pieces,
     defaultPaper || children === undefined || partsIn(children, Added as never).length > 0,
   );
@@ -383,9 +382,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   // An action may bring its own dialog (`DockedAction`): its action goes to the dock, its dialog
   // is drawn by the screen — the screen calls its hook, never passes it.
   const asked = actions?.(reading) ?? null;
-  const given = Array.isArray(asked)
-    ? filled(asked as readonly (DockAction | DockedAction | Hole)[])
-    : null;
+  const given = Array.isArray(asked) ? filled(asked) : null;
   const docked = given === null ? [] : given.filter(isDocked);
   const own = actionsOf(
     given !== null
@@ -415,15 +412,13 @@ function RecordScreenRoot<T extends AnyRecord>({
   const mine = [...own.dock, ...offeredHere, ...addedHere].map(ofMine);
   const besides = besideTheScreens(mine, others);
   const byItsWay =
-    asksNext === undefined
-      ? undefined
-      : askedFields(stillAskedOf(reading as unknown as ReadyRecord<AnyRecord>, asksNext));
+    asksNext === undefined ? undefined : askedFields(stillAskedOf(reading, asksNext));
   const notByItsWay = (name: string) => byItsWay?.has(name) !== true;
   // Chosen fields are the whole form: the embedded sections come only with the model's.
   const sections = fields === undefined ? layout.sections.filter(notByItsWay) : [];
   const state: RecordScreenState = {
-    screen: screen as unknown as Screen,
-    reading: reading as unknown as ReadyRecord<AnyRecord>,
+    screen: screen as Screen,
+    reading: reading,
     // What its way asks for is drawn there (`NextStage`), not twice.
     fields: (
       fields ??

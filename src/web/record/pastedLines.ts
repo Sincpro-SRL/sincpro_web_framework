@@ -18,7 +18,7 @@ import {
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { regionNow, viewOf } from "@sincpro/web-framework/core/present";
-import { type RelationField } from "@sincpro/web-framework/core/relation";
+import type { RelationField } from "@sincpro/web-framework/core/relation";
 import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
 
 /**

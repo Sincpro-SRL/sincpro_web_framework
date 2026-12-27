@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, type ResourceRef, type Selection } from "@sincpro/client-framework";
+import type { Entity, ResourceRef, Selection } from "@sincpro/client-framework";
 import {
   type AnyRecord,
   type Archived,

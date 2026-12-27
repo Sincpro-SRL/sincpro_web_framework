@@ -5,7 +5,7 @@ import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/
 import { Stages } from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { type DockMore, Record } from "@sincpro/web-ui";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /** The crumbs that lead back, when the workspace opened it from somewhere. */
 export const Crumbs = screenPart<NoProps>("Crumbs", (_props, { screen }) =>

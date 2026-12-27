@@ -557,7 +557,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
     ...(look.extra ?? []).map((one) => ({
       id: one.id,
       header: one.header,
-      value: () => null as never,
+      value: () => null,
       cell: one.cell,
       ...(one.text === undefined ? {} : { text: one.text }),
       ...(one.numeric === undefined ? {} : { numeric: one.numeric }),

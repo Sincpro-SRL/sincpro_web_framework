@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { type RecordSummary, summaryOf } from "@sincpro/web-framework/core/summary";

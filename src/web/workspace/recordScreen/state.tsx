@@ -1,17 +1,17 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
-import { type AnyRecord } from "@sincpro/criteria";
+import type { Entity } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
-import { type ReadyRecord } from "@sincpro/web-framework/react/useRecord";
+import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import type { actionsOf } from "@sincpro/web-framework/web/list/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { part } from "@sincpro/web-framework/web/parts";
 import type { useConversationActivity } from "@sincpro/web-framework/web/record/conversation";
-import { type ConversationActivity } from "@sincpro/web-framework/web/record/conversation";
+import type { ConversationActivity } from "@sincpro/web-framework/web/record/conversation";
 import type { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
-import { type OfferInDock } from "@sincpro/web-framework/web/workspace/recordScreen/dock";
-import { type ReloadControlProps, type SmartLink } from "@sincpro/web-ui";
+import type { OfferInDock } from "@sincpro/web-framework/web/workspace/recordScreen/dock";
+import type { ReloadControlProps, SmartLink } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext } from "react";
 
 /** What a screen's parts draw around the paper. One about several records has the same places,
@@ -183,7 +183,7 @@ export function useScreenRecord<T extends AnyRecord>(entity?: Entity<T>): ReadyR
   while (entity !== undefined && holder !== undefined && !isAbout(holder, entity))
     holder = holder.around;
   const found = holder?.reading ?? null;
-  if (found !== null) return found as unknown as ReadyRecord<T>;
+  if (found !== null) return found as ReadyRecord<T>;
   if (isAmongSeveral || state.reading === null)
     throw new Error(
       `useScreenRecord${entity === undefined ? "" : `("${entity.key}")`} is read inside the ` +
@@ -200,7 +200,7 @@ export function useScreenRecord<T extends AnyRecord>(entity?: Entity<T>): ReadyR
         `"${state.reading.entity.key}", and answers that one: no "${entity?.key}" is around it.`,
     );
   }
-  return state.reading as unknown as ReadyRecord<T>;
+  return state.reading as ReadyRecord<T>;
 }
 
 function isAbout<T extends AnyRecord>(state: ScreenState, entity: Entity<T>): boolean {

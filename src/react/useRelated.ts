@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { relatedScope } from "@sincpro/web-framework/core/relation";
 import type { Listing, ListingOptions } from "@sincpro/web-framework/react/useListing";
@@ -30,12 +30,7 @@ export function useRelated<P extends AnyRecord, T extends AnyRecord>(
 ): Listing<T> {
   const field = record.meta?.fields[name];
   const own = record.meta?.get_id || record.meta?.identity || "id";
-  const asked = relatedScope<T>(
-    record.record as AnyRecord | null,
-    field,
-    own,
-    options.criteria,
-  );
+  const asked = relatedScope<T>(record.record, field, own, options.criteria);
   // No key to ask by yet — the record or its definition has not arrived, or the record is new: a
   // question that matches nothing (an empty `in`), never one that would list every orphan. It is
   // asked over the field that points back when the definition names it: the related entity has

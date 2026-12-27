@@ -1,4 +1,4 @@
-import { type Entity, type EntityOperations } from "@sincpro/client-framework";
+import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
@@ -159,8 +159,7 @@ export function partLookOf(
   name: string,
 ): PartLook<AnyRecord> {
   if (entity === undefined) return {};
-  const parts = presentationOf(entity).parts as
-    Readonly<Record<string, PartLook<AnyRecord> | undefined>> | undefined;
+  const parts = presentationOf(entity).parts;
   return parts?.[name] ?? {};
 }
 

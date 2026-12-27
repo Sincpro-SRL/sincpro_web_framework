@@ -478,7 +478,7 @@ function writableOf(definition: Meta | null | undefined, value: unknown): unknow
   if (Array.isArray(value)) return value.map((one) => writableOf(definition, one));
   const identity = definition.identity || "id";
   const kept: AnyRecord = {};
-  for (const [name, one] of Object.entries(value as AnyRecord)) {
+  for (const [name, one] of Object.entries(value)) {
     const field = definition.fields[name];
     if (name !== identity && field?.readonly === true) continue;
     kept[name] = writableOf(field?.definition, one);

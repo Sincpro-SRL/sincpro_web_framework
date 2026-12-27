@@ -91,8 +91,7 @@ export function EntityTags<T extends AnyRecord>({
     const records = await lookup.recordsOf([...now.current.value, ...keys]);
     const { value: chosen, onChange: say } = now.current;
     const fresh = keys.filter((key) => !chosen.includes(key));
-    if (fresh.length > 0)
-      say([...chosen, ...fresh], records as unknown as ReadonlyMap<string, T>);
+    if (fresh.length > 0) say([...chosen, ...fresh], records as ReadonlyMap<string, T>);
   };
   /** The keys of what a chooser of several answered — in hand, or read once with a ceiling. */
   const addChosen = (selection: Selection) => {

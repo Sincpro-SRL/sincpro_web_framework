@@ -1,12 +1,12 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
-import { type AnyRecord } from "@sincpro/criteria";
+import type { Entity } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import { formOf } from "@sincpro/web-framework/core/form";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { aggregateIn, AggregatesContext } from "@sincpro/web-framework/react/aggregates";
-import { type AggregateReading } from "@sincpro/web-framework/react/useAggregates";
-import { type ReadyRecord, type RecordReading } from "@sincpro/web-framework/react/useRecord";
+import type { AggregateReading } from "@sincpro/web-framework/react/useAggregates";
+import type { ReadyRecord, RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import { part, topOf } from "@sincpro/web-framework/web/parts";
@@ -107,7 +107,7 @@ export function useBlockRecord<T extends AnyRecord>(
             (one) => one.entity.key === entity.key && one.id === id,
           )
         : aggregateIn(aggregates.records, entity, name);
-    if (held !== undefined) return { held: held as unknown as AggregateReading<T> };
+    if (held !== undefined) return { held: held as AggregateReading<T> };
     if (typeof id !== "string" && (id === undefined || reading === null))
       throw new Error(
         `RecordScreen.${part}: no "${name ?? entity.key}" among the aggregates of the screen. ` +
@@ -188,7 +188,7 @@ export function stateWithin<T extends AnyRecord>(
   return {
     ...state,
     around: state,
-    reading: reading as unknown as ReadyRecord<AnyRecord>,
+    reading: reading,
     fields: layout.fields.filter((name) => name !== said),
     sections: layout.sections,
     pages: [],

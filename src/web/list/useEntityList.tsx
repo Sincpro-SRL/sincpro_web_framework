@@ -116,12 +116,17 @@ function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
 }
 
 /** What `useCrumbs` reads when the list is not in a workspace: no trail, and nothing to follow. */
-const NO_TRAIL: readonly never[] = [];
-const NO_WORKSPACE = {
+const NO_TRAIL: ReturnType<WorkspaceApi["crumbs"]> = [];
+const NOTHING_TO_FOLLOW: {
+  crumbs: WorkspaceApi["crumbs"];
+  context: Pick<WorkspaceApi["context"], "subscribe">;
+  layout: Pick<WorkspaceApi["layout"], "phone" | "subscribe">;
+} = {
   crumbs: () => NO_TRAIL,
   context: { subscribe: () => () => undefined },
   layout: { phone: () => false, subscribe: () => () => undefined },
-} as unknown as WorkspaceApi;
+};
+const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
 
 /**
  * Everything an `EntityList` knows before it draws, as web-ui's PROPS for each region — the

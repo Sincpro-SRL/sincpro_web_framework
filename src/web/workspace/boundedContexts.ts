@@ -1,6 +1,6 @@
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
-import { type ViewSpec } from "@sincpro/web-composer";
+import type { ViewSpec } from "@sincpro/web-composer";
 import {
   type Addition,
   joinedAdditions,

@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate, fieldStateOf } from "@sincpro/web-framework/core/edit";
@@ -65,11 +65,7 @@ export function RelatedList<P extends AnyRecord, T extends AnyRecord>({
   // Every row points back to THIS record: the column that says so is the same on all of them —
   // the same key `useRelated` scopes the list by, by identity or by a business key.
   const identity = record.meta?.get_id || record.meta?.identity || "id";
-  const pointing = backReference(
-    record.record as AnyRecord | null,
-    record.meta?.fields[name],
-    identity,
-  );
+  const pointing = backReference(record.record, record.meta?.fields[name], identity);
   const back = pointing?.field;
   const own = list.columns;
   const look = presentationOf(entity).columns;

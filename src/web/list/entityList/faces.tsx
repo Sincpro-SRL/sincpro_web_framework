@@ -223,9 +223,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
         ...(column.numeric === true ? { numeric: true } : {}),
         // A state in a toned tag, as the table draws it — not a painted cell, which is how
         // a sheet marks a value out of range.
-        ...(look.tones?.[column.id as keyof T & string] === undefined
-          ? {}
-          : { look: "tag" as const }),
+        ...(look.tones?.[column.id] === undefined ? {} : { look: "tag" as const }),
       })),
     [shown, specs, look.tones, columnsLayout],
   );
@@ -248,8 +246,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
 
   // A state the application gave colours to is the row's tag — and not again among its facts.
   const stateField = summaryFieldsOf(meta, {}, listing.entity.summary).state;
-  const stateTones =
-    stateField === undefined ? undefined : look.tones?.[stateField as keyof T & string];
+  const stateTones = stateField === undefined ? undefined : look.tones?.[stateField];
   // A row and a card read the record by its display and the first fields shown beside it.
   const display = meta?.display || identity;
   const facts = shown

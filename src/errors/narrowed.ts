@@ -20,7 +20,7 @@ export type SentEvent = {
  *  `user_id` tag —; nothing else of the person (email, name, IP…). */
 function idOf(user: unknown): { id: string } | undefined {
   if (typeof user !== "object" || user === null || !("id" in user)) return undefined;
-  const id = (user as { id: unknown }).id;
+  const id = user.id;
   return typeof id === "string" || typeof id === "number" ? { id: String(id) } : undefined;
 }
 
@@ -40,6 +40,6 @@ export function narrowed(event: SentEvent): SentEvent {
 /** The code a server-rendering framework gave a failure — Next's `digest` — when it gave one. */
 export function digestOf(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("digest" in error)) return undefined;
-  const digest = (error as { digest: unknown }).digest;
+  const digest = error.digest;
   return typeof digest === "string" && digest !== "" ? digest : undefined;
 }

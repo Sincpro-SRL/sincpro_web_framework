@@ -127,7 +127,7 @@ export function Wizard<T extends AnyRecord>({
   onCancel,
   children,
 }: WizardProps<T>) {
-  const reading = useRecord(entity, resource) as unknown as RecordReading<AnyRecord>;
+  const reading = useRecord(entity, resource);
   const { edit, meta, locale } = reading;
   const [own, setOwn] = useState<string | undefined>(undefined);
   const go = (id: string) => {

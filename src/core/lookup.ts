@@ -1,4 +1,4 @@
-import { type SummaryFields } from "@sincpro/client-framework";
+import type { SummaryFields } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 

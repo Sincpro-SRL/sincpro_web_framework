@@ -35,7 +35,7 @@ export function actionsOf(actions: ScreenActions): {
     return { dock: [], drawn: null };
   if (Array.isArray(actions)) {
     // `can(X) && { … }` leaves a hole where it does not hold (`core/holes.ts`).
-    const given = filled(actions as readonly unknown[]);
+    const given = filled(actions);
     if (given.every(isDockAction)) return { dock: given, drawn: null };
   }
   return { dock: [], drawn: actions as ReactNode };

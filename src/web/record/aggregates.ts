@@ -8,7 +8,7 @@ import type {
 } from "@sincpro/web-framework/react/useAggregates";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
-import { type DirtyState } from "@sincpro/web-ui";
+import type { DirtyState } from "@sincpro/web-ui";
 
 /**
  * The «save / discard» of several aggregates, for `<Record dirty={…}>` or a bar of the

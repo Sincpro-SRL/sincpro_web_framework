@@ -548,7 +548,7 @@ export function useRecord<T extends AnyRecord>(
         if (answer.meta) metas.set(entity.key, answer.meta);
         if (aborter.signal.aborted) return;
         reading.current = null;
-        const read = (answer.record ?? {}) as AnyRecord;
+        const read = answer.record ?? {};
         const model = answer.meta ?? knownModelOf(metas, entity) ?? null;
         // The form stayed in the person's hands while this travelled. After their own write,
         // what they typed since goes over the answer; after any other reading, all they typed —
@@ -821,7 +821,7 @@ export function useRecord<T extends AnyRecord>(
       opening.shown = record;
       setState((now) => ({
         status: "ready",
-        record: record as unknown as T,
+        record: record as T,
         meta: now.meta,
         error: null,
       }));

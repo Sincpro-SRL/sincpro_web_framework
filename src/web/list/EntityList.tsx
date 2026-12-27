@@ -134,7 +134,7 @@ const NO_ACTIONS = (): readonly RowAction[] => [];
 export function useScreenListing<T extends AnyRecord>(_entity?: Entity<T>): Listing<T> {
   const state = useContext(ListContext);
   if (state === null) throw new Error("useScreenListing is called inside an EntityList.");
-  return state.listing as unknown as Listing<T>;
+  return state.listing as Listing<T>;
 }
 
 /** A part of the list, resolved against its state. */
@@ -442,7 +442,7 @@ const MapFace = listPart<
             asked === undefined ? null : (
               <EntityMap
                 set={set}
-                listing={listing as Listing<AnyRecord>}
+                listing={listing}
                 asked={asked}
                 titleOf={catalog.titleOf}
                 toneOf={catalog.toneOf}
@@ -473,7 +473,7 @@ const Faces = listPart<NoProps>("Faces", (_props, { face }) =>
       wide={one.wide}
     >
       {(set: ListSet<AnyRecord>) =>
-        one.render({ ...set, actionsOf: face.rowActions ?? NO_ACTIONS } as never)
+        one.render({ ...set, actionsOf: face.rowActions ?? NO_ACTIONS })
       }
     </List.Present>
   )),
@@ -561,7 +561,8 @@ const ColumnPart = listPart<{ name: string; cell: ComponentType<{ row: never }> 
   () => null,
   CONTRIBUTION,
 );
-const Column = ColumnPart as unknown as (<T>(props: {
+/** Typed by its component: `row` is what the cell written asks for. */
+const Column = ColumnPart as (<T>(props: {
   name: string;
   cell: ComponentType<{ row: T }>;
 }) => null) & { displayName: string };
@@ -601,7 +602,7 @@ function Metric<T extends AnyRecord = AnyRecord>({
 }: ListMetricProps<T>) {
   const state = useContext(ListContext);
   if (state === null) throw new Error("EntityList.Metric is written inside an EntityList.");
-  const listing = state.listing as unknown as Listing<T>;
+  const listing = state.listing as Listing<T>;
   const { order: _order, pagination: _page, ...asked } = listing.searched ?? listing.question;
   const counted: Criteria<T> =
     where === undefined ? asked : merge<T>(asked, { selection: where });
@@ -870,7 +871,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
               ]),
             ),
     },
-  ) as unknown as EntityListState;
+  ) as EntityListState;
   // A rows face is always there, asked for or not: web-ui draws a NARROW list — a window, a side
   // panel, a phone — as rows whatever was asked, and a list with no rows face draws nothing there.
   const fallback = (
@@ -927,7 +928,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
           )}
         </List>
         {/* What the tree wrote as actions — drawn by the list with its own, from here. */}
-        {screenScope.host(contributed(Actions as unknown as typeof RowActions))}
+        {screenScope.host(contributed(Actions))}
         {rowScope.host(contributed(RowActions))}
         {selectionScope.host(contributed(SelectionActions))}
         {screenScope.window}

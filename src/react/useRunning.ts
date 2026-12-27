@@ -57,7 +57,7 @@ export function useRunning<A extends unknown[], R>(
     setBusy(true);
     setError(null);
     try {
-      const answered = (await latest.current(...args)) as Awaited<R>;
+      const answered = await latest.current(...args);
       if (current()) setAnswer(answered);
       return answered;
     } catch (failure) {

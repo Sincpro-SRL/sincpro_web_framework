@@ -56,7 +56,7 @@ export function useListRowActions<T extends AnyRecord, O extends EntityOperation
               command: RESTORE,
               label: frameworkCopy().record.restore,
               icon: RotateCcw,
-            } as unknown as RowCommand<T, O>,
+            },
           ]
         : commands,
     [restoring, commands],

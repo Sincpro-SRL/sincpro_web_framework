@@ -46,15 +46,12 @@ export function part<P, S>(
   // Drawn by React means no root resolved it: written outside its root, or inside a component
   // of the application's that hides it from the root. web-ui would never find it either, so it
   // says so — an anchor that does not exist is an error, never a silent gap (MANIFESTO).
-  const marked = (() => {
+  const drawn = (_props: P): null => {
     throw new Error(
       `${name} is drawn by its root: write it inside one — directly, or inside one of its parts.`,
     );
-  }) as unknown as Part<P, S>;
-  marked[RESOLVE] = resolve;
-  marked.displayName = name;
-  if (kind !== undefined) marked.kind = kind;
-  return marked;
+  };
+  return Object.assign(drawn, { [RESOLVE]: resolve, displayName: name, kind });
 }
 
 function partOf<S>(node: ReactElement): Part<unknown, S> | undefined {

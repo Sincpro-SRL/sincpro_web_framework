@@ -98,10 +98,7 @@ export {
   useActionSubject,
   useActionWindow,
 } from "@sincpro/web-framework/web/record/action";
-export {
-  type ActionDialog,
-  type Asked,
-} from "@sincpro/web-framework/web/record/ActionButton";
+export type { ActionDialog, Asked } from "@sincpro/web-framework/web/record/ActionButton";
 export {
   dirtyOfAggregates,
   refusalOfAggregates,
@@ -132,7 +129,7 @@ export {
   type EntityConversationProps,
   useConversationActivity,
 } from "@sincpro/web-framework/web/record/conversation";
-export { type ActionLook, type DockedAction } from "@sincpro/web-framework/web/record/dock";
+export type { ActionLook, DockedAction } from "@sincpro/web-framework/web/record/dock";
 export {
   dirtyOf,
   type FieldControl,
@@ -198,7 +195,7 @@ export {
   AggregatesScreen,
   type AggregatesScreenProps,
 } from "@sincpro/web-framework/web/workspace/AggregatesScreen";
-export { type BoundedContextScreens } from "@sincpro/web-framework/web/workspace/boundedContexts";
+export type { BoundedContextScreens } from "@sincpro/web-framework/web/workspace/boundedContexts";
 export {
   entityView,
   type EntityViewOptions,

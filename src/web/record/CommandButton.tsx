@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, type EntityOperations } from "@sincpro/client-framework";
+import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { BodyOf, CommandAnswer, CommandName } from "@sincpro/web-framework/core/command";
 import { knownModelOf } from "@sincpro/web-framework/core/models";

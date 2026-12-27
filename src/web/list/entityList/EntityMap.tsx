@@ -17,7 +17,7 @@ import { lazy, Suspense } from "react";
 
 const RecordMap = lazy(() =>
   import("@sincpro/web-ui").then((module) => ({ default: module.RecordMap })),
-) as unknown as typeof RecordMapView;
+) as typeof RecordMapView;
 
 export function EntityMap<T extends AnyRecord>({
   set,

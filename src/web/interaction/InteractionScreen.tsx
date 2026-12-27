@@ -63,7 +63,7 @@ export function useScreenInteraction<G extends InteractionGroup, S = StateOf<G>>
   const root = useRoot("useScreenInteraction");
   if (root.group !== group)
     throw new Error("useScreenInteraction: the screen around is of another interaction");
-  return root.interaction as unknown as ScreenInteraction<G, S>;
+  return root.interaction as ScreenInteraction<G, S>;
 }
 
 export type InteractionScreenProps<G extends InteractionGroup, S = StateOf<G>> = {
@@ -136,7 +136,7 @@ function OpenInteraction<G extends InteractionGroup, S = StateOf<G>>({
   const interaction = useInteraction<G, S>(group, { client, activity });
   const [running, setRunning] = useState<string | null>(null);
 
-  const members = interaction as unknown as InteractionMembers<InteractionGroup>;
+  const members = interaction as InteractionMembers<InteractionGroup>;
   const gesture = async (name: string, input?: AnyRecord) => {
     setRunning(name);
     try {
@@ -183,7 +183,7 @@ function OpenInteraction<G extends InteractionGroup, S = StateOf<G>>({
     <InteractionContext.Provider
       value={{
         group,
-        interaction: interaction as unknown as Root["interaction"],
+        interaction: interaction as Root["interaction"],
         status:
           statusOf === undefined ? statusIn(interaction.state) : statusOf(interaction.state),
         client,

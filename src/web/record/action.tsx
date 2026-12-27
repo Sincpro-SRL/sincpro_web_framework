@@ -263,8 +263,8 @@ export function Action<
         "EntityList.RowActions, EntityList.SelectionActions, RecordScreen.Actions, or a " +
         "component of the application's that holds `useActions`.",
     );
-  const latest = useRef(props as unknown as ActionProps<unknown>);
-  latest.current = props as unknown as ActionProps<unknown>;
+  const latest = useRef(props as ActionProps<unknown>);
+  latest.current = props as ActionProps<unknown>;
   const marker = useRef<HTMLSpanElement>(null);
   const seen = useRef<readonly unknown[]>([]);
   useMountEffect(() => {

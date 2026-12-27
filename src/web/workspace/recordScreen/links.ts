@@ -1,10 +1,10 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
-import { type Expression } from "@sincpro/criteria";
-import { type WorkspaceApi } from "@sincpro/web-composer";
+import type { Entity } from "@sincpro/client-framework";
+import type { Expression } from "@sincpro/criteria";
+import type { WorkspaceApi } from "@sincpro/web-composer";
 import { useCounts } from "@sincpro/web-framework/react/useCounts";
-import { type SmartLink } from "@sincpro/web-ui";
+import type { SmartLink } from "@sincpro/web-ui";
 
 /**
  * A list of records related to this one, declared — Odoo's smart button: its icon and words, the
@@ -43,7 +43,7 @@ export function useSmartLinks(
       icon: one.icon,
       label: one.label,
       ...(count === null || count === undefined ? {} : { count }),
-      onClick: () => open(one.list.listRef(one.where as never, one.title)),
+      onClick: () => open(one.list.listRef(one.where, one.title)),
     };
   });
 }

@@ -127,7 +127,7 @@ export function useLookup<T extends AnyRecord>(
       const key = meta.get_id || meta.identity || "id";
       const page = await readPage<AnyRecord>(
         operations,
-        base as Entity,
+        base,
         {
           selection:
             keys.length === 1
