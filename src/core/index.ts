@@ -231,6 +231,7 @@ export {
   type QueryState,
   type ResponseOf,
 } from "@sincpro/web-framework/core/queries";
+export type { RecordState, StoredRecord } from "@sincpro/web-framework/core/recordSession";
 export { type Related, relatedOf } from "@sincpro/web-framework/core/related";
 export {
   backReference,
