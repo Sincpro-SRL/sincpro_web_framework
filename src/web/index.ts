@@ -90,11 +90,8 @@ export {
   type ColumnOptions,
   columnsOf,
 } from "@sincpro/web-framework/web/list/columns";
-export {
-  EntityList,
-  type ListMetricProps,
-  useScreenListing,
-} from "@sincpro/web-framework/web/list/EntityList";
+export { EntityList } from "@sincpro/web-framework/web/list/EntityList";
+export type { ListMetricProps } from "@sincpro/web-framework/web/list/entityList/figures";
 export type {
   EditableColumns,
   EntityCalendar,
@@ -111,6 +108,7 @@ export type {
   EntityTimeline,
   View,
 } from "@sincpro/web-framework/web/list/entityList/props";
+export { useScreenListing } from "@sincpro/web-framework/web/list/entityList/state";
 export { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 export { groupableOf, pilesOf } from "@sincpro/web-framework/web/list/groups";
 export { NextStageTag } from "@sincpro/web-framework/web/list/NextStageTag";
@@ -225,12 +223,7 @@ export {
   type ListScreenProps,
 } from "@sincpro/web-framework/web/workspace/ListScreen";
 export { openIn, RelatedRecord } from "@sincpro/web-framework/web/workspace/open";
-export {
-  type RecordScreenOptions,
-  type RecordTag,
-  type Stamp,
-  useRecordScreen,
-} from "@sincpro/web-framework/web/workspace/record";
+export { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
 export {
   EntityRecord,
   RecordScreen,
@@ -240,9 +233,17 @@ export {
   type RecordAddition,
   recordPoint,
 } from "@sincpro/web-framework/web/workspace/recordScreen/added";
+export type { RecordAudit } from "@sincpro/web-framework/web/workspace/recordScreen/authorship";
 export type { FieldDrawn } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
+export type { RecordHeading } from "@sincpro/web-framework/web/workspace/recordScreen/heading";
 export type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";
+export type { RecordPager } from "@sincpro/web-framework/web/workspace/recordScreen/neighbours";
 export { useRecordNotices } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
+export type {
+  RecordScreenOptions,
+  RecordTag,
+  Stamp,
+} from "@sincpro/web-framework/web/workspace/recordScreen/options";
 export {
   type RelatedRecords,
   useRelatedRecords,

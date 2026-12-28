@@ -198,6 +198,45 @@ export const EnElTiempo: Story = {
   },
 };
 
+/** The list says which fields place a record in time; the face written, how it opens. */
+function EnFebrero() {
+  const listing = useListing(facturas, { pageSize: 8 });
+  return (
+    <EntityList
+      listing={listing}
+      timeline={{
+        range: true,
+        start: "invoice_date",
+        end: "due_date",
+        row: "customer_name",
+      }}
+    >
+      <EntityList.Bar />
+      <EntityList.Timeline
+        options={{ defaultDate: new Date(2026, 1, 12), defaultScale: "month" }}
+      />
+    </EntityList>
+  );
+}
+
+/** **Lo que dice la cara se suma a lo que dice la lista.** Una cara escrita como parte completa lo
+ *  que la lista ya pidió de ella, y donde las dos hablan gana la parte. */
+export const LoQueDiceLaCara: Story = {
+  render: () => <EnFebrero />,
+  decorators: [
+    (Story) => (
+      <Escenario tables={VENTAS} latency={40}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // It opens in February, where the part said: this month has no invoice.
+    await expect(await canvas.findByRole("button", { name: /F-2026-0014/ })).toBeVisible();
+  },
+};
+
 /** Three of February: two customers' and one of nobody yet. */
 const DE_FEBRERO: Partial<Factura>[] = [
   { number: "F-2026-9001", customer_id: "c1", customer: { id: "c1", name: "Globex" } },

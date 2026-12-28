@@ -2,6 +2,7 @@
 
 import type { Published } from "@sincpro/web-framework/core/files";
 import { relatedOf } from "@sincpro/web-framework/core/related";
+import { useLatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
 import { useUploads } from "@sincpro/web-framework/react/useUploads";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { attachmentOf, attachmentOfSending } from "@sincpro/web-framework/web/files";
@@ -56,9 +57,8 @@ export function FilesControl({
 }) {
   const uploads = useUploads(control.about ?? { entity: "", id: null, field: control.label });
   const { items, partial } = relatedOf<unknown>(control.value);
-  // The list as it is NOW: two files that arrive together are both added to it.
-  const held = useRef(items);
-  held.current = items;
+  // Two files that arrive together are both added to it.
+  const list = useLatestWriter<readonly unknown[]>(items, control.set);
   // The ones sent from here, by what the field holds of each: how it is drawn, and its place.
   const [sent] = useState(() => new Map<unknown, { shown: AttachmentFile; order: number }>());
   const [pictures] = useState(() => new Map<File, string>());
@@ -86,10 +86,6 @@ export function FilesControl({
     const url = pictures.get(file) ?? URL.createObjectURL(file);
     pictures.set(file, url);
     return { id, name: file.name, type: file.type, size: file.size, url };
-  };
-  const write = (next: unknown[]) => {
-    held.current = next;
-    control.set(next);
   };
   const shownOf = (value: unknown): AttachmentFile =>
     attachmentOf(value) ??
@@ -146,8 +142,10 @@ export function FilesControl({
         return true;
       }
       sent.set(published.value, { shown: localOf(id, file), order });
-      const at = held.current.findLastIndex((one) => (sent.get(one)?.order ?? -1) < order);
-      write(held.current.toSpliced(at + 1, 0, published.value));
+      list.write((now) => {
+        const at = now.findLastIndex((one) => (sent.get(one)?.order ?? -1) < order);
+        return now.toSpliced(at + 1, 0, published.value);
+      });
       return true;
     });
     onSending?.(work);
@@ -169,13 +167,13 @@ export function FilesControl({
       orders.current.delete(file.id);
       return uploads.remove(file.id);
     }
-    removed.current.set(file.id, held.current[at]);
-    write(held.current.toSpliced(at, 1));
+    removed.current.set(file.id, list.now()[at]);
+    list.write((now) => now.toSpliced(at, 1));
   };
   const restore = (file: AttachmentFile, at: number) => {
     // Its notice outlives a «Discard», which already brought it back with another edit.
     if (!mounted.current) return;
-    write(held.current.toSpliced(at, 0, removed.current.get(file.id)));
+    list.write((now) => now.toSpliced(at, 0, removed.current.get(file.id)));
   };
 
   return (

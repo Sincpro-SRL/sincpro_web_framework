@@ -8,6 +8,7 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { inDocumentOrder } from "@sincpro/web-framework/web/documentOrder";
 import {
   type ActionDialog,
@@ -264,8 +265,7 @@ export function Action<
         "EntityList.RowActions, EntityList.SelectionActions, RecordScreen.Actions, or a " +
         "component of the application's that holds `useActions`.",
     );
-  const latest = useRef(props as ActionProps<unknown>);
-  latest.current = props as ActionProps<unknown>;
+  const latest = useLatest(props as ActionProps<unknown>);
   const marker = useRef<HTMLSpanElement>(null);
   const seen = useRef<readonly unknown[]>([]);
   useMountEffect(() => {
@@ -326,6 +326,18 @@ export type OfferedAction = {
   start: () => void;
 };
 
+/** The actions written in one place of a screen, as whoever draws them reads them. */
+export type ActionScope<S> = {
+  /** Something is written in it. */
+  any: boolean;
+  /** Its actions on one subject, in the written order. */
+  offered: (subject: S) => readonly OfferedAction[];
+  /** Where its actions are written: hidden, under the scope's context. */
+  host: (children: ReactNode) => ReactNode;
+  /** The one window open — what it asks, what it would do, a refusal, its own. */
+  window: ReactNode;
+};
+
 type RunState = { busy: boolean; error: unknown; rehearsal: Rehearsal | null };
 const IDLE: RunState = { busy: false, error: null, rehearsal: null };
 
@@ -360,7 +372,7 @@ export function useActionScope<S>({
   record: boolean;
   /** After an action ran — the list reads again. */
   afterRun?: (() => void) | undefined;
-}) {
+}): ActionScope<S> {
   const framework = useFrameworkIfAny();
   const [registry] = useState(() => createRegistry(name));
   useSyncExternalStore(registry.subscribe, registry.snapshot, registry.snapshot);
@@ -489,7 +501,6 @@ export function useActionScope<S>({
 
   const entries = registry.ordered();
 
-  /** The actions offered on a subject, in the written order. */
   const offered = (subject: S): readonly OfferedAction[] =>
     entries
       .filter((entry) => offeredOn(entry.props.current, subject, meta))
@@ -512,17 +523,14 @@ export function useActionScope<S>({
       });
 
   return {
-    /** Something is written in the scope. */
     any: entries.length > 0,
     offered,
-    /** Where the scope's actions are written: hidden, under the scope's context. */
-    host: (children: ReactNode) =>
+    host: (children) =>
       children === null || children === undefined ? null : (
         <ScopeContext.Provider value={registry}>
           <div hidden>{children}</div>
         </ScopeContext.Provider>
       ),
-    /** The one window open — what it asks, what it would do, a refusal, its own. */
     window: windowOf(),
   };
 

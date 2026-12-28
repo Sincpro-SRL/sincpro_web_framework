@@ -9,6 +9,7 @@ import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import {
   recordPart,
   RecordScreenContext,
+  type ScreenState,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Record } from "@sincpro/web-ui";
@@ -67,6 +68,16 @@ export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNod
     );
   },
 );
+
+/** The page of the notebook a person opened. The next one of a pile (`stored`) starts on its
+ *  first. */
+export function useOpenPage(stored: number): Pick<ScreenState, "page" | "setPage"> {
+  const [opened, setOpened] = useState<{ of: number; page: string } | undefined>(undefined);
+  return {
+    page: opened?.of === stored ? opened.page : undefined,
+    setPage: (page) => setOpened({ of: stored, page }),
+  };
+}
 
 /** Whether a record has `name` as a page now: a new one, only the files that travel with it. */
 export function isPageOf(

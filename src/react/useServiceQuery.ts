@@ -9,7 +9,8 @@ import {
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useHydratedState } from "@sincpro/web-framework/react/hydration";
 import { useReadings } from "@sincpro/web-framework/react/readings";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 /** What a screen shows of a query: the Response to the Command it runs NOW. */
 export type ServiceQuery<R> = {
@@ -65,8 +66,7 @@ export function useServiceQuery<C extends Command<unknown>>(
   const key = queryKeyOf(boundedContext, command);
   const enabled = options.enabled ?? true;
   // The query as the latest render wrote it.
-  const latest = useRef({ boundedContext, command });
-  latest.current = { boundedContext, command };
+  const latest = useLatest({ boundedContext, command });
 
   // Prefetched on the server: this query's Response from the start, rendered there, kept here.
   const hydrated = useHydratedState();
@@ -87,7 +87,7 @@ export function useServiceQuery<C extends Command<unknown>>(
   useEffect(() => {
     if (!enabled) return;
     queries.fetch(key, () => latest.current.boundedContext.execute(latest.current.command));
-  }, [queries, key, enabled, state]);
+  }, [queries, key, enabled, state, latest]);
 
   // A write anyone sends — a save, another use case, a panel beside — to what it follows: the
   // cache keeps it with the Response, so a write while this screen is gone still marks it stale.

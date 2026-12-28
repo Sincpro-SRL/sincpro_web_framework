@@ -84,7 +84,7 @@ export function FileControl({
   const stored = attachmentOf(control.value);
   const shown =
     stored ?? (sent !== null && (sent.value === undefined || taken) ? sent.file : null);
-  const last = useRef<File | null>(null);
+  const [last, setLast] = useState<File | null>(null);
   // Which file is the one: another in its place, or none, and what became of it is nobody's.
   const turn = useRef(0);
   const cancel = () => {
@@ -92,10 +92,10 @@ export function FileControl({
     upload.cancel();
   };
   // Shown by its name while there is nothing else to show, with the way to take it out.
-  const failed = upload.error !== null && shown === null ? last.current : null;
+  const failed = upload.error !== null && shown === null ? last : null;
   useNotSent(failed !== null, onNotSent);
   const send = async (file: File): Promise<boolean> => {
-    last.current = file;
+    setLast(file);
     const own = (turn.current += 1);
     const published = await upload.send(file);
     if (published === undefined) return turn.current !== own;
@@ -141,11 +141,7 @@ export function FileControl({
       onCancel={upload.busy || failed !== null ? cancel : taken ? takeBack : undefined}
       // A refused file is not sent twice: another is chosen. After anything else the same one goes
       // again, through `take`: the field takes what the new link answers.
-      onSendAgain={
-        upload.retryable && last.current !== null
-          ? () => take(last.current as File)
-          : undefined
-      }
+      onSendAgain={upload.retryable && last !== null ? () => take(last) : undefined}
       invalid={control.invalid || upload.error !== null}
     />
   );

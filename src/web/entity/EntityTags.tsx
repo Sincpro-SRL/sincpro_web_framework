@@ -8,12 +8,12 @@ import type { LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type OpenTarget, type TagOption, TagsField, useToastIfAny } from "@sincpro/web-ui";
-import { useRef } from "react";
 
 /**
  * A many2many: put SEVERAL records of an entity on this one — the followers of an invoice,
@@ -79,8 +79,7 @@ export function EntityTags<T extends AnyRecord>({
   const base = isList(entity) ? entity.entity : entity;
   // «Buscar más…» answers after the chooser closes: it adds to the chips on screen THEN, and
   // tells the screen as it is THEN.
-  const now = useRef({ value, onChange });
-  now.current = { value, onChange };
+  const now = useLatest({ value, onChange });
   const opens =
     onOpen ??
     (opening === null

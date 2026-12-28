@@ -9,6 +9,7 @@ import {
   type StateOf,
   useInteraction,
 } from "@sincpro/web-framework/react/useInteraction";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Avatar, Button, Callout, Skeleton } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
@@ -158,10 +159,9 @@ function OpenInteraction<G extends InteractionGroup, S = StateOf<G>>({
     });
     setIsOut(joined === undefined);
   };
-  const opening = useRef(open);
-  opening.current = open;
+  const opening = useLatest(open);
   const starts = members["start"];
-  useEffect(() => void opening.current(), [starts, id]);
+  useEffect(() => void opening.current(), [starts, id, opening]);
 
   const someoneFirst = isLate(interaction.error);
   /* The answer is written over the process, and the step was pressed wherever it is: at the foot

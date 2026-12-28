@@ -6,6 +6,7 @@ import {
   AggregatesContext,
   useJoinedAggregate,
 } from "@sincpro/web-framework/react/aggregates";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
 import { EditNotices } from "@sincpro/web-framework/web/record/EditNotices";
@@ -307,8 +308,7 @@ function AggregateBlock<T extends AnyRecord>({
         id: `${entity.key}/${id}/${one.id}`,
         group: named === undefined ? undefined : { label: named, status },
       }));
-  const latest = useRef(offered);
-  latest.current = offered;
+  const latest = useLatest(offered);
   const told = useRef<readonly DockAction[]>([]);
   const place = useRef<HTMLDivElement>(null);
   useEffect(() => {

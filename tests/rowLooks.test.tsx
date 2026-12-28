@@ -4,7 +4,7 @@ import { defineMeta, field } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { type Listing, presented } from "@sincpro/web-framework";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
-import { rowLooksOf } from "@sincpro/web-framework/web/list/entityList/faces";
+import { rowLooksOf } from "@sincpro/web-framework/web/list/entityList/rowLooks";
 import type { ReactElement } from "react";
 import { test } from "vitest";
 

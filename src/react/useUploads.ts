@@ -10,7 +10,8 @@ import {
   type Uploads,
 } from "@sincpro/web-framework/core/files";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
+import { useCallback, useEffect, useState } from "react";
 
 /** One of several files on their way, or that did not arrive. */
 export type SendingFile = {
@@ -61,8 +62,7 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
   const uploads = own ?? provided;
   const [files, setFiles] = useState<readonly SendingFile[]>([]);
   // The latest of what they are for: one whose turn comes later reads the record's id then.
-  const now = useRef({ about, uploads, transport });
-  now.current = { about, uploads, transport };
+  const now = useLatest({ about, uploads, transport });
   const [course] = useState(() => ({
     controls: new Map<string, AbortController>(),
     waiting: [] as (() => void)[],
@@ -111,7 +111,7 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
         else next();
       }
     },
-    [course],
+    [course, now],
   );
 
   const available = uploads !== undefined && transport !== undefined;
@@ -126,8 +126,7 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
     },
     [transfer, available],
   );
-  const shown = useRef(files);
-  shown.current = files;
+  const shown = useLatest(files);
   const retry = useCallback(
     (id: string): Promise<Published | undefined> => {
       const one = shown.current.find((sending) => sending.id === id);
@@ -139,7 +138,7 @@ export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
       );
       return transfer(id, one.file);
     },
-    [transfer],
+    [shown, transfer],
   );
   const remove = useCallback(
     (id: string) => {

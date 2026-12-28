@@ -50,7 +50,8 @@ what the database could sum in one statement.
   Calendar and timeline can ask for a period with `range: true`. The map loads Leaflet only when that face is drawn.
   A queue by a choice has its lanes in the model's order; one by a relation — a queue or a
   timeline by who does it — names each lane by its record, and the records of nobody have a lane
-  of their own (`categoriesOf`).
+  of their own (`categoriesOf`). Written as a part, a face adds to what the root asked of it:
+  `<EntityList.Timeline options={…} />` under `timeline={{ start, end, row }}` is one timeline.
 - **A named slice is data.** `defineList(entity, { id, title, scope })` is a list with a fixed
   scope that the person's filters can only narrow; `listView` opens it in the workspace.
 

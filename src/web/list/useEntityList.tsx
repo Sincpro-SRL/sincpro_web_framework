@@ -16,14 +16,13 @@ import {
 import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
 import type { OfferedAction } from "@sincpro/web-framework/web/entity/action";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
+import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/catalogLooks";
 import {
   purposeOf,
   useListChoosing,
 } from "@sincpro/web-framework/web/list/entityList/choosing";
 import { useListColumns } from "@sincpro/web-framework/web/list/entityList/columns";
-import { rowLooksOf } from "@sincpro/web-framework/web/list/entityList/faces";
 import { useListGrouping } from "@sincpro/web-framework/web/list/entityList/grouping";
-import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/looks";
 import { useListOpening } from "@sincpro/web-framework/web/list/entityList/opening";
 import { useListPaging } from "@sincpro/web-framework/web/list/entityList/paging";
 import { useListPivot } from "@sincpro/web-framework/web/list/entityList/pivot";
@@ -35,6 +34,7 @@ import {
   NO_COMMANDS,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
+import { rowLooksOf } from "@sincpro/web-framework/web/list/entityList/rowLooks";
 import {
   listStateOf,
   shownReadingOf,

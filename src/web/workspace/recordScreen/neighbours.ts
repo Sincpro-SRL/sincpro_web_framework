@@ -1,0 +1,48 @@
+"use client";
+
+import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
+import type { ViewProps } from "@sincpro/web-composer";
+import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
+import { useFramework } from "@sincpro/web-framework/react/context";
+import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
+import { useToastIfAny } from "@sincpro/web-ui";
+
+/** `Record.Pager`'s props: where a record stands in the list it was opened from, and the way to
+ *  the one before it and the one after. */
+export type RecordPager = {
+  index: number;
+  total: number;
+  onPrev: () => void;
+  onNext: () => void;
+};
+
+/**
+ * The neighbours of a record in the list it was opened from (`Trail`): `undefined` when it was
+ * opened from none, and while it is `held` — something typed would be lost by leaving it.
+ */
+export function useNeighbours<T extends AnyRecord>(
+  entity: Entity<T>,
+  { api, resource }: ViewProps,
+  { id, held }: { id: string; held: boolean },
+): RecordPager | undefined {
+  const { trails, operations } = useFramework();
+  const toast = useToastIfAny();
+  const key = resource.params?.[TRAIL_PARAM];
+  const trail = key === undefined ? undefined : trails.get(key);
+  const place = trail === undefined || held ? null : placeOf(trail, id);
+  if (key === undefined || trail === undefined || place === null) return undefined;
+  const step = (by: 1 | -1) => () =>
+    void stepIn(operations, trail, id, by).then(
+      (moved) => {
+        if (moved === null) return;
+        trails.set(key, moved.trail);
+        const ref = entity.ref(moved.id);
+        // In place, as Odoo's pager: the neighbour is not a step deeper, no crumb leads back.
+        api.replace({ ...ref, params: { ...ref.params, [TRAIL_PARAM]: key } });
+      },
+      // It lies on a page the server refused: the record stays, and the press is answered.
+      (failure: unknown) => toast?.show(refusalNotice(failure)),
+    );
+  return { index: place.index, total: place.total, onPrev: step(-1), onNext: step(1) };
+}

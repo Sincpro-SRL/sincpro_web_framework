@@ -3,7 +3,7 @@
 import type { AnyRecord } from "@sincpro/criteria";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
-import { mapAtOf } from "@sincpro/web-framework/web/list/entityList/looks";
+import { mapAtOf } from "@sincpro/web-framework/web/list/entityList/catalogLooks";
 import type { EntityMap as EntityMapAsked } from "@sincpro/web-framework/web/list/entityList/props";
 import type { ListSet, Tone } from "@sincpro/web-ui";
 

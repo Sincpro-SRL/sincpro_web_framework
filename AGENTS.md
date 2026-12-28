@@ -46,7 +46,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 | `src/core/`            | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                                                            | `@sincpro/criteria`, `@sincpro/client-framework`                                           |
 | `src/react/`           | hooks and the provider — state, no drawing                                                                                                                              | `core/`, React, `@sincpro/criteria-react`                                                  |
 | `src/web/entity/`      | what a list and a record both need of an entity: its presentation, its actions, its controls and pickers, its records to choose                                         | everything above, web-ui — NOT composer                                                    |
-| `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                                                    | everything above, web-ui, composer                                                         |
+| `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model; `entityList/`: its parts and a hook per concern, a file each                                      | everything above, web-ui, composer                                                         |
 | `src/web/record/`      | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                    |
 | `src/web/interaction/` | a process of the server, shared: `InteractionScreen` and its parts                                                                                                      | everything above, web-ui — NOT composer                                                    |
 | `src/web/board/`       | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer                                                    |
@@ -434,8 +434,13 @@ RECORD_SEQUENCES=1`.
   and drew a photo as «[object Object]» in a text box, where a letter replaced it.
 - **What a value is edited with is read by `valueModelOf`**, whole — type, widget, choices, currency
   — and handed to `ValueControl`: a form, a cell, what an action asks. Read apart they disagreed.
-- **What writes a list it does not hold uses `useLatestWriter`**: a callback runs seconds after its
-  draw («Undo»), and two writes of one gesture start from the same draw without it.
+- **What a handler reads of the last draw goes through `useLatest`**, never a ref written in the middle
+  of a draw; **what writes a list it does not hold uses `useLatestWriter`**: a callback runs seconds
+  after its draw («Undo»), and two writes of one gesture start from the same draw without it.
+- **A root reads its tree in ONE pure function** (`readRecordScreen`, `readEntityList`, a file `written.tsx`
+  beside its parts), and a tree that writes nothing once its conditions are read is the default. Reading
+  `children === undefined` for «nothing written» left a blank record where the only part was
+  `{sendsMail && …}`.
 - **web-ui's `LineItems` draws `value` unless the column has `cell`** — `text` is only what its
   search reads. Give `cell` the model's text.
 - **The contract's `widget` is read only for the framework's own names** (`textarea` today, in

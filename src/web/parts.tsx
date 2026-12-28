@@ -145,6 +145,19 @@ export function partsIn<P>(
   return found;
 }
 
+/** What every element of one part holds — the actions written in `RecordScreen.Actions` —, each
+ *  element's apart; `null` when none is written. */
+export function writtenIn<P extends { children?: ReactNode }>(
+  children: ReactNode,
+  target: Part<P, never>,
+  apart?: readonly unknown[],
+): ReactNode {
+  const found = partsIn(children, target, apart);
+  return found.length === 0
+    ? null
+    : found.map((one, i) => <Fragment key={i}>{one.children}</Fragment>);
+}
+
 /** The elements at the top of a tree, fragments opened. */
 export function topOf(children: ReactNode): ReactElement[] {
   const top: ReactElement[] = [];

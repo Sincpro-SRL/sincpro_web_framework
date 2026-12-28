@@ -6,6 +6,7 @@ import { formOf } from "@sincpro/web-framework/core/form";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { aggregateIn, AggregatesContext } from "@sincpro/web-framework/react/aggregates";
 import type { AggregateReading } from "@sincpro/web-framework/react/useAggregates";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import type { ReadyRecord, RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { type OfferedAction, useActionScope } from "@sincpro/web-framework/web/entity/action";
@@ -17,7 +18,7 @@ import {
   useBlocksState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Button, type Tone } from "@sincpro/web-ui";
-import { Fragment, type ReactNode, useCallback, useContext, useRef } from "react";
+import { Fragment, type ReactNode, useCallback, useContext } from "react";
 
 /**
  * What is done to a record beside its workflow — «reset the password», «copy from the last one» —
@@ -44,11 +45,10 @@ export const BlockActions = part<{ children?: ReactNode }, ScreenState>(
 /** Reads the record again after a gesture — never over what is being typed: that one reads
  *  again when it is saved or discarded. */
 export function useReloadUntyped<T extends AnyRecord>(reading: RecordReading<T>): () => void {
-  const latest = useRef(reading);
-  latest.current = reading;
+  const latest = useLatest(reading);
   return useCallback(() => {
     if (!latest.current.edit.dirty) latest.current.reload();
-  }, []);
+  }, [latest]);
 }
 
 /** What is written in an aggregate: its workflow, what is done beside it, and its blocks. */

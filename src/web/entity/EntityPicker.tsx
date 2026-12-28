@@ -7,6 +7,7 @@ import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
@@ -126,8 +127,7 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
 } & RecordChoice<T, MayBeEmpty>) {
   // `RecordChoice` ties the two where the picker is written: one that may be left empty was given
   // an `onChange` that takes `null`, and only that one says it.
-  const latest = useRef(onChange as (id: string | null, chosen?: T) => void);
-  latest.current = onChange as (id: string | null, chosen?: T) => void;
+  const latest = useLatest(onChange as (id: string | null, chosen?: T) => void);
   const answers = useRef(0);
   const say = (id: string | null, chosen?: T) => {
     answers.current += 1;

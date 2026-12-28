@@ -1,5 +1,6 @@
 "use client";
 
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
@@ -42,8 +43,7 @@ export function useRunning<A extends unknown[], R>(
   const [error, setError] = useState<unknown>(null);
   // The use case as the latest render gave it: a run started from an old callback still runs
   // the one the screen holds now (`project.scoped(…)` changed, say).
-  const latest = useRef(useCase);
-  latest.current = useCase;
+  const latest = useLatest(useCase);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -51,25 +51,28 @@ export function useRunning<A extends unknown[], R>(
   }, []);
   const runs = useRef(0);
 
-  const run = useCallback(async (...args: A): Promise<Awaited<R> | undefined> => {
-    const mine = ++runs.current;
-    const current = () => mounted.current && runs.current === mine;
-    setBusy(true);
-    setError(null);
-    try {
-      const answered = await latest.current(...args);
-      if (current()) setAnswer(answered);
-      return answered;
-    } catch (failure) {
-      if (current()) {
-        setAnswer(undefined);
-        setError(failure);
+  const run = useCallback(
+    async (...args: A): Promise<Awaited<R> | undefined> => {
+      const mine = ++runs.current;
+      const current = () => mounted.current && runs.current === mine;
+      setBusy(true);
+      setError(null);
+      try {
+        const answered = await latest.current(...args);
+        if (current()) setAnswer(answered);
+        return answered;
+      } catch (failure) {
+        if (current()) {
+          setAnswer(undefined);
+          setError(failure);
+        }
+        return undefined;
+      } finally {
+        if (current()) setBusy(false);
       }
-      return undefined;
-    } finally {
-      if (current()) setBusy(false);
-    }
-  }, []);
+    },
+    [latest],
+  );
 
   const reset = useCallback(() => {
     runs.current += 1;

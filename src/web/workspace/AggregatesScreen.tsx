@@ -16,7 +16,6 @@ import {
   refusalOfAggregates,
 } from "@sincpro/web-framework/web/record/aggregates";
 import { useWindowPhone } from "@sincpro/web-framework/web/workspace/phone";
-import type { RecordTag } from "@sincpro/web-framework/web/workspace/record";
 import { Aggregate } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 import { BlockActions } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
 import {
@@ -33,6 +32,7 @@ import {
   type RelatedLink,
   useSmartLinks,
 } from "@sincpro/web-framework/web/workspace/recordScreen/links";
+import type { RecordTag } from "@sincpro/web-framework/web/workspace/recordScreen/options";
 import { Paper } from "@sincpro/web-framework/web/workspace/recordScreen/paper";
 import { Problems } from "@sincpro/web-framework/web/workspace/recordScreen/problems";
 import {
