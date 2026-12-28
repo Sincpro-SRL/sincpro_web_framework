@@ -66,7 +66,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **Nor do the folders of `web/`, and nothing goes round in a circle** (`tests/architecture.test.ts`,
   types included): `entity`, `list`, `record`, `board`, `interaction`, `workspace`, each importing only
   the ones before it. What two of them need goes DOWN, to `web/entity/`. A piece that opens one from
-  further on — a picker's chooser is a whole list — loads it when it opens (`lazyComponent`).
+  further on — a picker's chooser is a whole list — loads it when it opens (web-ui's `lazyComponent`).
 - **An assertion never silences the compiler** (eslint, in `src/`): no `as unknown as` — type what is
   built, or say in an `eslint-disable` why it cannot be. A type is imported and re-exported as one
   (`import type {…}`): with `verbatimModuleSyntax`, `import { type X }` still loads the module.

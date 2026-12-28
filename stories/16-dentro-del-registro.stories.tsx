@@ -36,7 +36,11 @@ type Story = StoryObj;
 const GLOBEX = "C-004";
 const DE_GLOBEX = FACTURAS.filter((f) => f.customer_id === GLOBEX);
 
-function Cliente() {
+function Cliente({
+  columns = ["number", "state", "amount_total"],
+}: {
+  columns?: readonly string[];
+}) {
   const cliente = useRecord(clientes, GLOBEX);
   if (cliente.status === "loading") return <Skeleton rows={4} label="Cargando" />;
   if (cliente.status === "failed")
@@ -50,7 +54,7 @@ function Cliente() {
             name="invoices"
             entity={facturas}
             pageSize={5}
-            columns={["number", "state", "amount_total"]}
+            columns={columns}
           />
         </div>
       </Record.Paper>
@@ -88,6 +92,37 @@ export const LasFacturasDeUnCliente: Story = {
     );
     await literal("0007");
     await expect(await canvas.findByText("Nada coincide.")).toBeVisible();
+  },
+};
+
+/** The two that were given no due date. */
+const SIN_VENCIMIENTO = DE_GLOBEX.slice(-2).map((factura) => factura.number);
+
+export const LoQueElServidorOrdenaQuedaComoVino: Story = {
+  render: () => (
+    <EscenarioRest
+      preparar={(servidor) => {
+        for (const factura of servidor.tables["/facturas"].rows)
+          if (SIN_VENCIMIENTO.includes(String(factura.number)))
+            Object.assign(factura, { due_date: null });
+      }}
+    >
+      {() => <Cliente columns={["number", "due_date", "state"]} />}
+    </EscenarioRest>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const mostradas = () =>
+      canvas.getAllByRole("row").flatMap((fila) => /F-2026-\d+/.exec(fila.textContent) ?? []);
+    await canvas.findByText("1–5");
+
+    // By due date the server puts first the ones that have none, and this is only its first
+    // page: put in order again here, they would be left in the middle of the set.
+    await userEvent.click(canvas.getByRole("button", { name: "Vence" }));
+    await waitFor(() =>
+      expect(mostradas().slice(0, 2).sort()).toEqual([...SIN_VENCIMIENTO].sort()),
+    );
+    await expect(mostradas()).toHaveLength(5);
   },
 };
 

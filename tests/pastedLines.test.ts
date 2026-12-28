@@ -176,9 +176,15 @@ test("an amount in another currency is not read as one in ours", () => {
 
 test("the dash of a price is never read as a minus", () => {
   installCurrency("BOB");
-  for (const text of ["Bs.- 20", "Bs.- 1.250,50", "20.-", "20,-"]) {
-    assert.equal(valuePasted(priced, "price", text, "es-BO"), undefined, text);
-    assert.equal(read("price", text), undefined, text);
+  for (const [text, amount] of [
+    ["Bs.- 20", 20],
+    ["Bs.- 1.250,50", 1250.5],
+    ["20.-", 20],
+    ["20,-", 20],
+  ] as const) {
+    const price = { amount: String(amount), currency: "BOB" };
+    assert.deepEqual(valuePasted(priced, "price", text, "es-BO"), price, text);
+    assert.equal(read("price", text), amount, text);
   }
   assert.equal(read("price", "Bs. -20"), -20);
 });

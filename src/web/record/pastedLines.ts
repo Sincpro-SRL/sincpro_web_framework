@@ -137,17 +137,12 @@ export function valuePasted(
   }
 }
 
-/** The dash of a price without cents — «Bs.- 20», «20.-» —, which is no minus. */
-const DASH_OF_PRICE = /(?<=\p{L}\.|\d[.,])[-−–—]/u;
-
 /** A number as its control writes it: a decimal travels as text. */
 function numberPasted(
   said: string,
   { type, isExact }: ValueModel,
   region: string,
 ): number | string | undefined {
-  // web-ui reads it since 3.2; before, as a negative amount: left for the person to type.
-  if (DASH_OF_PRICE.test(said)) return undefined;
   const number = readNumber(said, region);
   if (number === null || (type === "integer" && !Number.isInteger(number))) return undefined;
   return isExact ? String(number) : number;

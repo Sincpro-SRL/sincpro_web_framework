@@ -12,7 +12,6 @@ import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useSameList } from "@sincpro/web-framework/react/useSameList";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
-import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
 import type {
   EditableColumns,
@@ -25,6 +24,7 @@ import {
   type DataColumn,
   laidOutIds,
   layoutShowing,
+  lazyComponent,
   Skeleton,
   specsFromColumns,
   visibleColumns,

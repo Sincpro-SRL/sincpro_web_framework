@@ -2,10 +2,9 @@
 
 import type { AnyRecord } from "@sincpro/criteria";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
 import { mapAtOf } from "@sincpro/web-framework/web/list/entityList/catalogLooks";
 import type { EntityMap as EntityMapAsked } from "@sincpro/web-framework/web/list/entityList/props";
-import type { ListSet, Tone } from "@sincpro/web-ui";
+import { lazyComponent, type ListSet, type Tone } from "@sincpro/web-ui";
 
 const RecordMap = lazyComponent(() =>
   import("@sincpro/web-ui").then((module) => module.RecordMap),

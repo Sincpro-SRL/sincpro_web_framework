@@ -23,7 +23,6 @@ import {
 } from "@sincpro/web-framework/web/list/entityList/choosing";
 import { useListColumns } from "@sincpro/web-framework/web/list/entityList/columns";
 import {
-  type DrawnSelection,
   selectionInGroups,
   useListGrouping,
 } from "@sincpro/web-framework/web/list/entityList/grouping";
@@ -44,7 +43,7 @@ import {
   shownReadingOf,
 } from "@sincpro/web-framework/web/list/entityList/shown";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
-import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
+import type { ColumnLayout, ListProps, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 /**
@@ -295,7 +294,7 @@ export function useEntityList<
   useEffect(() => {
     tree?.show(showsTree);
   });
-  const selection: DrawnSelection<T> | undefined =
+  const selection: ListProps<T>["selection"] =
     chosen.selection === undefined || !grouping.grouped
       ? chosen.selection
       : selectionInGroups(chosen.selection, chosen.chosen, grouping);
@@ -359,6 +358,8 @@ export function useEntityList<
       // menu reorders them — the same list the criteria builder writes. While the rows can be
       // dragged the order shown IS their position: no column sort.
       sort: rows.reorder.move === undefined ? table.sort : [],
+      // The records come in it: a page of a longer set, which nobody can put in order from here.
+      sortingMode: "server" as const,
       // The faces with no headers sort too, on the server. Not inside a record or a panel: a
       // handful of rows has no «Ordenar» to offer, and the table's headers still sort.
       ...(embedded ? {} : { sortable: table.sortable }),
