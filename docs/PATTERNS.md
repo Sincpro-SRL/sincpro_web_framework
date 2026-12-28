@@ -183,9 +183,10 @@ the root, never in every block.
 
 **A controller is one hook per concern.** When what a piece knows before it draws grows past one
 screenful, it is composed of hooks that each answer one question, in a folder beside it:
-`useEntityList` is `useListChoosing`, `useListOpening`, `useListFaces`, `useListGrouping`,
-`useListPaging` and `useListRowActions` (`web/list/entityList/`). Each takes what it reads as
-named arguments and returns named values; the controller only puts them in order.
+`useEntityList` is `useListChoosing`, `useListOpening`, `useListColumns`, `useListPivot`,
+`useListGrouping`, `useListPaging` and `useListRowActions` (`web/list/entityList/`). Each takes what
+it reads as named arguments and returns named values; the controller only puts them in order. One that
+keeps nothing is a plain function (`rowLooksOf`), and is tested as one.
 
 **A hook that holds a conversation draws a session.** When what a hook keeps has an order — a read
 that may arrive late, a save that waits for a file, a draft, a discard in between —, refs and effects

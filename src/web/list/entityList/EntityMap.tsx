@@ -6,7 +6,6 @@ import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
 import { mapAtOf } from "@sincpro/web-framework/web/list/entityList/looks";
 import type { EntityMap as EntityMapAsked } from "@sincpro/web-framework/web/list/entityList/props";
 import type { ListSet, Tone } from "@sincpro/web-ui";
-import { Suspense } from "react";
 
 /**
  * The default drawing of `EntityList.Map`: web-ui's `RecordMap`, loaded when the face is
@@ -34,24 +33,22 @@ export function EntityMap<T extends AnyRecord>({
   toneOf: ((row: T) => Tone) | undefined;
 }) {
   return (
-    <Suspense fallback={null}>
-      <RecordMap
-        set={set}
-        at={mapAtOf(listing, asked)}
-        labelOf={titleOf}
-        toneOf={toneOf}
-        routes={asked.routes}
-        onMove={asked.onMove}
-        {...asked.options}
-        onBoundsChange={
-          asked.bounds === undefined
-            ? asked.options?.onBoundsChange
-            : (bounds) => {
-                listing.setViewport?.(asked.bounds?.(bounds));
-                asked.options?.onBoundsChange?.(bounds);
-              }
-        }
-      />
-    </Suspense>
+    <RecordMap
+      set={set}
+      at={mapAtOf(listing, asked)}
+      labelOf={titleOf}
+      toneOf={toneOf}
+      routes={asked.routes}
+      onMove={asked.onMove}
+      {...asked.options}
+      onBoundsChange={
+        asked.bounds === undefined
+          ? asked.options?.onBoundsChange
+          : (bounds) => {
+              listing.setViewport?.(asked.bounds?.(bounds));
+              asked.options?.onBoundsChange?.(bounds);
+            }
+      }
+    />
   );
 }

@@ -151,7 +151,7 @@ function dateFormat(locale: string | undefined, withTime: boolean): Intl.DateTim
   const zone = withTime ? timeZoneNow() : "";
   const numeric = dateStyle === "numeric";
   // Numeric is the same everywhere — day, month, year — so its locale does not matter: only
-  // its parts are read (`numericDate`), in Latin digits.
+  // its digits are read (`numericDate`), in Latin ones.
   const key = `d|${numeric ? "" : (locale ?? "")}|${withTime}|${zone}|${dateStyle}`;
   let format = formatters.get(key) as Intl.DateTimeFormat | undefined;
   if (format === undefined) {
@@ -176,14 +176,14 @@ function dateFormat(locale: string | undefined, withTime: boolean): Intl.DateTim
   return format;
 }
 
-/** «DD/MM/YYYY», and « HH:mm» after it for an instant — assembled from the parts, so no
- *  locale reorders them (`en-US` would write the month first). */
+/** «DD/MM/YYYY», and « HH:mm» after it for an instant: the digits in the order `en-GB` writes them,
+ *  whatever it puts between. Read from its text and not from its parts, which cost three times as
+ *  much: a list writes a date per cell each time it is drawn. */
 function numericDate(date: Date, withTime: boolean): string {
-  const parts = dateFormat(undefined, withTime).formatToParts(date);
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((one) => one.type === type)?.value ?? "";
-  const day = `${part("day")}/${part("month")}/${part("year")}`;
-  return withTime ? `${day} ${part("hour")}:${part("minute")}` : day;
+  const [day, month, year, hour, minute] =
+    dateFormat(undefined, withTime).format(date).match(/\d+/g) ?? [];
+  const written = `${day}/${month}/${year}`;
+  return withTime ? `${written} ${hour}:${minute}` : written;
 }
 
 function dateText(date: Date, locale: string | undefined, withTime: boolean): string {

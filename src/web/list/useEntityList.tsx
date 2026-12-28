@@ -20,11 +20,13 @@ import {
   purposeOf,
   useListChoosing,
 } from "@sincpro/web-framework/web/list/entityList/choosing";
-import { useListFaces } from "@sincpro/web-framework/web/list/entityList/faces";
+import { useListColumns } from "@sincpro/web-framework/web/list/entityList/columns";
+import { rowLooksOf } from "@sincpro/web-framework/web/list/entityList/faces";
 import { useListGrouping } from "@sincpro/web-framework/web/list/entityList/grouping";
 import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/looks";
 import { useListOpening } from "@sincpro/web-framework/web/list/entityList/opening";
 import { useListPaging } from "@sincpro/web-framework/web/list/entityList/paging";
+import { useListPivot } from "@sincpro/web-framework/web/list/entityList/pivot";
 import {
   configuredViews,
   emptyOf,
@@ -35,7 +37,7 @@ import {
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 export type {
   EditableColumns,
@@ -74,35 +76,6 @@ export type ListContributions<T extends AnyRecord> = {
   cells?: Readonly<Record<string, (row: T) => ReactNode>> | undefined;
 };
 
-/**
- * The cells as the table keeps them: one function per field, the same while the fields are, each
- * calling the screen's latest. So `cells` needs no memo — an inline object closing over state
- * is read fresh on every draw without rebuilding the table's columns.
- */
-function useStableCells<T>(
-  cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined,
-): Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined {
-  const now = useRef(cells);
-  now.current = cells;
-  const names =
-    cells === undefined
-      ? ""
-      : Object.keys(cells)
-          .filter((name) => cells[name] !== undefined)
-          .join("\u0000");
-  return useMemo(
-    () =>
-      names === ""
-        ? undefined
-        : Object.fromEntries(
-            names
-              .split("\u0000")
-              .map((name) => [name, (row: T) => now.current?.[name]?.(row) ?? null]),
-          ),
-    [names],
-  );
-}
-
 /** The branches of the listing as web-ui's table opens them. */
 function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
   return {
@@ -140,7 +113,9 @@ const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
  * | ----------------------------------------------------- | ------------------- |
  * | why it is open, what is chosen and what is done to it | `useListChoosing`   |
  * | what a row does, where its record opens, «Nuevo»      | `useListOpening`    |
- * | the columns, the sheet, a row's facts, cards, pivot   | `useListFaces`      |
+ * | the columns, the sheet's, what the faces sort by      | `useListColumns`    |
+ * | a row's facts, its card, its tile                     | `rowLooksOf`        |
+ * | the set crossed by two fields                         | `useListPivot`      |
  * | the groups the server counts, what failed             | `useListGrouping`   |
  * | the way through the set, the totals at the foot       | `useListPaging`     |
  * | a row's Commands, the trash, reordering by hand       | `useListRowActions` |
@@ -232,8 +207,9 @@ export function useEntityList<
         : askedRecent;
   const { meta, locale } = listing;
   const written = contributed.cells;
-  const cellsNow = useStableCells<T>(
-    written === undefined ? cells : cells === undefined ? written : { ...cells, ...written },
+  const cellsNow = useMemo(
+    () => (written === undefined ? cells : { ...cells, ...written }),
+    [cells, written],
   );
   const idOf = (row: T) => recordKeyOf(meta, row);
   const [present, setPresent] = useState<string>(views[0] ?? "table");
@@ -298,29 +274,29 @@ export function useEntityList<
   const trail = crumbs ?? (embedded || api === undefined ? undefined : ownCrumbs(following));
 
   // 5. The set read several ways, grouped, and walked through.
-  const face = useListFaces({
+  const table = useListColumns({
     listing,
     api,
-    idOf,
     columns,
     cells: cellsNow,
     yesNo,
-    choosing,
-    refOf: opening.refOf,
-    elsewhere: opening.elsewhere,
-    opens: opening.opens,
-    openInOf: opening.openInOf,
-    present,
-    views,
-    pivot,
+    editable,
     columnsLeft,
     embedded,
-    editable,
+    choosing,
+    trailKey: opening.trailKey,
   });
+  const looks = rowLooksOf({
+    listing,
+    columns: table.columns,
+    naming: table.naming,
+    openInOf: opening.openInOf,
+  });
+  const folded = useListPivot(listing, pivot, present === "pivot" && views.includes("pivot"));
   const grouping = useListGrouping({
     listing,
     sums,
-    columns: face.columns,
+    columns: table.columns,
     present,
     idOf,
   });
@@ -361,7 +337,7 @@ export function useEntityList<
     groups: grouping.groups,
     grouped: grouping.grouped,
     records: grouping.records,
-    columns: face.columns,
+    columns: table.columns,
     embedded,
     present,
   });
@@ -419,10 +395,10 @@ export function useEntityList<
       // The whole order, as web-ui shows and sets it: ⇧-click on a header adds a field, the sort
       // menu reorders them — the same list the criteria builder writes. While the rows can be
       // dragged the order shown IS their position: no column sort.
-      sort: rows.reorder.move === undefined ? face.sortStates : [],
+      sort: rows.reorder.move === undefined ? table.sort : [],
       // The faces with no headers sort too, on the server. Not inside a record or a panel: a
       // handful of rows has no «Ordenar» to offer, and the table's headers still sort.
-      ...(embedded ? {} : { sortable: face.sortable }),
+      ...(embedded ? {} : { sortable: table.sortable }),
       onSortChange: (next: readonly { key: string; direction: "asc" | "desc" }[]) =>
         listing.orderBy(
           next.map((one) => ({ field: one.key, descending: one.direction === "desc" })),
@@ -474,7 +450,7 @@ export function useEntityList<
         ? undefined
         : {
             list: definition?.key ?? listing.entity.kind,
-            look: { face: present, layout: face.columnsLayout },
+            look: { face: present, layout: table.layout },
             onLook: (look: SavedLook) => {
               if (views.includes(look.face)) setPresent(look.face);
               setColumnsLeft({ columns: look.columns, layout: look.layout });
@@ -494,9 +470,9 @@ export function useEntityList<
     },
     /** The faces' pieces: the same set read as a table, rows, a sheet, a pivot, cards, tiles. */
     face: {
-      columns: face.columns,
+      columns: table.columns,
       arrangeable: arrangeable ?? (keepsViews && own && savedViews !== undefined),
-      columnsLayout: face.columnsLayout,
+      columnsLayout: table.layout,
       arrangeColumns: (layout: ColumnLayout) => setColumnsLeft({ layout }),
       totalled,
       rowActions: rows.rowActions,
@@ -505,12 +481,12 @@ export function useEntityList<
       tree:
         tree?.isShown === true && branches !== undefined ? tableTreeOf(branches) : undefined,
       detail,
-      rowOf: face.rowOf,
-      sheetColumns: face.sheetColumns,
-      tones: face.tones,
-      folded: face.folded,
-      cardOfRow: face.cardOfRow,
-      tileOfRow: face.tileOfRow,
+      rowOf: looks.rowOf,
+      sheetColumns: table.sheetColumns,
+      tones: presentationOf(listing.entity).tones,
+      folded,
+      cardOfRow: looks.cardOf,
+      tileOfRow: looks.tileOf,
       faces: faces ?? [],
     },
     /** The catalog faces: field names mapped onto web-ui's functions over the record. */

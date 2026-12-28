@@ -15,12 +15,14 @@ import { over, presentationOf } from "@sincpro/web-framework/web/entity/presenta
 import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
 import { Dialog, IconButton, type OpenTarget, Picker, Skeleton } from "@sincpro/web-ui";
 import { TextSearch } from "lucide-react";
-import { Suspense, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 /** The list the built-in chooser holds, loaded when it opens: a list edits its cells with the
  *  controls a picker is one of, so a picker that imported it would be importing itself. */
-const EntityList = lazyComponent(() =>
-  import("@sincpro/web-framework/web/list/EntityList").then((module) => module.EntityList),
+const EntityList = lazyComponent(
+  () =>
+    import("@sincpro/web-framework/web/list/EntityList").then((module) => module.EntityList),
+  () => <Skeleton rows={6} label={frameworkCopy().record.loading} />,
 );
 
 /**
@@ -287,15 +289,13 @@ function Chooser<T extends AnyRecord>({
       }
       onClose={onClose}
     >
-      <Suspense fallback={<Skeleton rows={6} label={frameworkCopy().record.loading} />}>
-        <EntityList
-          listing={listing}
-          embedded
-          // The whole set to choose from is searched with the bar and its builder, like any list.
-          columns={columns}
-          onOpen={(row) => onChoose(String(row[key]), row)}
-        />
-      </Suspense>
+      <EntityList
+        listing={listing}
+        embedded
+        // The whole set to choose from is searched with the bar and its builder, like any list.
+        columns={columns}
+        onOpen={(row) => onChoose(String(row[key]), row)}
+      />
     </Dialog>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, type EntityOperations, TRAIL_PARAM } from "@sincpro/client-framework";
+import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
@@ -9,16 +9,18 @@ import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { trailKeyOf } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/entity/action";
 import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { RowOpenIn, rowRefOf } from "@sincpro/web-framework/web/list/entityList/RowLink";
 import { useListExport } from "@sincpro/web-framework/web/list/export";
-import { OpenInMenu, openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
+import { openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 import type { DockAction, OpenTarget } from "@sincpro/web-ui";
 import { Plus } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useMemo } from "react";
 
 /** How many lists' trails are kept: the records opened from the last fifty lists page on. */
 const TRAILS = 50;
@@ -112,10 +114,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   contributed?: { any: boolean; offered: () => readonly OfferedAction[] } | undefined;
 }) {
   const trailKey = useListTrail(listing, api, idOf);
-  const refOf = (row: T) => {
-    const ref = listing.entity.ref(idOf(row));
-    return { ...ref, params: { ...ref.params, [TRAIL_PARAM]: trailKey } };
-  };
+  const refOf = (row: T) => rowRefOf(listing.entity, idOf(row), trailKey);
   const openWithTrail = (row: T) => api?.open(refOf(row));
   const opening =
     onOpen ??
@@ -176,24 +175,30 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
       ? undefined
       : (row: T, to: OpenTarget) =>
           to === "page" ? openWithTrail(row) : api.open(refOf(row), openOptions(to)));
-  const targets =
+  const targets: readonly OpenTarget[] =
     choosing || openingIn === undefined
       ? []
       : (openTargets ?? (api === undefined ? [] : targetsFor(api)));
-  const elsewhere = targets.filter((to) => to !== "page");
+  const places = targets.filter((to) => to !== "page").join();
+  const elsewhere = useMemo(
+    () => (places === "" ? [] : (places.split(",") as OpenTarget[])),
+    [places],
+  );
   const peeking =
     onPeek ??
     (targets.includes("peek") && openingIn !== undefined
       ? (row: T) => openingIn(row, "peek")
       : undefined);
-  // The cells are memoised and web-ui holds the row ways: both reach the opener through a ref,
-  // so a screen's inline `onOpenIn` is always the current one without redrawing.
-  const openingNow = useRef(openingIn);
-  openingNow.current = openingIn;
-  const openIn = (row: T, to: OpenTarget) => openingNow.current?.(row, to);
+  // One function for the life of the list: a screen's inline `onOpenIn` is always the current
+  // one, and no row is drawn again for it.
+  const openingNow = useLatest(openingIn);
+  const openIn = useCallback(
+    (row: T, to: OpenTarget) => openingNow.current?.(row, to),
+    [openingNow],
+  );
 
   return {
-    refOf,
+    trailKey,
     /** Whether a row may open elsewhere at all (the cells' link depends on it). */
     opens: openingIn !== undefined,
     /** The places other than the page a row's record may open in. */
@@ -201,7 +206,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
     /** The rows face takes «Abrir en…» as its row's actions. */
     openInOf: (row: T) =>
       elsewhere.length === 0 || openingIn === undefined ? null : (
-        <OpenInMenu targets={elsewhere} name={idOf(row)} onOpen={(to) => openIn(row, to)} />
+        <RowOpenIn row={row} name={idOf(row)} targets={elsewhere} onOpenIn={openIn} />
       ),
     /** What the bar starts: drawn by hand, «Nuevo» beside it; as data, in the dock. */
     started: {
