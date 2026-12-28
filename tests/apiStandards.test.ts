@@ -18,7 +18,9 @@ const SOURCE = join(ROOT, "src");
 
 type Prop = { component: string; name: string; type: string; doc: string };
 
-function publicProps(): Prop[] {
+/** The public components with every prop they take, and the generic ones with whether what they
+ *  take has a name an application can import. */
+function publicApi(): { props: Prop[]; generic: { component: string; named: boolean }[] } {
   const { options } = ts.getParsedCommandLineOfConfigFile(
     join(ROOT, "tsconfig.json"),
     { noEmit: true },
@@ -31,7 +33,11 @@ function publicProps(): Prop[] {
     (symbol.declarations ?? []).some((one) =>
       one.getSourceFile().fileName.startsWith(SOURCE),
     );
+  const entrance = checker.getSymbolAtLocation(program.getSourceFile(entry)!)!;
+  const exported = checker.getExportsOfModule(entrance);
+  const published = new Set(exported.map((one) => one.name));
   const found: Prop[] = [];
+  const generic: { component: string; named: boolean }[] = [];
 
   const read = (component: string, symbol: ts.Symbol, isPart: boolean) => {
     const real =
@@ -39,9 +45,18 @@ function publicProps(): Prop[] {
     const at = real.valueDeclaration;
     if (at === undefined || !/^[A-Z][a-z]/.test(component.split(".").at(-1)!)) return;
     const type = checker.getTypeOfSymbolAtLocation(real, at);
-    const props = type.getCallSignatures()[0]?.getParameters()[0];
+    const signature = type.getCallSignatures()[0];
+    const props = signature?.getParameters()[0];
     if (props !== undefined) {
       const given = checker.getTypeOfSymbolAtLocation(props, at);
+      /* `EntityList` takes its `EntityListProps` and a tree: the name is its own, not the whole's. */
+      if (signature?.typeParameters !== undefined)
+        generic.push({
+          component,
+          named:
+            published.has(`${component}Props`) ||
+            published.has(given.aliasSymbol?.name ?? ""),
+        });
       const names = new Set<string>();
       for (const one of given.isUnion() ? given.types : [given])
         for (const prop of checker.getPropertiesOfType(one)) {
@@ -63,12 +78,11 @@ function publicProps(): Prop[] {
       for (const part of checker.getPropertiesOfType(type))
         if (isOurs(part)) read(`${component}.${part.name}`, part, true);
   };
-  const entrance = checker.getSymbolAtLocation(program.getSourceFile(entry)!)!;
-  for (const symbol of checker.getExportsOfModule(entrance)) read(symbol.name, symbol, false);
-  return found;
+  for (const symbol of exported) read(symbol.name, symbol, false);
+  return { props: found, generic };
 }
 
-const props = publicProps();
+const { props, generic } = publicApi();
 const namesOf = (component: string) =>
   new Set(props.filter((one) => one.component === component).map((one) => one.name));
 
@@ -149,4 +163,14 @@ test("a share that is read says its scale, 0 to 100", () => {
     .filter(({ doc }) => !/0 to 100/.test(doc))
     .map((one) => `${one.component} ${one.name}`);
   onlyThese(silent, [], "«0 to 100» in the prop's comment");
+});
+
+test("what a generic component takes has a name", () => {
+  // Wrapping one, an application types what it takes. `ComponentProps<typeof EntityPicker>` would
+  // answer it for a component with no type parameter; of a generic one it loses the record's type.
+  const read = new Set(generic.map((one) => one.component));
+  for (const one of ["EntityPicker", "RecordScreen.Related", "EntityList.Column"])
+    assert.ok(read.has(one), `${one} was read`);
+  const unnamed = generic.filter((one) => !one.named).map((one) => one.component);
+  onlyThese(unnamed, [], "`EntityPickerProps`, exported beside `EntityPicker`");
 });
