@@ -370,16 +370,18 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   handing one back run many more — `RECORD_SEQUENCES=2000 npx vitest run --project model
 tests/recordAtRandom.test.tsx` — and one that fails alone, with `RECORD_SEED=<its number>
 RECORD_SEQUENCES=1`.
-- **What `useListing` holds belongs to an `Opening` too**: the entity, its input and the scope. When
-  one changes, the new reading starts from `questionUnder(base, narrowing)`: from the scope alone,
-  the bar said a filter the rows did not have. Other `operations` are the same reading asked again
-  (`latestOperations`), never a new source.
+- **A list is `ListingSession` and its groups `GroupsSession`** (`core/`); `useListing` and `useGroups`
+  only draw them. The entity, its input and the scope are the session's: when one changes it is another
+  session, made from the one before (`after`) — from the scope alone, the bar said a filter the rows
+  did not have. Other `operations` are `given` to the same one, which reads again: never a new source.
+- **A `page` read on a server is of the scope it was read for.** The screen hands the same one for as
+  long as it lives: a session takes it only when it is not the one the session before was handed.
 - **`listing.text` is what is typed; `narrowing.text` is what was asked.** Whatever derives a
   question — groups, stages, a pivot — reads the second, or it asks once per letter.
 - **A cursor belongs to one question.** What `useGroups` holds of a group remembers the bucket it was
   read `of`: with another bucket there is nothing to add to it, it is read whole. And a reading asked
-  «again» takes the place of the one on its way (`reads`): skipped because «one is already being
-  read», the group stayed with the search of before.
+  «again» takes the place of the one on its way (`awaited`): skipped because «one is already being
+  read», the group stayed with the search of before. A closed group forgets what was on its way too.
 - **A change to `useListing`, `useGroups` or `useSelection` goes through
   `tests/listingAtRandom.test.tsx` and `tests/groupsAtRandom.test.tsx`**, as `useRecord` does through
   its own: `LISTING_SEQUENCES=2000`, and `LISTING_SEED=<its number> LISTING_SEQUENCES=1` for one that
@@ -401,9 +403,9 @@ RECORD_SEQUENCES=1`.
   read `edit.unsaved`, never `edit.dirty` alone; and what a control keeps beside its value is keyed
   by `edit.key`, never by the record's id — a person may be typing it. After the screen did
   something, `reading.refresh()`; `reload()` in a conflict drops what was typed (story 127).
-- **A timer calls the LATEST function, never the one of its render** (`useListing`'s typing
-  pause reads a ref). The pause armed before the model arrived used to ask with a refine that
-  had no model — unfiltered — after the right question had gone out: on a slow network the list
+- **A timer asks with what is known when it ends, never with the render that armed it**
+  (`ListingSession`'s typing pause). The pause armed before the model arrived used to ask with a refine
+  that had no model — unfiltered — after the right question had gone out: on a slow network the list
   ignored what was typed. Story `09 · EscribirAntesDeQueLlegueElModelo` pins the timing.
 - **A one2many is a block: `FormSection title`, never a web-ui `Field`.** Every control inside a
   `Field` reads its id and label (`useFieldIds`): the cells of the lines and the related list's
@@ -520,9 +522,9 @@ RECORD_SEQUENCES=1`.
   `locale` — without them an instant is written on the host's clock, and a server and a browser
   in different zones draw different HTML. `useRecord` skips the server's read by the question it
   asked, never by «the first effect».
-- **The meta store is filled DURING useListing's render**: a value read from it earlier in the
-  same component's render is from before the answer, and nothing renders again. A criteria that
-  depends on the definition keeps it in state and sets it in an effect (`useLookup exclude`).
+- **The meta store tells nobody when it is filled.** `ListingSession` fills it when an answer lands, just
+  before its list is drawn again, so what the same component reads from it is of that answer; a
+  component that draws no listing keeps what it read until something else renders it.
 
 - **A file reaches the backend through the APPLICATION's Command** (`FrameworkProvider uploads`):
   sincpro_framework takes no file inside a Command and publishes no route that says which one
