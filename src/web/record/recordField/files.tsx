@@ -3,8 +3,8 @@
 import type { Entity } from "@sincpro/client-framework";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Editing, RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { attachmentOf } from "@sincpro/web-framework/web/files";
-import { FileShown } from "@sincpro/web-framework/web/FileShown";
+import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
+import { FilesShown } from "@sincpro/web-framework/web/FileShown";
 import { FileControl } from "@sincpro/web-framework/web/record/fileControl";
 import { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 import {
@@ -60,6 +60,23 @@ const sendingOf = ({ name, hold, notSent }: FieldPiece & SentApart) => ({
   onNotSent: (is: boolean) => notSent(name, is),
 });
 
+/** Files that are read and not given: those of a value the record embeds, or of one of its lines —
+ *  no field of the record a file could be sent to. */
+export const ShownFiles = memo(function ShownFiles(field: FieldPiece) {
+  const read = { ...field, isReadonly: true };
+  const drawn = useDrawnField(read);
+  return (
+    <FieldPlace field={read} drawn={drawn}>
+      <ReadFiles value={field.value} />
+    </FieldPlace>
+  );
+});
+
+function ReadFiles({ value }: { value: unknown }) {
+  const isEmpty = attachmentOf(value) === null && attachmentsOf(value).length === 0;
+  return isEmpty ? <ReadValue value="—" /> : <FilesShown value={value} size="md" />;
+}
+
 /**
  * A file is ONE value — its picture or its kind, the name it was sent with, its type and size —,
  * never a section of its parts. Another one is given through the application's uploads
@@ -70,7 +87,6 @@ export const FileField = memo(function FileField(field: FieldPiece & SentApart &
   const { uploads } = useFramework();
   const storedApart = useStoredApart(field);
   const { control } = drawn;
-  const file = attachmentOf(field.value);
   return (
     <FieldPlace field={field} drawn={drawn}>
       {!field.isReadonly && uploads !== undefined ? (
@@ -88,10 +104,8 @@ export const FileField = memo(function FileField(field: FieldPiece & SentApart &
             else storedApart();
           }}
         />
-      ) : file === null ? (
-        <ReadValue value="—" />
       ) : (
-        <FileShown file={file} size="md" />
+        <ReadFiles value={field.value} />
       )}
     </FieldPlace>
   );

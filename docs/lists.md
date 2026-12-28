@@ -362,6 +362,22 @@ lack of access has no button. What is on screen is what is asked again: the rows
 (`useGroups().reload`) or the pivot (`useFoldedPivot().reload`). A pivot still being counted, or
 refused, is never drawn as an empty grid, which reads as «there is nothing». Story 35.
 
+### The list as a spreadsheet
+
+An entity with an `export` operation has «Export» among the list's actions: the server answers the
+records of the list's question — its filter, its order, every page — and the framework writes the CSV
+a spreadsheet of the business's region opens, headed by the model's words.
+
+Each value is written as a spreadsheet reads it, by the type its model gives it: a number with the
+region's decimal and no thousands — a decimal travels as text, and «1.250» as it came is one thousand
+two hundred and fifty where the decimal is a comma —; a money in two columns, its amount to add up
+and its currency; an instant on the business's clock, so a sale of the night is of its day; a choice
+by its word. A text that a spreadsheet would run as a formula — a customer who signs up as `=…` — is
+written as a text.
+
+A page of its own names its columns: `csvOf(jsonLines, columns, region)`, where a column's `textOf`
+says how its value is written. Story 87.
+
 ### Reading it again every so often
 
 ```tsx

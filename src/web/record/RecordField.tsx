@@ -2,15 +2,14 @@
 
 import type { AnyRecord } from "@sincpro/criteria";
 import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { viewOf } from "@sincpro/web-framework/core/present";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { useEntityFor } from "@sincpro/web-framework/react/context";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import type { EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
 import type { FilesLook } from "@sincpro/web-framework/web/record/filesControl";
-import type { LinesLook } from "@sincpro/web-framework/web/record/lines";
+import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/look";
+import { fieldByKind } from "@sincpro/web-framework/web/record/recordField/byKind";
 import {
   FileField,
   FilesField,
@@ -18,18 +17,12 @@ import {
 } from "@sincpro/web-framework/web/record/recordField/files";
 import { LinesField } from "@sincpro/web-framework/web/record/recordField/lines";
 import { FieldBlock } from "@sincpro/web-framework/web/record/recordField/place";
-import { readField } from "@sincpro/web-framework/web/record/recordField/reading";
-import { RelationField } from "@sincpro/web-framework/web/record/recordField/relation";
 import {
-  BooleanField,
-  ChoicesField,
-  OwnField,
-  PlainField,
-  RichTextField,
-  WholeField,
-} from "@sincpro/web-framework/web/record/recordField/values";
+  fieldsOfRecord,
+  readField,
+} from "@sincpro/web-framework/web/record/recordField/reading";
+import { OwnField } from "@sincpro/web-framework/web/record/recordField/values";
 import { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
-import { FormSection } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 export type RecordFieldProps<T extends Record<string, unknown>> = {
@@ -63,12 +56,6 @@ const sentApartOf = (
   refresh,
   sitting: `${edit.key} ${name}`,
 });
-
-const isStructure = (value: unknown): boolean => typeof value === "object" && value !== null;
-
-/** The record's key a field is written by, as its picker takes it. */
-const keyTextOf = (key: unknown): string =>
-  key === null || key === undefined ? "" : String(key);
 
 /**
  * One field of a record being edited, from the model: its word, whether it is required or
@@ -110,32 +97,18 @@ export function RecordField<T extends Record<string, unknown>>({
   file,
 }: RecordFieldProps<T>) {
   const record = given as RecordReading<AnyRecord>;
-  const { meta, locale, edit } = record;
+  const { meta } = record;
   const target = useEntityFor(relationFieldOf(meta, name)?.target);
-  const { isVisible, ...reading } = readField(record, name);
+  const holder = fieldsOfRecord(record);
+  const { isVisible, ...reading } = readField(holder, name);
   if (!isVisible) return null;
   const field = { ...reading, bare };
   if (as !== undefined) return <OwnField {...field} as={as} />;
+
   const model = fieldKindOf(meta, name, target);
   switch (model.kind) {
-    case "embedded": {
-      // One value the record embeds: its fields, each by its label — a section of the record.
-      const parts = model.parts.map((part) => (
-        <RecordField key={part} record={record} name={`${name}.${part}`} />
-      ));
-      if (bare) return <>{parts}</>;
-      return <FormSection title={viewOf(meta, name, locale).label}>{parts}</FormSection>;
-    }
     case "lines":
-      return (
-        <LinesField
-          record={record}
-          name={name}
-          bare={bare}
-          model={model.field}
-          look={lines}
-        />
-      );
+      return <LinesField {...field} record={record} model={model.field} look={lines} />;
     case "related":
       // That entity's own list, filtered to this record by the server — never the page the
       // record happened to bring — and a row opens its record.
@@ -144,23 +117,10 @@ export function RecordField<T extends Record<string, unknown>>({
           <RelatedList record={record} name={name} entity={model.target} {...list} />
         </FieldBlock>
       );
-    case "relation": {
-      const { key, relation, held } = model.relation;
-      return (
-        <RelationField
-          {...field}
-          target={model.target}
-          relation={relation}
-          id={keyTextOf(valueAt(meta, edit.values, key))}
-          held={valueAt(meta, edit.values, relation)}
-          isHeld={held}
-          isKeyRequired={edit.state(key).required}
-          keyName={key}
-        />
-      );
-    }
     case "file":
     case "files": {
+      // Inside an embedded value it is no field of the record a file could be sent to.
+      if (meta?.fields[name] === undefined) break;
       const FileKind = model.kind === "files" ? FilesField : FileField;
       return (
         <FileKind
@@ -168,25 +128,13 @@ export function RecordField<T extends Record<string, unknown>>({
           {...sentApartOf(record, name)}
           {...file}
           isImage={model.isImage}
-          // Inside an embedded value it is no field of the record a file could be sent to.
-          isReadonly={field.isReadonly || meta?.fields[name] === undefined}
         />
       );
     }
-    case "choices":
-      return <ChoicesField {...field} />;
-    case "boolean":
-      return <BooleanField {...field} />;
-    case "richText":
-      return <RichTextField {...field} />;
-    case "whole":
-      return <WholeField {...field} />;
-    case "plain":
-      // A structure of a type the model does not say (a JSON column) has no control either.
-      return isStructure(field.value) && viewOf(meta, name).type === "unknown" ? (
-        <WholeField {...field} />
-      ) : (
-        <PlainField {...field} />
-      );
+    default:
+      break;
   }
+  return fieldByKind(model, field, holder, (path) => (
+    <RecordField record={record} name={path} />
+  ));
 }

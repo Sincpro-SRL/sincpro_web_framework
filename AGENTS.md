@@ -410,10 +410,19 @@ RECORD_SEQUENCES=1`.
   search bar all took the same id and the relation's name.
 - **`aria-label` only where nothing names the control** (`FieldControl.standalone`, a cell): inside
   a `Field` React Aria reads both and the name doubles («Precio Precio»).
-- **Where a line is written is ONE decision, `addingOf`**: the table when every field a person
-  writes fits a cell, the dialog otherwise — never force «inline». A many2one fits only when its
-  entity is declared, and it resolves by the entity's `aggregate` or its meta already read:
-  declare `aggregate` in `entity()` or preload the meta, or the line falls to the dialog.
+- **Where a line is written is ONE decision, `addingOf`**: the table when every column a person
+  writes fits a cell and nothing required has none, the dialog otherwise — never force «inline». A
+  many2one fits only when its entity is declared, and it resolves by the entity's `aggregate` or its
+  meta already read: declare `aggregate` in `entity()` or preload the meta, or the line falls to the
+  dialog.
+- **A field of a form is drawn by ONE function, `fieldByKind`** (`web/record/recordField`), over what
+  holds it (`FieldsHolder`): a record's form and a line's dialog. What only a record has — its
+  lines, a related list, a file sent apart — is `RecordField`'s. The dialog had a chain of its own
+  and drew a photo as «[object Object]» in a text box, where a letter replaced it.
+- **What a value is edited with is read by `valueModelOf`**, whole — type, widget, choices, currency
+  — and handed to `ValueControl`: a form, a cell, what an action asks. Read apart they disagreed.
+- **What writes a list it does not hold uses `useLatestWriter`**: a callback runs seconds after its
+  draw («Undo»), and two writes of one gesture start from the same draw without it.
 - **web-ui's `LineItems` draws `value` unless the column has `cell`** — `text` is only what its
   search reads. Give `cell` the model's text.
 - **The contract's `widget` is read only for the framework's own names** (`textarea` today, in

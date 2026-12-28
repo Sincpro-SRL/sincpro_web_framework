@@ -28,7 +28,7 @@ export type FieldView = {
   help: string | undefined;
   type: FieldMeta["type"];
   kind: FieldMeta["kind"];
-  /** Right-aligned, tabular: integer and number. */
+  /** Right-aligned, tabular: a number, or a money. */
   numeric: boolean;
   /** The server can order by it — never a nullable column. */
   sortable: boolean;
@@ -68,23 +68,36 @@ export function viewOf(
     help: helpOf(field, locale),
     type: field.type,
     kind: field.kind,
-    numeric: field.type === "integer" || field.type === "number",
+    numeric:
+      field.type === "integer" ||
+      field.type === "number" ||
+      field.widget === "money" ||
+      isMoneyDefinition(field.definition),
     sortable: field.sortable,
     required: field.required ?? false,
     readonly: field.readonly ?? false,
   };
 }
 
+/** Whether a field is ONE value, however it travels: a scalar, a file, a money — an amount and its
+ *  currency are never read apart. */
+function isOneValue(field: FieldMeta): boolean {
+  return (
+    field.kind === "scalar" ||
+    holdsFile(field) ||
+    (field.many !== true && isMoneyDefinition(field.definition))
+  );
+}
+
 /**
- * The fields a screen shows when it names none: every scalar the model holds, and every file
- * (`holdsFile` — one value, though it travels as an object), in the order it declares them.
- * Relations and other value objects are left out — they are not a column, they are a page of
- * their own (`RecordLines`) or a section.
+ * The fields a screen shows when it names none: every one that is one value, in the order the
+ * model declares them. Relations and other value objects are left out — they are not a column,
+ * they are a page of their own (`RecordLines`) or a section.
  */
 export function defaultFields(meta: Meta | null | undefined): string[] {
   if (!meta) return [];
   return Object.entries(meta.fields)
-    .filter(([, field]) => field.kind === "scalar" || holdsFile(field))
+    .filter(([, field]) => isOneValue(field))
     .map(([name]) => name);
 }
 

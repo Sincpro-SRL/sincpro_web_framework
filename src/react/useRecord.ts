@@ -18,6 +18,7 @@ import {
   missingOf,
 } from "@sincpro/web-framework/core/edit";
 import { fieldErrorsOf } from "@sincpro/web-framework/core/explain";
+import { lineIdentityOf } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import {
   isBornByEdit,
@@ -58,10 +59,11 @@ export type Editing = {
   writable: boolean;
   /** Whether a field — or a part of an embedded value — shows, is read only, has to be given. */
   state: (name: string) => FieldState;
-  /** A cell of a list of records — line `index` of `name`, its `field`: the line model's hints
-   *  over that line, refined by what the server's preview said of it (`items`, by the line's
-   *  identity, by its position when it has none). */
-  cell: (name: string, index: number, field: string) => FieldState;
+  /** A cell of a list of records — line `index` of `name`, its `field`, or a part of a value the
+   *  line embeds by its path: the line model's hints over that line, refined by what the server's
+   *  preview said of it (`items`, by the line's identity, by its position when it has none).
+   *  `line` is that line as it is being written apart — a dialog's draft, not in the list yet. */
+  cell: (name: string, index: number, field: string, line?: AnyRecord) => FieldState;
   /** The server's word on what did not validate, by where it points (`pathOf`): `discount`,
    *  `lines/1/qty`. Read a field's — its lines' included — with `errorAt`. */
   errors: Record<string, string>;
@@ -163,17 +165,16 @@ function editingOf<T extends AnyRecord>(
     set: session.set,
     writable,
     state: (name) => said(fieldStateOf(meta, name, values, states)),
-    cell: (name, index, field) => {
+    cell: (name, index, field, draft) => {
       const lines: readonly unknown[] = Array.isArray(values[name]) ? values[name] : [];
-      const line = lines[index] as AnyRecord | undefined;
-      const definition = meta?.fields[name]?.definition;
-      const identity = definition?.identity || "id";
+      const line = draft ?? (lines[index] as AnyRecord | undefined);
+      const list = meta?.fields[name];
       return said(
         fieldStateOf(
-          definition,
+          list?.definition,
           field,
           line ?? {},
-          lineStatesOf(states, name, line, index, identity),
+          lineStatesOf(states, name, line, index, lineIdentityOf(list)),
         ),
       );
     },

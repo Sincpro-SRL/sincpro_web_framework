@@ -1,6 +1,7 @@
 "use client";
 
 import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
+import type { ValueChoice, ValueModel } from "@sincpro/web-framework/core/valueModel";
 import { type FieldControl, ownWordsOf } from "@sincpro/web-framework/web/entity/control";
 import { MoneyControl } from "@sincpro/web-framework/web/entity/MoneyControl";
 import {
@@ -16,24 +17,21 @@ import {
   TextInput,
 } from "@sincpro/web-ui";
 
-/** One of the values a field takes, and the word it is read as. */
-type Choice = { value: unknown; label: string };
-
 type Controlled = { control: FieldControl };
-type Chosen = Controlled & { choices: readonly Choice[] };
+type Chosen = Controlled & { choices: readonly ValueChoice[] };
 
 /** Up to three options that fit side by side are answered with one press. */
 const FEW_CHOICES = 3;
 const SHORT_LABEL = 24;
 
-const NO_CHOICES: readonly Choice[] = [];
+const NO_CHOICES: readonly ValueChoice[] = [];
 
 const textOf = (value: unknown): string =>
   value === null || value === undefined ? "" : String(value);
 
 const textsOf = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
 
-const optionsOf = (choices: readonly Choice[]) =>
+const optionsOf = (choices: readonly ValueChoice[]) =>
   choices.map((one) => ({ value: String(one.value), label: one.label }));
 
 /** Several of the values at once: each one a check, the list's label above them. */
@@ -148,7 +146,7 @@ function TextControl({ control }: Controlled) {
   );
 }
 
-const fitsSegments = (choices: readonly Choice[]): boolean =>
+const fitsSegments = (choices: readonly ValueChoice[]): boolean =>
   choices.length <= FEW_CHOICES && choices.every((one) => one.label.length <= SHORT_LABEL);
 
 /**
@@ -169,22 +167,20 @@ export function ValueControl({
   type,
   widget,
   isExact = false,
+  currency,
   choices = NO_CHOICES,
   isSegmented = false,
-}: Controlled & {
-  /** The type the model publishes for it (`FieldMeta.type`), or the one an action says. */
-  type: string;
-  widget?: string | undefined;
-  /** A decimal that travels as text (`FieldMeta.exact`). */
-  isExact?: boolean;
-  choices?: readonly Choice[];
-  /**
-   * The form asks for a short choice to be a segmented control — web-ui's «settings» form style,
-   * for a REQUIRED choice (a segmented control cannot be emptied). It still is a select in a cell,
-   * and with more options or longer labels than fit beside each other.
-   */
-  isSegmented?: boolean;
-}) {
+}: Controlled &
+  // What the model says of the value (`valueModelOf`), or an action does.
+  Pick<ValueModel, "type"> &
+  Partial<Omit<ValueModel, "type">> & {
+    /**
+     * The form asks for a short choice to be a segmented control — web-ui's «settings» form style,
+     * for a REQUIRED choice (a segmented control cannot be emptied). It still is a select in a cell,
+     * and with more options or longer labels than fit beside each other.
+     */
+    isSegmented?: boolean;
+  }) {
   const isInCell = control.standalone === true;
   if (choices.length > 0) {
     if (type.endsWith("[]")) return <ChecksControl control={control} choices={choices} />;
@@ -194,7 +190,8 @@ export function ValueControl({
       <ChoiceControl control={control} choices={choices} />
     );
   }
-  if (widget === "money") return <MoneyControl control={control} isExact={isExact} />;
+  if (widget === "money")
+    return <MoneyControl control={control} isExact={isExact} currency={currency} />;
   switch (type) {
     case "boolean":
       return <BooleanControl control={control} />;

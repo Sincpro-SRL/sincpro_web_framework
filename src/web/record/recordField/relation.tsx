@@ -1,5 +1,6 @@
 "use client";
 
+import type { AnyRecord } from "@sincpro/criteria";
 import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
 import { type Pointed, PointedRecord } from "@sincpro/web-framework/web/record/PointedRecord";
 import {
@@ -15,15 +16,19 @@ type RelationFieldProps = FieldPiece &
     keyName: string;
     /** That field's own state: a screen may name either. */
     isKeyRequired: boolean;
+    /** The record chosen stays beside its key (`FieldsHolder`). */
+    keepsChosen: boolean;
   };
 
-/** Another one, or none: emptied, the record held beside the key goes too. */
+/** Another one, or none: emptied, the record held beside the key goes too. A key alone
+ *  (`EntityID`) is only its key: a record written there would go INTO it. */
 function choose(
-  { set, relation, keyName, isHeld }: RelationFieldProps,
+  { set, relation, keyName, isHeld, keepsChosen }: RelationFieldProps,
   next: string | null,
+  chosen: AnyRecord | undefined,
 ): void {
   set(keyName, next);
-  if (next === null && isHeld) set(relation, null);
+  if (isHeld && (next === null || keepsChosen)) set(relation, chosen ?? null);
 }
 
 /**
@@ -41,7 +46,7 @@ export const RelationField = memo(function RelationField(field: RelationFieldPro
         <RelationPicker
           target={target}
           value={id === "" ? null : id}
-          onChange={(next) => choose(field, next)}
+          onChange={(next, chosen) => choose(field, next, chosen)}
           label={drawn.view.label}
           clearable={!isRequired && !isKeyRequired}
         />

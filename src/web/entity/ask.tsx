@@ -1,12 +1,13 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { isEmptyValue } from "@sincpro/web-framework/core/edit";
 import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { viewOf } from "@sincpro/web-framework/core/present";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
+import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
 import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
@@ -84,7 +85,10 @@ export type AskForm = {
 };
 
 /** Whether a field's control names itself: a checkbox and a list of checks carry their label. */
-function labels(type: string, choices: readonly unknown[]): boolean {
+function labels({
+  type,
+  choices = [],
+}: Pick<ValueModel, "type"> & Partial<ValueModel>): boolean {
   return type === "boolean" || (type.endsWith("[]") && choices.length > 0);
 }
 
@@ -125,10 +129,13 @@ export function askFormOf(
         ? undefined
         : options.entityFor?.(relation.target);
     const name = target === undefined || relation === undefined ? said.name : relation.key;
-    const type = said.type ?? view?.type ?? "text";
-    const choices =
-      said.choices ?? (field === undefined ? [] : choicesOf(meta, said.name, locale));
-    const widget = said.widget ?? field?.widget;
+    // What the action says of its value is over what the model does.
+    const model = {
+      ...(field === undefined ? { type: "text" } : valueModelOf(meta, said.name, locale)),
+      ...(said.type === undefined ? {} : { type: said.type }),
+      ...(said.widget === undefined ? {} : { widget: said.widget }),
+      ...(said.choices === undefined ? {} : { choices: said.choices }),
+    };
     const label = said.label ?? view?.label ?? said.name;
     const hint = said.hint ?? view?.help;
     // The model's fixed `required` only: a `required_when` speaks of the record's form.
@@ -138,19 +145,11 @@ export function askFormOf(
       label,
       hint,
       required,
-      labelled: said.as === undefined && target === undefined && labels(type, [...choices]),
+      labelled: said.as === undefined && target === undefined && labels(model),
       draw:
         said.as ??
         (target === undefined
-          ? (control) => (
-              <ValueControl
-                control={control}
-                type={type}
-                widget={widget}
-                isExact={field?.exact === true}
-                choices={choices}
-              />
-            )
+          ? (control) => <ValueControl control={control} {...model} />
           : (control) => (
               <RelationPicker
                 target={target}

@@ -1,6 +1,5 @@
 "use client";
 
-import { fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
 import type { UploadAbout } from "@sincpro/web-framework/core/files";
 import { type FieldView, viewOf } from "@sincpro/web-framework/core/present";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -59,7 +58,7 @@ export function Refusal({ id, children }: { id?: string; children: string | unde
  * section around it already names it —, the control takes the whole width, and only a refusal is
  * said under it.
  *
- * Every place carries where the server points at the field (`fieldPathOf`): a refusal of it, or of
+ * Every place carries where the server points at the field (`path`): a refusal of it, or of
  * anything under it, takes the person there (`goToField`).
  */
 export function FieldPlace({
@@ -71,17 +70,17 @@ export function FieldPlace({
   drawn: DrawnField;
   children: ReactNode;
 }) {
-  const { name, error, bare, isReadonly, isRequired } = field;
+  const { path, error, bare, isReadonly, isRequired } = field;
   if (bare)
     return (
-      <div data-field-name={fieldPathOf(name)} className="flex min-w-0 flex-col gap-1">
+      <div data-field-name={path} className="flex min-w-0 flex-col gap-1">
         {children}
         <Refusal id={refusalId}>{error}</Refusal>
       </div>
     );
   return (
     <Field
-      name={fieldPathOf(name)}
+      name={path}
       label={view.label}
       required={isRequired && !isReadonly}
       // Said only in web-ui's «settings» form style: a field that may stay empty, and is typed in.
@@ -99,7 +98,7 @@ export function FieldPlace({
  * it would read twice. What was refused of it is said under it, as under any other.
  */
 export function SelfNamedPlace({
-  field: { name, error },
+  field: { path, error },
   refusalId,
   children,
 }: {
@@ -109,7 +108,7 @@ export function SelfNamedPlace({
 }) {
   return (
     <div
-      data-field-name={fieldPathOf(name)}
+      data-field-name={path}
       className={error === undefined ? "contents" : "flex min-w-0 flex-col gap-1"}
     >
       {children}
@@ -124,14 +123,14 @@ export function SelfNamedPlace({
  * and every cell and the list's search bar took the same id and the relation's name.
  */
 export function FieldBlock({
-  field: { meta, locale, name, bare },
+  field: { meta, locale, name, path, bare },
   children,
 }: {
-  field: Pick<FieldPiece, "meta" | "locale" | "name" | "bare">;
+  field: Pick<FieldPiece, "meta" | "locale" | "name" | "path" | "bare">;
   children: ReactNode;
 }) {
   const block = (
-    <div data-field-name={fieldPathOf(name)} className="contents">
+    <div data-field-name={path} className="contents">
       {children}
     </div>
   );

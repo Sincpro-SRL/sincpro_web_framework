@@ -150,12 +150,12 @@ export {
 export { dirtyOf } from "@sincpro/web-framework/web/record/dirty";
 export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
 export { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
-export {
-  type LineColumn,
-  type LineControl,
-  type LinesLook,
-  RecordLinesEditor,
-} from "@sincpro/web-framework/web/record/lines";
+export { RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
+export type {
+  LineColumn,
+  LineControl,
+  LinesLook,
+} from "@sincpro/web-framework/web/record/linesEditor/look";
 export {
   countOf,
   factsOf,

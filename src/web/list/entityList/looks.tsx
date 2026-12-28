@@ -12,11 +12,10 @@ import {
   sameValue,
 } from "@sincpro/web-framework/core/catalog";
 import { differenceOf, operandOf } from "@sincpro/web-framework/core/comparison";
-import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { fieldAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   defaultFields,
-  isMoneyDefinition,
   numberTextOf,
   recordNameOf,
   textOf,
@@ -132,7 +131,7 @@ function compareFieldsOf<T extends AnyRecord>(
     const view = viewOf(meta, name, locale);
     const fieldTones = tones?.[name];
     const cell = cells?.[name];
-    const numeric = view.numeric || isMoneyDefinition(fieldMetaOf(meta, name)?.definition);
+    const { numeric } = view;
     const read = (item: T) => valueAt(meta, item, name);
     const amount = (item: T) => operandOf(read(item));
     const best = config?.best?.[name];

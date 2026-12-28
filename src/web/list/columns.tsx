@@ -14,8 +14,7 @@ import {
 import { isKeyValue, relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { KeyName } from "@sincpro/web-framework/web/entity/KeyName";
 import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
-import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
-import { FileShown } from "@sincpro/web-framework/web/FileShown";
+import { FilesShown } from "@sincpro/web-framework/web/FileShown";
 import {
   type Aggregate,
   type DataColumn,
@@ -120,10 +119,7 @@ function typeCellOf<T extends AnyRecord>(
 ): Cell<T> | undefined {
   if (field?.type === "boolean") return undefined;
   // A file — a photo, a scan — is ONE value: its thumbnail and the name it was sent with.
-  if (holdsFile(field))
-    return field?.many === true
-      ? (row) => <FilesCell value={raw(row)} />
-      : (row) => <FileCell value={raw(row)} />;
+  if (holdsFile(field)) return (row) => <FilesShown value={raw(row)} />;
   // A state reads at a glance: its word in a tag, in the tone the application gave it.
   if ((field?.choices?.length ?? 0) > 0)
     return (row) => {
@@ -147,7 +143,6 @@ function columnOf<T extends AnyRecord>(
   const text = (row: T) => textOf(meta, name, raw(row), locale) ?? "";
   const isBoolean = view.type === "boolean";
   const isIdentity = name === meta?.identity;
-  const isNumeric = view.numeric || field?.widget === "money";
   const aggregate = aggregateOf(meta, name);
   return {
     id: name,
@@ -162,14 +157,14 @@ function columnOf<T extends AnyRecord>(
         { raw, text },
         tones?.[name],
         // A code, a date, an amount is read whole: «F-2026-0060» in three lines is three values.
-        isIdentity || isNumeric || DATES.has(view.type),
+        isIdentity || view.numeric || DATES.has(view.type),
       ),
     // A yes/no reads by its look (web-ui's `YesNo`): with a `text` of its own the table would draw
     // the words instead. A yes is a check and a no is nothing by default — a column of «sí/no» is
     // noise to scan —, and every look still says «sí» / «no» to a screen reader.
     text: isBoolean ? undefined : text,
     yesNo: isBoolean ? { look: "check", ...yesNo?.[name] } : undefined,
-    numeric: isNumeric,
+    numeric: view.numeric,
     sortable: view.sortable,
     mono: isIdentity || undefined,
     optional: isHidden || undefined,
@@ -195,25 +190,4 @@ export function columnsOf<T extends AnyRecord>(
     ...shown.map((name) => columnOf(meta, name, options, false)),
     ...rest.map((name) => columnOf(meta, name, options, true)),
   ];
-}
-
-/** A file in a cell: its thumbnail and the name it was sent with, opened over the page. */
-function FileCell({ value }: { value: unknown }) {
-  return <FileShown file={attachmentOf(value)} />;
-}
-
-/** Several files in one cell: the first by its picture, how many more, and the window that goes
- *  through all of them. */
-function FilesCell({ value }: { value: unknown }) {
-  const files = attachmentsOf(value);
-  const [first, ...rest] = files;
-  if (first === undefined) return null;
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <FileShown file={first} among={files} />
-      {rest.length === 0 ? null : (
-        <span className="shrink-0 text-meta text-muted">+{rest.length}</span>
-      )}
-    </span>
-  );
 }

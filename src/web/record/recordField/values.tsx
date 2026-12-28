@@ -1,8 +1,7 @@
 "use client";
 
-import { choicesOf } from "@sincpro/criteria";
-import { fieldAt, fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
-import { isMoneyDefinition, textOf } from "@sincpro/web-framework/core/present";
+import { textOf } from "@sincpro/web-framework/core/present";
+import { valueModelOf } from "@sincpro/web-framework/core/valueModel";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { ValueControl } from "@sincpro/web-framework/web/entity/ValueControl";
 import {
@@ -14,12 +13,6 @@ import {
 import { RichTextControl } from "@sincpro/web-framework/web/record/richText";
 import { Checkbox, ReadValue, useFormStyle } from "@sincpro/web-ui";
 import { memo, type ReactNode } from "react";
-
-/** The choices of a field, in the screen's language. */
-function choicesIn({ meta, name, locale }: FieldPiece) {
-  const place = fieldAt(meta, name);
-  return choicesOf(place.meta, place.name, locale);
-}
 
 /** A value nobody types over: its text, or a dash. */
 function ReadText({ meta, name, value, locale }: FieldPiece) {
@@ -55,10 +48,6 @@ export const WholeField = memo(function WholeField(field: FieldPiece) {
 export const PlainField = memo(function PlainField(field: FieldPiece) {
   const drawn = useDrawnField(field);
   const isSettings = useFormStyle() === "settings";
-  const model = fieldMetaOf(field.meta, field.name);
-  // A value object of an amount and a currency is a money, whatever it is called.
-  const widget =
-    model?.widget ?? (isMoneyDefinition(model?.definition) ? "money" : undefined);
   return (
     <FieldPlace field={field} drawn={drawn}>
       {field.isReadonly ? (
@@ -66,10 +55,7 @@ export const PlainField = memo(function PlainField(field: FieldPiece) {
       ) : (
         <ValueControl
           control={drawn.control}
-          type={drawn.view.type}
-          widget={widget}
-          isExact={model?.exact === true}
-          choices={choicesIn(field)}
+          {...valueModelOf(field.meta, field.name, field.locale)}
           isSegmented={isSettings && field.isRequired}
         />
       )}
@@ -117,8 +103,7 @@ export const ChoicesField = memo(function ChoicesField(field: FieldPiece) {
     <SelfNamedPlace field={field} refusalId={drawn.refusalId}>
       <ValueControl
         control={drawn.control}
-        type={drawn.view.type}
-        choices={choicesIn(field)}
+        {...valueModelOf(field.meta, field.name, field.locale)}
       />
     </SelfNamedPlace>
   );

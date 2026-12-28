@@ -60,14 +60,19 @@ function amountOf(value: unknown): number | null {
 export function MoneyControl({
   control,
   isExact,
+  currency,
 }: {
   control: FieldControl;
   /** The amount travels as text (`FieldMeta.exact`). */
   isExact: boolean;
+  /** The model holds a money whole: one typed where there was none is in this currency, never a
+   *  bare amount the server refuses (`ValueModel.currency`). */
+  currency: string | undefined;
 }) {
   const { value, set } = control;
   const money = Money.isMoney(value) ? value : null;
-  const { format, unit } = writingOf(money?.currency ?? currencyNow());
+  const own = money?.currency ?? currency;
+  const { format, unit } = writingOf(own ?? currencyNow());
   return (
     <NumberInput
       value={amountOf(money === null ? value : money.amount)}
@@ -75,7 +80,7 @@ export function MoneyControl({
       unit={unit}
       onChange={(next) => {
         if (next === null) set(null);
-        else if (money !== null) set({ amount: String(next), currency: money.currency });
+        else if (own !== undefined) set({ amount: String(next), currency: own });
         else set(isExact ? String(next) : next);
       }}
       {...ownWordsOf(control)}

@@ -430,6 +430,33 @@ It is in the framework's screen. In a tree written by hand it is `<RecordScreen.
 the paper. A control of the application's own is found by its name: web-ui's `Field name="due_date"`.
 Story 121.
 
+### A line, in the table and in its dialog
+
+`RecordField name="lines"` draws the lines a record owns: a table where they are written, and the
+whole line in a dialog, opened with its pencil. Both read the line's own model.
+
+- **In the dialog every field is drawn by what it is**, as in the record's form (`fieldKindOf`): a
+  value the line embeds — a discount — is a section of its fields, a formatted text has its editor,
+  a file is looked at and never typed over. What is asked «only when it is a return» shows as it is
+  chosen, before the line is accepted.
+- **In the table a cell holds what fits a column**: a number, a date, a choice, a money, the picker
+  of a declared entity. The rest is read there and written in the dialog.
+- **Where a line is added is one decision** (`addingOf`): in the table, unless a column cannot be
+  written in it or something the line requires has no column. What nobody types — a computed total,
+  a photo — takes no part.
+
+```tsx
+<RecordField
+  record={order}
+  name="lines"
+  lines={{ columns: ["product", "quantity", "price", "discount.percent"] }}
+/>
+```
+
+`columns` names them in order: a relation by its name or by its key — `product` and `product_code`
+are one column —, and a part of an embedded value by its path. `cells`, `tones` and `controls` take
+the same names. Story 132.
+
 ### Lines pasted from a spreadsheet
 
 A supplier's order of forty lines is copied in the spreadsheet and pasted on the lines: from the one
@@ -442,7 +469,8 @@ instant with the hour of its AM or PM, a choice by its label, a product by its n
 asked once per different text, and taken only when ONE record says exactly that, however many say
 something like it. What could not be read is left out and **said**, with its value; nothing is
 guessed. So is a column the screen adds (`LinesLook.extra`) and a relation to several records, which a
-cell of text cannot write. A blank row between others leaves its line as it was.
+cell of text cannot write, and an amount in another currency: «US$ 20» over a price in bolivianos is
+not twenty bolivianos. A blank row between others leaves its line as it was.
 
 «Undo» takes back the whole paste, and goes away with the edit it was made in: once saved or
 discarded there is nothing to take back, and a paste still being read then is dropped. Ctrl+D fills a

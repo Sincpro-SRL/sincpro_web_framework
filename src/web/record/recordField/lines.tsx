@@ -3,9 +3,13 @@
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
 import { editableLines } from "@sincpro/web-framework/core/lines";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { type LinesLook, RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
+import { RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
+import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/look";
 import { RecordLines } from "@sincpro/web-framework/web/record/record";
-import { FieldBlock } from "@sincpro/web-framework/web/record/recordField/place";
+import {
+  FieldBlock,
+  type FieldPiece,
+} from "@sincpro/web-framework/web/record/recordField/place";
 
 /**
  * A list the record holds and saves: the lines of an invoice, a project's channels.
@@ -16,28 +20,25 @@ import { FieldBlock } from "@sincpro/web-framework/web/record/recordField/place"
  */
 export function LinesField({
   record,
-  name,
-  bare,
   model,
   look,
-}: {
+  ...field
+}: FieldPiece & {
   record: RecordReading<AnyRecord>;
-  name: string;
-  bare: boolean;
   /** What the model says of the list. */
   model: FieldMeta;
   look: LinesLook | undefined;
 }) {
-  const { meta, locale, edit, entity } = record;
-  const lines = editableLines(edit.values[name], model);
+  const { meta, locale, name, value } = field;
+  const lines = editableLines(value, model);
   return (
-    <FieldBlock field={{ meta, locale, name, bare }}>
+    <FieldBlock field={field}>
       {lines === null ? (
         <RecordLines
           record={record.record ?? {}}
           meta={meta}
           name={name}
-          entity={entity}
+          entity={record.entity}
           locale={locale}
           columns={look?.columns}
           tones={look?.tones}

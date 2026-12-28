@@ -1,5 +1,6 @@
 "use client";
 
+import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
 import { type AttachmentFile, FilePreviewDialog, FileValue } from "@sincpro/web-ui";
 import { type SyntheticEvent, useState } from "react";
 
@@ -55,5 +56,26 @@ export function FileShown({
         />
       </span>
     </>
+  );
+}
+
+/**
+ * The files a value holds — one or several —, in one line: the first by its picture, how many
+ * more, and the window that goes through all of them. Nothing when it holds none.
+ *
+ *     <FilesShown value={delivery.photos} />
+ */
+export function FilesShown({ value, size }: { value: unknown; size?: "sm" | "md" }) {
+  const only = attachmentOf(value);
+  const files = only === null ? attachmentsOf(value) : [only];
+  const [first, ...rest] = files;
+  if (first === undefined) return null;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <FileShown file={first} among={files} size={size} />
+      {rest.length === 0 ? null : (
+        <span className="shrink-0 text-meta text-muted">+{rest.length}</span>
+      )}
+    </span>
   );
 }
