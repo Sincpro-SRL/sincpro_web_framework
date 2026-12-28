@@ -187,6 +187,7 @@ export {
   scopeOf,
   trashOf,
 } from "@sincpro/web-framework/core/list";
+export type { Paging } from "@sincpro/web-framework/core/listingSession";
 export { lookupOf, type LookupOption } from "@sincpro/web-framework/core/lookup";
 export {
   detailOf,

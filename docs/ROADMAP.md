@@ -3148,5 +3148,38 @@ changes what an application writes: every public name stays, with the same type.
 - **Assertions**: 105 the compiler no longer needed, and the four `as unknown as` left. The build loaded 50
   modules for nothing, by types imported as values. Lint holds both in `src/`.
 
-**Left, in the order they would pay:** `useGroups` (546 lines) and `useListing` are conversations too, and
-would read as sessions; `RecordField` and `useEntityList` are the most branched pieces left.
+**Left:** `RecordField` and `useEntityList` are the most branched pieces. `useGroups` and `useListing`,
+the other two conversations, are sessions now (below).
+
+## The list and its groups are sessions (2026-12-28, SP-2026-2690)
+
+`useListing` and `useGroups` held a conversation with the server in refs and effects, as `useRecord`
+did. They draw `ListingSession` and `GroupsSession` now, in `core/`. Every public name and type stays.
+
+| Hook         | Lines     | Branches | `useRef` | `eslint-disable` | Its session                  |
+| ------------ | --------- | -------- | -------- | ---------------- | ---------------------------- |
+| `useListing` | 330 → 74  | 80 → 12  | 15 → 2   | 4 → 0            | 334 lines, 70 branches, Node |
+| `useGroups`  | 546 → 129 | 142 → 22 | 9 → 0    | 2 → 1            | 351 lines, 85 branches, Node |
+
+Old and new were given the same sequences of gestures at random — typing, filters, pages, groups opened
+and split, late and failed answers, another company, session, scope or entity —, and what they asked and
+showed was compared after each: 2 400 sequences, 168 000 gestures, 57 858 requests. They differ only in
+the five mistakes of the old hooks below, and the new ones draw 5.5% less (164 418 → 155 297 renders).
+
+Fixed, each with a scene in `tests/listingOnScreen.test.tsx` that fails over the old hooks:
+
+- **A list showed another scope's rows as its own.** With the first page read on a server (`page`), the
+  second change of scope drew that page again — Andina's records under Initech — and asked for nothing.
+- **A group kept the rows of the question before.** Opened and closed while a search was on its way, its
+  late answer landed on the closed group, and opening it again showed rows the search leaves out.
+- **Split another way, the groups that were open were asked again** when the answer was already in the
+  cache, though the new split starts closed.
+- **What was being typed over one entity asked the next one's list twice**, once its pause ended.
+- **Typed before the model came and then erased**, the same question went out again when it came.
+
+**Left as it was, on purpose:** a grouped list whose scope changes still reads its own page, which nobody
+draws; grouping a tree asks one flat page first, for the same reason; and under StrictMode, in
+development, a list born with `page` is read once more.
+
+**For the next major:** nothing here imports `@sincpro/criteria-react` any more (only `useListing` did). It
+stays a peer dependency until then: an application may import it without declaring it.
