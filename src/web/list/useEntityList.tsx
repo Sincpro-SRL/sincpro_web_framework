@@ -335,6 +335,37 @@ export function useEntityList<
       crossing: isPivot ? crossing : null,
     }),
   );
+  /** web-ui `List`'s own props: the set, its state, its order, its groups, what a row does. */
+  const root: Omit<ListProps<T>, "children"> = {
+    items: rows.reorder.rows,
+    keyOf: idOf,
+    embedded,
+    present,
+    onPresentChange: (next: string) => {
+      if (next !== present && listing.viewport !== undefined)
+        listing.setViewport?.(undefined);
+      setPresent(next);
+    },
+    ...grouping.grouping,
+    // The whole order, as web-ui shows and sets it: ⇧-click on a header adds a field, the sort
+    // menu reorders them — the same list the criteria builder writes. While the rows can be
+    // dragged the order shown IS their position: no column sort.
+    sort: rows.reorder.move === undefined ? table.sort : [],
+    // The records come in it: a page of a longer set, which nobody can put in order from here.
+    sortingMode: "server" as const,
+    // The faces with no headers sort too, on the server. Not inside a record or a panel: a
+    // handful of rows has no «Ordenar» to offer, and the table's headers still sort.
+    ...(embedded ? {} : { sortable: table.sortable }),
+    onSortChange: (next: readonly { key: string; direction: "asc" | "desc" }[]) =>
+      listing.orderBy(
+        next.map((one) => ({ field: one.key, descending: one.direction === "desc" })),
+      ),
+    state,
+    filtered: listing.selection !== undefined || listing.text !== "",
+    empty: emptyOf(empty, frameworkCopy().list),
+    ...(selection === undefined ? {} : { selection }),
+    ...opening.ways,
+  };
   return {
     listing,
     meta,
@@ -342,37 +373,7 @@ export function useEntityList<
     embedded,
     views,
     present,
-    /** web-ui `List`'s own props: the set, its state, its order, its groups, what a row does. */
-    root: {
-      items: rows.reorder.rows,
-      keyOf: idOf,
-      embedded,
-      present,
-      onPresentChange: (next: string) => {
-        if (next !== present && listing.viewport !== undefined)
-          listing.setViewport?.(undefined);
-        setPresent(next);
-      },
-      ...grouping.grouping,
-      // The whole order, as web-ui shows and sets it: ⇧-click on a header adds a field, the sort
-      // menu reorders them — the same list the criteria builder writes. While the rows can be
-      // dragged the order shown IS their position: no column sort.
-      sort: rows.reorder.move === undefined ? table.sort : [],
-      // The records come in it: a page of a longer set, which nobody can put in order from here.
-      sortingMode: "server" as const,
-      // The faces with no headers sort too, on the server. Not inside a record or a panel: a
-      // handful of rows has no «Ordenar» to offer, and the table's headers still sort.
-      ...(embedded ? {} : { sortable: table.sortable }),
-      onSortChange: (next: readonly { key: string; direction: "asc" | "desc" }[]) =>
-        listing.orderBy(
-          next.map((one) => ({ field: one.key, descending: one.direction === "desc" })),
-        ),
-      state,
-      filtered: listing.selection !== undefined || listing.text !== "",
-      empty: emptyOf(empty, frameworkCopy().list),
-      ...(selection === undefined ? {} : { selection }),
-      ...opening.ways,
-    },
+    root,
     /** The bar's pieces. */
     readings: reloading.readings,
     bar: {
