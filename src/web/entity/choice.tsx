@@ -2,6 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
@@ -54,8 +55,8 @@ export function choiceTagOf<T extends AnyRecord>(
       : (given as [Meta | null | undefined, keyof T & string, unknown, string?]);
   const tones = presentationOf(entity).tones?.[field];
   return {
-    label: textOf(meta, field, value, locale) ?? String(value ?? ""),
-    tone: tones?.[String(value)] ?? "neutral",
+    label: textOf(meta, field, value, locale) ?? "",
+    tone: tones?.[keyTextOf(value)] ?? "neutral",
   };
 }
 

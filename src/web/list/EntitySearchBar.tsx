@@ -37,41 +37,6 @@ import {
 } from "@sincpro/web-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-/**
- * web-ui's search bar and criteria builder, bound to a `Listing`.
- *
- * Context: this is the «search over a set» every collection screen needs — a list, the lines
- * of a record, a chooser — so it is a piece of its own, not something only `EntityList` can do.
- * A screen that writes its own `List` drops it in `List.Search` and gets the same behaviour:
- *
- *   - a free text is the entity's LITERAL search — its whole template, every field at once
- *     (sincpro_framework's `LiteralSearch`, the same question a many2one and ⌘K ask): it is
- *     what Enter puts, unless the model reads the text as a question of its own;
- *   - «search by name»: facets are the fields the screen names (`facets`), else the ones the
- *     entity's search template names — never every text field;
- *   - a typed question («total > 5000») is checked against each field's operators;
- *   - a relation unfolds into its RECORDS that match what was typed — «andres» → the customers
- *     —, chosen by key and read by name («Cliente: Andrés Pérez»), and an enum into its words
- *     («Estado: Pagada», sent as `paid`): the related entity's literal search
- *     (`useSearchRecords`), unless the application put its own in a web-ui `SearchProvider`;
- *     inside a workspace, «Buscar más…» under them opens the entity's list to choose
- *     (`useRecordsBrowser`) — the bar's, never the builder's: the builder is a modal dialog, and
- *     what opens outside one cannot be used;
- *   - the builder walks relations — «Cliente › País» — through the models along the path
- *     (`useLoadModel`), and picks the related records themselves;
- *   - a named filter is one click; the ones of one `group` add up in one chip («Pedidos o
- *     Trabajando»), as Odoo's; the builder writes what nobody foresaw (all/any/not);
- *   - everything put becomes ONE `selection` the SERVER answers (`listing.filter`) — web-ui
- *     writes it in criteria's own shape, a filter through a relation included;
- *   - with `groups`, «Group by» offers the fields the model says may split the set, and the
- *     SERVER counts the groups (`useGroups`); how the set is grouped is a facet of the bar too
- *     («⧉ Estado › Creado el · mes ×»), so a grouped list never looks ungrouped, and removing
- *     the chip ungroups it.
- *
- *     <List.Search><EntitySearchBar listing={listing} filters={…} /></List.Search>
- */
-export type { NamedFilter };
-
 /** No grouping: one constant, so the control is not handed a new array on every render. */
 const NO_LEVELS: readonly GroupLevel[] = [];
 
@@ -108,6 +73,39 @@ function panelOf<T>(
   }));
 }
 
+/**
+ * web-ui's search bar and criteria builder, bound to a `Listing`.
+ *
+ * Context: this is the «search over a set» every collection screen needs — a list, the lines
+ * of a record, a chooser — so it is a piece of its own, not something only `EntityList` can do.
+ * A screen that writes its own `List` drops it in `List.Search` and gets the same behaviour:
+ *
+ *   - a free text is the entity's LITERAL search — its whole template, every field at once
+ *     (sincpro_framework's `LiteralSearch`, the same question a many2one and ⌘K ask): it is
+ *     what Enter puts, unless the model reads the text as a question of its own;
+ *   - «search by name»: facets are the fields the screen names (`facets`), else the ones the
+ *     entity's search template names — never every text field;
+ *   - a typed question («total > 5000») is checked against each field's operators;
+ *   - a relation unfolds into its RECORDS that match what was typed — «andres» → the customers
+ *     —, chosen by key and read by name («Cliente: Andrés Pérez»), and an enum into its words
+ *     («Estado: Pagada», sent as `paid`): the related entity's literal search
+ *     (`useSearchRecords`), unless the application put its own in a web-ui `SearchProvider`;
+ *     inside a workspace, «Buscar más…» under them opens the entity's list to choose
+ *     (`useRecordsBrowser`) — the bar's, never the builder's: the builder is a modal dialog, and
+ *     what opens outside one cannot be used;
+ *   - the builder walks relations — «Cliente › País» — through the models along the path
+ *     (`useLoadModel`), and picks the related records themselves;
+ *   - a named filter is one click; the ones of one `group` add up in one chip («Pedidos o
+ *     Trabajando»), as Odoo's; the builder writes what nobody foresaw (all/any/not);
+ *   - everything put becomes ONE `selection` the SERVER answers (`listing.filter`) — web-ui
+ *     writes it in criteria's own shape, a filter through a relation included;
+ *   - with `groups`, «Group by» offers the fields the model says may split the set, and the
+ *     SERVER counts the groups (`useGroups`); how the set is grouped is a facet of the bar too
+ *     («⧉ Estado › Creado el · mes ×»), so a grouped list never looks ungrouped, and removing
+ *     the chip ungroups it.
+ *
+ *     <List.Search><EntitySearchBar listing={listing} filters={…} /></List.Search>
+ */
 export function EntitySearchBar<T extends AnyRecord>({
   listing,
   filters = [],
@@ -318,7 +316,7 @@ export function EntitySearchBar<T extends AnyRecord>({
                       ? {}
                       : {
                           order: listing.order.map((one) => ({
-                            field: String(one.field),
+                            field: one.field,
                             ...(one.descending === true ? { descending: true } : {}),
                           })),
                         }),

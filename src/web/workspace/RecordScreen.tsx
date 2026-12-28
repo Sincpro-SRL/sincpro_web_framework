@@ -14,8 +14,7 @@ import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
-import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
-import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import {
@@ -83,7 +82,6 @@ import {
   activityOf,
   RecordScreenContext,
   type RecordScreenState,
-  type Screen,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Summary } from "@sincpro/web-framework/web/workspace/recordScreen/Summary";
 import { useViewOf } from "@sincpro/web-framework/web/workspace/view";
@@ -216,11 +214,7 @@ export type RecordScreenProps<T extends AnyRecord> = {
    * (`DockAction`s) the view style draws them with the lifecycle's: the rail's buttons in
    * `traditional`, one floating pill in `modern`. A node drawn by hand stays in the rail.
    */
-  actions?:
-    | ((
-        record: RecordReading<T>,
-      ) => ScreenActions | readonly (DockAction | DockedAction | Hole)[])
-    | undefined;
+  actions?: ((record: RecordReading<T>) => ScreenActions) | undefined;
   /** `false`: the screen draws its own history — it is not read. */
   history?: boolean | undefined;
   /**
@@ -382,14 +376,7 @@ function RecordScreenRoot<T extends AnyRecord>({
   const said = new Set([meta?.display, parts.state, parts.type]);
   // An action may bring its own dialog (`DockedAction`): its action goes to the dock, its dialog
   // is drawn by the screen — the screen calls its hook, never passes it.
-  const asked = actions?.(reading) ?? null;
-  const given = Array.isArray(asked) ? filled(asked) : null;
-  const docked = given === null ? [] : given.filter(isDocked);
-  const own = actionsOf(
-    given !== null
-      ? given.map((one) => (isDocked(one) ? one.action : one))
-      : (asked as ScreenActions),
-  );
+  const own = actionsOf(actions?.(reading));
   const offeredHere =
     stored === undefined ? [] : recordScope.offered(stored).map(dockActionOf);
   // With another record's beside them, each says whose it is: «Más» reads by record.
@@ -419,8 +406,8 @@ function RecordScreenRoot<T extends AnyRecord>({
   // Chosen fields are the whole form: the embedded sections come only with the model's.
   const sections = fields === undefined ? layout.sections.filter(notByItsWay) : [];
   const state: RecordScreenState = {
-    screen: screen as Screen,
-    reading: reading,
+    screen,
+    reading,
     // What its way asks for is drawn there (`NextStage`), not twice.
     fields: (
       fields ??
@@ -514,9 +501,7 @@ function RecordScreenRoot<T extends AnyRecord>({
           </Record>
           {/* What a lifecycle action asks or answers — what a deletion would do, a refusal. */}
           {lifecycle.dialog}
-          {docked.map((one) => (
-            <Fragment key={one.action.id}>{one.dialog}</Fragment>
-          ))}
+          {own.dialogs}
           {recordScope.host(
             writtenActions.length === 0
               ? null

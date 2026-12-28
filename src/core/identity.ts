@@ -29,9 +29,23 @@ export function nameFieldOf(meta: Meta | null | undefined): string {
   return meta?.display || keyFieldOf(meta);
 }
 
+/**
+ * A value as the text that tells it from another: `""` for none, a structure by what it holds.
+ *
+ *     keyTextOf("BO")   -> "BO"
+ *     keyTextOf(7)      -> "7"
+ *     keyTextOf(null)   -> ""
+ *
+ * Context: written by hand in each place, a value that was not there keyed as «undefined» and
+ * every structure as «[object Object]»: two of them were one.
+ */
+export function keyTextOf(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
 /** The key of one record, as text — of one that came without the field its model names, the `id`
  *  every record carries —; `""` for one that has none yet. */
 export function recordKeyOf(meta: Meta | null | undefined, record: AnyRecord): string {
-  const key = record[keyFieldOf(meta)] ?? record["id"];
-  return key === undefined || key === null ? "" : String(key);
+  return keyTextOf(record[keyFieldOf(meta)] ?? record["id"]);
 }

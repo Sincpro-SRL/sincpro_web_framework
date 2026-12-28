@@ -1,5 +1,7 @@
 import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
 import { needsToReach, type StageNeed } from "@sincpro/web-framework/core/edit";
+import { changeAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 
 /** One stage of the way a record goes: a value of the field that says where it stands. */
 export type RecordStage = {
@@ -40,7 +42,7 @@ export function stagesOf(
   { exits = [], only, locale }: StagesAsked = {},
 ): RecordStage[] {
   const all = choicesOf(meta, field, locale)
-    .map(({ value, label }) => ({ id: String(value), value, label }))
+    .map(({ value, label }) => ({ id: keyTextOf(value), value, label }))
     .filter(({ id }) => !exits.includes(id));
   if (only === undefined) return all;
   return only.flatMap((id) => all.find((one) => one.id === id) ?? []);
@@ -72,12 +74,12 @@ export function stagesAhead(
   asked: StagesAsked = {},
 ): StageAhead[] {
   const stages = stagesOf(meta, field, asked);
-  const at = stages.findIndex((one) => one.id === String(record[field]));
+  const stage = keyTextOf(valueAt(meta, record, field));
+  const at = stages.findIndex((one) => one.id === stage);
   const said = new Set<string>();
   return (at === -1 ? [] : stages.slice(at + 1)).map((stage) => {
-    const needs = needsToReach(meta, record, { [field]: stage.value }).filter(
-      (need) => !said.has(need.name),
-    );
+    const there = changeAt(meta, record, field, stage.value);
+    const needs = needsToReach(meta, record, there).filter((need) => !said.has(need.name));
     for (const need of needs) said.add(need.name);
     return {
       ...stage,

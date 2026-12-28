@@ -1,5 +1,6 @@
 import type { AnyRecord, Bucket, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { groupKeyOf } from "@sincpro/web-framework/core/groups";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { totalOf } from "@sincpro/web-framework/core/measure";
 import { fieldLabelOf, shortTextOf, textOf } from "@sincpro/web-framework/core/present";
@@ -42,14 +43,11 @@ export function pivotOf<T extends AnyRecord>({
   // A period without a date is web-ui's empty key: it says «sin fecha» and a chart keeps it last.
   const keyFor =
     (level: GroupLevel) =>
-    (bucket: Bucket<T>): string =>
-      bucket.value === null || bucket.value === undefined || bucket.value === ""
-        ? level.grain === undefined
-          ? none
-          : ""
-        : level.grain === undefined
-          ? groupNameOf(bucket, meta, locale, String(bucket.value))
-          : String(bucket.value);
+    (bucket: Bucket<T>): string => {
+      const key = groupKeyOf(bucket);
+      if (level.grain !== undefined) return key;
+      return key === "" ? none : groupNameOf(bucket, meta, locale, key);
+    };
   const rowKeyOf = keyFor(rows);
   const columnKeyOf = keyFor(columns);
   const cellOf = (bucket: Bucket<T>): PivotCell => ({

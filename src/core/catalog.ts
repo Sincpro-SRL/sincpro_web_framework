@@ -1,6 +1,10 @@
 import { instantOf, isDay, Money, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
-import { choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
+import { type AnyRecord, choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
+import { textOf } from "@sincpro/web-framework/core/present";
+import { relatedKeyOf, relationFieldOf } from "@sincpro/web-framework/core/relation";
 
 /**
  * How a record's fields become the catalog faces: a day, a figure, a lane, a place.
@@ -74,30 +78,55 @@ export function sameValue(a: unknown, b: unknown): boolean {
   );
 }
 
-/** The lanes a choice declares, in the model's order. `undefined` when the field is not a
- *  choice: the queue then takes the lanes from the records on the page. */
+/**
+ * A field's values as the lanes of a queue or the rows of a timeline: a choice's in the model's
+ * order, an empty one too; then what `records` hold that is not among them — the records a
+ * relation points at, each by its name —, and last, once, the ones that say nothing.
+ *
+ *     categoriesOf(saleMeta, "state", "es")               -> [{ id: "draft", label: "Borrador" }, …]
+ *     categoriesOf(saleMeta, "customer_id", "es", sales)  -> [{ id: "C-1", label: "Globex" }, …]
+ *
+ * Without `records`, `undefined` for a field that is not a choice: only the page knows its values.
+ *
+ * Context: a timeline by person drew each one's key for a name, and the records of nobody were
+ * not drawn at all — web-ui draws the rows it is given.
+ */
 export function categoriesOf(
   meta: Meta | null | undefined,
   name: string,
   locale?: string,
+  records?: readonly AnyRecord[],
 ): { id: string; label: string }[] | undefined {
   const place = fieldAt(meta, name);
-  const choices = place.meta?.fields[place.name]?.choices;
-  if (choices === undefined || choices.length === 0) return undefined;
-  return choices.map((value) => ({
-    id: String(value),
-    label: choiceLabelOf(place.meta, place.name, value, locale),
-  }));
+  const choices = place.meta?.fields[place.name]?.choices ?? [];
+  if (records === undefined && choices.length === 0) return undefined;
+  const lanes = new Map(
+    choices.map((value) => [
+      keyTextOf(value),
+      choiceLabelOf(place.meta, place.name, value, locale),
+    ]),
+  );
+  // A relation is read by the record it brings: its key says nothing to a person.
+  const read = relationFieldOf(meta, name)?.relation ?? name;
+  let isSomeEmpty = false;
+  for (const record of records ?? []) {
+    const id = categoryOf(meta, record, name);
+    if (id === "") isSomeEmpty = true;
+    else if (!lanes.has(id))
+      lanes.set(id, textOf(meta, read, valueAt(meta, record, read), locale) ?? id);
+  }
+  if (isSomeEmpty) lanes.set("", frameworkCopy().list.noValue);
+  return Array.from(lanes, ([id, label]) => ({ id, label }));
 }
 
-/** The category a record waits in: the field's value as text. Empty when it has none. */
+/** The category a record waits in: the field's value as text, a relation's as the key of the
+ *  record it points at. Empty when it has none. */
 export function categoryOf(
   meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>>,
+  record: AnyRecord,
   name: string,
 ): string {
-  const value = valueAt(meta, record, name);
-  return value === null || value === undefined ? "" : String(value);
+  return keyTextOf(relatedKeyOf(meta, record, name) ?? valueAt(meta, record, name));
 }
 
 function coordOf(value: unknown): number | null {

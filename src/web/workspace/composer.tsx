@@ -52,7 +52,8 @@ import {
   useSearchRecords,
 } from "@sincpro/web-framework/web/entity/records";
 import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
-import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/workspace/open";
+import { RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/list/openIn";
+import { openIn } from "@sincpro/web-framework/web/workspace/open";
 import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
 import { ShortcutScope, useToastIfAny } from "@sincpro/web-ui";
 import {
@@ -291,7 +292,6 @@ function recordOf<T extends AnyRecord>(
   };
 }
 
-/** The language the screens speak now — the provider puts it in the process's context. */
 /**
  * The models the mounted workspace knows — its `FrameworkProvider`'s store, the contract's
  * (`metasOf`) and what the screens learned —, for ⌘K: a view searches outside React, before any of
@@ -312,6 +312,7 @@ export function WorkspaceModels() {
   return null;
 }
 
+/** The language the screens speak now — the provider puts it in the process's context. */
 function localeNow(): string | undefined {
   const lang = processContext.get("lang");
   return typeof lang === "string" && lang !== "" ? lang : undefined;

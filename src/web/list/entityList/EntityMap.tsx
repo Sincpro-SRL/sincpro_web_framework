@@ -7,6 +7,10 @@ import { mapAtOf } from "@sincpro/web-framework/web/list/entityList/looks";
 import type { EntityMap as EntityMapAsked } from "@sincpro/web-framework/web/list/entityList/props";
 import type { ListSet, Tone } from "@sincpro/web-ui";
 
+const RecordMap = lazyComponent(() =>
+  import("@sincpro/web-ui").then((module) => module.RecordMap),
+);
+
 /**
  * The default drawing of `EntityList.Map`: web-ui's `RecordMap`, loaded when the face is
  * drawn. Leaflet stays an optional peer — a list that never offers a map never imports it.
@@ -14,11 +18,6 @@ import type { ListSet, Tone } from "@sincpro/web-ui";
  * Context: `List` never imports the map drawing, so a table does not pull tiles. The
  * framework follows the same rule: this module is reached only from the Map part.
  */
-
-const RecordMap = lazyComponent(() =>
-  import("@sincpro/web-ui").then((module) => module.RecordMap),
-);
-
 export function EntityMap<T extends AnyRecord>({
   set,
   listing,

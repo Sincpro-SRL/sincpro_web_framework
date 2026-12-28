@@ -1,13 +1,15 @@
 "use client";
 
+import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, usePhone, useViewOrNull, type WorkspaceApi } from "@sincpro/web-composer";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { AggregatesProvider } from "@sincpro/web-framework/react/aggregates";
 import type {
+  AggregateReading,
   AggregateRecords,
   Aggregates,
 } from "@sincpro/web-framework/react/useAggregates";
-import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
+import { actionsOf, type DockedAction } from "@sincpro/web-framework/web/entity/dock";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import {
   dirtyOfAggregates,
@@ -53,7 +55,7 @@ import {
   type SmartLink,
   useFormStyle,
 } from "@sincpro/web-ui";
-import { Fragment, type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 /**
  * A screen about SEVERAL aggregates, and none of them its owner: a sale, its invoice and its
@@ -181,8 +183,7 @@ function Screen<Records extends AggregateRecords>({
       "AggregatesScreen.Actions draws the dock: the actions of an aggregate are written in its " +
         "AggregatesScreen.Aggregate, and the screen's own are its `actions`.",
     );
-  const given = filled(actions);
-  const own = given.map((one) => (isDocked(one) ? one.action : one));
+  const own = actionsOf(actions);
   const dirty = dirtyOfAggregates(aggregates);
   const state: ScreenState = {
     screen: {
@@ -195,9 +196,9 @@ function Screen<Records extends AggregateRecords>({
       history: undefined,
     },
     reading: null,
-    paper: Object.entries(aggregates.records).map(([name, { entity }]) => (
-      <Aggregate key={name} entity={entity} name={name} />
-    )),
+    paper: Object.entries<AggregateReading<AnyRecord>>(aggregates.records).map(
+      ([name, { entity }]) => <Aggregate key={name} entity={entity} name={name} />,
+    ),
     fields: [],
     sections: [],
     pages: [],
@@ -210,7 +211,7 @@ function Screen<Records extends AggregateRecords>({
     settings: formStyle === "settings",
     sectioned: formStyle === "sections",
     hidden: false,
-    docked: [...own, ...besideTheScreens(own, offered)],
+    docked: [...own.dock, ...besideTheScreens(own.dock, offered)],
     drawn: null,
     autoReload: undefined,
     addedDrawn,
@@ -246,9 +247,7 @@ function Screen<Records extends AggregateRecords>({
         >
           {resolveParts(tree, state)}
         </Record>
-        {given.filter(isDocked).map((one) => (
-          <Fragment key={one.action.id}>{one.dialog}</Fragment>
-        ))}
+        {own.dialogs}
       </RecordScreenContext.Provider>
     </AggregatesProvider>
   );

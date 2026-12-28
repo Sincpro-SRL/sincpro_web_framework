@@ -8,14 +8,12 @@ import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import type { AskField } from "@sincpro/web-framework/web/entity/ask";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
-import type { DockedAction } from "@sincpro/web-framework/web/entity/dock";
-import type { ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import type { ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
 import type { AutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type {
   CompareBest,
   CompareField,
-  DockAction,
   ListCalendar,
   ListCompare,
   ListCrumb,
@@ -35,8 +33,6 @@ import type {
   YesNoColumn,
 } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
-
-export type { NamedFilter };
 
 /** The columns changed from the list, by field (`EntityList editable`). */
 export type EditableColumns =
@@ -117,7 +113,7 @@ export type EntityListProps<
    * `useServiceAction` or the application's hook) goes here too: the list draws its window, as
    * `RecordScreen` does. Or written as `<Action>`s in `EntityList.Actions`.
    */
-  actions?: ScreenActions | readonly (DockAction | DockedAction | Hole)[] | undefined;
+  actions?: ScreenActions | undefined;
   onOpen?: ((row: T) => void) | undefined;
   onPeek?: ((row: T) => void) | undefined;
   /**

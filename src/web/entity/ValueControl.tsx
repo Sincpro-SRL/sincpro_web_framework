@@ -1,6 +1,7 @@
 "use client";
 
 import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 import type { ValueChoice, ValueModel } from "@sincpro/web-framework/core/valueModel";
 import { type FieldControl, ownWordsOf } from "@sincpro/web-framework/web/entity/control";
 import { MoneyControl } from "@sincpro/web-framework/web/entity/MoneyControl";
@@ -26,13 +27,11 @@ const SHORT_LABEL = 24;
 
 const NO_CHOICES: readonly ValueChoice[] = [];
 
-const textOf = (value: unknown): string =>
-  value === null || value === undefined ? "" : String(value);
-
-const textsOf = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : []);
+const textsOf = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map(keyTextOf) : [];
 
 const optionsOf = (choices: readonly ValueChoice[]) =>
-  choices.map((one) => ({ value: String(one.value), label: one.label }));
+  choices.map((one) => ({ value: keyTextOf(one.value), label: one.label }));
 
 /** Several of the values at once: each one a check, the list's label above them. */
 function ChecksControl({ control, choices }: Chosen) {
@@ -50,7 +49,7 @@ function SegmentsControl({ control, choices }: Chosen) {
   const { "aria-label": name, describedBy } = ownWordsOf(control);
   return (
     <SegmentedControl
-      value={textOf(control.value)}
+      value={keyTextOf(control.value)}
       options={optionsOf(choices)}
       onChange={control.set}
       aria-label={name}
@@ -62,7 +61,7 @@ function SegmentsControl({ control, choices }: Chosen) {
 function ChoiceControl({ control, choices }: Chosen) {
   return (
     <Select
-      value={textOf(control.value)}
+      value={keyTextOf(control.value)}
       options={optionsOf(choices)}
       onChange={control.set}
       {...ownWordsOf(control)}
@@ -132,14 +131,18 @@ function WordsControl({ control }: Controlled) {
 /** Several lines of prose. */
 function ProseControl({ control }: Controlled) {
   return (
-    <TextArea value={textOf(control.value)} onChange={control.set} {...ownWordsOf(control)} />
+    <TextArea
+      value={keyTextOf(control.value)}
+      onChange={control.set}
+      {...ownWordsOf(control)}
+    />
   );
 }
 
 function TextControl({ control }: Controlled) {
   return (
     <TextInput
-      value={textOf(control.value)}
+      value={keyTextOf(control.value)}
       onChange={control.set}
       {...ownWordsOf(control)}
     />

@@ -96,6 +96,18 @@ export function changeAt(
   return { [holder]: isNone ? null : written };
 }
 
+/** A record with several of its fields written, each by its name — a part of an embedded value
+ *  over what the record holds in the rest of it. */
+export const recordWith = (
+  meta: Meta | null | undefined,
+  record: AnyRecord,
+  values: AnyRecord,
+): AnyRecord =>
+  Object.entries(values).reduce(
+    (now, [name, next]) => ({ ...now, ...changeAt(meta, now, name, next) }),
+    record,
+  );
+
 /** Where the server points at a field (`pathOf`): `receipt.number` is `receipt/number`. */
 export const fieldPathOf = (name: string): string => name.replaceAll(".", "/");
 

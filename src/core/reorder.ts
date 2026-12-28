@@ -58,9 +58,9 @@ export function reorderingOf(
   const handle = handleOf(meta);
   if (handle === undefined || meta == null) return undefined;
   const active = order.length > 0 ? order : parseOrder(meta.default_order ?? "");
-  const at = active.findIndex((sort) => String(sort.field) === handle);
+  const at = active.findIndex((sort) => sort.field === handle);
   if (at < 0 || active[at]?.descending === true) return undefined;
-  return { handle, group: active.slice(0, at).map((sort) => String(sort.field)) };
+  return { handle, group: active.slice(0, at).map((sort) => sort.field) };
 }
 
 const positionOf = (row: AnyRecord, handle: string): number => {

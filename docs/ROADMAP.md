@@ -2155,7 +2155,7 @@ a pill of pills. What was ours:
   screen's actions to `List.Dock` as `DockAction`s, so the application's style draws them: the
   bar's buttons in `traditional`, ONE pill floating at the bottom in `modern` — the chosen rows'
   while some are chosen («2 elegidas ✕ · Confirmar (2)»). `actions` and `selectionActions` take
-  `DockAction[]`; a node drawn by hand still works and stays in the bar (`actionsOf`, web/list/dock).
+  `DockAction[]`; a node drawn by hand still works and stays in the bar (`actionsOf`, web/entity/dock).
 - **Group totals under their columns.** What the server summed for a group (`Bucket.measures`)
   is the pile's `totals` (`pilesOf`): the grouped table and the sheet say it under each column, as
   Odoo's grouped list. Beside the group's name only what no column shown says.

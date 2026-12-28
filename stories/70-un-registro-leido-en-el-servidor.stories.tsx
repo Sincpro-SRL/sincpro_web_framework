@@ -25,8 +25,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { metasOfTables } from "./support/entidad";
 import { type Call, restServer } from "./support/rest";
 import { servidorVentas } from "./support/servidor";
-import { clientes, type Factura, facturas } from "./support/ventas";
-import { VENTAS } from "./support/ventas";
+import { clientes, type Factura, facturas, VENTAS } from "./support/ventas";
 
 /** What the contract gives the screens (`metasOf`): here, the tables' own models. */
 const MODELOS = metasOfTables(VENTAS);

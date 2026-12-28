@@ -9,6 +9,9 @@ import {
   clienteMeta,
   CLIENTES,
   clientes,
+  type Factura,
+  facturaMeta,
+  FACTURAS,
   facturas,
   VENTAS,
 } from "./support/ventas";
@@ -192,6 +195,68 @@ export const EnElTiempo: Story = {
     await expect(await canvas.findByRole("button", { name: /F-2026-0014/ })).toBeVisible();
     await userEvent.click(canvas.getByLabelText("Tabla"));
     await expect(await canvas.findByText("F-2026-0064")).toBeVisible();
+  },
+};
+
+/** Three of February: two customers' and one of nobody yet. */
+const DE_FEBRERO: Partial<Factura>[] = [
+  { number: "F-2026-9001", customer_id: "c1", customer: { id: "c1", name: "Globex" } },
+  { number: "F-2026-9002", customer_id: "c2", customer: { id: "c2", name: "Umbrella" } },
+  { number: "F-2026-9003", customer_id: "", customer: undefined },
+].map((factura) => ({
+  ...FACTURAS[0]!,
+  ...factura,
+  invoice_date: "2026-02-10",
+  due_date: "2026-02-14",
+}));
+
+function PorCliente() {
+  const listing = useListing(facturas, { pageSize: 8 });
+  return (
+    <EntityList
+      listing={listing}
+      columns={COLUMNAS}
+      views={["table", "queue", "timeline"]}
+      queue={{ category: "customer" }}
+      timeline={{
+        options: { defaultDate: new Date(2026, 1, 12), defaultScale: "month" },
+        start: "invoice_date",
+        end: "due_date",
+        row: "customer_id",
+      }}
+    />
+  );
+}
+
+export const PorQuienEs: Story = {
+  render: () => <PorCliente />,
+  decorators: [
+    (Story) => (
+      <Escenario
+        tables={{ "/facturas": { meta: facturaMeta, rows: DE_FEBRERO } }}
+        latency={40}
+      >
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("F-2026-9001");
+    // By either name of the relation, a lane is the customer: its name, never its key.
+    await userEvent.click(canvas.getByLabelText("Cola"));
+    await expect(await canvas.findByRole("heading", { name: "Globex" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Umbrella" })).toBeVisible();
+    // The one of nobody waits in a lane of its own.
+    const sinCliente = canvas
+      .getByRole("heading", { name: "Sin valor" })
+      .closest<HTMLElement>("[data-ui='record-queue.lane']")!;
+    await expect(within(sinCliente).getByText("F-2026-9003")).toBeVisible();
+    // The timeline draws the rows it is given: that one used to be nowhere.
+    await userEvent.click(canvas.getByLabelText("Planificación"));
+    await expect(await canvas.findByText("Globex")).toBeVisible();
+    await expect(canvas.queryByText("c1")).toBeNull();
+    await expect(canvas.getByRole("button", { name: /F-2026-9003/ })).toBeVisible();
   },
 };
 

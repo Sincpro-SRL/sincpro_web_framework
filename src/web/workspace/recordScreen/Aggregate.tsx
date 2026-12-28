@@ -101,7 +101,7 @@ type AggregateProps<T extends AnyRecord> = BlockRecord<T> & {
  * Context: two aggregates that a person reads as one — a member and the account they sign in
  * with — were two screens joined by a smart button, each with half of the answer.
  */
-export function Aggregate<T extends AnyRecord>(props: AggregateProps<T>) {
+export function Aggregate<T extends AnyRecord>(props: AggregateProps<T>): ReactNode {
   const { reading } = useBlocksState("Aggregate");
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const which = useBlockRecord("Aggregate", props);

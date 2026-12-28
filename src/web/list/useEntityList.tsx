@@ -43,24 +43,6 @@ import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
-export type {
-  EditableColumns,
-  EntityCalendar,
-  EntityCompare,
-  EntityEmpty,
-  EntityFace,
-  EntityGantt,
-  EntityListProps,
-  EntityListSet,
-  EntityMap,
-  EntityPlan,
-  EntityQueue,
-  EntityReview,
-  EntityTimeline,
-  NamedFilter,
-  View,
-} from "@sincpro/web-framework/web/list/entityList/props";
-
 /**
  * What the list's tree wrote besides its props — `EntityList.RowActions`, `.SelectionActions`,
  * `.Actions` with actions in it, `.Column` —, as the root collected it.
@@ -449,7 +431,7 @@ export function useEntityList<
       drawn: opening.started.drawn,
       creating: opening.started.creating,
       /** The windows of the actions given with their own (`DockedAction`). */
-      dialogs: opening.started.dialogs,
+      dialogs: [opening.started.dialogs, chosen.dialogs],
       /** The window of «Change a field…», while it is open. */
       window: chosen.window,
       startDock: opening.started.dock,

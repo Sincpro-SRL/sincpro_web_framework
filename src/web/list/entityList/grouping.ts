@@ -2,7 +2,7 @@
 
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { categoryOf } from "@sincpro/web-framework/core/catalog";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
@@ -125,8 +125,7 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
       ? {
           group: {
             levels: groups.levels,
-            of: (row: T, level: { field: string }) =>
-              String(valueAt(meta, row, level.field) ?? ""),
+            of: (row: T, level: { field: string }) => categoryOf(meta, row, level.field),
             piles,
             collapsed,
             onToggle: (key: string) => {

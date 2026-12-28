@@ -1,5 +1,6 @@
 import type { FieldKind } from "@sincpro/web-framework/core/fieldKind";
 import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 import { fieldLabelOf, viewOf } from "@sincpro/web-framework/core/present";
 import { ShownFiles } from "@sincpro/web-framework/web/record/recordField/files";
 import type { FieldPiece } from "@sincpro/web-framework/web/record/recordField/place";
@@ -16,10 +17,6 @@ import { FormSection } from "@sincpro/web-ui";
 import { Fragment, type ReactElement } from "react";
 
 const isStructure = (value: unknown): boolean => typeof value === "object" && value !== null;
-
-/** The record's key a field is written by, as its picker takes it. */
-const keyTextOf = (key: unknown): string =>
-  key === null || key === undefined ? "" : String(key);
 
 /**
  * A field drawn by what it is (`fieldKindOf`), wherever it is held: a record's form and a line's

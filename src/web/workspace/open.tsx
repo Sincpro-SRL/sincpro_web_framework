@@ -28,8 +28,6 @@ import type { ReactNode } from "react";
  * The phone is composer's: a modal becomes a sheet, a side panel the page. No view asks.
  */
 
-export { openOptions, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/list/openIn";
-
 /**
  * Open a record where it was asked, or where it belongs from here.
  *

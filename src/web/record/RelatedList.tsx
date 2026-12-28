@@ -13,7 +13,8 @@ import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useRelated } from "@sincpro/web-framework/react/useRelated";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
-import { EntityList, type EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
+import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
+import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
 import { Button } from "@sincpro/web-ui";
 import { memo, useMemo, useState } from "react";
 

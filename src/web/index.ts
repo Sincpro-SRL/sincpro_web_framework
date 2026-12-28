@@ -26,7 +26,12 @@ export {
   choiceTagOf,
 } from "@sincpro/web-framework/web/entity/choice";
 export type { FieldControl } from "@sincpro/web-framework/web/entity/control";
-export type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
+export {
+  type ActionLook,
+  actionsOf,
+  type DockedAction,
+  type ScreenActions,
+} from "@sincpro/web-framework/web/entity/dock";
 export {
   EntityPicker,
   type RecordChoice,
@@ -85,30 +90,32 @@ export {
   type ColumnOptions,
   columnsOf,
 } from "@sincpro/web-framework/web/list/columns";
-export { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 export {
-  type EditableColumns,
-  type EntityCalendar,
-  type EntityCompare,
-  type EntityEmpty,
-  type EntityFace,
-  type EntityGantt,
   EntityList,
-  type EntityListProps,
-  type EntityListSet,
-  type EntityMap,
-  type EntityPlan,
-  type EntityQueue,
-  type EntityReview,
-  type EntityTimeline,
   type ListMetricProps,
   useScreenListing,
-  type View,
 } from "@sincpro/web-framework/web/list/EntityList";
+export type {
+  EditableColumns,
+  EntityCalendar,
+  EntityCompare,
+  EntityEmpty,
+  EntityFace,
+  EntityGantt,
+  EntityListProps,
+  EntityListSet,
+  EntityMap,
+  EntityPlan,
+  EntityQueue,
+  EntityReview,
+  EntityTimeline,
+  View,
+} from "@sincpro/web-framework/web/list/entityList/props";
 export { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 export { groupableOf, pilesOf } from "@sincpro/web-framework/web/list/groups";
 export { NextStageTag } from "@sincpro/web-framework/web/list/NextStageTag";
 export { OpenInMenu } from "@sincpro/web-framework/web/list/openIn";
+export { openOptions, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 export {
   periodFace,
   type PeriodFaceOptions,
@@ -217,13 +224,7 @@ export {
   ListScreen,
   type ListScreenProps,
 } from "@sincpro/web-framework/web/workspace/ListScreen";
-export {
-  openIn,
-  openOptions,
-  RECORD_SIZE,
-  RelatedRecord,
-  targetsFor,
-} from "@sincpro/web-framework/web/workspace/open";
+export { openIn, RelatedRecord } from "@sincpro/web-framework/web/workspace/open";
 export {
   type RecordScreenOptions,
   type RecordTag,

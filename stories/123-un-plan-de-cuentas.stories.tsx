@@ -13,8 +13,7 @@ import {
 } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SlidersHorizontal } from "lucide-react";
-import { Ban } from "lucide-react";
+import { Ban, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 

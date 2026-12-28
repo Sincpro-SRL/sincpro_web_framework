@@ -7,6 +7,7 @@ import {
   type Sort,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 
 /**
@@ -146,5 +147,5 @@ export function nextGroups(
 
 /** A group's value as the text that keys it — the same `pilesOf` writes in a pile's path. */
 export function groupKeyOf(bucket: Pick<Bucket, "value">): string {
-  return bucket.value === null || bucket.value === undefined ? "" : String(bucket.value);
+  return keyTextOf(bucket.value);
 }

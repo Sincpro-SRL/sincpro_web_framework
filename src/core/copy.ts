@@ -73,8 +73,7 @@ export type FrameworkCopy = {
     missing: (fields: readonly string[]) => string;
     keep: string;
     loading: string;
-    /** Under an embedded list the record holds only one page of. */
-    /** A relation that brought one page of its records: how many it shows, of how many — a
+    /** Under a relation that brought one page of its records: how many it shows, of how many — a
      *  floor when `exact` is false («at least 1000»). */
     partial: (shown: number, total: number, exact?: boolean) => string;
     /** The title of a record that does not exist yet, after the model's name. */

@@ -1,6 +1,12 @@
 import { type Entity, entityKeyOf, kindOf, relatedCriteria } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, FieldMeta, Meta } from "@sincpro/criteria";
-import { fieldAt, fieldPathOf, isWithin } from "@sincpro/web-framework/core/fieldPlace";
+import {
+  fieldAt,
+  fieldPathOf,
+  isWithin,
+  valueAt,
+} from "@sincpro/web-framework/core/fieldPlace";
+import { identityFieldOf } from "@sincpro/web-framework/core/identity";
 
 /**
  * Which record a field of a form is about, read from the model — so a form draws a many2one
@@ -68,6 +74,26 @@ export function relationFieldOf(
       held: false,
     };
   return undefined;
+}
+
+/**
+ * The key of the record that `record` points at with a relation to one, by either of its names:
+ * what its key column holds, else what the record that came in its place is identified by.
+ * `undefined` for a field that is not one, and for one that points at nothing.
+ *
+ *     relatedKeyOf(saleMeta, { customer: { id: "C-1", name: "Globex" } }, "customer_id")  -> "C-1"
+ */
+export function relatedKeyOf(
+  meta: Meta | null | undefined,
+  record: AnyRecord,
+  name: string,
+): unknown {
+  const relation = relationFieldOf(meta, name);
+  if (relation === undefined || relation.many) return undefined;
+  const key = valueAt(meta, record, relation.key) ?? valueAt(meta, record, relation.relation);
+  return typeof key === "object" && key !== null
+    ? (key as AnyRecord)[identityFieldOf(relation.field.definition)]
+    : (key ?? undefined);
 }
 
 /** The relations to one of each model and their keys, each by the other. */

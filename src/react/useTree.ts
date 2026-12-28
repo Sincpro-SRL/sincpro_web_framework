@@ -1,7 +1,11 @@
 "use client";
 
 import type { AnyRecord } from "@sincpro/criteria";
-import { identityFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
+import {
+  identityFieldOf,
+  keyTextOf,
+  recordKeyOf,
+} from "@sincpro/web-framework/core/identity";
 import { branchQuestion } from "@sincpro/web-framework/core/list";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
@@ -99,7 +103,7 @@ export function useTree<T extends AnyRecord>(
     awaited.current.set(id, own);
     const isAwaited = () => awaited.current.get(id) === own;
     // A record points at its parent by its identity, whatever key it is opened by.
-    const pointed = String(parent[identityFieldOf(meta)]);
+    const pointed = keyTextOf(parent[identityFieldOf(meta)]);
     const question = branchQuestion(
       listing.searched ?? listing.question,
       tree,

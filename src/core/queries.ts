@@ -27,10 +27,8 @@ export function queryKeyOf(
   boundedContext: QueryBoundedContext,
   command: Command<unknown>,
 ): string {
-  const type = Object.getPrototypeOf(command)?.constructor as
-    { commandName?: unknown; name?: string } | undefined;
-  const identity =
-    typeof type?.commandName === "string" ? type.commandName : (type?.name ?? "Command");
+  const type = command.constructor as { commandName?: unknown; name: string };
+  const identity = typeof type.commandName === "string" ? type.commandName : type.name;
   return `${boundedContext.name}|${identity}|${JSON.stringify(command)}`;
 }
 

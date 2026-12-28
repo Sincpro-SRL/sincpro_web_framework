@@ -101,7 +101,7 @@ function RelatedCard<T extends AnyRecord>({
   const selection = typeof where === "function" ? where(reading.record as never) : where;
   const asked = JSON.stringify(selection);
   const criteria = useMemo(
-    () => ({ selection: JSON.parse(asked), count: "exact" }) as Criteria<T>,
+    (): Criteria<T> => ({ selection: JSON.parse(asked) as Expression<T>, count: "exact" }),
     [asked],
   );
   // The latest `row`, read when a row is drawn: a function written inline must not make another

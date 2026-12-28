@@ -1,7 +1,7 @@
 "use client";
 
 import { type Entity, readPage } from "@sincpro/client-framework";
-import type { Criteria, Expression } from "@sincpro/criteria";
+import type { Expression } from "@sincpro/criteria";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useEffect, useRef, useState } from "react";
 
@@ -41,7 +41,7 @@ export function useCounts(asked: readonly CountAsked[]): readonly (number | null
           selection: where,
           count: "exact",
           pagination: { limit: 1 },
-        } as Criteria).then(
+        }).then(
           (page) => page.count?.value ?? null,
           () => null,
         ),

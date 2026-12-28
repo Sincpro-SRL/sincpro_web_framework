@@ -4,8 +4,11 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { relatedScope } from "@sincpro/web-framework/core/relation";
-import type { Listing, ListingOptions } from "@sincpro/web-framework/react/useListing";
-import { useListing } from "@sincpro/web-framework/react/useListing";
+import {
+  type Listing,
+  type ListingOptions,
+  useListing,
+} from "@sincpro/web-framework/react/useListing";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 
 /**

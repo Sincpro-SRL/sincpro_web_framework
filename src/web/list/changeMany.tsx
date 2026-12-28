@@ -3,6 +3,7 @@ import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy, windowTitle } from "@sincpro/web-framework/core/copy";
 import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
+import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useBatchEdit } from "@sincpro/web-framework/react/useBatchEdit";
@@ -103,7 +104,7 @@ function ChangeMany<T extends AnyRecord, O extends EntityOperations>({
   const batch = useBatchEdit<T, O>(entity);
   const { entities, metas } = useFramework();
   const nameOf = (field: AskField) => (typeof field === "string" ? field : field.name);
-  const isBoolean = (name: string) => meta?.fields[name]?.type === "boolean";
+  const isBoolean = (name: string) => fieldMetaOf(meta, name)?.type === "boolean";
   const asked: readonly AskedField[] = askFormOf(
     fields.map((one) => yesOrNo(one, isBoolean(nameOf(one)))),
     { meta, locale, entityFor: (target) => entityFor(entities, target, metas.get) },

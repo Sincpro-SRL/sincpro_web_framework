@@ -10,6 +10,7 @@ import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
 import { ValueControl } from "@sincpro/web-framework/web/entity/ValueControl";
 import type { LinesModel } from "@sincpro/web-framework/web/record/linesEditor/model";
+import type { ReactNode } from "react";
 
 /**
  * One field of a line written in its cell: the screen's own control, the picker of the entity a
@@ -29,7 +30,7 @@ export function LineCell({
   field: string;
   line: AnyRecord;
   set: (next: AnyRecord) => void;
-}) {
+}): ReactNode {
   const relation = relationOf(field);
   const target = useEntityFor(relation?.target);
   const { label } = viewOf(definition, field, locale);

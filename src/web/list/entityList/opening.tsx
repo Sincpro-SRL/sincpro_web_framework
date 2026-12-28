@@ -1,11 +1,10 @@
 "use client";
 
-import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate } from "@sincpro/web-framework/core/edit";
-import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { trailKeyOf } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -13,8 +12,7 @@ import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/entity/action";
-import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
-import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import { RowOpenIn, rowRefOf } from "@sincpro/web-framework/web/list/entityList/RowLink";
 import { useListExport } from "@sincpro/web-framework/web/list/export";
 import { openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
@@ -44,7 +42,7 @@ export function useListTrail<T extends AnyRecord, O extends EntityOperations>(
     if (api === undefined) return;
     const pages = listing.paging === "pages";
     trails.set(trailKey, {
-      entity: listing.entity as Entity,
+      entity: listing.entity,
       input: listing.input,
       question: listing.question as Criteria,
       key: keyFieldOf(listing.meta),
@@ -105,7 +103,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   choosingMany: boolean;
   embedded: boolean;
   create: boolean | string;
-  actions: ScreenActions | readonly (DockAction | DockedAction | Hole)[] | undefined;
+  actions: ScreenActions;
   onOpen: ((row: T) => void) | undefined;
   onPeek: ((row: T) => void) | undefined;
   openTargets: readonly OpenTarget[] | undefined;
@@ -139,13 +137,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view
   // style (`List.Dock`). Actions drawn by hand stay in the bar, with «Nuevo» beside them.
   // An action that brings its own window: its action to the dock, its window to the root.
-  const given = Array.isArray(actions) ? filled(actions) : null;
-  const docked = given === null ? [] : given.filter(isDocked);
-  const started = actionsOf(
-    given !== null
-      ? given.map((one) => (isDocked(one) ? one.action : one))
-      : (actions as ScreenActions),
-  );
+  const started = actionsOf(actions);
   const written = contributed === undefined ? [] : contributed.offered().map(dockActionOf);
   // «Exportar», tucked: the list's question as a spreadsheet, when the entity declares its export.
   const exporting = useListExport(listing, !embedded && !choosing);
@@ -214,7 +206,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
       creating,
       // Drawn by hand, the bar holds the screen's node: the written `<Action>`s still float.
       dock: started.drawn !== null && written.length > 0 ? written : startDock,
-      dialogs: docked.map((one) => one.dialog),
+      dialogs: started.dialogs,
     },
     /** web-ui `List`'s props for what a row does. */
     ways: {

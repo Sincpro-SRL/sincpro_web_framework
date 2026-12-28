@@ -14,6 +14,7 @@ import {
   fieldMetaOf,
   fieldPathOf,
   isWithin,
+  recordWith,
   valueAt,
 } from "@sincpro/web-framework/core/fieldPlace";
 import {
@@ -377,9 +378,9 @@ export class NotChangeable extends Error {
 }
 
 /**
- * What keeps `values` from being written on one record among many, by the hints its model
- * publishes: a field read only on it, or one the change makes required and nobody was asked —
- * «card» without its reference. `null` when nothing does.
+ * What keeps `values` — each by its name, `receipt.number` too — from being written on one record
+ * among many, by the hints its model publishes: a field read only on it, or one the change makes
+ * required and nobody was asked — «card» without its reference. `null` when nothing does.
  */
 export function notChangeableOf(
   meta: Meta | null | undefined,
@@ -392,7 +393,7 @@ export function notChangeableOf(
   });
   // Only what THIS change leaves missing: a record stored without one before is not its fault.
   const before = missingOf(meta, record);
-  const missing = missingOf(meta, { ...record, ...values }).filter(
+  const missing = missingOf(meta, recordWith(meta, record, values)).filter(
     (name) => !before.includes(name),
   );
   return readonly.length + missing.length === 0 ? null : { readonly, missing };

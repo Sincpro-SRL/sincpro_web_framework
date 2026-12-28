@@ -21,37 +21,6 @@ import {
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-/**
- * The set of a list, split into groups — counted by the SERVER over every row that matches, a
- * page of groups at a time, each level read when its group is opened.
- *
- * Context: grouping is the same question as filtering («which part of this am I looking at»),
- * and it obeys the same rule: never on the page. Twelve rows on screen cannot say «187 paid»;
- * whoever keeps the set can. So the listing's own question (scope, search, filter) goes to the
- * server with `group_by`, and what comes back is the groups: their value, their real count, and
- * the criteria that opens each one (sincpro_framework's aggregation; the in-memory server
- * answers the same with criteria's engine). Nobody rebuilds a filter here.
- *
- * A register of 2 329 people grouped by surname makes ~800 groups: the first level comes a page
- * at a time, with how many there are in all (`groups_count`), and «more groups» asks the next.
- * A level below is asked when its group opens — the opened group's criteria, split by the next
- * level, paged the same way (sincpro_framework#391). The rows of a group of the deepest level
- * are read when it opens, a page at a time on the server's cursor.
- *
- * What is open stays open while the question changes — a search, a filter, a save —: each open
- * group whose value is still there is read again, its pages kept, and what was on screen stays
- * until the answer replaces it.
- *
- *     const groups = useGroups(listing);
- *     groups.group([{ field: "state" }, { field: "invoice_date", grain: "month" }]);
- *     groups.buckets          // the first page of the first level
- *     groups.groupsCount      // how many groups it makes in all
- *     groups.toggle(bucket)   // opens it: the level below, or its first page of rows
- *     groups.groupsOf(bucket) // the level below, once read
- *     groups.rowsOf(bucket)   // its rows, once read (the deepest level)
- */
-export type { GroupLevel };
-
 export type Groups<T> = {
   levels: readonly GroupLevel[];
   /** Split by these levels, outermost first; none is no grouping. */
@@ -175,6 +144,35 @@ const without = <V extends { path: readonly string[] }>(
   return kept.length === map.size ? map : new Map(kept);
 };
 
+/**
+ * The set of a list, split into groups — counted by the SERVER over every row that matches, a
+ * page of groups at a time, each level read when its group is opened.
+ *
+ * Context: grouping is the same question as filtering («which part of this am I looking at»),
+ * and it obeys the same rule: never on the page. Twelve rows on screen cannot say «187 paid»;
+ * whoever keeps the set can. So the listing's own question (scope, search, filter) goes to the
+ * server with `group_by`, and what comes back is the groups: their value, their real count, and
+ * the criteria that opens each one (sincpro_framework's aggregation; the in-memory server
+ * answers the same with criteria's engine). Nobody rebuilds a filter here.
+ *
+ * A register of 2 329 people grouped by surname makes ~800 groups: the first level comes a page
+ * at a time, with how many there are in all (`groups_count`), and «more groups» asks the next.
+ * A level below is asked when its group opens — the opened group's criteria, split by the next
+ * level, paged the same way (sincpro_framework#391). The rows of a group of the deepest level
+ * are read when it opens, a page at a time on the server's cursor.
+ *
+ * What is open stays open while the question changes — a search, a filter, a save —: each open
+ * group whose value is still there is read again, its pages kept, and what was on screen stays
+ * until the answer replaces it.
+ *
+ *     const groups = useGroups(listing);
+ *     groups.group([{ field: "state" }, { field: "invoice_date", grain: "month" }]);
+ *     groups.buckets          // the first page of the first level
+ *     groups.groupsCount      // how many groups it makes in all
+ *     groups.toggle(bucket)   // opens it: the level below, or its first page of rows
+ *     groups.groupsOf(bucket) // the level below, once read
+ *     groups.rowsOf(bucket)   // its rows, once read (the deepest level)
+ */
 export function useGroups<T extends AnyRecord>(
   listing: Listing<T>,
   options: {

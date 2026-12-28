@@ -6,7 +6,7 @@ import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { useEntityFor } from "@sincpro/web-framework/react/context";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
-import type { EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
+import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
 import type { FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/look";
 import { fieldByKind } from "@sincpro/web-framework/web/record/recordField/byKind";

@@ -34,7 +34,7 @@ export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNod
   ({ names, children }, state) => {
     const { reading, page, setPage } = state;
     const tabs = (names ?? state.pages).filter((name) => isPageOf(reading, name));
-    const pages =
+    const pages: readonly ReactElement<WrittenPage>[] =
       children === undefined
         ? tabs.map((name) => (
             <Record.Page
@@ -45,7 +45,7 @@ export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNod
               <RecordField record={reading} name={name} bare />
             </Record.Page>
           ))
-        : topOf(children);
+        : (topOf(children) as ReactElement<WrittenPage>[]);
     if (children === undefined && pages.length === 0) return null;
     // One this notebook does not draw is not opened: it would be left blank, with no tab chosen.
     const ids = pages.map(({ props }) => props.id);

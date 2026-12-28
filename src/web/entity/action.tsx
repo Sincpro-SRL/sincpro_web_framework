@@ -3,7 +3,7 @@
 import { type Entity, type RetryKeys, retryKeys, targeted } from "@sincpro/client-framework";
 import { type AnyRecord, type Expression, matches, type Meta } from "@sincpro/criteria";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
@@ -404,7 +404,7 @@ export function useActionScope<S>({
     if (framework === null)
       throw new Error(`Action "${props.id}" runs a command outside a FrameworkProvider.`);
     const row = subject as AnyRecord;
-    const id = String(row[keyFieldOf(meta)]);
+    const id = recordKeyOf(meta, row);
     const input = withTargetsOf(
       operation,
       row,

@@ -162,7 +162,7 @@ export {
   toneOfFact,
 } from "@sincpro/web-framework/core/history";
 export { filled, type Hole } from "@sincpro/web-framework/core/holes";
-export { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
+export { keyFieldOf, keyTextOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 export {
   addingOf,
   type AddingRule,

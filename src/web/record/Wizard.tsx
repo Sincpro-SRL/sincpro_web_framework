@@ -1,29 +1,5 @@
 "use client";
 
-/**
- * A wizard: ONE record filled in steps. Each step names its fields; «Next» stays off while one of
- * them lacks something — the reason beside it, in the model's words —; the last step names what
- * finishing does, and finishing saves the record. What the server refuses then takes the person
- * back to the step that holds the field, its message on it; what no step asks — a rule about the
- * whole record, the server down — is said over the step they are on.
- *
- *     <Wizard entity={invoices} resource={invoices.newRef()} onDone={(invoice) => …}>
- *       <Wizard.Step id="customer" title="Cliente" fields={["customer_id", "invoice_date"]} />
- *       <Wizard.Step id="payment" title="Cobro" fields={["payment"]} nextLabel="Registrar factura">
- *         <Summary />
- *       </Wizard.Step>
- *     </Wizard>
- *
- * Context: a flow over one entity is that entity's record, not a state of its own — the draft,
- * the preview, the rules and the refusals are `useRecord`'s, and what may move on is what the
- * backend publishes (a required field, a field's error), never a rule written here. web-ui's
- * `StepFlow` draws the strip, the buttons and the blocked reason; its `Step` is a slot, so a
- * `Wizard.Step` is a MARK the root resolves (`web/parts.tsx`), never a component that draws one.
- * The step on screen can be the screen's (`step` / `onStepChange`: a window's `params`, so a
- * reload lands on it). Inside a step, a part of the application's reads the record with
- * `useWizardRecord()`.
- */
-
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
@@ -130,6 +106,29 @@ function stepsIn(children: ReactNode): WizardStepProps[] {
     .map((child) => (child as { props: WizardStepProps }).props);
 }
 
+/**
+ * A wizard: ONE record filled in steps. Each step names its fields; «Next» stays off while one of
+ * them lacks something — the reason beside it, in the model's words —; the last step names what
+ * finishing does, and finishing saves the record. What the server refuses then takes the person
+ * back to the step that holds the field, its message on it; what no step asks — a rule about the
+ * whole record, the server down — is said over the step they are on.
+ *
+ *     <Wizard entity={invoices} resource={invoices.newRef()} onDone={(invoice) => …}>
+ *       <Wizard.Step id="customer" title="Cliente" fields={["customer_id", "invoice_date"]} />
+ *       <Wizard.Step id="payment" title="Cobro" fields={["payment"]} nextLabel="Registrar factura">
+ *         <Summary />
+ *       </Wizard.Step>
+ *     </Wizard>
+ *
+ * Context: a flow over one entity is that entity's record, not a state of its own — the draft,
+ * the preview, the rules and the refusals are `useRecord`'s, and what may move on is what the
+ * backend publishes (a required field, a field's error), never a rule written here. web-ui's
+ * `StepFlow` draws the strip, the buttons and the blocked reason; its `Step` is a slot, so a
+ * `Wizard.Step` is a MARK the root resolves (`web/parts.tsx`), never a component that draws one.
+ * The step on screen can be the screen's (`step` / `onStepChange`: a window's `params`, so a
+ * reload lands on it). Inside a step, a part of the application's reads the record with
+ * `useWizardRecord()`.
+ */
 export function Wizard<T extends AnyRecord>({
   entity,
   resource,

@@ -180,7 +180,7 @@ export function useListColumns<T extends AnyRecord, O extends EntityOperations>(
       visibleColumns(arrangeColumns(shown, layout), laidOutIds(specs, layout)).map(
         (column) => ({
           id: column.id,
-          header: String(column.header),
+          header: column.header,
           numeric: column.numeric,
           // A state in a toned tag, as the table draws it — not a painted cell, which is how
           // a sheet marks a value out of range.
@@ -201,7 +201,7 @@ export function useListColumns<T extends AnyRecord, O extends EntityOperations>(
   const sortable = useMemo(
     () =>
       shown.flatMap(({ field, header, sortable: isSortable }) =>
-        isSortable === true && field !== undefined ? [{ field, label: String(header) }] : [],
+        isSortable === true && field !== undefined ? [{ field, label: header }] : [],
       ),
     [shown],
   );

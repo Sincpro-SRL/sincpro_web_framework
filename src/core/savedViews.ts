@@ -83,17 +83,17 @@ export function withInitial(
   );
 }
 
+function isSavedView(one: unknown): one is SavedView {
+  if (typeof one !== "object" || one === null) return false;
+  const kept = one as Readonly<Record<keyof SavedView, unknown>>;
+  return (
+    [kept.id, kept.name, kept.face].every((text) => typeof text === "string") &&
+    [kept.filters, kept.levels, kept.order].every((list) => Array.isArray(list))
+  );
+}
+
 /** What was kept, as views: anything that is not one — another version's, a hand's — is left
  *  out rather than breaking the list. */
 export function viewsFrom(kept: unknown): readonly SavedView[] {
-  if (!Array.isArray(kept)) return [];
-  return kept.filter(
-    (one): one is SavedView =>
-      typeof one === "object" &&
-      one !== null &&
-      typeof one.id === "string" &&
-      typeof one.name === "string" &&
-      typeof one.face === "string" &&
-      [one.filters, one.levels, one.order].every(Array.isArray),
-  );
+  return Array.isArray(kept) ? (kept as unknown[]).filter(isSavedView) : [];
 }

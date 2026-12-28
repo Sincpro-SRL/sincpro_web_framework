@@ -37,7 +37,7 @@ export function relatedOf<T>(value: unknown): Related<T> {
   // one2many cell of a page.
   if (Array.isArray(value))
     return {
-      items: value,
+      items: value as T[],
       count: { value: value.length, exact: true },
       cursor: null,
       partial: false,

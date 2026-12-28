@@ -206,6 +206,7 @@ same field. What is said of one name â€” required, read only, refused, missing â
 | `isPlaceOf(meta, name, place)`                   | whether what the server points at is that field, or inside it    |
 | `recordKeyOf(meta, record)` / `keyFieldOf(meta)` | what a record is asked for by, and the field that holds it       |
 | `recordNameOf(meta, record, locale)`             | what a person calls it                                           |
+| `keyTextOf(value)`                               | the text that tells a value from another: `""` for none          |
 
 ### A model by hand: `defineMeta`
 

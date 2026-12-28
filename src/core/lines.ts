@@ -1,7 +1,7 @@
 import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
 import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
 import { changeAt, fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
-import { identityFieldOf } from "@sincpro/web-framework/core/identity";
+import { identityFieldOf, keyTextOf } from "@sincpro/web-framework/core/identity";
 import {
   BOOKKEEPING,
   defaultFields,
@@ -28,8 +28,8 @@ let minted = 0;
 
 /** The key a line is drawn and found by: its identity, or a local one while it has none. */
 export function lineKey(line: AnyRecord, identity: string): string {
-  const own = line[identity];
-  if (own !== undefined && own !== null && own !== "") return String(own);
+  const own = keyTextOf(line[identity]);
+  if (own !== "") return own;
   let key = keys.get(line);
   if (key === undefined) {
     key = `new-${++minted}`;
@@ -141,7 +141,7 @@ export function isReference(field: FieldMeta | undefined): boolean {
  */
 export function editableLines(value: unknown, field?: FieldMeta): AnyRecord[] | null {
   if (isReference(field)) return null;
-  if (Array.isArray(value)) return value;
+  if (Array.isArray(value)) return value as AnyRecord[];
   const related = relatedOf<AnyRecord>(value);
   return related.partial ? null : [...related.items];
 }

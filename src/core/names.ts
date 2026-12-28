@@ -40,6 +40,8 @@ const SLICE = 100;
 
 type Waiting = Map<string, (name: string | undefined) => void>;
 
+type Shelf = { entity: Entity; names: Map<string, Promise<string | undefined>> };
+
 /** Whether an entity is searched on its own — not only under a record of another model. */
 export function searchedAlone(entity: Entity): boolean {
   return Object.keys(entity.operations.search.targets).every(
@@ -49,10 +51,7 @@ export function searchedAlone(entity: Entity): boolean {
 
 export function nameBook(transport: OperationTransport, metas: MetaStore): NameBook {
   /** By entity key: its model, and by record key the name, asked or answered. */
-  const known = new Map<
-    string,
-    { entity: Entity; names: Map<string, Promise<string | undefined>> }
-  >();
+  const known = new Map<string, Shelf>();
   /** By entity key: the keys waiting for the next request, and how to answer each. */
   const asking = new Map<string, { entity: Entity; waiting: Waiting }>();
 
@@ -93,7 +92,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
   return {
     nameOf(entity, id) {
       if (!searchedAlone(entity) || id === "") return Promise.resolve(undefined);
-      const shelf = known.get(entity.key) ?? { entity, names: new Map() };
+      const shelf: Shelf = known.get(entity.key) ?? { entity, names: new Map() };
       known.set(entity.key, shelf);
       const kept = shelf.names.get(id);
       if (kept !== undefined) return kept;

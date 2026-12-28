@@ -9,8 +9,8 @@ import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
 import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/entity/action";
 import type { AskField } from "@sincpro/web-framework/web/entity/ask";
+import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import { useChangeMany } from "@sincpro/web-framework/web/list/changeMany";
-import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { useEffect, useRef } from "react";
 
 /**
@@ -122,6 +122,8 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
     chosen,
     /** What the chosen rows start, floating in the dock. */
     dock: [...forChosen.dock, ...written, ...changing.dock],
+    /** The windows of the ones that bring their own (`DockedAction`). */
+    dialogs: forChosen.dialogs,
     /** The window of «Change a field…», while it is open. */
     window: changing.window,
     /** web-ui `List`'s `selection`, when the rows can be ticked. */

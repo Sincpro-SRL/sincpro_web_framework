@@ -25,18 +25,6 @@ import {
   dockedOf,
 } from "@sincpro/web-framework/web/entity/dock";
 
-/**
- * An entity's Command as a button: sent as it is, over the screens' transport.
- *
- * Context: the gesture is `ActionButton`'s — run on the click, or (`destructive`) ask the
- * server's dry run first and show what it would do; a refusal where it happened. An action that is
- * one of the application's own use cases — logic of its own, composed, traced as
- * `<context>/<Service>` — is a `ServiceButton`.
- *
- * One that needs input names the fields it asks for (`ask`): a dialog draws them as the
- * record's fields of the same name, filled from `record`, and what is filled goes in the body
- * beside `body`.
- */
 /** What a Command's button and dock action are given. */
 export type CommandActionProps<
   T extends AnyRecord,
@@ -64,6 +52,18 @@ export type CommandActionProps<
   onDone?: (answer: CommandAnswer<R, O, N>) => void;
 };
 
+/**
+ * An entity's Command as a button: sent as it is, over the screens' transport.
+ *
+ * Context: the gesture is `ActionButton`'s — run on the click, or (`destructive`) ask the
+ * server's dry run first and show what it would do; a refusal where it happened. An action that is
+ * one of the application's own use cases — logic of its own, composed, traced as
+ * `<context>/<Service>` — is a `ServiceButton`.
+ *
+ * One that needs input names the fields it asks for (`ask`): a dialog draws them as the
+ * record's fields of the same name, filled from `record`, and what is filled goes in the body
+ * beside `body`.
+ */
 export function CommandButton<
   T extends AnyRecord,
   R = unknown,

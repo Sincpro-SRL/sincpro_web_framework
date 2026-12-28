@@ -4,33 +4,32 @@ import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { keyTextOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { detailOf } from "@sincpro/web-framework/core/measure";
 import { fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { useListing } from "@sincpro/web-framework/react/useListing";
+import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import { useStages } from "@sincpro/web-framework/react/useStages";
 import { useTree } from "@sincpro/web-framework/react/useTree";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 import { useActionScope } from "@sincpro/web-framework/web/entity/action";
 import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
-import type {
-  EntityCalendar,
-  EntityCompare,
-  EntityGantt,
-  EntityMap as EntityMapAsked,
-  EntityPlan,
-  EntityQueue,
-  EntityReview,
-  EntityTimeline,
+import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
+import {
+  askedOf,
+  type EntityCalendar,
+  type EntityCompare,
+  type EntityGantt,
+  type EntityMap as EntityMapAsked,
+  type EntityPlan,
+  type EntityQueue,
+  type EntityReview,
+  type EntityTimeline,
 } from "@sincpro/web-framework/web/list/entityList/props";
-import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import {
-  type EntityListProps,
   type EntityListState,
   useEntityList,
 } from "@sincpro/web-framework/web/list/useEntityList";
@@ -62,24 +61,6 @@ import {
   type ReactNode,
   useContext,
 } from "react";
-
-export type {
-  EditableColumns,
-  EntityCalendar,
-  EntityCompare,
-  EntityEmpty,
-  EntityFace,
-  EntityGantt,
-  EntityListProps,
-  EntityListSet,
-  EntityMap,
-  EntityPlan,
-  EntityQueue,
-  EntityReview,
-  EntityTimeline,
-  NamedFilter,
-  View,
-} from "@sincpro/web-framework/web/list/useEntityList";
 
 /**
  * A whole collection from a `Listing`: the bar, the search, the set in the faces it offers, and
@@ -302,20 +283,13 @@ const Sheet = listPart<NoProps>(
       // does, instead of web-ui's fixed box — which suits a sheet of thousands, not a page.
       height="auto"
       columns={face.sheetColumns}
-      cell={(row, column) => {
-        const value = valueAt(meta, row, column.id);
-        return value === null || value === undefined
-          ? null
-          : (textOf(meta, column.id, value, locale) ?? String(value));
-      }}
+      cell={(row, column) => textOf(meta, column.id, valueAt(meta, row, column.id), locale)}
       // The tones the application gave its choices (`presented(entity, { tones })`): the same
       // colour a state has in the table, the record and its tag.
       tone={(row, column) => {
         const tones = face.tones?.[column.id];
-        const value = valueAt(meta, row, column.id);
-        return tones === undefined || value === null || value === undefined
-          ? undefined
-          : (tones[String(value)] ?? "neutral");
+        const value = keyTextOf(valueAt(meta, row, column.id));
+        return tones === undefined || value === "" ? undefined : (tones[value] ?? "neutral");
       }}
     />
   ),

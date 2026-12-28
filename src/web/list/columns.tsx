@@ -24,26 +24,6 @@ import {
 } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
-/**
- * The columns of a table, from the model: name the fields, the rest follows.
- *
- * Context: forge's lists wrote every column by hand — `header: "nombre"`, `value: (p) =>
- * p.display_name`, a date formatter per screen — while the server already said what each field
- * is called and what type it holds. Here a column is a NAME: its header is the model's label,
- * its cell the text the value reads as (`textOf`), its sort key the raw value, and whether it
- * can be ordered is what the server said (`sortable`). A cell is drawn by its TYPE: a choice is a
- * tag in the tone the application declared for its value (`presented(entity, { tones })`), a
- * yes/no a check, an amount the model draws as money is money. A cell that needs more — a link,
- * a figure of its own — is the one thing a screen writes (`cells`). A column that holds a key of
- * another record (`organo_id`, an `EntityID`) reads the record's name, as its picker does: every
- * key of the page asked in ONE request per entity (`useNameOf`), the key until it answers.
- *
- * A column the model adds up at a list's foot (`total`: `sum`, `avg`, `min`, `max`) declares it
- * (`aggregate`), with its own format: the foot reads «Bs 1.204,50» like the cells above it.
- *
- * The fields NOT named still exist: they come after, `optional` and hidden, so the columns
- * menu offers them and nobody edits the screen to see a field the server already sends.
- */
 /** The types whose value is one short thing, read whole. */
 const DATES = new Set(["date", "datetime", "time"]);
 
@@ -178,6 +158,26 @@ function columnOf<T extends AnyRecord>(
   };
 }
 
+/**
+ * The columns of a table, from the model: name the fields, the rest follows.
+ *
+ * Context: forge's lists wrote every column by hand — `header: "nombre"`, `value: (p) =>
+ * p.display_name`, a date formatter per screen — while the server already said what each field
+ * is called and what type it holds. Here a column is a NAME: its header is the model's label,
+ * its cell the text the value reads as (`textOf`), its sort key the raw value, and whether it
+ * can be ordered is what the server said (`sortable`). A cell is drawn by its TYPE: a choice is a
+ * tag in the tone the application declared for its value (`presented(entity, { tones })`), a
+ * yes/no a check, an amount the model draws as money is money. A cell that needs more — a link,
+ * a figure of its own — is the one thing a screen writes (`cells`). A column that holds a key of
+ * another record (`organo_id`, an `EntityID`) reads the record's name, as its picker does: every
+ * key of the page asked in ONE request per entity (`useNameOf`), the key until it answers.
+ *
+ * A column the model adds up at a list's foot (`total`: `sum`, `avg`, `min`, `max`) declares it
+ * (`aggregate`), with its own format: the foot reads «Bs 1.204,50» like the cells above it.
+ *
+ * The fields NOT named still exist: they come after, `optional` and hidden, so the columns
+ * menu offers them and nobody edits the screen to see a field the server already sends.
+ */
 export function columnsOf<T extends AnyRecord>(
   meta: Meta | null | undefined,
   names?: readonly string[],

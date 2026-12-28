@@ -4,11 +4,13 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
 import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
-import type { actionsOf } from "@sincpro/web-framework/web/list/dock";
+import type { actionsOf } from "@sincpro/web-framework/web/entity/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { part } from "@sincpro/web-framework/web/parts";
-import type { useConversationActivity } from "@sincpro/web-framework/web/record/conversation";
-import type { ConversationActivity } from "@sincpro/web-framework/web/record/conversation";
+import type {
+  ConversationActivity,
+  useConversationActivity,
+} from "@sincpro/web-framework/web/record/conversation";
 import type { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
 import type { OfferInDock } from "@sincpro/web-framework/web/workspace/recordScreen/dock";
 import type { ReloadControlProps, SmartLink } from "@sincpro/web-ui";

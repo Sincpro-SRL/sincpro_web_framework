@@ -66,7 +66,7 @@ const refuse = (route: string, status: number, problem: Record<string, unknown>)
  * written back it would remove every record it did not bring. Each refusal is a 422 pointing at
  * the value. A fake that took whatever came hid that the form sent the record whole.
  */
-function applied(
+export function applied(
   route: string,
   values: AnyRecord,
   fields: readonly string[],

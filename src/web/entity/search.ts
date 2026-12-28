@@ -2,6 +2,9 @@ import { choiceLabelOf, isRelational, type Meta } from "@sincpro/criteria";
 import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { ModelDefinition, SearchFacet } from "@sincpro/web-ui";
 
+/** The comparisons of a text a person types: never asked of a key. */
+const TYPED_TEXT: ReadonlySet<string> = new Set(["like", "starts with"]);
+
 /**
  * The model, as web-ui's search bar and criteria builder read it.
  *
@@ -22,9 +25,6 @@ import type { ModelDefinition, SearchFacet } from "@sincpro/web-ui";
  * the model with the text fields a person types into (`facetsOf`) — and the criteria builder the
  * whole one.
  */
-/** The comparisons of a text a person types: never asked of a key. */
-const TYPED_TEXT: ReadonlySet<string> = new Set(["like", "starts with"]);
-
 export function modelOf(
   meta: Meta,
   locale?: string,

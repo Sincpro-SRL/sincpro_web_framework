@@ -3,7 +3,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
-import type { EntityListProps } from "@sincpro/web-framework/web/list/useEntityList";
+import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
 import { useViewApi } from "@sincpro/web-framework/web/workspace/view";
 import type { ReactNode } from "react";
 

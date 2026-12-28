@@ -4,7 +4,7 @@ import { type EntityOperations, retryKeys, targeted } from "@sincpro/client-fram
 import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
 import type { BodyOf, CommandName } from "@sincpro/web-framework/core/command";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { RowAction } from "@sincpro/web-ui";
@@ -65,7 +65,6 @@ export function useRowCommands<
   // One key per row and Command, kept while it goes unanswered: retrying is the same gesture.
   const [keys] = useState(() => new Map<string, ReturnType<typeof retryKeys>>());
   const { entity, meta } = listing;
-  const key = keyFieldOf(meta);
 
   const run = useCallback(
     async (one: RowCommand<T>, row: T) => {
@@ -76,7 +75,7 @@ export function useRowCommands<
         (one.command === RESTORE ? entity.operations.restore : undefined);
       if (operation === undefined)
         throw new Error(`${entity.key} declares no command "${one.command}"`);
-      const id = String(row[key]);
+      const id = recordKeyOf(meta, row);
       const gesture = `${one.command}\u0000${id}`;
       const retry = keys.get(gesture) ?? retryKeys();
       keys.set(gesture, retry);
@@ -104,7 +103,7 @@ export function useRowCommands<
         });
       }
     },
-    [operations, entity, key, keys, listing],
+    [operations, entity, meta, keys, listing],
   );
 
   const rowActions = (row: T): readonly RowAction[] =>
@@ -117,7 +116,7 @@ export function useRowCommands<
         label: one.label,
         icon: one.icon,
         ...(one.tone === undefined ? {} : { tone: one.tone }),
-        disabled: running.has(`${one.command}\u0000${String(row[key])}`),
+        disabled: running.has(`${one.command}\u0000${recordKeyOf(meta, row)}`),
         onSelect: () => void run(one, row),
       }));
 

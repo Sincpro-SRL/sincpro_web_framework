@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnyRecord, choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   boxOf,
   calendarDateOf,
@@ -12,8 +12,8 @@ import {
   sameValue,
 } from "@sincpro/web-framework/core/catalog";
 import { differenceOf, operandOf } from "@sincpro/web-framework/core/comparison";
-import { fieldAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { nameFieldOf } from "@sincpro/web-framework/core/identity";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyTextOf, nameFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   defaultFields,
   fieldLabelOf,
@@ -25,29 +25,30 @@ import {
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
-import type {
-  EntityCalendar,
-  EntityCompare,
-  EntityGantt,
-  EntityMap,
-  EntityPlan,
-  EntityQueue,
-  EntityReview,
-  EntityTimeline,
+import {
+  askedOf,
+  type EntityCalendar,
+  type EntityCompare,
+  type EntityGantt,
+  type EntityMap,
+  type EntityPlan,
+  type EntityQueue,
+  type EntityReview,
+  type EntityTimeline,
 } from "@sincpro/web-framework/web/list/entityList/props";
-import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
-import type {
-  CompareField,
-  ListCalendar,
-  ListCompare,
-  ListGantt,
-  ListPlan,
-  ListQueue,
-  ListReview,
-  ListTimeline,
-  Tone,
+import {
+  type CompareField,
+  ComparisonDelta,
+  type ListCalendar,
+  type ListCompare,
+  type ListGantt,
+  type ListPlan,
+  type ListQueue,
+  type ListReview,
+  type ListTimeline,
+  Tag,
+  type Tone,
 } from "@sincpro/web-ui";
-import { ComparisonDelta, Tag } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /**
@@ -83,14 +84,8 @@ function queueLookOf<T extends AnyRecord>(asked: {
     numbered: queue?.numbered ?? (queue?.options?.positionOf !== undefined || !partial),
     categoryOf:
       category === undefined ? undefined : (row: T) => categoryOf(meta, row, category),
-    categoryLabel:
-      category === undefined
-        ? undefined
-        : (id: string) => {
-            const place = fieldAt(meta, category);
-            return id === "" ? id : choiceLabelOf(place.meta, place.name, id, locale);
-          },
-    categories: category === undefined ? undefined : categoriesOf(meta, category, locale),
+    categories:
+      category === undefined ? undefined : categoriesOf(meta, category, locale, listing.rows),
     metaOf: (row: T) => {
       const named = nameFieldOf(meta);
       const fact = shownOf(meta, columns, undefined).find((name) => name !== named);
@@ -117,14 +112,17 @@ function toneOfRecord<T extends AnyRecord>(
   if (tones === undefined || state === undefined) return undefined;
   const ofState = tones[state];
   if (ofState === undefined) return undefined;
-  return (row) => ofState[String(valueAt(listing.meta, row, state))] ?? "neutral";
+  return (row) => ofState[keyTextOf(valueAt(listing.meta, row, state))] ?? "neutral";
 }
+
+/** The plus a difference is read with; a minus comes with the number. */
+const signOf = ({ isPositive }: { isPositive: boolean }) => (isPositive ? "+" : "");
 
 function compareFieldsOf<T extends AnyRecord>(
   listing: Listing<T>,
   names: readonly string[],
   cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined,
-  config: EntityCompare<T> | undefined,
+  compared: EntityCompare<T> | undefined,
 ): CompareField<T>[] {
   const { meta, locale } = listing;
   const tones = presentationOf(listing.entity).tones;
@@ -135,10 +133,10 @@ function compareFieldsOf<T extends AnyRecord>(
     const { numeric } = view;
     const read = (item: T) => valueAt(meta, item, name);
     const amount = (item: T) => operandOf(read(item));
-    const best = config?.best?.[name];
+    const best = compared?.best?.[name];
     const format = (value: string, currency?: string) =>
       textOf(meta, name, currency ? { amount: value, currency } : value, locale);
-    const widget = config?.widgets?.[name];
+    const widget = compared?.widgets?.[name];
     return {
       id: name,
       label: view.label,
@@ -160,25 +158,20 @@ function compareFieldsOf<T extends AnyRecord>(
             }
           : undefined,
       difference:
-        numeric && config?.delta?.includes(name)
+        numeric && compared?.delta?.includes(name)
           ? (item, reference) => {
-              const diff = differenceOf(read(item), read(reference));
-              if (!diff || diff.change.isZero) return null;
-              const sign = diff.change.isPositive ? "+" : "";
+              const difference = differenceOf(read(item), read(reference));
+              if (!difference || difference.change.isZero) return null;
+              const { change, percent, currency } = difference;
+              const share =
+                percent === null ? null : numberTextOf(percent.toString(), locale);
               return (
                 <ComparisonDelta
-                  change={
-                    <>
-                      {sign}
-                      {format(diff.change.toString(), diff.currency)}
-                    </>
-                  }
+                  change={`${signOf(change)}${format(change.toString(), currency) ?? ""}`}
                   percent={
-                    diff.percent === null
+                    percent === null || share === null
                       ? undefined
-                      : (diff.percent.isPositive ? "+" : "") +
-                        numberTextOf(diff.percent.toString(), locale) +
-                        "%"
+                      : `${signOf(percent)}${share}%`
                   }
                 />
               );
@@ -192,7 +185,7 @@ function compareFieldsOf<T extends AnyRecord>(
               const value = valueAt(meta, row, name);
               const word = textOf(meta, name, value, locale);
               return word === null ? null : (
-                <Tag tone={fieldTones[String(value)] ?? "neutral"}>{word}</Tag>
+                <Tag tone={fieldTones[keyTextOf(value)] ?? "neutral"}>{word}</Tag>
               );
             }),
       ...widget,
@@ -283,7 +276,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
   const rangeFor = (face: EntityTimeline<T> | EntityCalendar<T>) =>
     face.range
       ? (start: Date, end: Date) => {
-          listing.setViewport?.(periodOf(meta, face, start, end) as Expression<T>);
+          listing.setViewport?.(periodOf(meta, face, start, end));
           face.options?.onRangeChange?.(start, end);
         }
       : face.options?.onRangeChange;
@@ -341,10 +334,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             calendarDateOf(valueAt(meta, row, timelineAsked.start)) ??
             MISSING_DATE,
           rowOf: (row) => categoryOf(meta, row, timelineAsked.row),
-          rows: categoriesOf(meta, timelineAsked.row, locale)?.map((one) => ({
-            id: one.id,
-            label: one.label,
-          })),
+          rows: categoriesOf(meta, timelineAsked.row, locale, listing.rows),
           ...timelineAsked.options,
           onRangeChange: rangeFor(timelineAsked),
         };

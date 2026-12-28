@@ -1,8 +1,7 @@
 "use client";
 
 import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { nameOf } from "@sincpro/criteria";
+import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { refusalOf } from "@sincpro/web-framework/core/explain";

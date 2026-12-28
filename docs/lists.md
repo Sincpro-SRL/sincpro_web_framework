@@ -48,6 +48,9 @@ what the database could sum in one statement.
   `compare`, `review`, `calendar={{ start: "invoice_date" }}`, `map={{ lat, lng }}`. The
   queue preserves server order. Compare requires the entire chosen subset in hand.
   Calendar and timeline can ask for a period with `range: true`. The map loads Leaflet only when that face is drawn.
+  A queue by a choice has its lanes in the model's order; one by a relation — a queue or a
+  timeline by who does it — names each lane by its record, and the records of nobody have a lane
+  of their own (`categoriesOf`).
 - **A named slice is data.** `defineList(entity, { id, title, scope })` is a list with a fixed
   scope that the person's filters can only narrow; `listView` opens it in the workspace.
 
@@ -278,6 +281,10 @@ const chosen = useSelection(listing);
 useChosenGroups(chosen, groups); // `EntityList` does it itself
 ```
 
+What the chosen rows offer is `selectionActions={(chosen) => [ … ]}`: actions as data, and one that
+asks for something first brings its own window (`useServiceAction`, `useCommandAction`), as in
+`actions`.
+
 A group chosen whole that ends up past the pages of groups read keeps the last count known of it.
 Story 119; the order in which answers land is proved by `tests/listingAtRandom.test.tsx` and
 `tests/groupsAtRandom.test.tsx`.
@@ -294,6 +301,9 @@ application's control. Each record is read and saved as its own form saves it, w
 per record: one its model makes read only, one that would lack a required field, one the person
 keeps a draft of and one somebody saved first are named with their reason, and the others go on.
 Nothing is emptied unless «Leave it empty» says so. At most 200 at once.
+
+A part of a value the record embeds is changed by its name, and each record keeps the rest of its
+own: `changeMany={["receipt.number"]}`.
 
 A screen with its own gesture uses the hook: `useBatchEdit(invoices).run(selection, { due_date })`.
 Story 112.

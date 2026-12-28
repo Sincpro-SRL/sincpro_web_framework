@@ -856,7 +856,8 @@ export class RecordSession<T extends AnyRecord> {
     if (edit === undefined) return;
     // After what is on its way: a second one, pressed before the first answered, is kept over the
     // version the first one left.
-    const before = [...this.held.keys(), this.coming?.landed];
+    const before: Promise<unknown>[] = [...this.held.keys()];
+    if (this.coming !== null) before.push(this.coming.landed);
     // While a save travels there is nothing to keep: what is typed since stays, dirty.
     const work = Promise.all(before).then(
       () => this.isOpen() && this.sent === null && this.keepDraft(edit),

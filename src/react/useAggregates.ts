@@ -162,7 +162,7 @@ function openedOf(resource: AggregateResource): Opened {
   if (resource === null || resource === undefined || resource === "") return NONE;
   if (typeof resource === "string") return storedAs(resource);
   return resource.id === undefined || resource.id === ""
-    ? { key: `new ${String(resource.params?.[WITH_PARAM] ?? "")}`, resource }
+    ? { key: `new ${resource.params?.[WITH_PARAM] ?? ""}`, resource }
     : { ...storedAs(resource.id), resource };
 }
 

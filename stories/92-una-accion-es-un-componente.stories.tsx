@@ -590,6 +590,42 @@ export const AccionesDeLaBarra: Story = {
   },
 };
 
+/** What the chosen rows start may bring its own window too: the list draws it. */
+function ConVentanaSobreLoElegido() {
+  const listing = useListing(facturas, { pageSize: 20 });
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <EntityList
+      listing={listing}
+      columns={["number", "state"]}
+      selectionActions={(elegidas): DockedAction[] => [
+        {
+          action: {
+            id: "archivar",
+            label: `Archivar (${elegidas.size})`,
+            onSelect: () => setAbierta(true),
+          },
+          dialog: abierta ? <p className="text-ink">Se archivan {elegidas.size}</p> : null,
+        },
+      ]}
+    />
+  );
+}
+
+export const LoElegidoConSuVentana: Story = {
+  render: () => <ConVentanaSobreLoElegido />,
+  decorators: conServidor().decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("1–20");
+    const boxes = await canvas.findAllByRole("checkbox");
+    await userEvent.click(boxes[1]!);
+    await userEvent.click(boxes[2]!);
+    await userEvent.click(await canvas.findByRole("button", { name: "Archivar (2)" }));
+    await expect(await canvas.findByText("Se archivan 2")).toBeVisible();
+  },
+};
+
 /** The record's actions: on the record, beside the default screen. */
 function FacturaConAcciones() {
   return (

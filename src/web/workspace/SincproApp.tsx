@@ -68,6 +68,28 @@ import {
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 /**
+ * The framework's search of a relation's records for every web-ui bar and builder below — a
+ * screen's own `SearchBar` included —, unless the application put its own around the app.
+ * Inside the `FrameworkProvider`: it searches through the screens' operations.
+ */
+function FrameworkSearch({ children }: { children: ReactNode }) {
+  const framework = useSearchRecords();
+  const outer = useSearchSettings();
+  return (
+    <SearchProvider searchRecords={outer.searchRecords ?? framework}>
+      {children}
+    </SearchProvider>
+  );
+}
+
+/** A view that broke while drawing, told to the process's error reporter: `view <ref>`. */
+const reportViewError: OnViewError = (error, { resource }) =>
+  reportError(error, `view ${formatRef(resource)}`);
+
+const NO_VIEWS: readonly ViewSpec[] = [];
+const NO_BOUNDED_CONTEXTS: readonly BoundedContextScreens[] = [];
+
+/**
  * The application context in one place: who answers (the operations), in which language, which
  * model definitions are already known, the toasts, and the workspace with its views, ⌘K and
  * shortcuts — which «?» lists.
@@ -94,28 +116,6 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
  *       <SincproApp boundedContexts={[members, billing]} />
  *     </FrameworkProvider>
  */
-/**
- * The framework's search of a relation's records for every web-ui bar and builder below — a
- * screen's own `SearchBar` included —, unless the application put its own around the app.
- * Inside the `FrameworkProvider`: it searches through the screens' operations.
- */
-function FrameworkSearch({ children }: { children: ReactNode }) {
-  const framework = useSearchRecords();
-  const outer = useSearchSettings();
-  return (
-    <SearchProvider searchRecords={outer.searchRecords ?? framework}>
-      {children}
-    </SearchProvider>
-  );
-}
-
-/** A view that broke while drawing, told to the process's error reporter: `view <ref>`. */
-const reportViewError: OnViewError = (error, { resource }) =>
-  reportError(error, `view ${formatRef(resource)}`);
-
-const NO_VIEWS: readonly ViewSpec[] = [];
-const NO_BOUNDED_CONTEXTS: readonly BoundedContextScreens[] = [];
-
 export function SincproApp({
   operations,
   transport,

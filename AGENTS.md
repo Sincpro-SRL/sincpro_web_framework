@@ -70,6 +70,9 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **An assertion never silences the compiler** (eslint, in `src/`): no `as unknown as` — type what is
   built, or say in an `eslint-disable` why it cannot be. A type is imported and re-exported as one
   (`import type {…}`): with `verbatimModuleSyntax`, `import { type X }` still loads the module.
+- **A name has one door, its folder's `index.ts`, and no value goes untyped** (eslint, in `src/`): no
+  other module re-exports one; an `any` — what `JSON.parse`, `Array.isArray` or a loose `Map` answers —
+  is given its type where it comes in; a promise nobody waits for says so (`void`).
 - **Built for millions.** Never filter, order, count or group on the page; never grow a page
   without a ceiling (`pages` is the default paging); never fetch a whole table to search it.
   A new collection piece proves it on story 15's 200 000 rows.

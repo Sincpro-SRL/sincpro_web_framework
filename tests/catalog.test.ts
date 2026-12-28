@@ -49,6 +49,32 @@ test("a choice's lanes keep the model's order and its words", () => {
   assert.equal(categoryOf(facturaMeta, { state: "paid" }, "state"), "paid");
 });
 
+test("the lanes of a relation are the records it points at, each by its name", () => {
+  const globex = { customer_id: "c1", customer: { id: "c1", name: "Globex" } };
+  // Only the record came, or only its key: the same customer, and as much of it as is known.
+  const umbrella = { customer: { id: "c2", name: "Umbrella" } };
+  const byKey = { customer_id: "c3" };
+  const records = [umbrella, {}, globex, byKey, globex];
+  for (const name of ["customer", "customer_id"])
+    assert.deepEqual(categoriesOf(facturaMeta, name, "es", records), [
+      { id: "c2", label: "Umbrella" },
+      { id: "c1", label: "Globex" },
+      { id: "c3", label: "c3" },
+      { id: "", label: "No value" },
+    ]);
+  assert.equal(categoryOf(facturaMeta, umbrella, "customer_id"), "c2");
+});
+
+test("a choice's lanes are followed by what the records say that the model does not", () => {
+  const records = [{ state: "paid" }, { state: "lost" }, { state: null }];
+  assert.deepEqual(categoriesOf(facturaMeta, "state", "es", records)?.slice(4), [
+    { id: "lost", label: "lost" },
+    { id: "", label: "No value" },
+  ]);
+  // Nobody without one: no lane for it.
+  assert.equal(categoriesOf(facturaMeta, "state", "es", [{ state: "paid" }])?.length, 4);
+});
+
 test("a record without both coordinates is unplaced; a box defaults its size", () => {
   assert.deepEqual(pointOf(null, { lat: "-17.78", lng: -63.18 }, "lat", "lng"), {
     lat: -17.78,

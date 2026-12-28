@@ -33,6 +33,26 @@ const NO_REHEARSAL = async (_asked: Asked): Promise<Rehearsal | undefined> => un
 /** What a use case that asks nothing receives. */
 const NOTHING_ASKED: Asked = {};
 
+/** What a use case's button and dock action are given. */
+export type ServiceActionProps<R, F extends readonly AskField[] = readonly AskField[]> = {
+  label: string;
+  /** The use case, executed on its bounded context — with what was asked, when it asks. */
+  run: (asked: AnswersOf<F>) => Promise<R>;
+  /** The same use case run dry — what it would do, nothing touched —, asked before `run`. */
+  rehearse?: (asked: AnswersOf<F>) => Promise<Rehearsal>;
+  /** Not offered right now. The use case still decides. */
+  disabled?: boolean;
+  /** The fields it asks for before it runs: `["areas"]`. They type what `run` receives. */
+  ask?: F;
+  /** Whose fields `ask` names: their labels, choices and controls. */
+  entity?: Entity;
+  /** The record it acts on: what the asked fields start with. */
+  record?: AnyRecord;
+  /** What its window says — its title (the label without «…» by default), a sentence under it. */
+  dialog?: ActionDialog;
+  onDone?: (answer: R) => void;
+};
+
 /**
  * One of the application's use cases as a button — its Feature or ApplicationService, run on its
  * bounded context.
@@ -60,26 +80,6 @@ const NOTHING_ASKED: Asked = {};
  *
  * What `run` receives is typed by `ask` (`AnswersOf`): `motivo` above is a `string`, given.
  */
-/** What a use case's button and dock action are given. */
-export type ServiceActionProps<R, F extends readonly AskField[] = readonly AskField[]> = {
-  label: string;
-  /** The use case, executed on its bounded context — with what was asked, when it asks. */
-  run: (asked: AnswersOf<F>) => Promise<R>;
-  /** The same use case run dry — what it would do, nothing touched —, asked before `run`. */
-  rehearse?: (asked: AnswersOf<F>) => Promise<Rehearsal>;
-  /** Not offered right now. The use case still decides. */
-  disabled?: boolean;
-  /** The fields it asks for before it runs: `["areas"]`. They type what `run` receives. */
-  ask?: F;
-  /** Whose fields `ask` names: their labels, choices and controls. */
-  entity?: Entity;
-  /** The record it acts on: what the asked fields start with. */
-  record?: AnyRecord;
-  /** What its window says — its title (the label without «…» by default), a sentence under it. */
-  dialog?: ActionDialog;
-  onDone?: (answer: R) => void;
-};
-
 export function ServiceButton<R, const F extends readonly AskField[] = readonly AskField[]>({
   role = "secondary",
   ...props

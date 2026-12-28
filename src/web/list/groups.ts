@@ -1,10 +1,12 @@
 import type { AnyRecord, Bucket, FieldMeta, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
+import { groupKeyOf } from "@sincpro/web-framework/core/groups";
+import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { detailOf } from "@sincpro/web-framework/core/measure";
 import { fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import type { GroupLevel, Groups } from "@sincpro/web-framework/react/useGroups";
+import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import {
   dateLabel,
   type GroupableField,
@@ -231,8 +233,7 @@ export function pilesOf<T extends AnyRecord>(
     depth: number,
   ): Pile<T>[] =>
     level.map((bucket) => {
-      const key =
-        bucket.value === null || bucket.value === undefined ? "" : String(bucket.value);
+      const key = groupKeyOf(bucket);
       const path = [...above, key];
       bucketAt.set(pathKey(path), bucket);
       const deepest =

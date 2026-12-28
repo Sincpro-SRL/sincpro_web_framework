@@ -1,6 +1,13 @@
+import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import type { ActionGesture } from "@sincpro/web-framework/web/entity/ActionButton";
 import type { DockAction } from "@sincpro/web-ui";
-import type { ReactNode } from "react";
+import {
+  createElement,
+  Fragment,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 
 /**
  * An action for a dock — web-ui's `Record.Dock` and `List.Dock`, which the application's view
@@ -51,7 +58,57 @@ export function dockedOf(
   };
 }
 
-/** An action that brings its own dialog, told from one that is only data. */
-export function isDocked(one: unknown): one is DockedAction {
+/**
+ * A screen's actions: as DATA — web-ui's `DockAction`s, which the application's view style
+ * draws (the bar's buttons in `traditional`, one pill floating at the bottom in `modern`) — or
+ * drawn by hand, a node that stays where it is put.
+ *
+ *     actions={[{ id: "import", label: "Importar", icon: Upload, onSelect: importar }]}
+ *     actions={[aprobar]}                    // `useServiceAction`'s: the screen draws its window
+ *     actions={<ImportarColegiados />}       // drawn by hand, in the bar
+ */
+export type ScreenActions = readonly (DockAction | DockedAction | Hole)[] | ReactNode;
+
+/** An action that brings its own window, told from one that is only data. */
+function isDocked(one: unknown): one is DockedAction {
   return typeof one === "object" && one !== null && "action" in one && "dialog" in one;
+}
+
+/** One action as data: an object with its id and its words, not an element. */
+function isDockAction(one: unknown): one is DockAction {
+  return (
+    typeof one === "object" &&
+    one !== null &&
+    !isValidElement(one) &&
+    "id" in one &&
+    "label" in one
+  );
+}
+
+const isOffered = (one: unknown): one is DockAction | DockedAction =>
+  isDocked(one) || isDockAction(one);
+
+/**
+ * The actions split by who draws them: `dock`, the ones given as data, for the view style, and
+ * `dialogs`, the windows they open, for the screen; `drawn`, a node drawn by hand, to put where
+ * it goes — `null` when there is none.
+ */
+export function actionsOf(actions: ScreenActions): {
+  dock: readonly DockAction[];
+  dialogs: readonly ReactElement[];
+  drawn: ReactNode;
+} {
+  if (actions === undefined || actions === null || actions === false)
+    return { dock: [], dialogs: [], drawn: null };
+  // `can(X) && { … }` leaves a hole where it does not hold (`core/holes.ts`).
+  const given: unknown[] | null = Array.isArray(actions) ? filled<unknown>(actions) : null;
+  if (given?.every(isOffered) !== true)
+    return { dock: [], dialogs: [], drawn: actions as ReactNode };
+  return {
+    dock: given.map((one) => (isDocked(one) ? one.action : one)),
+    dialogs: given
+      .filter(isDocked)
+      .map(({ action, dialog }) => createElement(Fragment, { key: action.id }, dialog)),
+    drawn: null,
+  };
 }
