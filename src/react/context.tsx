@@ -90,51 +90,10 @@ export type People = (who: readonly string[]) => Promise<Readonly<Record<string,
 const FrameworkContext = createContext<FrameworkContextValue | null>(null);
 
 /**
- * Who answers, in which language a screen reads, and which model definitions are already
- * known — for everything under it.
- *
- * Context: a view receives its record reference and nothing else — the composer hands it no
- * client on purpose — so the transport reaches it through context, set once where the
- * application starts.
- *
- * This is the GLOBAL part, and only that. What an OPENING carries is the composer's, and it
- * already has it: `params` on the reference (a company, a filter, a default — survives a reload
- * and a link), `api.over` (in a modal, the record it covers), `pick(…, { question })` +
- * `api.choosing` (what a chooser was asked, in memory) and `api.context` (what the user is on,
- * what is selected). Read `~/dev/sincpro_web_composer/README.md` before writing a second one
- * here. A value the backend must see on every request (the active company) goes in the
- * process's context (`processContext.set({ company_id })`, @sincpro/client-framework): every
- * request under this provider carries it in `sincpro-context` (`screensOperations`), and a change
- * reads every screen again. The language is one of those values: the provider puts its `locale`
- * there as `lang`, so what the server writes in the call's language — a dry run's «Se eliminará
- * «F-0042»», a use case's message — comes in the screen's. An application that sets `lang`
- * itself keeps its own.
- *
- * What was written is the process's too (`processChanges`, @sincpro/client-framework): every write
- * a transport of the framework sends is announced there, whoever sent it — a screen, or a use
- * case's generated client. A reading on screen follows it (`useWrites`) and reads again when a
- * write touches what it shows; the names in cells (`useNameOf`) are asked through one book per
- * transport and company (`nameBook`), and forget what a write touches.
+ * What a `<FrameworkProvider>` takes: who answers, what is known before asking, and how the
+ * business reads and writes its values.
  */
-export function FrameworkProvider({
-  operations,
-  transport,
-  locale,
-  metas: seed,
-  entities = NO_ENTITIES,
-  timeZone,
-  dateStyle = "numeric",
-  currency,
-  region,
-  events = NO_EVENTS,
-  richText = NO_RICH_TEXT,
-  uploads,
-  savedViews,
-  people,
-  changes = processChanges,
-  notices,
-  children,
-}: {
+export type FrameworkProviderProps = {
   /** The operations every screen reads and writes through — `restOperations(…)`,
    *  `jsonRpcOperations(…)`, a cache over one (`cachedOperations`). */
   operations: OperationTransport;
@@ -197,7 +156,54 @@ export function FrameworkProvider({
    */
   notices?: NoticeHub;
   children: ReactNode;
-}) {
+};
+
+/**
+ * Who answers, in which language a screen reads, and which model definitions are already
+ * known — for everything under it.
+ *
+ * Context: a view receives its record reference and nothing else — the composer hands it no
+ * client on purpose — so the transport reaches it through context, set once where the
+ * application starts.
+ *
+ * This is the GLOBAL part, and only that. What an OPENING carries is the composer's, and it
+ * already has it: `params` on the reference (a company, a filter, a default — survives a reload
+ * and a link), `api.over` (in a modal, the record it covers), `pick(…, { question })` +
+ * `api.choosing` (what a chooser was asked, in memory) and `api.context` (what the user is on,
+ * what is selected). Read `~/dev/sincpro_web_composer/README.md` before writing a second one
+ * here. A value the backend must see on every request (the active company) goes in the
+ * process's context (`processContext.set({ company_id })`, @sincpro/client-framework): every
+ * request under this provider carries it in `sincpro-context` (`screensOperations`), and a change
+ * reads every screen again. The language is one of those values: the provider puts its `locale`
+ * there as `lang`, so what the server writes in the call's language — a dry run's «Se eliminará
+ * «F-0042»», a use case's message — comes in the screen's. An application that sets `lang`
+ * itself keeps its own.
+ *
+ * What was written is the process's too (`processChanges`, @sincpro/client-framework): every write
+ * a transport of the framework sends is announced there, whoever sent it — a screen, or a use
+ * case's generated client. A reading on screen follows it (`useWrites`) and reads again when a
+ * write touches what it shows; the names in cells (`useNameOf`) are asked through one book per
+ * transport and company (`nameBook`), and forget what a write touches.
+ */
+export function FrameworkProvider({
+  operations,
+  transport,
+  locale,
+  metas: seed,
+  entities = NO_ENTITIES,
+  timeZone,
+  dateStyle = "numeric",
+  currency,
+  region,
+  events = NO_EVENTS,
+  richText = NO_RICH_TEXT,
+  uploads,
+  savedViews,
+  people,
+  changes = processChanges,
+  notices,
+  children,
+}: FrameworkProviderProps) {
   // Installed before the children draw, and again when it changes (another company): the
   // formatters read it, so it cannot wait for an effect.
   const zoned = useRef<string | undefined | null>(null);

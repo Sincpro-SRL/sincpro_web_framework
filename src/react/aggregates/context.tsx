@@ -21,6 +21,15 @@ import {
 export const AggregatesContext = createContext<Aggregates | null>(null);
 
 /**
+ * What an `<AggregatesProvider>` takes: the aggregates of the screen, as `useAggregates`
+ * answers them.
+ */
+export type AggregatesProviderProps<Records extends AggregateRecords> = {
+  aggregates: Aggregates<Records>;
+  children?: ReactNode;
+};
+
+/**
  * Shares the aggregates of a screen with everything under it, so that a section — the invoice's
  * form, the delivery's card, the save button — is written once and placed anywhere: it asks for
  * its aggregate by entity, and no screen hands it down.
@@ -37,10 +46,7 @@ export const AggregatesContext = createContext<Aggregates | null>(null);
 export function AggregatesProvider<Records extends AggregateRecords>({
   aggregates,
   children,
-}: {
-  aggregates: Aggregates<Records>;
-  children?: ReactNode;
-}) {
+}: AggregatesProviderProps<Records>) {
   return (
     <AggregatesContext.Provider value={aggregates}>{children}</AggregatesContext.Provider>
   );

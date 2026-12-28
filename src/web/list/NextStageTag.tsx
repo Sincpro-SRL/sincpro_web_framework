@@ -10,6 +10,14 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import { Tag } from "@sincpro/web-ui";
 
+/** What a `<NextStageTag>` takes: the record, its entity, and how its stages are read. */
+export type NextStageTagProps<T extends AnyRecord> = StagesProps & {
+  /** Whose stages they are. */
+  entity: Entity<T>;
+  /** The record, as the list read it. */
+  record: T;
+};
+
 /**
  * What holds a record back from its next stage — «Falta: Packing list» —, or that nothing does:
  * «Listo para Embarcada». For a row, a card or a cell of a list of records on their way.
@@ -25,7 +33,7 @@ export function NextStageTag<T extends AnyRecord>({
   entity,
   record,
   ...asked
-}: StagesProps & { entity: Entity<T>; record: T }) {
+}: NextStageTagProps<T>) {
   const { metas, locale } = useFramework();
   const meta = knownModelOf(metas, entity);
   const way = wayOf("NextStageTag", entity, meta, asked);

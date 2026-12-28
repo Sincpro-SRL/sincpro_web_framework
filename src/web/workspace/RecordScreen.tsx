@@ -83,6 +83,7 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
   RecordScreenOptions<T>,
   "unsaved"
 > & {
+  /** Whose record it is. */
   entity: Entity<T>;
   /** The record it shows. Without it, the view's it is drawn in (`useView()`): a view's
    *  screen writes `<RecordScreen entity={…} />`, nothing handed down. */
@@ -278,6 +279,12 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Activity,
 });
 
+/** What an `<EntityRecord>` takes: a record's screen, without a tree of its own. */
+export type EntityRecordProps<T extends AnyRecord> = Omit<
+  RecordScreenProps<T>,
+  "children" | "history"
+>;
+
 /**
  * The record of an entity, drawn from its model — the screen `entityView` opens when the
  * application writes none: in the page, a modal, the preview or a panel, the same. It is
@@ -288,8 +295,6 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
  *       <EntityRecord {...props} entity={invoices} fields={["customer_id", "due_date"]}
  *         actions={(invoice) => <CommandButton entity={invoices} command="post" … />} /> })
  */
-export function EntityRecord<T extends AnyRecord>(
-  props: Omit<RecordScreenProps<T>, "children" | "history">,
-) {
+export function EntityRecord<T extends AnyRecord>(props: EntityRecordProps<T>) {
   return <RecordScreen {...props} />;
 }

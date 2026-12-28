@@ -27,6 +27,24 @@ export type FileLook = {
   accept?: string;
 };
 
+/** What a `<FileControl>` takes: its field, how a file is given, and who is told of it. */
+export type FileControlProps = FileLook & {
+  /** The field: its value, how to change it, and its state. */
+  control: FieldControl;
+  /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
+  image?: boolean;
+  /** What the record holds as saved: what a file sent and not saved yet gives way to when it is
+   *  taken back. Absent, what the field held before it. */
+  stored?: unknown;
+  /** What to do once the bytes are there; by default the field takes `Published.value`. */
+  onKept?: (published: Published) => void;
+  /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
+   *  pressed meanwhile waits for it). */
+  onSending?: (work: Promise<boolean>) => void;
+  /** Whether it shows one that did not get there (`Editing.notSent`). */
+  onNotSent?: (is: boolean) => void;
+};
+
 /**
  * A record's file or picture, given by a person: what it holds now — its picture or its kind,
  * the name it was sent with —, in the zone that takes another — dropped, pasted or chosen —, its
@@ -51,21 +69,7 @@ export function FileControl({
   onKept,
   onSending,
   onNotSent,
-}: FileLook & {
-  control: FieldControl;
-  /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
-  image?: boolean;
-  /** What the record holds as saved: what a file sent and not saved yet gives way to when it is
-   *  taken back. Absent, what the field held before it. */
-  stored?: unknown;
-  /** What to do once the bytes are there; by default the field takes `Published.value`. */
-  onKept?: (published: Published) => void;
-  /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
-   *  pressed meanwhile waits for it). */
-  onSending?: (work: Promise<boolean>) => void;
-  /** Whether it shows one that did not get there (`Editing.notSent`). */
-  onNotSent?: (is: boolean) => void;
-}) {
+}: FileControlProps) {
   const upload = useUpload(control.about ?? { entity: "", id: null, field: control.label });
   // The file just sent, shown by its name while the field holds what it answered — until the
   // record holds it as a stored file, or the edit is discarded.

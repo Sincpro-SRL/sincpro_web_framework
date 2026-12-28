@@ -47,6 +47,7 @@ export type EntityListProps<
   T extends AnyRecord,
   Operations extends EntityOperations = EntityOperations,
 > = {
+  /** What it draws, as it is read: `useListing(invoices)`, of an entity or of a named list. */
   listing: Listing<T, Operations>;
   /**
    * The workspace this list is a view of. With it, a row opens its record as a page, the
@@ -103,7 +104,9 @@ export type EntityListProps<
     | undefined;
   /** Without it, the model's own name. */
   title?: string | undefined;
+  /** What this list is, under its name. */
   description?: string | undefined;
+  /** Where it hangs from: the steps before its name, each a way back. */
   crumbs?: readonly ListCrumb[] | undefined;
   /**
    * What the list starts — «Importar», «Exportar ▸» —, beside «Nuevo». As data (`DockAction`s)
@@ -114,7 +117,9 @@ export type EntityListProps<
    * `RecordScreen` does. Or written as `<Action>`s in `EntityList.Actions`.
    */
   actions?: ScreenActions | undefined;
+  /** A row was pressed. Without it and with `api`, its record opens in the workspace. */
   onOpen?: ((row: T) => void) | undefined;
+  /** A look at a row's record without leaving the list (👁). With `api`, the workspace's. */
   onPeek?: ((row: T) => void) | undefined;
   /**
    * Where a row's record may open besides a press (the page): a look (👁), a modal, beside, a
@@ -473,6 +478,29 @@ export function configuredViews(
   asked: Readonly<Partial<Record<(typeof CONFIGURED)[number], unknown>>>,
 ): View[] {
   return CONFIGURED.filter((view) => asked[view] !== undefined);
+}
+
+/**
+ * The faces a list offers, in switcher order: the ones the screen names, else those its tree writes,
+ * else the named list's. With none said, every one the columns make and the ones `configured`; inside
+ * a record, the table.
+ */
+export function viewsOf({
+  asked,
+  written,
+  named,
+  configured,
+  embedded,
+}: {
+  asked: readonly string[] | undefined;
+  written: readonly string[] | undefined;
+  named: readonly string[] | undefined;
+  configured: readonly View[];
+  embedded: boolean;
+}): readonly string[] {
+  const said = asked ?? written ?? named;
+  if (said !== undefined) return said;
+  return embedded ? ["table"] : [...EVERY_VIEW, ...configured];
 }
 
 /** `true` is the face with its defaults; an object is those defaults with what it says. */

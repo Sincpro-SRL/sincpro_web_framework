@@ -7,7 +7,6 @@ import {
   processChanges,
   processContext,
   reportError,
-  type Transport,
 } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
 import {
@@ -32,14 +31,12 @@ import {
   SPANISH_FRAMEWORK_COPY,
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
-import type { Uploads } from "@sincpro/web-framework/core/files";
 import type { DateStyle } from "@sincpro/web-framework/core/present";
-import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import { AdditionsProvider } from "@sincpro/web-framework/react/additions";
 import {
   FrameworkProvider,
+  type FrameworkProviderProps,
   ModelDefinitions,
-  type People,
   useFrameworkIfAny,
 } from "@sincpro/web-framework/react/context";
 import { useSameList } from "@sincpro/web-framework/react/useSameList";
@@ -90,64 +87,16 @@ const NO_VIEWS: readonly ViewSpec[] = [];
 const NO_BOUNDED_CONTEXTS: readonly BoundedContextScreens[] = [];
 
 /**
- * The application context in one place: who answers (the operations), in which language, which
- * model definitions are already known, the toasts, and the workspace with its views, ⌘K and
- * shortcuts — which «?» lists.
- *
- * Context: forge's `main.tsx` + `console.tsx` installed three copy tables, a toast provider, a
- * context of its own and a composer by hand. This is that, once. It is a convenience, not the
- * only door: everything it mounts is exported, and an app with its own shell mounts them itself.
- * What it does NOT own: the session (the app builds the operations with its headers) and what the
- * application bar says. The bar is the app's (`bar`), drawn above the workspace inside every
- * provider; a menu in it opens views through the workspace the app holds (`workspace`, from
- * composer's `useWorkspace()`) — a workspace owned in here could not be reached from outside.
- *
- *     const workspace = useWorkspace();
- *     <SincproApp workspace={workspace} bar={<Menu onOpen={(ref) => workspace.push(ref)} />} … />
- *
- * Inside a product with several faces it is ONE of them: without `operations` it joins the
- * `FrameworkProvider` around it — its operations and cache, its context, its zone and currency —
- * and brings only what is its own: its entities, the definitions of their models and their facts
- * (`ModelDefinitions`). The configuration of the provider's (`timeZone`, `currency`, `region`,
- * `dateStyle`, `richText`, `uploads`, `people`, `cache`, `changes`) is then the provider's: said once.
- *
- *     <FrameworkProvider operations={operations} timeZone="America/La_Paz" currency="BOB">
- *       <Site />
- *       <SincproApp boundedContexts={[members, billing]} />
- *     </FrameworkProvider>
+ * What a `<SincproApp>` takes: everything a `FrameworkProvider` does, and what the workspace is made
+ * of.
  */
-export function SincproApp({
-  operations,
-  transport,
-  boundedContexts = NO_BOUNDED_CONTEXTS,
-  views = NO_VIEWS,
-  start,
-  language = "es",
-  voice = "vos",
-  metas,
-  entities,
-  empty,
-  skin = webUiSkin,
-  cache = {},
-  timeZone,
-  dateStyle,
-  currency,
-  region,
-  richText,
-  uploads,
-  people,
-  events,
-  workspace: given,
-  bar,
-  onViewError = reportViewError,
-  changes = processChanges,
-  shortcuts,
-}: {
+export type SincproAppProps = Omit<
+  FrameworkProviderProps,
+  "operations" | "locale" | "children" | "metas" | "entities" | "dateStyle" | "changes"
+> & {
   /** Who answers: the client's operations over its wire (`restOperations(…)`). Without them,
    *  the `FrameworkProvider` around the app — one provider for every face of a product. */
   operations?: OperationTransport;
-  /** Where a file goes (`uploadTo`): the REST transport, when the app takes files. */
-  transport?: Transport;
   /**
    * What the workspace is made of, one value per bounded context: its views, its entities and
    * their models, its events, and what it adds to the others' screens. The list may change while
@@ -183,26 +132,9 @@ export function SincproApp({
    * `false` asks the server every time.
    */
   cache?: CacheOptions | false;
-  /** Where the business is (`"America/La_Paz"`): every date and time on its wall clock.
-   *  Without it, the browser's. */
-  timeZone?: string;
   /** How dates are written. Without it, numeric — «16/11/2026» — and the month in words on a
    *  phone, where a word reads better than a column of digits. */
   dateStyle?: DateStyle;
-  /** The business's currency (`"BOB"`): an amount the model draws as money is written in it. */
-  currency?: string;
-  /** Where numbers and money are written as the business writes them (`"es-BO"`), apart from
-   *  the language of the words. */
-  region?: string;
-  /** How a field of formatted text is written and read (`FrameworkProvider richText`). */
-  richText?: RichTextSettings;
-  /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
-  uploads?: Uploads;
-  /** Who is who: a record's history and authorship by name (`FrameworkProvider people`). */
-  people?: People;
-  /** Each domain event's definition by its wire name (`eventMetasOf(contract)`): a history
-   *  names each fact's own fields in its words. */
-  events?: Readonly<Record<string, Meta>>;
   /** The workspace, when the app needs to reach it (a menu of its bar): composer's
    *  `useWorkspace()`. Without it, the app keeps one of its own. */
   workspace?: WorkspaceStore;
@@ -224,7 +156,59 @@ export function SincproApp({
   /** The application's own keys, listed with the screen's and the workspace's when «?» is pressed
    *  — saying one binds nothing: that is web-ui's `Shortcut`. `false`: no such list. */
   shortcuts?: readonly ShortcutGroup[] | false;
-}) {
+};
+
+/**
+ * The application context in one place: who answers (the operations), in which language, which
+ * model definitions are already known, the toasts, and the workspace with its views, ⌘K and
+ * shortcuts — which «?» lists.
+ *
+ * Context: forge's `main.tsx` + `console.tsx` installed three copy tables, a toast provider, a
+ * context of its own and a composer by hand. This is that, once. It is a convenience, not the
+ * only door: everything it mounts is exported, and an app with its own shell mounts them itself.
+ * What it does NOT own: the session (the app builds the operations with its headers) and what the
+ * application bar says. The bar is the app's (`bar`), drawn above the workspace inside every
+ * provider; a menu in it opens views through the workspace the app holds (`workspace`, from
+ * composer's `useWorkspace()`) — a workspace owned in here could not be reached from outside.
+ *
+ *     const workspace = useWorkspace();
+ *     <SincproApp workspace={workspace} bar={<Menu onOpen={(ref) => workspace.push(ref)} />} … />
+ *
+ * Inside a product with several faces it is ONE of them: without `operations` it joins the
+ * `FrameworkProvider` around it — its operations and cache, its context, its zone and currency —
+ * and brings only what is its own: its entities, the definitions of their models and their facts
+ * (`ModelDefinitions`). What configures a provider (`timeZone`, `currency`, `uploads`,
+ * `savedViews`, `notices`…) and the `cache` over it are then the provider's: said once.
+ *
+ *     <FrameworkProvider operations={operations} timeZone="America/La_Paz" currency="BOB">
+ *       <Site />
+ *       <SincproApp boundedContexts={[members, billing]} />
+ *     </FrameworkProvider>
+ */
+export function SincproApp({
+  operations,
+  boundedContexts = NO_BOUNDED_CONTEXTS,
+  views = NO_VIEWS,
+  start,
+  language = "es",
+  voice = "vos",
+  metas,
+  entities,
+  events,
+  people,
+  empty,
+  skin = webUiSkin,
+  cache = {},
+  dateStyle,
+  workspace: given,
+  bar,
+  onViewError = reportViewError,
+  changes = processChanges,
+  shortcuts,
+  // What the provider reads and the workspace does not: handed on whole, so whatever it takes
+  // next is taken here too.
+  ...settings
+}: SincproAppProps) {
   // Installed once, before anything draws: the three tables are module state of their packages.
   useState(() => {
     if (language === "es") {
@@ -322,17 +306,12 @@ export function SincproApp({
     );
   return (
     <FrameworkProvider
+      {...settings}
+      {...known}
       operations={cached}
-      transport={transport}
       locale={language}
       changes={changes}
-      {...known}
-      timeZone={timeZone}
       dateStyle={dateStyle ?? (phone ? "literal" : "numeric")}
-      currency={currency}
-      region={region}
-      richText={richText}
-      uploads={uploads}
       people={people}
     >
       {shell}

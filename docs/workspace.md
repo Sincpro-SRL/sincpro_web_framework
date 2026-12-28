@@ -237,8 +237,9 @@ own window. Story 128.
 ### The application in one place: `SincproApp`
 
 Operations, models, language (web-ui's, composer's and the framework's
-words), cache, toasts and the workspace, in one place. `transport` is only where a file goes
-(`uploadTo`), when the app takes files:
+words), cache, toasts and the workspace, in one place. It takes everything a `FrameworkProvider` does
+— the business's `timeZone` and `currency`, `people`, `savedViews`, `notices`… —; `transport` is only
+where a file goes (`uploadTo`), when the app takes files:
 
 ```tsx
 <SincproApp

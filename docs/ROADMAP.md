@@ -3150,3 +3150,53 @@ changes what an application writes: every public name stays, with the same type.
 
 **Left, in the order they would pay:** `useGroups` (546 lines) and `useListing` are conversations too, and
 would read as sessions; `RecordField` and `useEntityList` are the most branched pieces left.
+
+## The debt, paid (2026-12-28, SP-2026-2691)
+
+A release about how the package is made, and about what reading it whole turned up. Every public name
+stays, with its type; what is new is added.
+
+| Measured                                                             | Before  | Now                                     |
+| -------------------------------------------------------------------- | ------- | --------------------------------------- |
+| One letter in a form of 24 fields                                    | 3.90 ms | 0.30 ms                                 |
+| A list of 80 rows × 10 columns, when its screen draws again          | 17.3 ms | 2.8 ms                                  |
+| The same, read again with the same answer                            | 29.6 ms | 4.8 ms                                  |
+| Memory held by the cache after 3 000 different searches of 50 rows   | 50.0 MB | 0.2 MB                                  |
+| A list opened in the workspace, from the press to its rows           | 367 ms  | 40 ms, with web-composer's next release |
+| A workspace with a list and a record, downloaded (gzip, React aside) | 597 KB  | 559 KB, with web-ui 3.2                 |
+| Exports that explain nothing to an editor                            | 103     | 0                                       |
+| Blocks of 60 tokens written twice                                    | 5       | 0                                       |
+
+Times in Chrome, a production build, both versions over web-ui 3.2: the best of three rounds of medians.
+
+- **A root is a frame.** `RecordScreen` (579 lines) and `EntityList` (976) read their tree in one pure
+  function and ask each concern of a hook; a screen's actions, several aggregates and the lines' editor
+  are a module per concern. What each means is in PATTERNS §1 and §3.
+- **A field has one language.** Its name, a part of an embedded value by its path (`receipt.number`), and
+  a relation by either of its two names (`customer`, `customer_id`) work wherever a field is named: a
+  form, a column, a group, a refusal, an export, a row's face.
+- **Fixed, each with a test or a story that fails without it:** a refusal of a checkbox or of a part of an
+  embedded value was said nowhere; a many2many named by a screen could be typed over; a wizard held
+  «Next» for a customer already chosen; a line whose required part had no column could not be finished; a
+  pivot the server refused looked empty; an export wrote «[object Object]», instants in UTC and a text a
+  spreadsheet would run; records with no value vanished from a timeline by a relation; an action that
+  asked told `afterRun` twice; an answer that came while its screen was hidden (`<Activity>`) left a
+  button busy for good; and `SincproApp` took neither `savedViews` nor `notices`.
+- **Lint holds what a reader had to:** no value goes untyped, a name has one door, an `undefined` prop is
+  an absent prop.
+
+**Found on the way, fixed where it belongs:** the 300 ms were React's, which holds whatever appears after a
+`Suspense` fallback, and every view was a `lazy` of its own (web-composer); `field.embedded` dropped
+`required` and `help`, and the clock of a zone was asked of the platform once per value
+(client-framework).
+
+**Left:**
+
+- **A natural key in a relation.** A many2one holds the identity of the record it points at, and a record is
+  fetched by its key (`keyFieldOf`). Where the two differ, `useLookup`, the pickers, the name book and a
+  related list still read one as the other. No application declares such an entity today.
+- **With web-ui 3.2 as the minimum:** `sortingMode="server"` on a list's table, and the development
+  dependency on `@tanstack/react-table`, a peer of web-ui up to 3.1, goes.
+- **For the next major:** the deprecated `capped` and `groupsCapped`; `stats` of a `Dashboard`, and `w` and
+  `h` of a plan, by their whole names.
+- An export of a relation writes its key unless the page brought the record.

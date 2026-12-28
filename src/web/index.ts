@@ -24,6 +24,7 @@ export {
   ChoiceTag,
   type ChoiceTagLook,
   choiceTagOf,
+  type ChoiceTagProps,
 } from "@sincpro/web-framework/web/entity/choice";
 export type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 export {
@@ -34,9 +35,13 @@ export {
 } from "@sincpro/web-framework/web/entity/dock";
 export {
   EntityPicker,
+  type EntityPickerProps,
   type RecordChoice,
 } from "@sincpro/web-framework/web/entity/EntityPicker";
-export { EntityTags } from "@sincpro/web-framework/web/entity/EntityTags";
+export {
+  EntityTags,
+  type EntityTagsProps,
+} from "@sincpro/web-framework/web/entity/EntityTags";
 export {
   OwnChooser,
   type RecordOpening,
@@ -74,17 +79,23 @@ export {
   useRecordsBrowser,
   useSearchRecords,
 } from "@sincpro/web-framework/web/entity/records";
-export { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
+export {
+  RelationPicker,
+  type RelationPickerProps,
+} from "@sincpro/web-framework/web/entity/RelationPicker";
 export { facetsOf, modelOf } from "@sincpro/web-framework/web/entity/search";
 export {
   attachmentOf,
   attachmentOfSending,
   attachmentsOf,
 } from "@sincpro/web-framework/web/files";
-export { FileShown } from "@sincpro/web-framework/web/FileShown";
+export { FileShown, type FileShownProps } from "@sincpro/web-framework/web/FileShown";
 export * from "@sincpro/web-framework/web/interaction";
 export { Isolated, type IsolatedProps } from "@sincpro/web-framework/web/Isolated";
-export { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
+export {
+  BatchProgress,
+  type BatchProgressProps,
+} from "@sincpro/web-framework/web/list/BatchProgress";
 export {
   aggregateOf,
   type ColumnOptions,
@@ -109,10 +120,16 @@ export type {
   View,
 } from "@sincpro/web-framework/web/list/entityList/props";
 export { useScreenListing } from "@sincpro/web-framework/web/list/entityList/state";
-export { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
+export {
+  EntitySearchBar,
+  type EntitySearchBarProps,
+} from "@sincpro/web-framework/web/list/EntitySearchBar";
 export { groupableOf, pilesOf } from "@sincpro/web-framework/web/list/groups";
-export { NextStageTag } from "@sincpro/web-framework/web/list/NextStageTag";
-export { OpenInMenu } from "@sincpro/web-framework/web/list/openIn";
+export {
+  NextStageTag,
+  type NextStageTagProps,
+} from "@sincpro/web-framework/web/list/NextStageTag";
+export { OpenInMenu, type OpenInMenuProps } from "@sincpro/web-framework/web/list/openIn";
 export { openOptions, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 export {
   periodFace,
@@ -143,6 +160,7 @@ export {
 export {
   type CommandActionProps,
   CommandButton,
+  type CommandButtonProps,
   useCommandAction,
 } from "@sincpro/web-framework/web/record/CommandButton";
 export {
@@ -153,10 +171,26 @@ export {
   useConversationActivity,
 } from "@sincpro/web-framework/web/record/conversation";
 export { dirtyOf } from "@sincpro/web-framework/web/record/dirty";
-export { EditNotices, UnsaidNotices } from "@sincpro/web-framework/web/record/EditNotices";
-export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
-export { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
-export { RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
+export {
+  EditNotices,
+  type EditNoticesProps,
+  UnsaidNotices,
+  type UnsaidNoticesProps,
+} from "@sincpro/web-framework/web/record/EditNotices";
+export {
+  FileControl,
+  type FileControlProps,
+  type FileLook,
+} from "@sincpro/web-framework/web/record/fileControl";
+export {
+  FilesControl,
+  type FilesControlProps,
+  type FilesLook,
+} from "@sincpro/web-framework/web/record/filesControl";
+export {
+  RecordLinesEditor,
+  type RecordLinesEditorProps,
+} from "@sincpro/web-framework/web/record/lines";
 export type {
   LineColumn,
   LineControl,
@@ -166,6 +200,7 @@ export {
   countOf,
   factsOf,
   RecordLines,
+  type RecordLinesProps,
   usePartLook,
 } from "@sincpro/web-framework/web/record/record";
 export {
@@ -175,6 +210,7 @@ export {
 export {
   type LifecycleDone,
   RecordLifecycle,
+  type RecordLifecycleProps,
   useRecordLifecycleActions,
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
 export {
@@ -189,6 +225,7 @@ export {
 export {
   type ServiceActionProps,
   ServiceButton,
+  type ServiceButtonProps,
   useServiceAction,
 } from "@sincpro/web-framework/web/record/ServiceButton";
 export { cardOf, relationOf } from "@sincpro/web-framework/web/record/summary";
@@ -198,7 +235,7 @@ export {
   type WizardProps,
   type WizardStepProps,
 } from "@sincpro/web-framework/web/record/Wizard";
-export { Refused } from "@sincpro/web-framework/web/Refused";
+export { Refused, type RefusedProps } from "@sincpro/web-framework/web/Refused";
 export { RouteError, type RouteErrorProps } from "@sincpro/web-framework/web/RouteError";
 export {
   type AutoReload,
@@ -222,10 +259,15 @@ export {
   ListScreen,
   type ListScreenProps,
 } from "@sincpro/web-framework/web/workspace/ListScreen";
-export { openIn, RelatedRecord } from "@sincpro/web-framework/web/workspace/open";
+export {
+  openIn,
+  RelatedRecord,
+  type RelatedRecordProps,
+} from "@sincpro/web-framework/web/workspace/open";
 export { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
 export {
   EntityRecord,
+  type EntityRecordProps,
   RecordScreen,
   type RecordScreenProps,
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
@@ -253,7 +295,10 @@ export {
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 export { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
-export { SincproApp } from "@sincpro/web-framework/web/workspace/SincproApp";
+export {
+  SincproApp,
+  type SincproAppProps,
+} from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 export {
   useOpen,

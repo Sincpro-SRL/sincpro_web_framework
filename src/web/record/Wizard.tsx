@@ -90,11 +90,13 @@ const Step: Part<WizardStepProps, WizardState> = part(
  * the end.
  */
 export type WizardProps<T extends AnyRecord> = {
+  /** Whose record it fills. */
   entity: Entity<T>;
   /** The record it fills: `entity.newRef()` to create one, its id or reference to go on one. */
   resource: string | ResourceRef;
   /** The step on screen, when the screen holds it (a window's `params`). */
   step?: string;
+  /** Another step is on screen, by its id: for the screen that holds it. */
   onStepChange?: (id: string) => void;
   /** Saved: the record as the server answered it. */
   onDone?: (record: unknown) => void;

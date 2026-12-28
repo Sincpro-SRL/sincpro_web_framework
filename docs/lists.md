@@ -197,7 +197,7 @@ customer.
 // In this browser, each person's apart. They do not follow the person to another computer.
 const savedViews = useMemo(() => browserSavedViews({ owner: person.id }), [person.id]);
 
-<FrameworkProvider operations={operations} savedViews={savedViews}>
+<FrameworkProvider operations={operations} savedViews={savedViews}>  // or on SincproApp
 ```
 
 A store of the application's own answers two operations, `read(list)` and `write(list, views)`:

@@ -20,6 +20,22 @@ export type FilesLook = FileLook & {
   max?: number;
 };
 
+/** What a `<FilesControl>` takes: its field, how files are given, and who is told of them. */
+export type FilesControlProps = FilesLook & {
+  /** The field: its value, how to change it, and its state. */
+  control: FieldControl;
+  /** Pictures: their dialog offers images only, and they are drawn as a grid. */
+  image?: boolean;
+  /** The application answered no value for one: the backend already put it in the record, which
+   *  is to be read again (`RecordReading.refresh`). */
+  onStored?: () => void;
+  /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
+   *  pressed meanwhile waits for it). */
+  onSending?: (work: Promise<boolean>) => void;
+  /** Whether it shows one that did not get there (`Editing.notSent`). */
+  onNotSent?: (is: boolean) => void;
+};
+
 /**
  * The files a record holds — the photos of a delivery, the papers of an import —, given by a
  * person: several at a time, each with its progress, its refusal in the copy's words and its
@@ -42,19 +58,7 @@ export function FilesControl({
   onStored,
   onSending,
   onNotSent,
-}: FilesLook & {
-  control: FieldControl;
-  /** Pictures: their dialog offers images only, and they are drawn as a grid. */
-  image?: boolean;
-  /** The application answered no value for one: the backend already put it in the record, which
-   *  is to be read again (`RecordReading.refresh`). */
-  onStored?: () => void;
-  /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
-   *  pressed meanwhile waits for it). */
-  onSending?: (work: Promise<boolean>) => void;
-  /** Whether it shows one that did not get there (`Editing.notSent`). */
-  onNotSent?: (is: boolean) => void;
-}) {
+}: FilesControlProps) {
   const uploads = useUploads(control.about ?? { entity: "", id: null, field: control.label });
   const { items, partial } = relatedOf<unknown>(control.value);
   // Two files that arrive together are both added to it.

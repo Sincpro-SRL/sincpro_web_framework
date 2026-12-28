@@ -151,7 +151,9 @@ function useReadingAgain(status: string, question: unknown): boolean {
  * tiles.
  */
 export type DashboardProps = {
+  /** What the board is called. */
   title: string;
+  /** What it is for, under its name. */
   description?: ReactNode;
   /** The spans offered, in order; the first is read unless `defaultPeriod` says otherwise. */
   periods?: readonly BoardPeriod[];
@@ -159,6 +161,7 @@ export type DashboardProps = {
   defaultPeriod?: string;
   /** The period on screen, by id, when the screen holds it (a window's `params`). */
   period?: string;
+  /** Another period was chosen, by its id: for the screen that holds it. */
   onPeriodChange?: (id: string) => void;
   /**
    * A button that reads every tile again.

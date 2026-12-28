@@ -73,6 +73,40 @@ function panelOf<T>(
   }));
 }
 
+/** What an `<EntitySearchBar>` takes: the listing it searches, and what it offers over it. */
+export type EntitySearchBarProps<T extends AnyRecord> = {
+  /** The listing it searches, filters and orders. */
+  listing: Listing<T>;
+  /** The cuts this set offers by name: «sólo pagadas», «vencidas». */
+  filters?: readonly NamedFilter<T>[];
+  /** The grouping of the same set (`useGroups(listing)`): offers «Group by». */
+  groups?: Groups<T>;
+  /** The fields «Group by» offers, in this order — among those the model lets split the set.
+   *  Without it, every one it does. */
+  groupable?: readonly string[];
+  /** The fields a typed text is offered to be looked up in, in order. Without it, the ones the
+   *  entity's search template names, else its display (`facetsOf`). */
+  facets?: readonly string[];
+  /** A text to start on, put as the literal search chip — what was typed in a picker whose
+   *  «Buscar más…» opened this list. */
+  seed?: string;
+  /** Under which name this bar remembers, in this browser, the last searches put — offered
+   *  when the empty bar takes the focus («Recientes», web-ui 2.14). Without it nothing is
+   *  remembered: what was searched may name a customer, and only the application knows
+   *  whether its browsers may keep that. */
+  recentKey?: string;
+  /** Offers the person's views of this list, where the application keeps them
+   *  (`FrameworkProvider savedViews`): the list's name in the store, and the face and the columns
+   *  it is looked at in, which a view keeps too. */
+  saved?:
+    | {
+        list: string;
+        look: SavedLook;
+        onLook: (look: SavedLook) => void;
+      }
+    | undefined;
+};
+
 /**
  * web-ui's search bar and criteria builder, bound to a `Listing`.
  *
@@ -115,37 +149,7 @@ export function EntitySearchBar<T extends AnyRecord>({
   seed,
   recentKey,
   saved,
-}: {
-  listing: Listing<T>;
-  /** The cuts this set offers by name: «sólo pagadas», «vencidas». */
-  filters?: readonly NamedFilter<T>[];
-  /** The grouping of the same set (`useGroups(listing)`): offers «Group by». */
-  groups?: Groups<T>;
-  /** The fields «Group by» offers, in this order — among those the model lets split the set.
-   *  Without it, every one it does. */
-  groupable?: readonly string[];
-  /** The fields a typed text is offered to be looked up in, in order. Without it, the ones the
-   *  entity's search template names, else its display (`facetsOf`). */
-  facets?: readonly string[];
-  /** A text to start on, put as the literal search chip — what was typed in a picker whose
-   *  «Buscar más…» opened this list. */
-  seed?: string;
-  /** Under which name this bar remembers, in this browser, the last searches put — offered
-   *  when the empty bar takes the focus («Recientes», web-ui 2.14). Without it nothing is
-   *  remembered: what was searched may name a customer, and only the application knows
-   *  whether its browsers may keep that. */
-  recentKey?: string;
-  /** Offers the person's views of this list, where the application keeps them
-   *  (`FrameworkProvider savedViews`): the list's name in the store, and the face and the columns
-   *  it is looked at in, which a view keeps too. */
-  saved?:
-    | {
-        list: string;
-        look: SavedLook;
-        onLook: (look: SavedLook) => void;
-      }
-    | undefined;
-}) {
+}: EntitySearchBarProps<T>) {
   const copy = frameworkCopy().list;
   const { meta, locale } = listing;
   const [put, setPut] = useState<SearchCriteria[]>([]);

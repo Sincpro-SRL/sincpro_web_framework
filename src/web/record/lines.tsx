@@ -19,6 +19,21 @@ import { LineItems } from "@sincpro/web-ui";
 const AS_THE_MODEL_SAYS: LinesLook = {};
 
 /**
+ * What a `<RecordLinesEditor>` takes: the record, which of its relations, and its lines on
+ * screen.
+ */
+export type RecordLinesEditorProps<T extends AnyRecord> = {
+  /** The record they belong to, as `useRecord` answers it. */
+  record: RecordReading<T>;
+  /** Which of its relations. */
+  name: string;
+  /** The list as on screen (`editableLines(edit.values[name])`), never a page. */
+  lines: readonly AnyRecord[];
+  /** The screen's way, piece by piece. */
+  look?: LinesLook;
+};
+
+/**
  * The lines of an aggregate, edited inside its record: web-ui's `LineItems` over the record's
  * edit — what the screen holds is the whole list, and every change writes it back with
  * `edit.set(name, next)`, so it is dirty, previewed, saved and discarded like any field.
@@ -51,14 +66,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
   name,
   lines,
   look = AS_THE_MODEL_SAYS,
-}: {
-  record: RecordReading<T>;
-  name: string;
-  /** The list as on screen (`editableLines(edit.values[name])`), never a page. */
-  lines: readonly AnyRecord[];
-  /** The screen's way, piece by piece. */
-  look?: LinesLook;
-}) {
+}: RecordLinesEditorProps<T>) {
   const { edit } = record;
   const model = useLinesModel(record, name, lines, look);
   const { definition, identity, keyOf } = model;

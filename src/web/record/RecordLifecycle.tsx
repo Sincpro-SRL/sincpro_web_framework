@@ -25,6 +25,14 @@ const NOT_DECLARED: ButtonAction<null> = {
   reset: () => {},
 };
 
+/** What a `<RecordLifecycle>` takes: the record, and what is done once it changed. */
+export type RecordLifecycleProps<T extends AnyRecord> = {
+  /** The record on screen, as `useRecord` answers it. */
+  record: RecordReading<T>;
+  /** Which of them was done: the screen leaves a record that is gone. */
+  onDone?: (done: LifecycleDone) => void;
+};
+
 /**
  * The record's own lifecycle as buttons — «Mover a la papelera» / «Restaurar» and «Eliminar»,
  * each when its entity declares sincpro_framework's `Archive`, `Restore`, `Delete` — a deletion
@@ -44,10 +52,7 @@ const NOT_DECLARED: ButtonAction<null> = {
 export function RecordLifecycle<T extends AnyRecord>({
   record,
   onDone,
-}: {
-  record: RecordReading<T>;
-  onDone?: (done: LifecycleDone) => void;
-}) {
+}: RecordLifecycleProps<T>) {
   const lifecycle = useRecordLifecycleActions(record, onDone);
   return (
     <>

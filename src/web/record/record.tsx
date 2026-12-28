@@ -170,6 +170,38 @@ export function usePartLook<T extends AnyRecord>(
 }
 
 /**
+ * What a `<RecordLines>` takes: the record, which of its relations, and how its parts are
+ * drawn.
+ */
+export type RecordLinesProps<T extends AnyRecord> = {
+  /** The record they are parts of. */
+  record: AnyRecord;
+  /** Its model. */
+  meta: Meta | null | undefined;
+  /** Which of its relations. */
+  name: string;
+  /** The record's entity, whose presentation says how these rows look (`parts`). Without it,
+   *  the provider's entity of the model's aggregate. */
+  entity?: Entity | undefined;
+  /** The fields of a part shown, in this order. Without it, the ones declared for them
+   *  (`presented(entity, { parts })`), or the model's. */
+  columns?: readonly string[];
+  /** The cells that are not plain text, by field name. */
+  cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
+  /** The colour of each value of a choice of a row, over what the entities declared. */
+  tones?: ChoiceTones<T> | undefined;
+  /** The language its words are read in (`"es"`). */
+  locale?: string | undefined;
+  /** A part was pressed. */
+  onOpen?: (row: T) => void;
+  /** What a row's part can be acted on with — a Command of the record. */
+  rowActions?: (row: T) => readonly RowAction[];
+  /** What is done to several parts at once; giving it makes the parts choosable. Handed the
+   *  chosen parts, and `clear` to drop the choice once done. */
+  selectionActions?: (chosen: readonly T[], clear: () => void) => readonly DockAction[];
+};
+
+/**
  * A one2many / many2many of the record, as an embedded list.
  *
  * Its columns come from the relation's own definition when the server expanded it, and are
@@ -208,25 +240,7 @@ export function RecordLines<T extends AnyRecord>({
   onOpen,
   rowActions,
   selectionActions,
-}: {
-  record: AnyRecord;
-  meta: Meta | null | undefined;
-  name: string;
-  /** The record's entity, whose presentation says how these rows look (`parts`). Without it,
-   *  the provider's entity of the model's aggregate. */
-  entity?: Entity | undefined;
-  columns?: readonly string[];
-  cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
-  /** The colour of each value of a choice of a row, over what the entities declared. */
-  tones?: ChoiceTones<T> | undefined;
-  locale?: string | undefined;
-  onOpen?: (row: T) => void;
-  /** What a row's part can be acted on with — a Command of the record. */
-  rowActions?: (row: T) => readonly RowAction[];
-  /** What is done to several parts at once; giving it makes the parts choosable. Handed the
-   *  chosen parts, and `clear` to drop the choice once done. */
-  selectionActions?: (chosen: readonly T[], clear: () => void) => readonly DockAction[];
-}) {
+}: RecordLinesProps<T>) {
   const look = usePartLook<T>(meta, name, { entity, columns, tones });
   const related = relatedOf<T>(valueAt(meta, record, name));
   const field = fieldMetaOf(meta, name);

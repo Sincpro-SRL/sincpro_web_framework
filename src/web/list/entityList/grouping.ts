@@ -6,7 +6,11 @@ import { categoryOf } from "@sincpro/web-framework/core/catalog";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
-import { type ChosenGroup, splitOf } from "@sincpro/web-framework/react/useSelection";
+import {
+  type ChosenGroup,
+  type ListSelection,
+  splitOf,
+} from "@sincpro/web-framework/react/useSelection";
 import {
   keyedLevels,
   keysOfPiles,
@@ -31,6 +35,36 @@ function placesOf<T>(
   };
   walk(piles);
   return { groups, rows };
+}
+
+/**
+ * web-ui `List`'s `selection` over a grouped list: a group is chosen whole from its band, and a row
+ * answers by the group it is drawn in — one of a group chosen whole is chosen without its key ever
+ * being ticked.
+ */
+export function selectionInGroups<T extends AnyRecord, Drawn extends object>(
+  drawn: Drawn,
+  chosen: ListSelection<T>,
+  {
+    pathOfRow,
+    chosenGroupOf,
+  }: Pick<ReturnType<typeof useListGrouping>, "pathOfRow" | "chosenGroupOf">,
+) {
+  return {
+    ...drawn,
+    has: (id: string) => chosen.isChosen(id, pathOfRow(id)),
+    toggle: (id: string) => chosen.toggle(id, pathOfRow(id)),
+    groups: {
+      state: (key: string) => {
+        const group = chosenGroupOf(key);
+        return group === undefined ? false : chosen.groupState(group.path);
+      },
+      toggle: (key: string) => {
+        const group = chosenGroupOf(key);
+        if (group !== undefined) chosen.toggleGroup(group);
+      },
+    },
+  };
 }
 
 /**

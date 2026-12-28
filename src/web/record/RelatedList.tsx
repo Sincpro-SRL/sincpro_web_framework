@@ -29,9 +29,13 @@ type RelatedLook<T extends AnyRecord> = Omit<EntityListProps<T>, "listing" | "em
  * What a `<RelatedList>` takes: the record, which of its relations, and how its rows are drawn.
  */
 export type RelatedListProps<Parent extends AnyRecord, T extends AnyRecord> = {
+  /** The record they hang from, as `useRecord` answers it. */
   record: RecordReading<Parent>;
+  /** Which of its relations. */
   name: string;
+  /** The entity on the other side. */
   entity: Entity<T>;
+  /** How many are read at a time. */
   pageSize?: number;
 } & RelatedLook<T>;
 

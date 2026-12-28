@@ -24,6 +24,8 @@ const notices = useMemo(
 </FrameworkProvider>;
 ```
 
+`SincproApp` takes it too, as everything the provider does.
+
 One hub per zone: every topic of every screen under it travels on one line (`GET /api/changes`,
 the backend's `changes_path`). The browser sends its cookies with it, so a session kept in a
 cookie streams the same way it calls. A line the server refused — a session that ended — is

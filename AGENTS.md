@@ -108,6 +108,13 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   `loadModel` the criteria builder dropped). A conditional spread is right only after a
   `{...rest}` that can carry the same key, and in a DATA object read by its keys. Lint keeps it
   (`sincpro/undefined-is-absent`, in `eslint.config.js`) and `--fix` writes it.
+- **A piece explains itself where an editor shows it**: on the function or the component, not on the
+  first type of its file, and each prop says what it is. The props of a generic component have a
+  name exported beside it (`EntityPickerProps`), as `ComponentProps<typeof EntityPicker>` loses the
+  record's type: `tests/publicProps.test.ts` keeps it.
+- **A root that mounts another hands on whole what it does not read itself**: `SincproAppProps` is the
+  provider's and its own. Listed one by one, two of the provider's never reached an application
+  (`savedViews`, `notices`).
 
 ## Known traps
 

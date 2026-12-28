@@ -29,8 +29,11 @@ import type { ReactNode } from "react";
  * What a `<RecordField>` takes: the record, the field by its name, and what replaces a default.
  */
 export type RecordFieldProps<T extends Record<string, unknown>> = {
+  /** The record on screen, as `useRecord` answers it. */
   record: RecordReading<T>;
+  /** The field, or a part of an embedded value by its path: `receipt.number`. */
   name: string;
+  /** The control, the screen's way, in place of the one the model asks for. */
   as?: (control: FieldControl) => ReactNode;
   /** The control without its label — inside a page or a section that already names it. */
   bare?: boolean;

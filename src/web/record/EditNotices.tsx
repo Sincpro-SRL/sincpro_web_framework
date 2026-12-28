@@ -10,12 +10,15 @@ import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Button, Callout, FormProblems } from "@sincpro/web-ui";
 
+/** What an `<EditNotices>` takes: the record being edited. */
+export type EditNoticesProps<T extends AnyRecord> = { reading: RecordReading<T> };
+
 /**
  * What happened to an edit where no record's frame says it — a cell's window, a wizard's step, a
  * record drawn as a block —, over its fields: a kept draft came back, or someone saved first.
  * `RecordScreen.Notices` says the same in the frame of a record's screen.
  */
-export function EditNotices<T extends AnyRecord>({ reading }: { reading: RecordReading<T> }) {
+export function EditNotices<T extends AnyRecord>({ reading }: EditNoticesProps<T>) {
   const { conflict, restored, discard } = reading.edit;
   const copy = frameworkCopy().record;
   return (
@@ -38,6 +41,14 @@ export function EditNotices<T extends AnyRecord>({ reading }: { reading: RecordR
   );
 }
 
+/** What an `<UnsaidNotices>` takes: the record being edited, and what is already said of it. */
+export type UnsaidNoticesProps<T extends AnyRecord> = {
+  /** The record being edited. */
+  reading: RecordReading<T>;
+  /** The fields on screen, which already say what was refused of them. */
+  drawn: readonly string[];
+};
+
 /**
  * What the server refused or warned about that none of the fields `drawn` says by itself: the
  * record as a whole — the server is down, a rule of the domain —, or a field nobody draws here,
@@ -49,10 +60,7 @@ export function EditNotices<T extends AnyRecord>({ reading }: { reading: RecordR
 export function UnsaidNotices<T extends AnyRecord>({
   reading,
   drawn,
-}: {
-  reading: RecordReading<T>;
-  drawn: readonly string[];
-}) {
+}: UnsaidNoticesProps<T>) {
   const { edit, meta, locale } = reading;
   const isSaid = (place: string) => drawn.some((name) => isPlaceOf(meta, name, place));
   const refused = Object.entries(edit.errors).filter(([place]) => !isSaid(place));

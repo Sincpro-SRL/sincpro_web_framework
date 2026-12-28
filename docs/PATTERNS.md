@@ -206,6 +206,11 @@ it among its dependencies; `useLatestWriter` when a handler also writes it. Neve
 middle of a draw: React may throw that draw away. What is read WHILE drawing is a value, never one of
 these.
 
+**No hook keeps a `mounted` flag around a `setState`.** React lets one on a component that left go by
+itself, and under `<Activity mode="hidden">` the flag loses the answer that comes meanwhile: the button
+stays busy for good. What must not land late says what it belongs to — the key of its question, the
+session it was asked by.
+
 **A hook that holds a conversation draws a session.** When what a hook keeps has an order — a read
 that may arrive late, a save that waits for a file, a draft, a discard in between —, refs and effects
 that must agree with each other are a state machine nobody can read. It is written as a class of

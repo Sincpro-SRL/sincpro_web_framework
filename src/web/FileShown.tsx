@@ -8,6 +8,16 @@ import { type SyntheticEvent, useState } from "react";
    is pressed in it is not a press on the row. */
 const stay = (event: SyntheticEvent) => event.stopPropagation();
 
+/** What a `<FileShown>` takes: the file, and the ones it is one of. */
+export type FileShownProps = {
+  /** The file to look at; `null`, none: nothing is drawn. */
+  file: AttachmentFile | null;
+  /** The ones it is one of: the window goes from one to the next. */
+  among?: readonly AttachmentFile[];
+  /** `sm`, a table's line — the default —; `md`, a record's field. */
+  size?: "sm" | "md";
+};
+
 /**
  * A file a record holds, looked at where it is: its name opens it over the page — the receipt,
  * the photo of the damage, the call —, and closing it leaves the record as it was.
@@ -20,17 +30,7 @@ const stay = (event: SyntheticEvent) => event.stopPropagation();
  * program. The download is beside the name in a record, and in the window everywhere. A file the
  * server gave no link for is only named.
  */
-export function FileShown({
-  file,
-  among,
-  size,
-}: {
-  file: AttachmentFile | null;
-  /** The ones it is one of: the window goes from one to the next. */
-  among?: readonly AttachmentFile[];
-  /** `sm`, a table's line — the default —; `md`, a record's field. */
-  size?: "sm" | "md";
-}) {
+export function FileShown({ file, among, size }: FileShownProps) {
   const [open, setOpen] = useState<AttachmentFile | null>(null);
   if (file === null) return null;
   return (

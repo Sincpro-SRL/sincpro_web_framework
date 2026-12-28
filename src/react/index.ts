@@ -6,6 +6,7 @@
 export { AdditionsProvider, useAdded } from "@sincpro/web-framework/react/additions";
 export {
   AggregatesProvider,
+  type AggregatesProviderProps,
   useAggregate,
   useAggregatesContext,
   useJoinedAggregate,
@@ -28,6 +29,7 @@ export {
 } from "@sincpro/web-framework/react/aggregates/useAggregates";
 export {
   FrameworkProvider,
+  type FrameworkProviderProps,
   ModelDefinitions,
   type People,
   useEntityFor,

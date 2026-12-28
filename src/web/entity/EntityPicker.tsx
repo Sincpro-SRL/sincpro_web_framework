@@ -32,9 +32,50 @@ const EntityList = lazyComponent(
  * left — the same door as every other control's, so a form that keeps what it hears is right.
  */
 export type RecordChoice<T, MayBeEmpty extends boolean = false> = {
+  /** It may be left with none: then `onChange` is told `null` too. */
   clearable?: MayBeEmpty;
+  /** The key now chosen, and its record when the choice brought it. */
   onChange: (id: MayBeEmpty extends true ? string | null : string, chosen?: T) => void;
 };
+
+/**
+ * What an `<EntityPicker>` takes: what is chosen from, the key chosen, and how the rest is
+ * found.
+ */
+export type EntityPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = false> = {
+  /** What is chosen from: an entity, or a named list of it (its cut, columns and title). */
+  entity: Entity<T> | ListDefinition<T>;
+  /** The chooser's columns. Without it, the named list's, or every scalar field. */
+  columns?: readonly string[];
+  /** A button beside the field that opens the chooser: the server's literal search, as a table. */
+  browse?: boolean;
+  /** Which records may be chosen at all: applied by the server under what is typed. */
+  criteria?: Criteria<T>;
+  /** A first choice that is none of the records, answered as `""` — `true` says «Ninguno», a text
+   *  is the screen's own word for it. */
+  none?: boolean | string;
+  /** Keys never offered — those already chosen elsewhere. Left out by the server. */
+  exclude?: readonly string[];
+  /** The key chosen; `null`, none. */
+  value?: string | null;
+  /** Open the chosen record where the person asked — in composer,
+   *  `(id, to) => openIn(api, entity.ref(id), to)`. */
+  onOpen?: (id: string, to: OpenTarget) => void;
+  /** Where it may open, the default first. Inside a workspace, the workspace's. */
+  openTargets?: readonly OpenTarget[];
+  /** Replace the chooser — the workspace's, or the built-in one. It gets what was typed, so
+   *  the list opens on the same search. */
+  onBrowseAll?: (query: string) => void;
+  /** The built-in chooser even inside a workspace: where an answer arriving later would land
+   *  somewhere else — a line that committed when the focus left it. */
+  ownChooser?: boolean;
+  /** What it says while nothing is chosen. */
+  placeholder?: string;
+  /** Shown, and not chosen from. */
+  disabled?: boolean;
+  /** Its name, where no `Field` around it says one. */
+  "aria-label"?: string;
+} & RecordChoice<T, MayBeEmpty>;
 
 /**
  * A many2one: pick ONE record of an entity — web-ui's `Picker` fed by `useLookup`, with a way
@@ -94,37 +135,7 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
   placeholder,
   disabled,
   "aria-label": ariaLabel,
-}: {
-  /** What is chosen from: an entity, or a named list of it (its cut, columns and title). */
-  entity: Entity<T> | ListDefinition<T>;
-  /** The chooser's columns. Without it, the named list's, or every scalar field. */
-  columns?: readonly string[];
-  /** A button beside the field that opens the chooser: the server's literal search, as a table. */
-  browse?: boolean;
-  /** Which records may be chosen at all: applied by the server under what is typed. */
-  criteria?: Criteria<T>;
-  /** A first choice that is none of the records, answered as `""` — `true` says «Ninguno», a text
-   *  is the screen's own word for it. */
-  none?: boolean | string;
-  /** Keys never offered — those already chosen elsewhere. Left out by the server. */
-  exclude?: readonly string[];
-  /** The key chosen; `null`, none. */
-  value?: string | null;
-  /** Open the chosen record where the person asked — in composer,
-   *  `(id, to) => openIn(api, entity.ref(id), to)`. */
-  onOpen?: (id: string, to: OpenTarget) => void;
-  /** Where it may open, the default first. Inside a workspace, the workspace's. */
-  openTargets?: readonly OpenTarget[];
-  /** Replace the chooser — the workspace's, or the built-in one. It gets what was typed, so
-   *  the list opens on the same search. */
-  onBrowseAll?: (query: string) => void;
-  /** The built-in chooser even inside a workspace: where an answer arriving later would land
-   *  somewhere else — a line that committed when the focus left it. */
-  ownChooser?: boolean;
-  placeholder?: string;
-  disabled?: boolean;
-  "aria-label"?: string;
-} & RecordChoice<T, MayBeEmpty>) {
+}: EntityPickerProps<T, MayBeEmpty>) {
   // `RecordChoice` ties the two where the picker is written: one that may be left empty was given
   // an `onChange` that takes `null`, and only that one says it.
   const latest = useLatest(onChange as (id: string | null, chosen?: T) => void);

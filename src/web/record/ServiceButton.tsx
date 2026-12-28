@@ -30,6 +30,7 @@ export type ServiceActionProps<
   Answer,
   Fields extends readonly AskField[] = readonly AskField[],
 > = {
+  /** What the button says. */
   label: string;
   /** The use case, executed on its bounded context — with what was asked, when it asks. */
   run: (asked: AnswersOf<Fields>) => Promise<Answer>;
@@ -45,7 +46,17 @@ export type ServiceActionProps<
   record?: AnyRecord;
   /** What its window says — its title (the label without «…» by default), a sentence under it. */
   dialog?: ActionDialog;
+  /** It was done: what the use case answered. */
   onDone?: (answer: Answer) => void;
+};
+
+/** What a `<ServiceButton>` takes: the use case it runs, its words, and its role. */
+export type ServiceButtonProps<
+  Answer,
+  Fields extends readonly AskField[] = readonly AskField[],
+> = ServiceActionProps<Answer, Fields> & {
+  /** How much it stands out among the others, as web-ui's `Button`. */
+  role?: "primary" | "secondary" | "ghost";
 };
 
 /**
@@ -78,10 +89,7 @@ export type ServiceActionProps<
 export function ServiceButton<
   Answer,
   const Fields extends readonly AskField[] = readonly AskField[],
->({
-  role,
-  ...props
-}: ServiceActionProps<Answer, Fields> & { role?: "primary" | "secondary" | "ghost" }) {
+>({ role, ...props }: ServiceButtonProps<Answer, Fields>) {
   return <ActionButton {...useServiceGesture(props)} role={role} />;
 }
 

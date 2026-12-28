@@ -21,12 +21,15 @@ export type CommandActionProps<
   Operations extends EntityOperations,
   Name extends CommandName<Operations>,
 > = {
+  /** Whose Command it is. */
   entity: Entity<T, Operations>;
   /** One the entity declares; a typed entity takes only its own names. */
   command: Name;
+  /** The record it acts on, by its key. Without it, a Command of the entity as a whole. */
   id?: string;
   /** What it is sent with — checked against what a typed entity's Command takes. */
   body?: BodyOf<Operations, Name>;
+  /** What the button says. */
   label: string;
   /** Asks the server what it would do before doing it. */
   destructive?: boolean;
@@ -38,7 +41,19 @@ export type CommandActionProps<
   record?: AnyRecord;
   /** What its window says — its title (the label without «…» by default), a sentence under it. */
   dialog?: ActionDialog;
+  /** It was done: the server's answer. */
   onDone?: (answer: CommandAnswer<Answer, Operations, Name>) => void;
+};
+
+/** What a `<CommandButton>` takes: which Command of which record, its words, and its role. */
+export type CommandButtonProps<
+  T extends AnyRecord,
+  Answer = unknown,
+  Operations extends EntityOperations = EntityOperations,
+  Name extends CommandName<Operations> = CommandName<Operations>,
+> = CommandActionProps<T, Answer, Operations, Name> & {
+  /** How much it stands out among the others, as web-ui's `Button`. */
+  role?: "primary" | "secondary" | "ghost";
 };
 
 /**
@@ -58,12 +73,7 @@ export function CommandButton<
   Answer = unknown,
   Operations extends EntityOperations = EntityOperations,
   Name extends CommandName<Operations> = CommandName<Operations>,
->({
-  role,
-  ...props
-}: CommandActionProps<T, Answer, Operations, Name> & {
-  role?: "primary" | "secondary" | "ghost";
-}) {
+>({ role, ...props }: CommandButtonProps<T, Answer, Operations, Name>) {
   return <ActionButton {...useCommandGesture(props)} role={role} />;
 }
 

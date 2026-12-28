@@ -22,7 +22,10 @@ import {
   useListChoosing,
 } from "@sincpro/web-framework/web/list/entityList/choosing";
 import { useListColumns } from "@sincpro/web-framework/web/list/entityList/columns";
-import { useListGrouping } from "@sincpro/web-framework/web/list/entityList/grouping";
+import {
+  selectionInGroups,
+  useListGrouping,
+} from "@sincpro/web-framework/web/list/entityList/grouping";
 import { useListOpening } from "@sincpro/web-framework/web/list/entityList/opening";
 import { useListPaging } from "@sincpro/web-framework/web/list/entityList/paging";
 import { useListPivot } from "@sincpro/web-framework/web/list/entityList/pivot";
@@ -30,8 +33,8 @@ import {
   configuredViews,
   emptyOf,
   type EntityListProps,
-  EVERY_VIEW,
   NO_COMMANDS,
+  viewsOf,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
 import { rowLooksOf } from "@sincpro/web-framework/web/list/entityList/rowLooks";
@@ -170,22 +173,14 @@ export function useEntityList<
   const reloading = useAutoReload(autoReload, { entity: listing.entity });
   const columns =
     askedColumns ?? definition?.columns ?? presentationOf(listing.entity).columns;
-  const extra = configuredViews({
-    pivot,
-    queue,
-    compare,
-    review,
-    calendar,
-    gantt,
-    timeline,
-    map,
-    plan,
+  const catalogAsked = { queue, compare, review, calendar, gantt, timeline, map, plan };
+  const views = viewsOf({
+    asked: askedViews,
+    written: writtenViews,
+    named: definition?.views,
+    configured: configuredViews({ pivot, ...catalogAsked }),
+    embedded,
   });
-  const views =
-    askedViews ??
-    writtenViews ??
-    definition?.views ??
-    (embedded ? ["table"] : extra.length === 0 ? EVERY_VIEW : [...EVERY_VIEW, ...extra]);
   const recent =
     askedRecent === false
       ? undefined
@@ -299,27 +294,10 @@ export function useEntityList<
   useEffect(() => {
     tree?.show(showsTree);
   });
-  // A grouped list chooses a group whole from its band, and answers for a row by the group it
-  // is drawn in — a row of a group chosen whole is chosen without its key ever being ticked.
   const selection =
     chosen.selection === undefined || !grouping.grouped
       ? chosen.selection
-      : {
-          ...chosen.selection,
-          has: (id: string) => chosen.chosen.isChosen(id, grouping.pathOfRow(id)),
-          toggle: (id: string) => chosen.chosen.toggle(id, grouping.pathOfRow(id)),
-          count: chosen.chosen.size ?? 0,
-          groups: {
-            state: (key: string) => {
-              const group = grouping.chosenGroupOf(key);
-              return group === undefined ? false : chosen.chosen.groupState(group.path);
-            },
-            toggle: (key: string) => {
-              const group = grouping.chosenGroupOf(key);
-              if (group !== undefined) chosen.chosen.toggleGroup(group);
-            },
-          },
-        };
+      : selectionInGroups(chosen.selection, chosen.chosen, grouping);
   const { totalled, paging } = useListPaging({
     listing,
     groups: grouping.groups,
@@ -345,14 +323,7 @@ export function useEntityList<
     listing,
     columns,
     cells: cellsNow,
-    queue,
-    compare,
-    review,
-    calendar,
-    gantt,
-    timeline,
-    map,
-    plan,
+    ...catalogAsked,
     views,
   });
 
