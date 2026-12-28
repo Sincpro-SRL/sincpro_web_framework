@@ -85,7 +85,10 @@ export const DesdeLaTablaYLasFilas: Story = {
     ]);
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Abrir en un modal" }));
     const modal = await canvas.findByRole("dialog", { name: PRIMERA });
-    await expect(within(modal).getByRole("heading", { name: PRIMERA })).toBeVisible();
+    // The window says the record's name, and so does the record once it comes: one heading or two.
+    await waitFor(() =>
+      expect(within(modal).getAllByRole("heading", { name: PRIMERA })[0]).toBeVisible(),
+    );
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(canvas.queryByRole("dialog", { name: PRIMERA })).toBeNull());
 
@@ -101,9 +104,9 @@ export const DesdeLaTablaYLasFilas: Story = {
     await userEvent.click(
       within(filas.menu).getByRole("menuitem", { name: "Abrir al costado" }),
     );
-    await expect(
-      await page.findByRole("heading", { name: PRIMERA, level: undefined }),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(page.getAllByRole("heading", { name: PRIMERA })[0]).toBeVisible(),
+    );
   },
 };
 
