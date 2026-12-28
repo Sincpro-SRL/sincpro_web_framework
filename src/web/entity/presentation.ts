@@ -1,6 +1,8 @@
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
+import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
 import type { ComponentProps } from "react";
 
@@ -151,6 +153,19 @@ export function presentationOf<T extends AnyRecord>(
 ): Presentation<T> {
   const base = isList(source) ? source.entity : source;
   return "presentation" in base ? (base as Presented<T>).presentation : {};
+}
+
+/** The colour the application gave a record's state (`tones`), or `undefined`: its entity says
+ *  none for that value, or its model has no state. */
+export function stateToneOf<T extends AnyRecord>(
+  entity: Entity<T>,
+  meta: Meta | null | undefined,
+  record: AnyRecord,
+): Tone | undefined {
+  const { state } = summaryFieldsOf(meta, record, entity.summary);
+  if (state === undefined) return undefined;
+  const tones = presentationOf(entity).tones?.[state as keyof T & string];
+  return tones?.[String(valueAt(meta, record, state))];
 }
 
 /** How the parts an entity's records hold under `name` look; `{}` when it declares nothing. */

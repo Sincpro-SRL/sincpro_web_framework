@@ -126,7 +126,7 @@ function RelationFact({
 
 /** How many records a relation of this record holds — the TOTAL, not the page it brought. */
 export function countOf(record: AnyRecord, name: string): number {
-  return relatedOf(record[name]).count.value;
+  return relatedOf(valueAt(null, record, name)).count.value;
 }
 
 /**
@@ -222,8 +222,8 @@ export function RecordLines<T extends AnyRecord>({
   selectionActions?: (chosen: readonly T[], clear: () => void) => readonly DockAction[];
 }) {
   const look = usePartLook<T>(meta, name, { entity, columns, tones });
-  const related = relatedOf<T>(record[name]);
-  const definition = meta?.fields[name]?.definition ?? describeRows(related.items);
+  const related = relatedOf<T>(valueAt(meta, record, name));
+  const definition = fieldMetaOf(meta, name)?.definition ?? describeRows(related.items);
   const identity = definition.identity || "id";
   const copy = frameworkCopy();
   const keyOf = (row: T) => String(row[identity]);

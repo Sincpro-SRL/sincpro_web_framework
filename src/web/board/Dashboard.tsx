@@ -37,12 +37,10 @@ import {
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
-import { useFramework } from "@sincpro/web-framework/react/context";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
-import { usePivot } from "@sincpro/web-framework/react/usePivot";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
-import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
+import { useFoldedPivot } from "@sincpro/web-framework/web/list/useFoldedPivot";
 import { type AutoReload, useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import {
   Board,
@@ -58,7 +56,7 @@ import {
   type Tone,
 } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
-import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
 /**
  * A span a board may be read over: a period the server names (`dynamic.period("this_month")`,
@@ -139,9 +137,9 @@ export function boardStateOf(
  */
 function useReadingAgain(status: string, question: unknown): boolean {
   const asked = JSON.stringify(question);
-  const answered = useRef<string | null>(null);
-  if (status === "ready") answered.current = asked;
-  return status === "loading" && answered.current === asked;
+  const [answered, setAnswered] = useState<string | null>(null);
+  if (status === "ready" && answered !== asked) setAnswered(asked);
+  return status === "loading" && answered === asked;
 }
 
 export type DashboardProps = {
@@ -296,40 +294,26 @@ function ChartTile<T extends AnyRecord>({
     kind?: ChartKind;
     span?: 1 | 2 | "full";
   }) {
-  const { locale } = useFramework();
   const listing = useBoardListing(entity, {
     ...(over === undefined ? {} : { over }),
     ...(criteria === undefined ? {} : { criteria }),
   });
-  const measures = measure === undefined ? [] : [measure];
-  const pivot = usePivot(listing, { rows, columns, measures });
-  const again = useReadingAgain(pivot.status, listing.question);
+  const { status, error, reload, pivot } = useFoldedPivot(listing, {
+    rows,
+    columns,
+    measures: measure === undefined ? [] : [measure],
+  });
+  const again = useReadingAgain(status, listing.question);
   // The listing refused is the tile refused: the crossing never asks then.
   const state =
     listing.status === "failed"
       ? boardStateOf(listing, listing.reload)
-      : boardStateOf(
-          again
-            ? { ...pivot, status: "ready" }
-            : pivot.status === "idle"
-              ? { ...pivot, status: "loading" }
-              : pivot,
-        );
-  const data =
-    pivot.status !== "ready" && !again
-      ? null
-      : chartFromPivot(
-          pivotOf({
-            crossed: pivot.crossed,
-            byColumn: pivot.columns,
-            rows,
-            columns,
-            measures: pivot.measures,
-            meta: listing.meta,
-            locale,
-          }),
-          { measure: measure ?? COUNT_MEASURE },
-        );
+      : boardStateOf({ status: again ? "ready" : status, error }, reload);
+  const data = useMemo(
+    () =>
+      pivot === null ? null : chartFromPivot(pivot, { measure: measure ?? COUNT_MEASURE }),
+    [pivot, measure],
+  );
   return (
     <BoardTile
       title={title}
@@ -339,7 +323,9 @@ function ChartTile<T extends AnyRecord>({
       description={description ?? undefined}
       span={span}
     >
-      {data === null ? null : <Chart data={data} label={title} kind={kind} />}
+      {data === null || (status !== "ready" && !again) ? null : (
+        <Chart data={data} label={title} kind={kind} />
+      )}
     </BoardTile>
   );
 }

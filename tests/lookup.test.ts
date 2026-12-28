@@ -64,6 +64,31 @@ test("a choice carries the record's picture: a person is chosen by their face", 
   assert.equal(cemento?.image, PRODUCTOS[0]?.picture);
 });
 
+test("a choice shows the picture the backend stored as well as a link", () => {
+  const foto = {
+    key: "fotos/01.jpg",
+    name: "Andina.jpg",
+    url: "/files/original",
+    content_type: "image/jpeg",
+    size: 90_000,
+    renditions: [
+      {
+        name: "thumb",
+        key: "fotos/01-thumb.webp",
+        content_type: "image/webp",
+        size: 1_200,
+        width: 320,
+        height: 320,
+        url: "/files/thumb",
+      },
+    ],
+  };
+  const [andina] = CONTACTOS;
+  const [stored] = lookupOf(contactoMeta, [{ ...andina!, image: foto }], contactos.summary);
+  // The same picture its card and its summary show: the small rendition.
+  assert.equal(stored?.image, "/files/thumb");
+});
+
 test("⌘K reads an entity's own look of a choice: its name and its detail, which are text", async () => {
   const conNit = presented(clientes, {
     option: (c) => ({ meta: `NIT ${String(c.tax_id)}` }),

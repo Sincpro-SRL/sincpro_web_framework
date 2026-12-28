@@ -10,6 +10,7 @@ import {
   linePlacesOf,
   pathOf,
 } from "@sincpro/web-framework/core/edit";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   addingOf,
@@ -125,8 +126,13 @@ function textIn(
   const named =
     relation === undefined
       ? null
-      : textOf(definition, relation.relation, line[relation.relation], locale);
-  return named ?? textOf(definition, field, line[field], locale) ?? "";
+      : textOf(
+          definition,
+          relation.relation,
+          valueAt(definition, line, relation.relation),
+          locale,
+        );
+  return named ?? textOf(definition, field, valueAt(definition, line, field), locale) ?? "";
 }
 
 /** The lines with what a pasted range wrote: over the ones it fell on, and new ones at the end.
@@ -490,14 +496,16 @@ export function RecordLinesEditor<T extends AnyRecord>({
         ? (line: AnyRecord) => {
             const word = textIn(definition, field, relation, line, locale);
             return word === "" ? null : (
-              <Tag tone={tones[String(line[field])] ?? "neutral"}>{word}</Tag>
+              <Tag tone={tones[String(valueAt(definition, line, field))] ?? "neutral"}>
+                {word}
+              </Tag>
             );
           }
         : undefined;
     return {
       id: field,
       header: view.label,
-      value: (line) => line[field] as never,
+      value: (line) => valueAt(definition, line, field) as never,
       // Drawn as read: «Cemento 50 kg», not «CEM-50»; «1.552,00», not «1552.00».
       // A choice the record's entity coloured reads as its tag, as in a list.
       cell:

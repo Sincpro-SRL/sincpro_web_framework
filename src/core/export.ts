@@ -1,6 +1,7 @@
 import type { Meta } from "@sincpro/criteria";
 import { labelOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { defaultFields } from "@sincpro/web-framework/core/present";
 
 /**
@@ -73,7 +74,9 @@ export function csvOf(
     if (line.trim() === "") continue;
     const record = JSON.parse(line) as Record<string, unknown>;
     rows.push(
-      columns.map((one) => cellOf(record[one.field], separator, decimal)).join(separator),
+      columns
+        .map((one) => cellOf(valueAt(null, record, one.field), separator, decimal))
+        .join(separator),
     );
   }
   return `${BOM}${rows.join("\n")}\n`;

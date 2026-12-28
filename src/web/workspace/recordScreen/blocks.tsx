@@ -9,7 +9,7 @@ import type { AggregateReading } from "@sincpro/web-framework/react/useAggregate
 import type { ReadyRecord, RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { type OfferedAction, useActionScope } from "@sincpro/web-framework/web/entity/action";
-import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
+import { stateToneOf } from "@sincpro/web-framework/web/entity/presentation";
 import { part, topOf } from "@sincpro/web-framework/web/parts";
 import { Actions } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import {
@@ -169,10 +169,9 @@ export function useStatus<T extends AnyRecord>(
   const summarize = useSummaryOf(entity);
   if (reading.status !== "ready" || record === null) return undefined;
   const { state } = summarize(record, meta);
-  if (state == null) return undefined;
-  const field = summaryFieldsOf(meta, record, entity.summary).state;
-  const tones = presentationOf(entity).tones?.[field as keyof T & string];
-  return { label: state, tone: tones?.[String(record[field as keyof T & string])] };
+  return state === null
+    ? undefined
+    : { label: state, tone: stateToneOf(entity, meta, record) };
 }
 
 /** The screen's state as a block about ANOTHER record gives it to what is written in it: a

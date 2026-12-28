@@ -7,14 +7,13 @@ import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { refusalOf } from "@sincpro/web-framework/core/explain";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
-import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useHistory } from "@sincpro/web-framework/react/useHistory";
 import { usePeopleOf } from "@sincpro/web-framework/react/usePeopleOf";
 import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
+import { presentationOf, stateToneOf } from "@sincpro/web-framework/web/entity/presentation";
 import { dirtyOf } from "@sincpro/web-framework/web/record/dirty";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import { placementIn, useViewOf } from "@sincpro/web-framework/web/workspace/view";
@@ -138,14 +137,6 @@ export function useRecordScreen<T extends AnyRecord>(
   const ready = reading.status === "ready";
   const summary =
     ready && !reading.isNew ? summarize(reading.record, reading.meta) : undefined;
-  // The state's colour is the application's, declared once with the entity.
-  const stateField = ready
-    ? summaryFieldsOf(reading.meta, reading.record, entity.summary).state
-    : undefined;
-  const tone =
-    stateField === undefined || !ready
-      ? undefined
-      : look.tones?.[stateField]?.[String(reading.record[stateField])];
   // How many were stored from this form, each leaving the next in its place.
   const [stored, setStored] = useState(0);
   const toast = useToastIfAny();
@@ -231,7 +222,12 @@ export function useRecordScreen<T extends AnyRecord>(
   );
   const created = stamp(summary?.created);
   const standardTag: RecordTag | undefined =
-    summary?.state == null ? undefined : { label: summary.state, tone };
+    summary?.state == null
+      ? undefined
+      : {
+          label: summary.state,
+          tone: ready ? stateToneOf(entity, reading.meta, reading.record) : undefined,
+        };
   const ownTag =
     ready && !reading.isNew ? options.tag?.(reading.record, standardTag) : undefined;
   const subtitle =

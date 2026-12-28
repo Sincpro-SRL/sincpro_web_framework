@@ -358,7 +358,9 @@ The press does not open the record. Story 68.
 ### A list that could not be read
 
 It says why and offers «Try again» when asking again can help (`Problem.retryable`): a refusal for
-lack of access has no button. Grouped, it asks the groups again (`useGroups().reload`).
+lack of access has no button. What is on screen is what is asked again: the rows, the groups
+(`useGroups().reload`) or the pivot (`useFoldedPivot().reload`). A pivot still being counted, or
+refused, is never drawn as an empty grid, which reads as «there is nothing». Story 35.
 
 ### Reading it again every so often
 

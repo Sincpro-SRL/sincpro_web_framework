@@ -128,6 +128,10 @@ export {
   useEntityList,
 } from "@sincpro/web-framework/web/list/useEntityList";
 export {
+  type FoldedPivotReading,
+  useFoldedPivot,
+} from "@sincpro/web-framework/web/list/useFoldedPivot";
+export {
   dirtyOfAggregates,
   refusalOfAggregates,
 } from "@sincpro/web-framework/web/record/aggregates";

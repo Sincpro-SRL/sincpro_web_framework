@@ -281,6 +281,17 @@ function moneyText(
   );
 }
 
+/** What a record's model displays of it, as text; `null` when it displays nothing, or this record
+ *  holds nothing there. Where a key would say nothing: a heading, a sentence about several. */
+export function displayedNameOf(
+  meta: Meta | null | undefined,
+  record: AnyRecord,
+  locale?: string,
+): string | null {
+  const display = meta?.display;
+  return display ? textOf(meta, display, valueAt(meta, record, display), locale) : null;
+}
+
 /**
  * The name a record is read by: the field its model displays, as text; else the one it came with
  * under a conventional name (`display_name`, `name`); else its key. `""` when it holds none.
@@ -298,11 +309,8 @@ export function recordNameOf(
   record: AnyRecord,
   locale?: string,
 ): string {
-  const display = meta?.display;
-  const named = display
-    ? textOf(meta, display, valueAt(meta, record, display), locale)
-    : null;
-  if (named !== null) return named;
+  const displayed = displayedNameOf(meta, record, locale);
+  if (displayed !== null) return displayed;
   const conventional = record["display_name"] ?? record["name"];
   return typeof conventional === "string" && conventional !== ""
     ? conventional

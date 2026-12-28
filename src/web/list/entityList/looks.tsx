@@ -13,6 +13,7 @@ import {
 } from "@sincpro/web-framework/core/catalog";
 import { differenceOf, operandOf } from "@sincpro/web-framework/core/comparison";
 import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   defaultFields,
   isMoneyDefinition,
@@ -242,7 +243,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
 
   // Both faces already name the record in the header. Keep explicit fields
   // and custom cells, even when the application also uses them as titles.
-  const display = meta?.display || meta?.identity || "id";
+  const display = meta?.display || keyFieldOf(meta);
   const names = shownOf(meta, columns, undefined);
   const details = names.filter((name) => name !== display);
   const defaults = cells?.[display] || !details.length ? names : details;

@@ -49,3 +49,17 @@ test("where the region writes a decimal point, cells are separated by commas", (
   const csv = csvOf(LINEAS.slice(0, 1), exportColumnsOf(factura, "en"), "en-US");
   assert.equal(csv.split("\n")[1], "F-1,Globex Bolivia,1150.5,sí");
 });
+
+test("a column may be a field of a value the record embeds, by its path", () => {
+  const pago = JSON.stringify({ number: "F-1", recibo: { numero: "0042", total: 20.5 } });
+  const csv = csvOf(
+    [pago],
+    [
+      { field: "number", label: "Número" },
+      { field: "recibo.numero", label: "Recibo" },
+      { field: "recibo.total", label: "Total" },
+    ],
+    "es-BO",
+  );
+  assert.equal(csv, `${BOM}Número;Recibo;Total\nF-1;0042;20,5\n`);
+});

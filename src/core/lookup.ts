@@ -1,8 +1,9 @@
 import type { SummaryFields } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { recordNameOf } from "@sincpro/web-framework/core/present";
-import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { pictureOf, summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 
 /**
  * A record as a choice: what a many2one select, a «share with» and ⌘K show for it.
@@ -33,8 +34,9 @@ export function lookupOf(
     const id = recordKeyOf(meta, row);
     const label = recordNameOf(meta, row, locale);
     const imageField = summaryFieldsOf(meta, row, summary).image;
-    const picture = imageField === undefined ? undefined : row[imageField];
-    const image = typeof picture === "string" && picture !== "" ? { image: picture } : {};
+    const picture =
+      imageField === undefined ? null : pictureOf(valueAt(meta, row, imageField));
+    const image = picture === null ? {} : { image: picture };
     return label === id
       ? { id, label, ...image, record: row }
       : { id, label, detail: id, ...image, record: row };

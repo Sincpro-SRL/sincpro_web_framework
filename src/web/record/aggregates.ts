@@ -1,7 +1,7 @@
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldErrorsOf, refusalOf } from "@sincpro/web-framework/core/explain";
-import { textOf, viewOf } from "@sincpro/web-framework/core/present";
+import { displayedNameOf, viewOf } from "@sincpro/web-framework/core/present";
 import type {
   AggregateRecords,
   Aggregates,
@@ -80,11 +80,7 @@ function reasonOf({ edit, meta, locale }: RecordReading<AnyRecord>): string {
 /** An aggregate in a sentence about several: «Invoice F-118», or «Invoice» while it is new. */
 function aggregateName({ meta, record, isNew, locale }: RecordReading<AnyRecord>): string {
   const model = nameOf(meta, locale);
-  const shown = meta?.display;
-  const name =
-    isNew || record === null || !shown
-      ? ""
-      : (textOf(meta, shown, record[shown], locale) ?? "");
+  const name = isNew || record === null ? "" : (displayedNameOf(meta, record, locale) ?? "");
   if (name === "") return model;
   return name.toLowerCase().startsWith(model.toLowerCase()) ? name : `${model} ${name}`;
 }

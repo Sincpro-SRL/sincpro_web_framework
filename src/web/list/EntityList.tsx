@@ -9,6 +9,7 @@ import {
   merge,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { detailOf } from "@sincpro/web-framework/core/measure";
 import { textOf } from "@sincpro/web-framework/core/present";
@@ -33,7 +34,6 @@ import type {
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
-import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import {
   type EntityListProps,
@@ -55,6 +55,7 @@ import {
   type ListSet,
   Metric as MetricFigure,
   Metrics as MetricsRow,
+  type Pivot as FoldedPivot,
   type RowAction,
   SearchField,
   type Tone,
@@ -308,7 +309,7 @@ const Sheet = listPart<NoProps>(
       height="auto"
       columns={face.sheetColumns}
       cell={(row, column) => {
-        const value = row[column.id];
+        const value = valueAt(meta, row, column.id);
         return value === null || value === undefined
           ? null
           : (textOf(meta, column.id, value, locale) ?? String(value));
@@ -317,7 +318,7 @@ const Sheet = listPart<NoProps>(
       // colour a state has in the table, the record and its tag.
       tone={(row, column) => {
         const tones = face.tones?.[column.id];
-        const value = row[column.id];
+        const value = valueAt(meta, row, column.id);
         return tones === undefined || value === null || value === undefined
           ? undefined
           : (tones[String(value)] ?? "neutral");
@@ -327,25 +328,18 @@ const Sheet = listPart<NoProps>(
   "sheet",
 );
 
+/** What the pivot's face holds until the server has crossed something. */
+const NOTHING_CROSSED: FoldedPivot = {
+  rows: { levels: [], keys: [] },
+  columns: { levels: [], keys: [] },
+  measures: [],
+  cell: () => undefined,
+};
+
 /** The set crossed by two fields, counted by the server (`EntityList pivot`). */
 const Pivot = listPart<NoProps>(
   "Pivot",
-  (_props, { face, meta, locale }) => (
-    <List.Pivot<AnyRecord>
-      folded={
-        face.folded ??
-        pivotOf({
-          crossed: [],
-          byColumn: [],
-          rows: { field: "" },
-          columns: { field: "" },
-          measures: [],
-          meta,
-          locale,
-        })
-      }
-    />
-  ),
+  (_props, { face }) => <List.Pivot<AnyRecord> folded={face.folded ?? NOTHING_CROSSED} />,
   "pivot",
 );
 

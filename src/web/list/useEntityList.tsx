@@ -35,6 +35,10 @@ import {
   NO_COMMANDS,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
+import {
+  listStateOf,
+  shownReadingOf,
+} from "@sincpro/web-framework/web/list/entityList/shown";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -116,7 +120,8 @@ const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
  * | the columns, the sheet's, what the faces sort by      | `useListColumns`    |
  * | a row's facts, its card, its tile                     | `rowLooksOf`        |
  * | the set crossed by two fields                         | `useListPivot`      |
- * | the groups the server counts, what failed             | `useListGrouping`   |
+ * | the groups the server counts                          | `useListGrouping`   |
+ * | what is on screen: waited for, refused, asked again   | `shownReadingOf`    |
  * | the way through the set, the totals at the foot       | `useListPaging`     |
  * | a row's Commands, the trash, reordering by hand       | `useListRowActions` |
  *
@@ -292,7 +297,8 @@ export function useEntityList<
     naming: table.naming,
     openInOf: opening.openInOf,
   });
-  const folded = useListPivot(listing, pivot, present === "pivot" && views.includes("pivot"));
+  const isPivot = present === "pivot" && views.includes("pivot");
+  const crossing = useListPivot(listing, pivot, isPivot);
   const grouping = useListGrouping({
     listing,
     sums,
@@ -368,11 +374,14 @@ export function useEntityList<
     views,
   });
 
-  const { groups, grouped, failure } = grouping;
-  const refreshing = grouped
-    ? groups.status === "loading" && groups.buckets.length > 0
-    : listing.status === "loading" &&
-      (listing.rows.length > 0 || listing.viewport !== undefined);
+  const { groups, grouped } = grouping;
+  const state = listStateOf(
+    shownReadingOf({
+      listing,
+      groups: grouped ? groups : null,
+      crossing: isPivot ? crossing : null,
+    }),
+  );
   return {
     listing,
     meta,
@@ -403,28 +412,7 @@ export function useEntityList<
         listing.orderBy(
           next.map((one) => ({ field: one.key, descending: one.direction === "desc" })),
         ),
-      state: {
-        // Only the FIRST reading shows the skeleton. Refining keeps the rows on screen until the
-        // server answers — a row that vanished under the pointer lost a click — and `refreshing`
-        // draws a quiet bar over them: asking, not gone.
-        loading: grouped
-          ? groups.status === "loading" && groups.buckets.length === 0
-          : listing.status === "loading" &&
-            listing.rows.length === 0 &&
-            listing.viewport === undefined,
-        refreshing,
-        error:
-          failure === null
-            ? null
-            : [failure.heading, failure.sentence].filter(Boolean).join(". "),
-        // Offered only when asking again can help: «you have no access» does not change.
-        onRetry:
-          failure?.retryable === true
-            ? grouped
-              ? groups.reload
-              : listing.reload
-            : undefined,
-      },
+      state,
       filtered: listing.selection !== undefined || listing.text !== "",
       empty: emptyOf(empty, frameworkCopy().list),
       ...(selection === undefined ? {} : { selection }),
@@ -435,7 +423,7 @@ export function useEntityList<
     bar: {
       autoReload,
       reloading,
-      refreshing,
+      refreshing: state.refreshing,
       trail,
       title: title ?? definition?.title ?? nameOf(meta, locale),
       description: description ?? definition?.description,
@@ -484,7 +472,7 @@ export function useEntityList<
       rowOf: looks.rowOf,
       sheetColumns: table.sheetColumns,
       tones: presentationOf(listing.entity).tones,
-      folded,
+      folded: crossing.pivot,
       cardOfRow: looks.cardOf,
       tileOfRow: looks.tileOf,
       faces: faces ?? [],

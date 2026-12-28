@@ -2,7 +2,7 @@
 
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
-import { explain } from "@sincpro/web-framework/core/explain";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
@@ -96,15 +96,6 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
   const at = (pile: Pile<T>) => bucketAt.get(pathKey(pile.path));
   const morePiles = groups.bringsGroups(null);
 
-  // What failed is what is on screen: the groups when grouped, else the listing.
-  const failed = grouped
-    ? groups.status === "failed"
-      ? explain(groups.error)
-      : null
-    : listing.status === "failed"
-      ? explain(listing.error)
-      : null;
-
   const places = placesOf(piles, idOf);
   /** A group of the tree, as choosing it whole keeps it: its question on the server. A group
    *  cut by a part of a date («every March») has none of its own, and cannot be chosen. */
@@ -127,7 +118,6 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
     /** Where a row in hand is drawn — the path of its group. */
     pathOfRow: (id: string) => places.rows.get(id),
     chosenGroupOf,
-    failure: failed,
     /** How many records the SERVER counted — never the sum of the groups in hand. */
     records: groups.records ?? groups.buckets.reduce((sum, bucket) => sum + bucket.count, 0),
     /** web-ui `List`'s `group`, while the set is grouped. */
@@ -135,7 +125,8 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
       ? {
           group: {
             levels: groups.levels,
-            of: (row: T, level: { field: string }) => String(row[level.field] ?? ""),
+            of: (row: T, level: { field: string }) =>
+              String(valueAt(meta, row, level.field) ?? ""),
             piles,
             collapsed,
             onToggle: (key: string) => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { defineMeta, field } from "@sincpro/client-framework";
 import { summaryOf, textOf } from "@sincpro/web-framework";
 import { test } from "vitest";
 
@@ -122,5 +123,37 @@ test("a photo kept as a stored picture is seen by its small rendition", () => {
   assert.equal(
     summaryOf(meta, { id: "P-1", name: "Ana", image: { ...stored, renditions: [] } }).image,
     "/files/original",
+  );
+});
+
+test("an entity's parts may live inside a value the record embeds, named by their path", () => {
+  const meta = defineMeta({
+    aggregate: "Pago",
+    identity: "id",
+    fields: {
+      id: field.text(),
+      recibo: field.embedded(
+        defineMeta({
+          aggregate: "Recibo",
+          identity: "",
+          fields: {
+            numero: field.text(),
+            estado: field.choice(["ok", "no"], {
+              labels: { ok: { es: "Conciliado" }, no: { es: "Observado" } },
+            }),
+            foto: field.text(),
+          },
+        }),
+      ),
+    },
+  });
+  const pago = { id: "P-1", recibo: { numero: "0042", estado: "no", foto: "/files/r.jpg" } };
+  const summary = summaryOf({ ...meta, display: "recibo.numero" }, pago, {
+    fields: { state: "recibo.estado", image: "recibo.foto" },
+    locale: "es",
+  });
+  assert.deepEqual(
+    [summary.name, summary.state, summary.image],
+    ["0042", "Observado", "/files/r.jpg"],
   );
 });

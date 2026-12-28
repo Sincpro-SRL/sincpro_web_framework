@@ -11,7 +11,7 @@ import {
   readerOf,
 } from "@sincpro/web-framework/react/useListing";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 /**
  * A list's set crossed by two fields — state by month, customer by payment — counted and added
@@ -42,6 +42,8 @@ export type PivotReading<T> = {
   columns: readonly Bucket<T>[];
   measures: readonly string[];
   error: unknown;
+  /** Asks the crossing again, as `Listing.reload` does its rows: after a failure. */
+  reload: () => void;
 };
 
 /** The most groups an axis answers: a pivot of ten thousand rows is a list. */
@@ -52,14 +54,16 @@ export function usePivot<T extends AnyRecord>(
   axes: PivotAxes | null,
 ): PivotReading<T> {
   const { operations, context } = useFramework();
-  const [state, setState] = useState<Omit<PivotReading<T>, "measures">>({
+  const [asked, setAsked] = useState(0);
+  const reload = useCallback(() => setAsked((times) => times + 1), []);
+  const [state, setState] = useState<Omit<PivotReading<T>, "measures" | "reload">>({
     status: "idle",
     crossed: [],
     columns: [],
     error: null,
   });
-  const { pagination: _page, ...asked } = listing.question;
-  const question = JSON.stringify(asked);
+  const { pagination: _page, ...unpaged } = listing.question;
+  const question = JSON.stringify(unpaged);
   const measures = axes?.measures ?? sumsOf(listing.meta);
   const sums = measures.join(",");
   // Each by the function the model adds it up with (`total`), as text: compared by content.
@@ -126,7 +130,7 @@ export function usePivot<T extends AnyRecord>(
       },
     );
     return () => aborter.abort();
-  }, [read, entityKey, question, shape, measured, waiting, context, writes]);
+  }, [read, entityKey, question, shape, measured, waiting, context, writes, asked]);
 
-  return { ...state, measures };
+  return { ...state, measures, reload };
 }
