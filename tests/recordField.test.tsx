@@ -142,7 +142,7 @@ test("what no control writes is read: typing over it would replace the records w
 test("a control with no label around it says its own name", async () => {
   const html = await formOf(
     {
-      note: { ...field.text({ label: "Note" }), widget: "textarea" },
+      note: field.text({ label: "Note", widget: "textarea" }),
       payment: field.choice(["cash", "card"], { label: "Payment", required: true }),
     },
     { note: "Fragile", payment: "cash" },

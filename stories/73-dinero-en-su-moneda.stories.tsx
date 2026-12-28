@@ -42,7 +42,7 @@ const cobroMeta = defineMeta({
   fields: {
     id: field.text({ label: "ID", readonly: true }),
     concepto: field.text({ label: "Concepto" }),
-    monto: { ...field.number({ label: "Monto", exact: true }), widget: "money" },
+    monto: field.number({ label: "Monto", exact: true, widget: "money" }),
     anticipo: field.embedded(dineroMeta, { label: "Anticipo", nullable: true }),
     estado: field.choice(["PENDIENTE", "VENCIDO", "PAGADO"], {
       label: "Estado",

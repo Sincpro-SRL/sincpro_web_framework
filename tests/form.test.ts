@@ -93,7 +93,7 @@ test("a file is one value among the fields; several are a page of their own", ()
     fields: {
       id: field.text({ readonly: true }),
       scan: field.embedded(recibo, { widget: "file" }),
-      annexes: { ...field.embedded(recibo, { widget: "file" }), many: true },
+      annexes: field.embedded(recibo, { widget: "file", many: true }),
     },
   });
   assert.deepEqual(formOf(paper), { fields: ["scan"], pages: ["annexes"], sections: [] });

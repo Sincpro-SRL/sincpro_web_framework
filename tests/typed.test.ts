@@ -43,7 +43,7 @@ const deliveryMeta = defineMeta({
   fields: {
     id: field.text({ readonly: true }),
     guide: field.text(),
-    photos: { ...field.embedded(storedFileMeta, { many: true }), widget: "image" },
+    photos: field.embedded(storedFileMeta, { many: true, widget: "image" }),
   },
 });
 const [GATE, BOX] = [

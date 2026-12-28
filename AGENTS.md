@@ -454,8 +454,8 @@ RECORD_SEQUENCES=1`.
   search reads. Give `cell` the model's text.
 - **The contract's `widget` is read only for the framework's own names** (`textarea` today, in
   `controlFor`). A widget an application registers is drawn with `as`: never a registry of
-  strings here. A hand-written `defineMeta` cannot say it yet (client-framework's `FieldOptions`
-  has no `widget`): spread it into the field (story 49).
+  strings here. A hand-written model says it with the field's own options:
+  `field.text({ widget: "textarea" })` (story 49).
 - **Every level has its way in** (`RecordField as` / `lines` / `list`, `EntityList cells` /
   `faces`, `RecordLinesEditor look`): a new default piece ships with the prop that replaces it.
   A screen's face goes in as web-ui's `List.Present` written straight into `List` — a slot.

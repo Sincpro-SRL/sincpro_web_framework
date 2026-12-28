@@ -43,14 +43,16 @@ const organoMeta = defineMeta({
   fields: {
     id: field.text({ label: "ID", readonly: true }),
     nombre: field.text({ label: "Órgano" }),
-    foto: {
-      ...field.embedded(archivoMeta, { label: "Foto general", nullable: true }),
+    foto: field.embedded(archivoMeta, {
+      label: "Foto general",
+      nullable: true,
       widget: "image",
-    },
-    mensaje: {
-      ...field.embedded(archivoMeta, { label: "Mensaje a los socios", nullable: true }),
+    }),
+    mensaje: field.embedded(archivoMeta, {
+      label: "Mensaje a los socios",
+      nullable: true,
       widget: "file",
-    },
+    }),
   },
 });
 

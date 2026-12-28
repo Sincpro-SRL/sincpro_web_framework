@@ -43,18 +43,16 @@ const parcelMeta = defineMeta({
     id: field.text({ readonly: true }),
     code: field.text({ label: "Code" }),
     state: field.choice(["ordered", "packed", "shipped"], { label: "State", readonly: true }),
-    lines: {
-      ...field.one2many(
-        "ParcelLine",
-        { identifiedBy: "parcel_id", definition: lineMeta },
-        { label: "Contents" },
-      ),
-      required_when: fromPacked,
-    },
-    receipt: {
-      ...field.embedded(receiptMeta, { label: "Receipt", nullable: true }),
-      required_when: fromPacked,
-    },
+    lines: field.one2many(
+      "ParcelLine",
+      { identifiedBy: "parcel_id", definition: lineMeta },
+      { label: "Contents", requiredWhen: fromPacked },
+    ),
+    receipt: field.embedded(receiptMeta, {
+      label: "Receipt",
+      nullable: true,
+      requiredWhen: fromPacked,
+    }),
   },
 });
 

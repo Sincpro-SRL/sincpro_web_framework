@@ -68,9 +68,9 @@ so that no screen writes a rule.
   one whose `errors` pointed at a field in another tab said «correct the fields named» and named none.
 - **Asked of sincpro_framework:** a contract publishes a model's fields by their name, not as they
   were written, so what a stage asks for comes in alphabetical order («Invoice», «Invoice number»).
-- **In client-framework**: `field.embedded` takes `requiredWhen`, `visibleWhen` and `readonlyWhen`
-  and drops them, so a hand-written model cannot ask for a file from a stage on; a generated one
-  can. Story 116 writes the hint on the field.
+- **In client-framework** (done, 3.13.1): `field.embedded` took `requiredWhen`, `visibleWhen` and
+  `readonlyWhen` and dropped them, so a hand-written model could not ask for a file from a stage on.
+  Story 116 says it as any other field does.
 - **Needs web-ui 2.34**: `Metrics ordered`, `DropZone value` and `onSendAgain`, and the status bar
   that folds on a phone. `clashes` on the timeline face goes through `EntityTimeline` as it is.
 - **Waits for the backend**: whose turn an approval is, the documents a record came from and
@@ -3156,16 +3156,16 @@ would read as sessions; `RecordField` and `useEntityList` are the most branched 
 A release about how the package is made, and about what reading it whole turned up. Every public name
 stays, with its type; what is new is added.
 
-| Measured                                                             | Before  | Now                                     |
-| -------------------------------------------------------------------- | ------- | --------------------------------------- |
-| One letter in a form of 24 fields                                    | 3.90 ms | 0.30 ms                                 |
-| A list of 80 rows × 10 columns, when its screen draws again          | 17.3 ms | 2.8 ms                                  |
-| The same, read again with the same answer                            | 29.6 ms | 4.8 ms                                  |
-| Memory held by the cache after 3 000 different searches of 50 rows   | 50.0 MB | 0.2 MB                                  |
-| A list opened in the workspace, from the press to its rows           | 367 ms  | 40 ms, with web-composer's next release |
-| A workspace with a list and a record, downloaded (gzip, React aside) | 597 KB  | 559 KB, with web-ui 3.2                 |
-| Exports that explain nothing to an editor                            | 103     | 0                                       |
-| Blocks of 60 tokens written twice                                    | 5       | 0                                       |
+| Measured                                                             | Before  | Now                     |
+| -------------------------------------------------------------------- | ------- | ----------------------- |
+| One letter in a form of 24 fields                                    | 3.90 ms | 0.30 ms                 |
+| A list of 80 rows × 10 columns, when its screen draws again          | 17.3 ms | 2.8 ms                  |
+| The same, read again with the same answer                            | 29.6 ms | 4.8 ms                  |
+| Memory held by the cache after 3 000 different searches of 50 rows   | 50.0 MB | 0.2 MB                  |
+| A list opened in the workspace, from the press to its rows           | 367 ms  | 40 ms                   |
+| A workspace with a list and a record, downloaded (gzip, React aside) | 597 KB  | 559 KB, with web-ui 3.2 |
+| Exports that explain nothing to an editor                            | 103     | 0                       |
+| Blocks of 60 tokens written twice                                    | 5       | 0                       |
 
 Times in Chrome, a production build, both versions over web-ui 3.2: the best of three rounds of medians.
 
@@ -3188,9 +3188,10 @@ Times in Chrome, a production build, both versions over web-ui 3.2: the best of 
   an absent prop.
 
 **Found on the way, fixed where it belongs:** the 300 ms were React's, which holds whatever appears after a
-`Suspense` fallback, and every view was a `lazy` of its own (web-composer); `field.embedded` dropped
-`required` and `help`, and the clock of a zone was asked of the platform once per value
-(client-framework).
+`Suspense` fallback, and every view was a `lazy` of its own (web-composer 1.10.1); a relation and an
+embedded value dropped part of what `field` was told of them (`required`, `readonlyWhen`), and the zone
+was asked of the platform once per value written (client-framework 3.13.1). Both are the minimum this
+version asks for.
 
 **Left:**
 

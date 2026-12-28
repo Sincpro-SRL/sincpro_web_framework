@@ -47,12 +47,14 @@ export type Entrega = {
   version: number;
 };
 
-const estados = <Key extends string>(labels: Record<Key, string>) => ({
-  ...field.choice(Object.keys(labels) as Key[], { label: "Estado", readonly: true }),
-  choice_labels: Object.fromEntries(
-    Object.entries<string>(labels).map(([key, label]) => [key, { default: label }]),
-  ),
-});
+const estados = <Key extends string>(labels: Record<Key, string>) =>
+  field.choice(Object.keys(labels) as Key[], {
+    label: "Estado",
+    readonly: true,
+    labels: Object.fromEntries(
+      Object.entries<string>(labels).map(([key, label]) => [key, { default: label }]),
+    ),
+  });
 const propios = {
   id: field.text({ label: "Código", readonly: true }),
   numero: field.text({ label: "Número", readonly: true }),

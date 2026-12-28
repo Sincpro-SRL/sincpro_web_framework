@@ -176,7 +176,7 @@ test("a row is written in the table while nothing it must hold is only in the di
   // The discount is optional: the row is finished without it, and the pencil opens it.
   assert.equal(adding(purchaseLine()), "inline");
   const discounted = purchaseLine({
-    discount: { ...field.embedded(discountMeta), required: true },
+    discount: field.embedded(discountMeta, { required: true }),
   });
   assert.equal(adding(discounted), "editor");
   // Its percent as a column, which is all it asks for: the row can be finished again.
@@ -190,11 +190,11 @@ test("what nobody types in a line takes no part in where it is written", () => {
     addingOf(purchaseLine(more), { declared: none });
   // A photo is sent apart, never typed: it is read, in the table as in the dialog.
   assert.equal(
-    adding({ photo: { ...field.embedded(discountMeta), widget: "image" } }),
+    adding({ photo: field.embedded(discountMeta, { widget: "image" }) }),
     "inline",
   );
   // Its terms are formatted text: a cell would show its tags, and a letter write over them.
-  assert.equal(adding({ terms: { ...field.text(), widget: "html" } }), "editor");
+  assert.equal(adding({ terms: field.text({ widget: "html" }) }), "editor");
 });
 
 test("what is written in a line keeps the rest of it, and its key", () => {

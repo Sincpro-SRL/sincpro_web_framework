@@ -29,9 +29,7 @@ const noticiaMeta = defineMeta({
   fields: {
     id: field.text({ readonly: true }),
     title: field.text({ label: { default: "Title", es: "Título" } }),
-    // `FieldOptions` has no `widget` yet (client-framework): the definition says it as the
-    // server's does.
-    body: { ...field.text({ label: { default: "Body", es: "Texto" } }), widget: "textarea" },
+    body: field.text({ label: { default: "Body", es: "Texto" }, widget: "textarea" }),
   },
 });
 

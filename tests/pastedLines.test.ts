@@ -138,7 +138,7 @@ const priced = defineMeta({
   fields: {
     id: field.text(),
     price: field.embedded(moneyMeta, { label: "Precio" }),
-    cost: { ...field.number({ label: "Costo" }), widget: "money" },
+    cost: field.number({ label: "Costo", widget: "money" }),
     discount: field.embedded(
       defineMeta({
         aggregate: "Discount",

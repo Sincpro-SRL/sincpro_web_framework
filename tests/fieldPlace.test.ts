@@ -38,11 +38,9 @@ const paymentMeta = defineMeta({
   fields: {
     id: field.text(),
     closed: field.boolean(),
-    // Written as the server publishes it: client-framework's `embedded` drops `readonlyWhen`.
-    receipt: {
-      ...field.embedded(receiptMeta),
-      readonly_when: { field: "closed", operator: "=", value: true },
-    },
+    receipt: field.embedded(receiptMeta, {
+      readonlyWhen: { field: "closed", operator: "=", value: true },
+    }),
   },
 });
 

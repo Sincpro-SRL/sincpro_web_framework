@@ -102,7 +102,7 @@ test("a value that is asked for lacks its parts from the start", () => {
   const boxMeta = defineMeta({
     aggregate: "Box",
     identity: "id",
-    fields: { id: field.text(), size: { ...field.embedded(loose), required: true } },
+    fields: { id: field.text(), size: field.embedded(loose, { required: true }) },
   });
   assert.deepEqual(missingOf(boxMeta, { id: "1", size: null }), ["size"]);
   assert.deepEqual(missingOf(boxMeta, { id: "1", size: { width: 2 } }), []);

@@ -21,14 +21,14 @@ const saleMeta = defineMeta({
     id: field.text(),
     price: field.embedded(moneyIn()),
     freight: field.embedded(moneyIn("USD")),
-    tax: { ...field.number({ exact: true }), widget: "money" },
+    tax: field.number({ exact: true, widget: "money" }),
     receipt: field.embedded(
       defineMeta({
         aggregate: "Receipt",
         identity: "",
         fields: {
           kind: field.choice(["cash"], { labels: { cash: { es: "Efectivo" } } }),
-          note: { ...field.text(), widget: "textarea" },
+          note: field.text({ widget: "textarea" }),
         },
       }),
     ),

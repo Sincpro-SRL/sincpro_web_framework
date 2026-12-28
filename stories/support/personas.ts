@@ -68,10 +68,11 @@ export const socioMeta = defineMeta({
     documento: field.text({ label: "Documento" }),
     email: field.text({ label: "Correo" }),
     telefono: field.text({ label: "Teléfono" }),
-    situacion: {
-      ...field.choice(["ACTIVO", "OBSERVADO"], { label: "Situación", readonly: true }),
-      choice_labels: SITUACION,
-    },
+    situacion: field.choice(["ACTIVO", "OBSERVADO"], {
+      label: "Situación",
+      readonly: true,
+      labels: SITUACION,
+    }),
     motivo: field.text({ label: "Motivo", readonly: true }),
     version: field.integer({ label: "Versión", readonly: true }),
   },
@@ -87,20 +88,16 @@ export const cuentaMeta = defineMeta({
     id: field.text({ label: "Código", readonly: true }),
     nombre: field.text({ label: "Nombre", readonly: true }),
     usuario: field.text({ label: "Usuario" }),
-    estado: {
-      ...field.choice(["HABILITADA", "CONGELADA", "DESACTIVADA"], {
-        label: "Estado",
-        readonly: true,
-      }),
-      choice_labels: ESTADO,
-    },
-    clave: {
-      ...field.choice(["PROPIA", "TEMPORAL"], { label: "Contraseña", readonly: true }),
-      choice_labels: {
-        PROPIA: { default: "La suya" },
-        TEMPORAL: { default: "Temporal: debe cambiarla" },
-      },
-    },
+    estado: field.choice(["HABILITADA", "CONGELADA", "DESACTIVADA"], {
+      label: "Estado",
+      readonly: true,
+      labels: ESTADO,
+    }),
+    clave: field.choice(["PROPIA", "TEMPORAL"], {
+      label: "Contraseña",
+      readonly: true,
+      labels: { PROPIA: "La suya", TEMPORAL: "Temporal: debe cambiarla" },
+    }),
     ultimo_acceso: field.date({ label: "Último acceso", readonly: true }),
     version: field.integer({ label: "Versión", readonly: true }),
   },
@@ -116,15 +113,15 @@ export const personaMeta = defineMeta({
     id: field.text({ label: "Código", readonly: true }),
     nombre: field.text({ label: "Nombre" }),
     documento: field.text({ label: "Documento" }),
-    situacion: {
-      ...field.choice(["ACTIVO", "OBSERVADO"], { label: "Situación" }),
-      choice_labels: SITUACION,
-    },
+    situacion: field.choice(["ACTIVO", "OBSERVADO"], {
+      label: "Situación",
+      labels: SITUACION,
+    }),
     usuario: field.text({ label: "Usuario" }),
-    cuenta: {
-      ...field.choice(["HABILITADA", "CONGELADA", "DESACTIVADA"], { label: "Cuenta" }),
-      choice_labels: ESTADO,
-    },
+    cuenta: field.choice(["HABILITADA", "CONGELADA", "DESACTIVADA"], {
+      label: "Cuenta",
+      labels: ESTADO,
+    }),
   },
 });
 

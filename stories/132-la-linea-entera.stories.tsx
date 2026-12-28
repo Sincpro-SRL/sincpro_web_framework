@@ -64,14 +64,14 @@ const lineaMeta = defineMeta({
       label: "Tipo",
       labels: { compra: "Compra", devolucion: "Devolución" },
     }),
-    motivo: {
-      ...field.text({ label: "Motivo de la devolución" }),
-      visible_when: esDevolucion,
-      required_when: esDevolucion,
-    },
+    motivo: field.text({
+      label: "Motivo de la devolución",
+      visibleWhen: esDevolucion,
+      requiredWhen: esDevolucion,
+    }),
     precio: field.embedded(dineroMeta, { label: "Precio" }),
-    foto: { ...field.embedded(archivoMeta, { label: "Foto" }), widget: "image" },
-    condiciones: { ...field.text({ label: "Condiciones" }), widget: "html" },
+    foto: field.embedded(archivoMeta, { label: "Foto", widget: "image" }),
+    condiciones: field.text({ label: "Condiciones", widget: "html" }),
     descuento: field.embedded(descuentoMeta, { label: "Descuento" }),
   },
 });

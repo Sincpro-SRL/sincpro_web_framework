@@ -144,15 +144,13 @@ test("what nobody can fill yet is not asked ahead, and an empty list is not ther
     fields: {
       id: field.text({ readonly: true }),
       state: field.choice(["ordered", "packed"]),
-      boxes: {
-        ...field.one2many("Box", { identifiedBy: "parcel_id" }),
-        required_when: from("packed"),
-      },
+      boxes: field.one2many(
+        "Box",
+        { identifiedBy: "parcel_id" },
+        { requiredWhen: from("packed") },
+      ),
       // The model shows it only once it is there: the Command that moves it asks for it.
-      sealed_by: {
-        ...field.text({ requiredWhen: from("packed") }),
-        visible_when: from("packed"),
-      },
+      sealed_by: field.text({ requiredWhen: from("packed"), visibleWhen: from("packed") }),
     },
   });
   const page = (value: number) => ({
