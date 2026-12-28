@@ -3,6 +3,7 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
 import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
@@ -122,11 +123,7 @@ function RelatedCard<T extends AnyRecord>({
   const place = opening?.targets[0] ?? "page";
   const opens = opening !== null && opening.holds?.(entity.ref("")) !== false;
   const open = opens
-    ? (record: T) =>
-        opening.open(
-          entity.ref(String(record[listing.meta?.get_id || listing.meta?.identity || "id"])),
-          place,
-        )
+    ? (record: T) => opening.open(entity.ref(recordKeyOf(listing.meta, record)), place)
     : undefined;
   const { actions, beside, blocks } = aggregateParts(children);
   return (

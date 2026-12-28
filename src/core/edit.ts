@@ -7,6 +7,8 @@ import {
   type Meta,
   valueOf,
 } from "@sincpro/criteria";
+import { fieldAt, fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isReference } from "@sincpro/web-framework/core/lines";
 
 /**
@@ -166,6 +168,24 @@ export function fieldStateOf(
   values: AnyRecord,
   fromServer?: FieldStates,
 ): FieldState {
+  const place = fieldAt(meta, name);
+  if (place.meta !== meta) {
+    // A part of an embedded value (`receipt.number`): its own hints, over that value, inside the
+    // state of the whole — hidden with it, and read only with it.
+    const holder = name.slice(0, name.indexOf("."));
+    const whole = fieldStateOf(meta, holder, values, fromServer);
+    const held = values[holder];
+    const part = fieldStateOf(
+      meta?.fields[holder]?.definition,
+      name.slice(holder.length + 1),
+      typeof held === "object" && held !== null ? (held as AnyRecord) : {},
+    );
+    return {
+      visible: whole.visible && part.visible,
+      readonly: whole.readonly || part.readonly,
+      required: part.required && !whole.readonly,
+    };
+  }
   const field = meta?.fields[name];
   const own: FieldState =
     field === undefined || meta == null
@@ -352,25 +372,46 @@ export function errorsByField(
   return found;
 }
 
-/** The error at `at` or under it (`lines` finds `lines/1/qty`): what marks a field invalid. */
+/** Whether the place `key` is `at`, or is under it: `lines/1/qty` is under `lines`. */
+const isAt = (key: string, at: string): boolean => key === at || key.startsWith(`${at}/`);
+
+/**
+ * What is refused of a field — by its name, `receipt.number` too — or of anything under it
+ * (`lines` finds `lines/1/qty`): what marks it invalid.
+ */
 export function errorAt(
   errors: Readonly<Record<string, string>>,
   at: string,
 ): string | undefined {
-  const own = errors[at];
-  if (own !== undefined) return own;
-  const under = Object.keys(errors).find((key) => key.startsWith(`${at}/`));
+  const place = fieldPathOf(at);
+  if (errors[place] !== undefined) return errors[place];
+  const under = Object.keys(errors).find((key) => isAt(key, place));
   return under === undefined ? undefined : errors[under];
 }
 
-/** The warnings at `at` or under it — a line's (`lines/1`) finds its cells'. One with no path
- *  is placed by its field. */
+/** The warnings of a field or of anything under it — a line's (`lines/1`) finds its cells'. One
+ *  with no path is placed by its field. */
 export function adviceAt(advice: readonly Advice[], at: string): Advice[] {
-  return advice.filter((one) => {
-    const key =
-      one.path !== undefined && one.path.length > 0 ? pathOf(one.path) : (one.field ?? "");
-    return key === at || key.startsWith(`${at}/`);
-  });
+  const place = fieldPathOf(at);
+  return advice.filter((one) => isAt(pathOfAdvice(one), place));
+}
+
+/** Where a warning points: its path, else its field. */
+export const pathOfAdvice = ({ path, field }: Advice): string =>
+  path !== undefined && path.length > 0 ? pathOf(path) : (field ?? "");
+
+/**
+ * What a refusal still says after `written` was written again: a field corrected — or a part of
+ * it, or the list it is in — is the next save's to judge. A flow would otherwise stay blocked by
+ * what no longer holds.
+ */
+export function errorsLeft(
+  errors: Readonly<Record<string, string>>,
+  written: ReadonlySet<string>,
+): Record<string, string> {
+  const isWritten = (at: string) =>
+    [...written].some((place) => isAt(at, place) || isAt(place, at));
+  return Object.fromEntries(Object.entries(errors).filter(([at]) => !isWritten(at)));
 }
 
 /**
@@ -414,7 +455,7 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
  *       -> { supplier_id: "s1", lines: [{ qty: 2 }] }
  */
 export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): AnyRecord {
-  const identity = meta?.get_id || meta?.identity || "id";
+  const identity = keyFieldOf(meta);
   const carried = Object.entries(values).filter(
     ([name]) =>
       name !== identity && name !== "version" && meta?.fields[name]?.readonly !== true,
@@ -443,9 +484,7 @@ export function canCreate(
   meta: Meta | null | undefined,
 ): boolean {
   if (entity.operations.commands?.create !== undefined) return true;
-  return (
-    entity.operations.edit !== undefined && (meta?.get_id || meta?.identity || "id") === "id"
-  );
+  return entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
 }
 
 /**

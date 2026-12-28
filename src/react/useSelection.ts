@@ -11,6 +11,7 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Bucket, Expression } from "@sincpro/criteria";
 import { groupKeyOf } from "@sincpro/web-framework/core/groups";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -176,7 +177,7 @@ export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSele
   const among =
     listing.tree === undefined ? asked : [listing.searched?.selection, listing.pinned];
   const question = JSON.stringify(among ?? null);
-  const identity = listing.meta?.identity ?? "id";
+  const identity = keyFieldOf(listing.meta);
   const nothing: Held<T> = { ...NO_PARTS, question, selection: NOTHING_CHOSEN };
   const [held, setHeld] = useState<Held<T>>(nothing);
   // Held under the question it was made for: under another one, nothing is chosen.

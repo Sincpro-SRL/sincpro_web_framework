@@ -1,10 +1,10 @@
 "use client";
 
 import { labelOf, type Meta } from "@sincpro/criteria";
+import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
 import { holdsFile } from "@sincpro/web-framework/core/files";
-import { fieldMetaOf } from "@sincpro/web-framework/core/present";
 import { topOf } from "@sincpro/web-framework/web/parts";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import {
   recordPart,
   RecordScreenContext,

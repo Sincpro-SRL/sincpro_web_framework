@@ -1,5 +1,6 @@
 import { labelOf, type Measure, measure, type Meta } from "@sincpro/criteria";
-import { BOOKKEEPING, fieldMetaOf, textOf } from "@sincpro/web-framework/core/present";
+import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
+import { BOOKKEEPING, textOf } from "@sincpro/web-framework/core/present";
 
 /**
  * How the model adds a field up (`Presentation.totals` on the server, `"total": "sum"` in the

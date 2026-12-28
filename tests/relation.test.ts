@@ -24,6 +24,26 @@ test("a field that points at nothing is not a relation", () => {
   assert.equal(relationFieldOf(null, "customer"), undefined);
 });
 
+test("a tree's own key is its parent, never its children: theirs is the key of the other side", () => {
+  // `identified_by` of a one2many is the RELATED record's column, which a tree shares by name:
+  // declared first, the children used to answer for `parent_id`, and the form drew their list
+  // where the parent is chosen.
+  const accountMeta = defineMeta({
+    aggregate: "Account",
+    identity: "id",
+    fields: {
+      id: field.text(),
+      children: field.one2many("Account", { identifiedBy: "parent_id" }),
+      parent_id: field.text(),
+      parent: field.many2one("Account", { identifiedBy: "parent_id" }),
+    },
+  });
+  const found = relationFieldOf(accountMeta, "parent_id");
+  assert.equal(found?.relation, "parent");
+  assert.equal(found?.many, false);
+  assert.equal(relationFieldOf(accountMeta, "children")?.many, true);
+});
+
 test("a relation is resolved to the entity the application declared", () => {
   const all = [facturas, clientes, personas];
   // By the model definition the application already knows.

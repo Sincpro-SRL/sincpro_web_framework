@@ -1,7 +1,8 @@
 import type { SummaryFields, SummaryPart } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { renditionUrl, storedFileOf } from "@sincpro/web-framework/core/files";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { recordNameOf, textOf } from "@sincpro/web-framework/core/present";
 
 /**
  * What is known about ANY record, the same for every entity: its name and, when it has them,
@@ -79,20 +80,13 @@ export function summaryOf(
     const name = parts[part];
     return name === undefined ? null : textOf(meta, name, record[name], locale);
   };
-  const key = meta?.get_id || meta?.identity || "id";
-  const id = String(record[key] ?? record["id"] ?? "");
-  const display = meta?.display || undefined;
-  const shown =
-    display === undefined
-      ? (record["display_name"] ?? record["name"])
-      : textOf(meta, display, record[display], locale);
   const held = parts.image === undefined ? null : record[parts.image];
   // A photo is a link, or a stored picture (`Widget.IMAGE`) seen by its small rendition.
   const stored = storedFileOf(held);
   const image = stored === null ? held : renditionUrl(stored, "thumb");
   return {
-    id,
-    name: shown === undefined || shown === null || shown === "" ? id : String(shown),
+    id: recordKeyOf(meta, record),
+    name: recordNameOf(meta, record, locale),
     description: text("description"),
     state: text("state"),
     type: text("type"),

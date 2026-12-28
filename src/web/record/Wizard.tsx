@@ -29,7 +29,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { errorAt } from "@sincpro/web-framework/core/edit";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import { type Part, part, resolveParts } from "@sincpro/web-framework/web/parts";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { FormSection, StepFlow } from "@sincpro/web-ui";
 import {
   Children,

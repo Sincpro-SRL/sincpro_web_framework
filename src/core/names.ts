@@ -7,6 +7,7 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { touches } from "@sincpro/web-framework/core/changes";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 
@@ -61,7 +62,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
     asking.delete(entityKey);
     const { entity, waiting } = batch;
     const meta = knownModelOf(metas, entity);
-    const field = meta?.get_id || meta?.identity || "id";
+    const field = keyFieldOf(meta);
     const keys = [...waiting.keys()];
     for (let at = 0; at < keys.length; at += SLICE) {
       const slice = keys.slice(at, at + SLICE);

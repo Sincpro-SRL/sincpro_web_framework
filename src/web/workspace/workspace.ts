@@ -13,7 +13,7 @@ import {
   listChooserRef,
   type ListDefinition,
 } from "@sincpro/web-framework/core/list";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { recordNameOf } from "@sincpro/web-framework/core/present";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useEffect } from "react";
 
@@ -51,10 +51,9 @@ export function useRecordInWorkspace<T extends AnyRecord>(
     unsaved?: boolean | undefined;
   } = {},
 ): void {
-  const display = record.meta?.display || record.meta?.identity || "";
   const standard =
-    record.status === "ready" && display !== ""
-      ? (textOf(record.meta, display, record.record[display], record.locale) ?? undefined)
+    record.status === "ready"
+      ? recordNameOf(record.meta, record.record, record.locale) || undefined
       : undefined;
   const named =
     record.status === "ready" && options.title !== undefined

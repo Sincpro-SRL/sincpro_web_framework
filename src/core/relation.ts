@@ -1,5 +1,6 @@
 import { type Entity, entityKeyOf, kindOf, relatedCriteria } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, FieldMeta, Meta } from "@sincpro/criteria";
+import { fieldAt } from "@sincpro/web-framework/core/fieldPlace";
 
 /**
  * Which record a field of a form is about, read from the model — so a form draws a many2one
@@ -34,23 +35,33 @@ export function relationFieldOf(
   meta: Meta | null | undefined,
   name: string,
 ): RelationField | undefined {
-  if (!meta) return undefined;
+  const place = fieldAt(meta, name);
+  const fields = place.meta?.fields ?? {};
+  // Of a value the record embeds (`address.country_id`), its names are paths too.
+  const inside = name.slice(0, name.length - place.name.length);
   const of = (relation: string, field: FieldMeta): RelationField | undefined =>
     field.kind !== "relation" || !field.relation
       ? undefined
       : {
-          relation,
-          key: field.identified_by || relation,
+          relation: `${inside}${relation}`,
+          key: `${inside}${field.identified_by || relation}`,
           target: field.relation,
           many: field.many === true,
           field,
           held: true,
         };
-  const own = meta.fields[name];
-  if (own?.kind === "relation") return of(name, own);
-  // A scalar that a relation is identified by: `customer_id` IS the customer.
-  for (const [relation, field] of Object.entries(meta.fields))
-    if (field.kind === "relation" && field.identified_by === name) return of(relation, field);
+  const own = fields[place.name];
+  if (own?.kind === "relation") return of(place.name, own);
+  // A scalar that a relation is identified by: `customer_id` IS the customer. Only a to-one is:
+  // what identifies several is THEIR key — `children` by `parent_id` —, and a tree's own
+  // `parent_id` is its parent.
+  for (const [relation, field] of Object.entries(fields))
+    if (
+      field.kind === "relation" &&
+      field.many !== true &&
+      field.identified_by === place.name
+    )
+      return of(relation, field);
   // A key alone that says whose record it names: the record is not in hand, its key is.
   if (own !== undefined && own.kind !== "embedded" && own.relation)
     return {

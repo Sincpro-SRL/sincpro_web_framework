@@ -1,5 +1,7 @@
 import type { SummaryFields } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { recordNameOf } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 
 /**
@@ -25,13 +27,11 @@ export function lookupOf(
   meta: Meta | null | undefined,
   rows: readonly AnyRecord[],
   summary: SummaryFields = {},
+  locale?: string,
 ): LookupOption[] {
-  const key = meta?.get_id || meta?.identity || "id";
-  const display = meta?.display || key;
   return rows.map((row) => {
-    const id = String(row[key] ?? "");
-    const shown = row[display];
-    const label = shown === undefined || shown === null || shown === "" ? id : String(shown);
+    const id = recordKeyOf(meta, row);
+    const label = recordNameOf(meta, row, locale);
     const imageField = summaryFieldsOf(meta, row, summary).image;
     const picture = imageField === undefined ? undefined : row[imageField];
     const image = typeof picture === "string" && picture !== "" ? { image: picture } : {};

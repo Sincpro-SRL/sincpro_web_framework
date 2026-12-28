@@ -5,7 +5,8 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldStateOf } from "@sincpro/web-framework/core/edit";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { recordNameOf, textOf } from "@sincpro/web-framework/core/present";
 import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { useFramework } from "@sincpro/web-framework/react/context";
@@ -115,7 +116,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   const { meta, locale } = listing;
   const { dateStyle } = useFramework();
   const look = presentationOf(listing.entity);
-  const identity = meta?.identity ?? "id";
+  const identity = keyFieldOf(meta);
 
   // The column that names a row carries its link: the identity, or — in a list that does not
   // show it (a relation inside a record) — the record's name, else the first. The link is only
@@ -280,7 +281,7 @@ export function useListFaces<T extends AnyRecord, O extends EntityOperations>({
   const rowOf = (row: T): RowOf =>
     over(
       {
-        name: textOf(meta, display, row[display], locale) ?? idOf(row),
+        name: recordNameOf(meta, row, locale),
         meta: [
           // The key only where the list reads it: one that leaves it out (a relation inside a
           // record) does not print a UUID on every row.

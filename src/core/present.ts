@@ -7,7 +7,9 @@ import {
   type Meta,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { holdsFile, storedFileOf, storedFilesOf } from "@sincpro/web-framework/core/files";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { holdsRichText, richTextPlainOf } from "@sincpro/web-framework/core/richText";
 
@@ -42,58 +44,6 @@ const UNKNOWN: FieldMeta = {
   sortable: false,
   ops: [],
 };
-
-/**
- * Where a name lives: a field of the model, or — written `recibo.numero` — a field of the
- * definition of a value the record embeds. The model the field is described by, and its own
- * name there.
- *
- * Context: the Meta publishes an embedded value with its fields, their labels and types (a
- * payment's receipt: number, issued, concept, amount); an application wrote each of them by
- * hand because nothing here could name one. A path is the same name a screen writes in a form.
- */
-export function fieldAt(
-  meta: Meta | null | undefined,
-  name: string,
-): { meta: Meta | null | undefined; name: string } {
-  const dot = name.indexOf(".");
-  if (dot < 0 || meta?.fields[name] !== undefined) return { meta, name };
-  const head = meta?.fields[name.slice(0, dot)];
-  if (head?.kind !== "embedded" || head.many === true || !head.definition)
-    return { meta, name };
-  return fieldAt(head.definition, name.slice(dot + 1));
-}
-
-/** The value a name holds in a record: a field, or a field of an embedded value
- *  (`recibo.numero`). */
-export function valueAt(
-  meta: Meta | null | undefined,
-  record: Readonly<Record<string, unknown>> | null | undefined,
-  name: string,
-): unknown {
-  if (record === null || record === undefined) return undefined;
-  const dot = name.indexOf(".");
-  if (dot < 0 || meta?.fields[name] !== undefined || Object.hasOwn(record, name))
-    return record[name];
-  const head = name.slice(0, dot);
-  const inner = record[head];
-  return typeof inner === "object" && inner !== null
-    ? valueAt(
-        meta?.fields[head]?.definition,
-        inner as Record<string, unknown>,
-        name.slice(dot + 1),
-      )
-    : undefined;
-}
-
-/** What the model says of a name — a field, or a field of an embedded value — if it says it. */
-export function fieldMetaOf(
-  meta: Meta | null | undefined,
-  name: string,
-): FieldMeta | undefined {
-  const place = fieldAt(meta, name);
-  return place.meta?.fields[place.name];
-}
 
 function fieldOf(meta: Meta | null | undefined, name: string): FieldMeta {
   return fieldMetaOf(meta, name) ?? UNKNOWN;
@@ -331,13 +281,32 @@ function moneyText(
   );
 }
 
-/** The record a many2one points at, read by the display its definition names. */
-function displayOf(field: FieldMeta, value: AnyRecord): string {
-  const definition = field.definition;
-  const display = definition?.display || undefined;
-  const key = display ?? definition?.identity ?? "id";
-  const shown = value[key] ?? value["display_name"] ?? value["name"] ?? value["id"];
-  return shown === undefined || shown === null ? "" : String(shown);
+/**
+ * The name a record is read by: the field its model displays, as text; else the one it came with
+ * under a conventional name (`display_name`, `name`); else its key. `""` when it holds none.
+ *
+ *     recordNameOf(invoiceMeta, invoice, "es")            -> "F-2026-0004"
+ *     recordNameOf(null, { id: "BO", name: "Bolivia" })   -> "Bolivia"
+ *     recordNameOf(noteMeta, { id: "N-9", name: "" })     -> "N-9"
+ *
+ * Context: a link, a choice, a tab, a crumb and a many2one each answered this on their own and
+ * did not agree: a record whose model the contract does not describe read as its key though its
+ * name had come with it, and a choice named by a date wrote it as the server sends it.
+ */
+export function recordNameOf(
+  meta: Meta | null | undefined,
+  record: AnyRecord,
+  locale?: string,
+): string {
+  const display = meta?.display;
+  const named = display
+    ? textOf(meta, display, valueAt(meta, record, display), locale)
+    : null;
+  if (named !== null) return named;
+  const conventional = record["display_name"] ?? record["name"];
+  return typeof conventional === "string" && conventional !== ""
+    ? conventional
+    : recordKeyOf(meta, record);
 }
 
 /**
@@ -527,7 +496,9 @@ export function textOf(
       return copy.value.items(related.count.value, related.count.exact);
     }
     case "many2one":
-      return typeof value === "object" ? displayOf(field, value as AnyRecord) : String(value);
+      return typeof value === "object"
+        ? recordNameOf(field.definition, value as AnyRecord, locale) || null
+        : String(value);
     case "embedded":
       // A value object reads through its definition; a money, the one every ERP holds, as one.
       return embeddedText(field, value, locale);

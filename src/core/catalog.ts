@@ -1,6 +1,6 @@
 import { instantOf, isDay, Money, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
 import { choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
-import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/present";
+import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 
 /**
  * How a record's fields become the catalog faces: a day, a figure, a lane, a place.

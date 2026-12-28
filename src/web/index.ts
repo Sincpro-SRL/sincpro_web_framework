@@ -25,7 +25,7 @@ export {
   type ChoiceTagLook,
   choiceTagOf,
 } from "@sincpro/web-framework/web/entity/choice";
-export { RelationPicker } from "@sincpro/web-framework/web/entity/control";
+export type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 export type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
 export {
   EntityPicker,
@@ -69,6 +69,7 @@ export {
   useRecordsBrowser,
   useSearchRecords,
 } from "@sincpro/web-framework/web/entity/records";
+export { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
 export { facetsOf, modelOf } from "@sincpro/web-framework/web/entity/search";
 export {
   attachmentOf,
@@ -142,11 +143,7 @@ export {
   type EntityConversationProps,
   useConversationActivity,
 } from "@sincpro/web-framework/web/record/conversation";
-export {
-  dirtyOf,
-  type FieldControl,
-  RecordField,
-} from "@sincpro/web-framework/web/record/edit";
+export { dirtyOf } from "@sincpro/web-framework/web/record/dirty";
 export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
 export { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 export {
@@ -162,11 +159,18 @@ export {
   usePartLook,
 } from "@sincpro/web-framework/web/record/record";
 export {
+  RecordField,
+  type RecordFieldProps,
+} from "@sincpro/web-framework/web/record/RecordField";
+export {
   type LifecycleDone,
   RecordLifecycle,
   useRecordLifecycleActions,
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
-export { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
+export {
+  RelatedList,
+  type RelatedListProps,
+} from "@sincpro/web-framework/web/record/RelatedList";
 export {
   RichTextControl,
   richTextControl,

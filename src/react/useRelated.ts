@@ -2,6 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { relatedScope } from "@sincpro/web-framework/core/relation";
 import type { Listing, ListingOptions } from "@sincpro/web-framework/react/useListing";
 import { useListing } from "@sincpro/web-framework/react/useListing";
@@ -23,13 +24,13 @@ import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
  *     <EntityList listing={facturas} embedded />
  */
 export function useRelated<P extends AnyRecord, T extends AnyRecord>(
-  record: RecordReading<P>,
+  record: Pick<RecordReading<P>, "record" | "meta">,
   name: string,
   related: Entity<T>,
   options: Omit<ListingOptions<T>, "criteria"> & { criteria?: Criteria<T> } = {},
 ): Listing<T> {
   const field = record.meta?.fields[name];
-  const own = record.meta?.get_id || record.meta?.identity || "id";
+  const own = keyFieldOf(record.meta);
   const asked = relatedScope<T>(record.record, field, own, options.criteria);
   // No key to ask by yet — the record or its definition has not arrived, or the record is new: a
   // question that matches nothing (an empty `in`), never one that would list every orphan. It is

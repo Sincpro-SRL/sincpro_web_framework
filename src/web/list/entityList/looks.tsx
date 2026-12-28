@@ -12,14 +12,13 @@ import {
   sameValue,
 } from "@sincpro/web-framework/core/catalog";
 import { differenceOf, operandOf } from "@sincpro/web-framework/core/comparison";
+import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import {
   defaultFields,
-  fieldAt,
-  fieldMetaOf,
   isMoneyDefinition,
   numberTextOf,
+  recordNameOf,
   textOf,
-  valueAt,
   viewOf,
 } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
@@ -59,15 +58,6 @@ import type { ReactNode } from "react";
  * `compare`, `invoice_date` onto `startOf`. A cell the screen already draws (`cells`) is
  * the same widget in the comparison.
  */
-
-function titleOfRecord<T extends AnyRecord>(
-  listing: Listing<T>,
-  idOf: (row: T) => string,
-): (row: T) => string {
-  const { meta, locale } = listing;
-  const display = meta?.display || meta?.identity || "id";
-  return (row) => textOf(meta, display, valueAt(meta, row, display), locale) ?? idOf(row);
-}
 
 /** web-ui's calendar, Gantt and timeline take a `Date`. A missing value is an invalid one,
  *  which those faces already skip. */
@@ -225,7 +215,6 @@ export type CatalogLooks<T extends AnyRecord> = {
 /** The catalog faces this list can draw, from the screen's config and the model. */
 export function catalogLooksOf<T extends AnyRecord>(asked: {
   listing: Listing<T>;
-  idOf: (row: T) => string;
   columns: readonly string[] | undefined;
   cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined;
   queue: true | EntityQueue<T> | undefined;
@@ -238,9 +227,9 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
   plan: EntityPlan<T> | undefined;
   views: readonly string[];
 }): CatalogLooks<T> {
-  const { listing, idOf, columns, cells, views } = asked;
+  const { listing, columns, cells, views } = asked;
   const { meta, locale } = listing;
-  const titleOf = titleOfRecord(listing, idOf);
+  const titleOf = (row: T) => recordNameOf(meta, row, locale);
   const toneOf = toneOfRecord(listing);
   const queueAsked = askedOf(asked.queue);
   const compareAsked = askedOf(asked.compare);

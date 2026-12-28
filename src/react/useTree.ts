@@ -1,15 +1,17 @@
 "use client";
 
 import type { AnyRecord } from "@sincpro/criteria";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { branchQuestion } from "@sincpro/web-framework/core/list";
 import { useFramework } from "@sincpro/web-framework/react/context";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import {
   type Listing,
   listingKeyOf,
   readerOf,
 } from "@sincpro/web-framework/react/useListing";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useInsertionEffect, useMemo, useRef, useState } from "react";
 
 /**
  * What hangs from each record of a listing whose records hang from one another, read from the
@@ -78,24 +80,32 @@ export function useTree<T extends AnyRecord>(
   const [error, setError] = useState<unknown>(null);
 
   const tree = listing.tree;
-  const identity = listing.meta?.identity ?? "id";
-  const idOf = (row: T) => String(row[identity]);
+  const { meta } = listing;
+  const idOf = (row: T) => recordKeyOf(meta, row);
   const { pageSize = listing.page.size, maxRows = 500 } = options;
   const read = useMemo(
     () => readerOf(operations, listing),
     // What it reads is its entity and input (`listingKeyOf`) under its definition.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [operations, listingKeyOf(listing), listing.meta],
+    [operations, listingKeyOf(listing), meta],
   );
 
   // What is awaited of each record: the answer to an older question says nothing.
   const awaited = useRef(new Map<string, object>());
-  const readBranch = (id: string, limit: number) => {
+  const readBranch = (parent: T, limit: number) => {
     if (tree === undefined) return;
+    const id = idOf(parent);
     const own = {};
     awaited.current.set(id, own);
     const isAwaited = () => awaited.current.get(id) === own;
-    const question = branchQuestion(listing.searched ?? listing.question, tree, id, limit);
+    // A record points at its parent by its identity, whatever key it is opened by.
+    const pointed = String(parent[meta?.identity || "id"]);
+    const question = branchQuestion(
+      listing.searched ?? listing.question,
+      tree,
+      pointed,
+      limit,
+    );
     read<T>(question).then(
       (page) => {
         if (!isAwaited()) return;
@@ -125,18 +135,20 @@ export function useTree<T extends AnyRecord>(
   // them. One that is closed, or open on another page, is forgotten — opened later, read fresh.
   const question = JSON.stringify(listing.searched ?? listing.question);
   // What the tree last showed.
-  const onScreen = useRef<readonly string[]>([]);
-  if (isShown) onScreen.current = [...listing.rows, ...rows].map(idOf);
-  const readAgain = useRef(() => {});
-  readAgain.current = () => {
+  const onScreen = useRef<readonly T[]>([]);
+  useInsertionEffect(() => {
+    if (isShown) onScreen.current = [...listing.rows, ...rows];
+  });
+  const readAgain = useLatest(() => {
     // What was on its way answers to the question of before.
     awaited.current.clear();
-    const seen = onScreen.current.filter((id) => open.has(id));
-    setBranches((map) => new Map([...map].filter(([id]) => seen.includes(id))));
-    setOpen(new Set(seen));
-    for (const id of seen)
-      readBranch(id, Math.max(pageSize, branches.get(id)?.rows.length ?? 0));
-  };
+    const seen = onScreen.current.filter((row) => open.has(idOf(row)));
+    const ids = new Set(seen.map(idOf));
+    setBranches((map) => new Map([...map].filter(([id]) => ids.has(id))));
+    setOpen(ids);
+    for (const row of seen)
+      readBranch(row, Math.max(pageSize, branches.get(idOf(row))?.rows.length ?? 0));
+  });
   // Searched, the list is flat: nothing is asked of a tree nobody sees, and it comes back as it
   // was — read again only if something changed meanwhile.
   const asked = useRef<Asked | null>(null);
@@ -152,7 +164,7 @@ export function useTree<T extends AnyRecord>(
         last.context !== context)
     )
       readAgain.current();
-  }, [isShown, read, question, writes, context]);
+  }, [isShown, read, question, writes, context, readAgain]);
 
   /** A branch at its ceiling with more on the server. */
   const isCapped = (id: string) => {
@@ -179,12 +191,11 @@ export function useTree<T extends AnyRecord>(
       const next = new Set(open);
       if (next.delete(id)) return setOpen(next);
       setOpen(next.add(id));
-      if (!branches.has(id)) readBranch(id, pageSize);
+      if (!branches.has(id)) readBranch(row, pageSize);
     },
     more: (row) => {
-      const id = idOf(row);
-      const inHand = branches.get(id)?.rows.length ?? 0;
-      readBranch(id, Math.min(maxRows, inHand + pageSize));
+      const inHand = branches.get(idOf(row))?.rows.length ?? 0;
+      readBranch(row, Math.min(maxRows, inHand + pageSize));
     },
     reload: () => readAgain.current(),
     rows,

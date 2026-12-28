@@ -5,7 +5,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Button, Callout, Skeleton } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";

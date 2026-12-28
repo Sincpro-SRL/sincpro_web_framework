@@ -9,6 +9,7 @@ import {
   merge,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { detailOf } from "@sincpro/web-framework/core/measure";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
@@ -796,7 +797,6 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
         : root.plan,
   };
   const { listing } = asked;
-  const identity = listing.meta?.identity ?? "id";
   const branches = useTree(listing);
   const reload = () => {
     listing.reload();
@@ -816,7 +816,7 @@ function EntityListRoot<T extends AnyRecord, O extends EntityOperations = Entity
     );
   const rowScope = useActionScope<T>({
     name: "EntityList.RowActions",
-    keyOf: (row) => String(row[identity]),
+    keyOf: (row) => recordKeyOf(listing.meta, row),
     subjects: branches.rows.length === 0 ? listing.rows : [...listing.rows, ...branches.rows],
     meta: listing.meta,
     entity: listing.entity,

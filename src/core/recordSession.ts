@@ -25,7 +25,9 @@ import {
   typedToAsk,
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
+import { changeAt, fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
 import { FileNotSent } from "@sincpro/web-framework/core/files";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { linesAnswered } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
@@ -87,7 +89,7 @@ export type RecordSnapshot<T> = {
   saving: boolean;
   /** The last write's refusal, when it was not a conflict. */
   failure: unknown;
-  /** The fields written since it: what the server said of them no longer holds. */
+  /** Where the record was written since it (`fieldPathOf`): what was refused there no longer holds. */
   rewritten: ReadonlySet<string>;
   conflict: boolean;
   /** The fields with a file on its way, and the ones showing one that did not get there. */
@@ -144,8 +146,6 @@ const NO_FIELDS: ReadonlySet<string> = new Set();
 const NOTHING_SAID = { computed: NOTHING, states: {}, advice: [], conflict: false };
 const NOTHING_TYPED = { ...NOTHING_SAID, typed: NOTHING, failure: null };
 
-const identityOf = (meta: Meta | null): string => meta?.get_id || meta?.identity || "id";
-
 const loading = (meta: Meta | null) =>
   ({ status: "loading", record: null, meta, error: null }) as const;
 
@@ -165,7 +165,7 @@ const newRecordOf = (
  *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
  *  give) is still created through `create`. */
 export const isBornByEdit = (entity: Entity, meta: Meta | null): boolean =>
-  entity.operations.edit !== undefined && identityOf(meta) === "id";
+  entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
 
 export class RecordSession<T extends AnyRecord> {
   private now: RecordSnapshot<T>;
@@ -492,16 +492,19 @@ export class RecordSession<T extends AnyRecord> {
     this.put({ sending: [], unsent: NO_FIELDS, sitting: this.now.sitting + 1 });
   }
 
+  /** Writes a field, or a part of a value the record embeds (`receipt.number`): the rest of that
+   *  value stays as it is on screen now. */
   readonly set = (name: string, value: unknown): void => {
     // Written by a screen that waited —a range being read, an «undo»— for the record of before.
     if (this.isReplaced || this.given === null) return;
-    const { typed, failure, rewritten } = this.now;
-    const next = { ...typed, [name]: value };
+    const { typed, values, failure, rewritten } = this.now;
+    const change = changeAt(this.meta, values, name, value);
+    const next = { ...typed, ...change };
     this.put({
       typed: next,
-      rewritten: failure === null ? rewritten : new Set(rewritten).add(name),
+      rewritten: failure === null ? rewritten : new Set(rewritten).add(fieldPathOf(name)),
     });
-    this.ask(next, [name]);
+    this.ask(next, Object.keys(change));
   };
 
   /** Computes what a change of `names` reaches: here when the model says how, and by the server.
@@ -689,7 +692,7 @@ export class RecordSession<T extends AnyRecord> {
       return;
     }
     // What is still of it lives in its form: it stays, on what was stored, until it is read.
-    const record = { ...own.values, ...own.answer, [identityOf(this.meta)]: key };
+    const record = { ...own.values, ...own.answer, [keyFieldOf(this.meta)]: key };
     this.readFor = key;
     this.put({
       born: key,
@@ -828,7 +831,7 @@ export class RecordSession<T extends AnyRecord> {
       if (!this.isOpen()) return true;
       const said =
         typeof answer === "object" && answer !== null ? (answer as AnyRecord) : null;
-      const made = said?.[identityOf(this.meta)];
+      const made = said?.[keyFieldOf(this.meta)];
       const isKnown = typeof made === "string" || typeof made === "number";
       landing(own, isKnown ? String(made) : null, answer);
       return true;

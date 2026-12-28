@@ -11,6 +11,7 @@ import {
   type Selection,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -122,7 +123,7 @@ export function useBatch<
         keys = await keysOf(selection, {
           transport: operations,
           entity,
-          identity: meta?.get_id || meta?.identity || "id",
+          identity: keyFieldOf(meta),
           limit,
         });
       } catch (failure) {

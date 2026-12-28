@@ -117,6 +117,14 @@ export {
   type Piece,
   type Placement,
 } from "@sincpro/web-framework/core/extension";
+export { type FieldKind, fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
+export {
+  changeAt,
+  fieldAt,
+  fieldMetaOf,
+  fieldPathOf,
+  valueAt,
+} from "@sincpro/web-framework/core/fieldPlace";
 export {
   FILE_WIDGETS,
   FileNotSent,
@@ -153,6 +161,7 @@ export {
   toneOfFact,
 } from "@sincpro/web-framework/core/history";
 export { filled, type Hole } from "@sincpro/web-framework/core/holes";
+export { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 export {
   addingOf,
   type AddingRule,
@@ -204,8 +213,6 @@ export {
   dateStyleNow,
   dayTextOf,
   defaultFields,
-  fieldAt,
-  fieldMetaOf,
   type FieldView,
   installCurrency,
   installDateStyle,
@@ -214,12 +221,12 @@ export {
   moneyTextOf,
   numberTextOf,
   placeLabelOf,
+  recordNameOf,
   regionNow,
   shortTextOf,
   sortKeyOf,
   STAMPS,
   textOf,
-  valueAt,
   viewOf,
 } from "@sincpro/web-framework/core/present";
 export {

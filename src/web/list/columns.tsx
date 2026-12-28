@@ -1,28 +1,26 @@
 "use client";
 
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
+import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { holdsFile } from "@sincpro/web-framework/core/files";
 import { type Total, totalOf } from "@sincpro/web-framework/core/measure";
 import {
   BOOKKEEPING,
   defaultFields,
-  fieldMetaOf,
   sortKeyOf,
   textOf,
-  valueAt,
   viewOf,
 } from "@sincpro/web-framework/core/present";
-import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import { useEntityFor } from "@sincpro/web-framework/react/context";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
+import { isKeyValue, relationFieldOf } from "@sincpro/web-framework/core/relation";
+import { KeyName } from "@sincpro/web-framework/web/entity/KeyName";
 import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
 import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
 import { FileShown } from "@sincpro/web-framework/web/FileShown";
 import {
   type Aggregate,
-  type AttachmentFile,
   type DataColumn,
   Tag,
+  type Tone,
   type YesNoColumn,
 } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
@@ -78,97 +76,110 @@ export function aggregateOf(
   return total === undefined ? undefined : AGGREGATES[total];
 }
 
-/** A key's cell: the name of the record it points at, the key until it answers or when the
- *  application declared no entity for it. */
-function KeyName({ target, id }: { target: string; id: string }) {
-  return <>{useNameOf(useEntityFor(target), id) ?? id}</>;
+/** What a column reads of one row: the value as the row holds it, and the text it says. */
+type RowReader<T> = { raw: (row: T) => unknown; text: (row: T) => string };
+
+type Cell<T> = (row: T) => ReactNode;
+
+/**
+ * The cell of a column that IS a key of another record — `customer_id` beside its relation, or a
+ * key alone —: that record's name. Held beside its key, the record names itself; a key alone asks
+ * its name.
+ */
+function keyCellOf<T extends AnyRecord>(
+  meta: Meta | null | undefined,
+  name: string,
+  raw: (row: T) => unknown,
+  locale: string | undefined,
+): Cell<T> | undefined {
+  const relation = relationFieldOf(meta, name);
+  if (relation === undefined || relation.many || relation.key !== name) return undefined;
+  return (row) => {
+    const key = raw(row);
+    if (!isKeyValue(key)) return null;
+    const own = relation.held ? valueAt(meta, row, relation.relation) : null;
+    return (
+      textOf(meta, relation.relation, own, locale) ?? (
+        <KeyName target={relation.target} id={String(key)} />
+      )
+    );
+  };
+}
+
+/**
+ * The cell a field's type asks for; `undefined` for a yes/no, which web-ui draws from its value.
+ *
+ * Every element is given plain values — the file as the row holds it, never one made for the cell
+ * —: web-ui's table leaves alone the rows whose cells say the same.
+ */
+function typeCellOf<T extends AnyRecord>(
+  field: FieldMeta | undefined,
+  { raw, text }: RowReader<T>,
+  tones: Readonly<Record<string, Tone>> | undefined,
+  isWhole: boolean,
+): Cell<T> | undefined {
+  if (field?.type === "boolean") return undefined;
+  // A file — a photo, a scan — is ONE value: its thumbnail and the name it was sent with.
+  if (holdsFile(field))
+    return field?.many === true
+      ? (row) => <FilesCell value={raw(row)} />
+      : (row) => <FileCell value={raw(row)} />;
+  // A state reads at a glance: its word in a tag, in the tone the application gave it.
+  if ((field?.choices?.length ?? 0) > 0)
+    return (row) => {
+      const word = text(row);
+      return word === "" ? null : (
+        <Tag tone={tones?.[String(raw(row))] ?? "neutral"}>{word}</Tag>
+      );
+    };
+  return isWhole ? (row) => <span className="whitespace-nowrap">{text(row)}</span> : text;
 }
 
 function columnOf<T extends AnyRecord>(
   meta: Meta | null | undefined,
   name: string,
-  options: ColumnOptions<T>,
-  hidden: boolean,
+  { locale, cells, tones, yesNo }: ColumnOptions<T>,
+  isHidden: boolean,
 ): DataColumn<T> {
-  const view = viewOf(meta, name, options.locale);
+  const view = viewOf(meta, name, locale);
   const field = fieldMetaOf(meta, name);
   const raw = (row: T) => valueAt(meta, row, name);
-  const text = (row: T) => textOf(meta, name, raw(row), options.locale) ?? "";
-  const own = options.cells?.[name];
-  // A code, a date, an amount is read whole: «F-2026-0060» in three lines is three values.
-  const money = field?.widget === "money";
-  const whole = view.name === meta?.identity || view.numeric || money || DATES.has(view.type);
-  const tones = options.tones?.[name];
-  const choice = (field?.choices?.length ?? 0) > 0;
-  const boolean = view.type === "boolean";
-  // A file — a photo, a scan — is ONE value: its thumbnail and the name it was sent with.
-  const file = holdsFile(field);
+  const text = (row: T) => textOf(meta, name, raw(row), locale) ?? "";
+  const isBoolean = view.type === "boolean";
+  const isIdentity = name === meta?.identity;
+  const isNumeric = view.numeric || field?.widget === "money";
   const aggregate = aggregateOf(meta, name);
-  // The column IS a key of another record: `customer_id` beside its relation, or a key alone.
-  const relation = relationFieldOf(meta, name);
-  const pointing =
-    relation !== undefined && !relation.many && relation.key === name ? relation : undefined;
-  const named =
-    pointing === undefined
-      ? undefined
-      : (row: T) => {
-          const key = raw(row);
-          if (key === null || key === undefined || key === "") return null;
-          // Held beside its key, the record names itself; a key alone asks its name.
-          const held =
-            pointing.relation === name
-              ? null
-              : textOf(meta, pointing.relation, row[pointing.relation], options.locale);
-          return held ?? <KeyName target={pointing.target} id={String(key)} />;
-        };
   return {
     id: name,
     header: view.label,
     field: name,
-    value: file ? text : (row) => sortKeyOf(meta, name, raw(row)),
+    value: holdsFile(field) ? text : (row) => sortKeyOf(meta, name, raw(row)),
     cell:
-      own ??
-      named ??
-      (file
-        ? field?.many === true
-          ? (row: T) => <FilesCell files={attachmentsOf(raw(row))} />
-          : (row: T) => <FileShown file={attachmentOf(raw(row))} />
-        : choice
-          ? // A state reads at a glance: its word in a tag, in the tone the application gave it.
-            (row: T) => {
-              const word = text(row);
-              return word === "" ? null : (
-                <Tag tone={tones?.[String(raw(row))] ?? "neutral"}>{word}</Tag>
-              );
-            }
-          : boolean
-            ? // Drawn by web-ui from the value (`yesNo`, below): no cell of its own.
-              undefined
-            : whole
-              ? (row: T) => <span className="whitespace-nowrap">{text(row)}</span>
-              : text),
-    // A yes/no reads by its look (web-ui's `YesNo`): with a `text` of its own the table would
-    // draw the words instead.
-    ...(boolean ? {} : { text }),
-    numeric: view.numeric || money,
-    ...(boolean
-      ? {
-          // A yes is a check and a no is nothing by default: a column of «sí/no» is noise to
-          // scan. Every look still says «sí» / «no» to a screen reader.
-          yesNo: { look: "check" as const, ...options.yesNo?.[name] },
-        }
-      : {}),
+      cells?.[name] ??
+      keyCellOf(meta, name, raw, locale) ??
+      typeCellOf(
+        field,
+        { raw, text },
+        tones?.[name],
+        // A code, a date, an amount is read whole: «F-2026-0060» in three lines is three values.
+        isIdentity || isNumeric || DATES.has(view.type),
+      ),
+    // A yes/no reads by its look (web-ui's `YesNo`): with a `text` of its own the table would draw
+    // the words instead. A yes is a check and a no is nothing by default — a column of «sí/no» is
+    // noise to scan —, and every look still says «sí» / «no» to a screen reader.
+    text: isBoolean ? undefined : text,
+    yesNo: isBoolean ? { look: "check", ...yesNo?.[name] } : undefined,
+    numeric: isNumeric,
     sortable: view.sortable,
-    ...(view.name === meta?.identity ? { mono: true } : {}),
-    ...(hidden ? { optional: true, defaultHidden: true } : {}),
-    ...(aggregate === undefined
-      ? {}
-      : {
-          aggregate,
-          // The foot reads as the cells above it: «Bs 1.204,50», not «1204.5».
-          format: (value: number) =>
-            textOf(meta, name, value, options.locale) ?? String(value),
-        }),
+    mono: isIdentity || undefined,
+    optional: isHidden || undefined,
+    defaultHidden: isHidden || undefined,
+    aggregate,
+    // The foot reads as the cells above it: «Bs 1.204,50», not «1204.5».
+    format:
+      aggregate === undefined
+        ? undefined
+        : (value: number) => textOf(meta, name, value, locale) ?? String(value),
   };
 }
 
@@ -186,9 +197,15 @@ export function columnsOf<T extends AnyRecord>(
   ];
 }
 
+/** A file in a cell: its thumbnail and the name it was sent with, opened over the page. */
+function FileCell({ value }: { value: unknown }) {
+  return <FileShown file={attachmentOf(value)} />;
+}
+
 /** Several files in one cell: the first by its picture, how many more, and the window that goes
  *  through all of them. */
-function FilesCell({ files }: { files: readonly AttachmentFile[] }) {
+function FilesCell({ value }: { value: unknown }) {
+  const files = attachmentsOf(value);
   const [first, ...rest] = files;
   if (first === undefined) return null;
   return (

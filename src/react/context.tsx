@@ -89,8 +89,11 @@ type FrameworkContextValue = {
   /** How dates are written now — a piece that keeps its texts compares it to know when to
    *  write them again. */
   dateStyle: DateStyle;
-  /** The business's currency, when one was installed. */
+  /** The business's currency, its region and its zone, when they were installed: what a piece that
+   *  is drawn again only when it says something else compares, as `dateStyle`. */
   currency: string | undefined;
+  region: string | undefined;
+  timeZone: string | undefined;
   /** Each domain event's definition, by its wire name: what a history calls a fact's fields. */
   events: Readonly<Record<string, Meta>>;
   /** How a rich text is written and read here (`FrameworkProvider richText`). */
@@ -273,6 +276,8 @@ export function FrameworkProvider({
       names,
       dateStyle,
       currency,
+      region,
+      timeZone,
       events,
       richText,
       uploads,
@@ -293,6 +298,8 @@ export function FrameworkProvider({
       names,
       dateStyle,
       currency,
+      region,
+      timeZone,
       events,
       richText,
       uploads,

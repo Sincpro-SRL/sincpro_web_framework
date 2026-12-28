@@ -6,6 +6,7 @@ import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate } from "@sincpro/web-framework/core/edit";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { trailKeyOf } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -33,7 +34,6 @@ const TRAILS = 50;
 export function useListTrail<T extends AnyRecord, O extends EntityOperations>(
   listing: Listing<T, O>,
   api: WorkspaceApi | undefined,
-  identity: string,
   idOf: (row: T) => string,
 ): string {
   const { trails } = useFramework();
@@ -45,7 +45,7 @@ export function useListTrail<T extends AnyRecord, O extends EntityOperations>(
       entity: listing.entity as Entity,
       input: listing.input,
       question: listing.question as Criteria,
-      key: identity,
+      key: keyFieldOf(listing.meta),
       ids: listing.rows.map(idOf),
       offset: pages ? Math.max(0, listing.page.from - 1) : 0,
       size: listing.page.size,
@@ -111,7 +111,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   /** The `<Action>`s written in `EntityList.Actions`. */
   contributed?: { any: boolean; offered: () => readonly OfferedAction[] } | undefined;
 }) {
-  const trailKey = useListTrail(listing, api, listing.meta?.identity ?? "id", idOf);
+  const trailKey = useListTrail(listing, api, idOf);
   const refOf = (row: T) => {
     const ref = listing.entity.ref(idOf(row));
     return { ...ref, params: { ...ref.params, [TRAIL_PARAM]: trailKey } };

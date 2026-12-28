@@ -4,6 +4,7 @@ import { type EntityOperations, retryKeys, targeted } from "@sincpro/client-fram
 import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
 import type { BodyOf, CommandName } from "@sincpro/web-framework/core/command";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { RowAction } from "@sincpro/web-ui";
@@ -64,7 +65,7 @@ export function useRowCommands<
   // One key per row and Command, kept while it goes unanswered: retrying is the same gesture.
   const [keys] = useState(() => new Map<string, ReturnType<typeof retryKeys>>());
   const { entity, meta } = listing;
-  const key = meta?.get_id || meta?.identity || "id";
+  const key = keyFieldOf(meta);
 
   const run = useCallback(
     async (one: RowCommand<T>, row: T) => {

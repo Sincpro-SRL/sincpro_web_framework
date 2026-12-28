@@ -18,6 +18,7 @@ import {
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import type { ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -65,7 +66,7 @@ export async function findChoices<T extends AnyRecord>(
   const { specification: _reference, ...question } = matching(meta, text);
   const page = await readPage<AnyRecord>(operations, entity, question, { ...options, meta });
   const look = presentationOf(entity).option;
-  return lookupOf(meta, page.rows, entity.summary).map((one) => {
+  return lookupOf(meta, page.rows, entity.summary, locale).map((one) => {
     const own = look === undefined || one.record === undefined ? {} : look(one.record as T);
     const summary =
       one.record === undefined
@@ -233,7 +234,7 @@ export function recordsBrowser(
     const entity = entityFor(framework.entities, browse.relation, framework.metas.get);
     if (entity === undefined) return;
     const meta = knownModelOf(framework.metas, entity);
-    const identity = meta?.get_id || meta?.identity || "id";
+    const identity = keyFieldOf(meta);
     const chosen = browse.chosen.map((one) => String(one.id));
     const scope =
       chosen.length === 0

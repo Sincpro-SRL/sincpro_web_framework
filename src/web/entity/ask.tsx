@@ -3,14 +3,14 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
 import { isEmptyValue } from "@sincpro/web-framework/core/edit";
-import { fieldMetaOf, viewOf } from "@sincpro/web-framework/core/present";
+import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { viewOf } from "@sincpro/web-framework/core/present";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import {
-  controlFor,
-  type FieldControl,
-  RelationPicker,
-} from "@sincpro/web-framework/web/entity/control";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
+import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
+import { ValueControl } from "@sincpro/web-framework/web/entity/ValueControl";
 import { Field } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
@@ -104,7 +104,7 @@ export function askFormOf(
   },
 ): AskForm {
   const { meta, locale, record } = options;
-  const key = meta?.get_id || meta?.identity || "id";
+  const key = keyFieldOf(meta);
   const asked: AskedField[] = [];
   const initial: Record<string, unknown> = {};
   for (const one of fields) {
@@ -142,8 +142,15 @@ export function askFormOf(
       draw:
         said.as ??
         (target === undefined
-          ? (control) =>
-              controlFor(control, type, field?.exact === true, [...choices], widget)
+          ? (control) => (
+              <ValueControl
+                control={control}
+                type={type}
+                widget={widget}
+                isExact={field?.exact === true}
+                choices={choices}
+              />
+            )
           : (control) => (
               <RelationPicker
                 target={target}
@@ -159,7 +166,7 @@ export function askFormOf(
             )),
     });
     // What the record holds wins; a field it leaves empty starts at what the action says.
-    const held = record?.[name];
+    const held = valueAt(meta, record, name);
     const start = held === undefined || held === null ? (said.initial ?? held) : held;
     if (start !== undefined) initial[name] = start;
   }

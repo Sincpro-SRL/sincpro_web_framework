@@ -3,7 +3,7 @@
 import { stagesCopy } from "@sincpro/web-framework/core/copy";
 import { type StageAhead, stagesAhead, stagesOf } from "@sincpro/web-framework/core/stages";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { Disclosure } from "@sincpro/web-framework/web/workspace/recordScreen/layout";
 import {
   recordPart,

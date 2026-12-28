@@ -11,6 +11,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   type Advice,
   canCreate,
+  errorsLeft,
   type FieldState,
   fieldStateOf,
   lineStatesOf,
@@ -49,10 +50,13 @@ export type Editing = {
    *  another record, a discarded edit, the next one of a pile start with nothing of the one
    *  before. A new record keeps it when it is stored. */
   key: string;
+  /** Writes a field — or a part of a value the record embeds, by its path (`receipt.number`): the
+   *  rest of that value stays. */
   set: (name: string, value: unknown) => void;
   /** Whether the entity can store this record at all — `create` for a new one, `edit`/`save`
    *  for a stored one. Without it every field is read only (`state`), the hints aside. */
   writable: boolean;
+  /** Whether a field — or a part of an embedded value — shows, is read only, has to be given. */
   state: (name: string) => FieldState;
   /** A cell of a list of records — line `index` of `name`, its `field`: the line model's hints
    *  over that line, refined by what the server's preview said of it (`items`, by the line's
@@ -173,13 +177,7 @@ function editingOf<T extends AnyRecord>(
         ),
       );
     },
-    // A refusal's word on a field holds until the field is written again: corrected, it is
-    // the next save's to judge — a flow would otherwise stay blocked by what no longer holds.
-    errors: Object.fromEntries(
-      Object.entries(fieldErrorsOf(failure)).filter(
-        ([at]) => !rewritten.has(at.split("/")[0] ?? at),
-      ),
-    ),
+    errors: errorsLeft(fieldErrorsOf(failure), rewritten),
     advice: now.advice,
     missing: missingOf(meta, values, states),
     saving: now.saving,

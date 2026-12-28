@@ -6,6 +6,7 @@ import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
 import { explain } from "@sincpro/web-framework/core/explain";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import {
@@ -234,8 +235,7 @@ export function useEntityList<
   const cellsNow = useStableCells<T>(
     written === undefined ? cells : cells === undefined ? written : { ...cells, ...written },
   );
-  const identity = meta?.identity ?? "id";
-  const idOf = (row: T) => String(row[identity]);
+  const idOf = (row: T) => recordKeyOf(meta, row);
   const [present, setPresent] = useState<string>(views[0] ?? "table");
   /** How the person left the columns: as they arranged them here, or as the view they opened. */
   const [columnsLeft, setColumnsLeft] = useState<Pick<SavedLook, "columns" | "layout">>({});
@@ -379,7 +379,6 @@ export function useEntityList<
 
   const catalog = catalogLooksOf({
     listing,
-    idOf,
     columns,
     cells: cellsNow,
     queue,

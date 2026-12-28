@@ -2,6 +2,7 @@
 
 import { type Entity, keysOf, type Selection } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -99,7 +100,7 @@ export function EntityTags<T extends AnyRecord>({
     keysOf(selection, {
       transport: operations,
       entity: base,
-      identity: meta?.get_id || meta?.identity || "id",
+      identity: keyFieldOf(meta),
       limit: BATCH_LIMIT,
     }).then(add, (failure: unknown) => toast?.show(refusalNotice(failure)));
   };

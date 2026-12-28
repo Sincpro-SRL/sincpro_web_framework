@@ -2,6 +2,7 @@
 
 import { type Entity, readPage } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criteria";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf, type LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -62,7 +63,7 @@ export function excluding<T extends AnyRecord>(
   if (exclude === undefined || exclude.length === 0 || meta == null) return criteria;
   const out = {
     selection: {
-      field: meta.get_id || meta.identity || "id",
+      field: keyFieldOf(meta),
       operator: "not in",
       value: [...exclude],
     },
@@ -88,7 +89,7 @@ export function useLookup<T extends AnyRecord>(
     exclude?: readonly string[];
   } = {},
 ): Lookup {
-  const { operations, metas, context } = useFramework();
+  const { operations, metas, context, locale } = useFramework();
   const base = isList(entity) ? entity.entity : entity;
   // The key field to exclude by comes with the definition: known already, or with the first
   // answer — then this renders again and the reading starts over without the excluded.
@@ -110,7 +111,7 @@ export function useLookup<T extends AnyRecord>(
     if (keyed === undefined && listing.meta !== null)
       setDefinition({ key: base.key, meta: listing.meta });
   }, [keyed, listing.meta, base.key]);
-  const choices = lookupOf(listing.meta, listing.rows, base.summary);
+  const choices = lookupOf(listing.meta, listing.rows, base.summary, locale);
 
   // Every choice seen is remembered: the chosen are named even after the page moved on.
   const seen = useRef(new Map<string, LookupOption>());
@@ -124,7 +125,7 @@ export function useLookup<T extends AnyRecord>(
   /** Records never seen, asked by their keys in one question and remembered. */
   const learn = useCallback(
     async (keys: readonly string[], meta: Meta, signal?: AbortSignal) => {
-      const key = meta.get_id || meta.identity || "id";
+      const key = keyFieldOf(meta);
       const page = await readPage<AnyRecord>(
         operations,
         base,
@@ -137,10 +138,10 @@ export function useLookup<T extends AnyRecord>(
         },
         { signal, meta },
       );
-      for (const one of lookupOf(meta, page.rows, base.summary))
+      for (const one of lookupOf(meta, page.rows, base.summary, locale))
         seen.current.set(one.id, one);
     },
-    [operations, base],
+    [operations, base, locale],
   );
 
   // Chosen but never seen (a form opened on a saved record): their names, asked ONCE by key.

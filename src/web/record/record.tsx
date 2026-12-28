@@ -3,18 +3,17 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldMetaOf, textOf, valueAt, viewOf } from "@sincpro/web-framework/core/present";
+import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { textOf, viewOf } from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import {
   entityFor,
+  isKeyValue,
   type RelationField,
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
 import { holdsRichText } from "@sincpro/web-framework/core/richText";
 import { useEntityFor, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
-import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
 import {
   type ChoiceTones,
   type PartLook,
@@ -23,15 +22,9 @@ import {
   tonesOver,
 } from "@sincpro/web-framework/web/entity/presentation";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
+import { PointedRecord } from "@sincpro/web-framework/web/record/PointedRecord";
 import { RichTextFact } from "@sincpro/web-framework/web/record/richText";
-import {
-  type DockAction,
-  List,
-  type OpenTarget,
-  RelationValue,
-  type RowAction,
-  type SheetField,
-} from "@sincpro/web-ui";
+import { type DockAction, List, type RowAction, type SheetField } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";
 
 /**
@@ -93,10 +86,9 @@ export function factsOf<T extends AnyRecord>(
 }
 
 /**
- * A many2one read as a fact: the name of the record it points at, as a link that opens it where
- * the view says (`RecordOpening`: the workspace's places, «Abrir en…») — when the application
- * declared its entity. A key alone (`EntityID[Tenant]`) is named by key (`useNameOf`). Of an
- * entity nobody declared, it is the text it always was.
+ * A many2one read as a fact: the record it points at, as a link that opens it where the view says
+ * — when the application declared its entity. Of an entity nobody declared, it is the text it
+ * always was.
  *
  * Context: a fact a person read as «Globex Bolivia» led nowhere, so an application wrote its own
  * link for «this payment's member», or misused a smart button for it. A component inside the
@@ -106,7 +98,7 @@ function RelationFact({
   record,
   meta,
   name,
-  relation,
+  relation: { key, relation, target: aggregate, held },
   locale,
 }: {
   record: AnyRecord;
@@ -115,34 +107,19 @@ function RelationFact({
   relation: RelationField;
   locale: string | undefined;
 }) {
-  const target = useEntityFor(relation.target);
-  const opening = useRecordOpening();
-  const raw = record[relation.key];
-  const key = raw === null || raw === undefined ? "" : String(raw);
-  const asked = useNameOf(relation.held ? undefined : target, key);
-  if (target === undefined || key === "")
-    return <>{textOf(meta, name, record[name], locale) ?? EMPTY}</>;
-  const held = relation.held
-    ? textOf(meta, relation.relation, record[relation.relation], locale)
-    : null;
-  // A person reads as their face and name; their card opens their record.
-  if (isPersonEntity(target))
-    return (
-      <PersonValue
-        target={target}
-        id={key}
-        name={held ?? asked ?? key}
-        held={relation.held ? (record[relation.relation] as AnyRecord | null) : null}
-        opening={opening}
-      />
-    );
+  const target = useEntityFor(aggregate);
+  const id = valueAt(meta, record, key);
+  if (target === undefined || !isKeyValue(id))
+    return <>{textOf(meta, name, valueAt(meta, record, name), locale) ?? EMPTY}</>;
   return (
-    <RelationValue
-      name={held ?? asked ?? key}
-      onOpenIn={
-        opening === null ? undefined : (to: OpenTarget) => opening.open(target.ref(key), to)
-      }
-      openTargets={opening?.targets}
+    <PointedRecord
+      target={target}
+      id={String(id)}
+      meta={meta}
+      locale={locale}
+      relation={relation}
+      held={valueAt(meta, record, relation)}
+      isHeld={held}
     />
   );
 }

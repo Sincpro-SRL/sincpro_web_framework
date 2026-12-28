@@ -10,6 +10,7 @@ import {
   linePlacesOf,
   pathOf,
 } from "@sincpro/web-framework/core/edit";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   addingOf,
   addManyOf,
@@ -32,16 +33,14 @@ import {
 } from "@sincpro/web-framework/core/relation";
 import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import {
-  controlFor,
-  type FieldControl,
-  RelationPicker,
-} from "@sincpro/web-framework/web/entity/control";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
+import { KeyName } from "@sincpro/web-framework/web/entity/KeyName";
 import { OwnChooser, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
+import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
+import { ValueControl } from "@sincpro/web-framework/web/entity/ValueControl";
 import {
   type ReadLine,
   readPastedLines,
@@ -130,15 +129,6 @@ function textIn(
   return named ?? textOf(definition, field, line[field], locale) ?? "";
 }
 
-/**
- * A line's many2one whose record is not in hand — a key alone (`EntityID`), or a line added with
- * only its key («Agregar varios…») — read by the record's name, as a list's column reads it: the
- * keys drawn in one request per entity (`useNameOf`), the key until it answers.
- */
-function LineKeyName({ target, id }: { target: string; id: string }) {
-  return <>{useNameOf(useEntityFor(target), id) ?? id}</>;
-}
-
 /** The lines with what a pasted range wrote: over the ones it fell on, and new ones at the end.
  *  A line that went meanwhile is not brought back. */
 function withPasted(
@@ -181,7 +171,7 @@ function withoutPasted(
   });
 }
 
-/** The key of `line`'s many2one when its record is not beside it — what `LineKeyName` names. */
+/** The key of `line`'s many2one when its record is not beside it — what `KeyName` names. */
 function unnamedKey(
   relation: RelationField | undefined,
   line: AnyRecord,
@@ -267,19 +257,21 @@ function LineValue({
       />
     );
   }
-  return controlFor(
-    {
-      value: line[field],
-      set: (next) => write({ [field]: next }),
-      readonly: false,
-      invalid,
-      label,
-      standalone: inCell,
-    },
-    viewOf(definition, field, locale).type,
-    definition?.fields[field]?.exact === true,
-    choicesOf(definition, field, locale),
-    definition?.fields[field]?.widget,
+  return (
+    <ValueControl
+      control={{
+        value: line[field],
+        set: (next) => write({ [field]: next }),
+        readonly: false,
+        invalid,
+        label,
+        standalone: inCell,
+      }}
+      type={viewOf(definition, field, locale).type}
+      widget={definition?.fields[field]?.widget}
+      isExact={definition?.fields[field]?.exact === true}
+      choices={choicesOf(definition, field, locale)}
+    />
   );
 }
 
@@ -408,7 +400,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
               keysOf(selection, {
                 transport: operations,
                 entity: manyEntity,
-                identity: meta?.get_id || meta?.identity || "id",
+                identity: keyFieldOf(meta),
                 limit: BATCH_LIMIT,
               }).then(
                 (keys) =>
@@ -519,7 +511,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
           return key === undefined ? (
             textIn(definition, field, relation, line, locale)
           ) : (
-            <LineKeyName target={relation!.target} id={key} />
+            <KeyName target={relation!.target} id={key} />
           );
         }),
       text: (line) => textIn(definition, field, relation, line, locale),
