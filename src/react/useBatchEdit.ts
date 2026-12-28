@@ -3,14 +3,9 @@
 import { type Entity, type EntityOperations, readRecord } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import {
-  changesOf,
-  editedOf,
-  NotChangeable,
-  notChangeableOf,
-  withTargetsOf,
-} from "@sincpro/web-framework/core/edit";
+import { changesOf, editedOf, withTargetsOf } from "@sincpro/web-framework/core/edit";
 import { recordWith, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { NotChangeable, notChangeableOf } from "@sincpro/web-framework/core/missing";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { placeLabelsOf } from "@sincpro/web-framework/core/present";
 import { useFramework } from "@sincpro/web-framework/react/context";

@@ -1,7 +1,7 @@
 "use client";
 
 import type { AnyRecord } from "@sincpro/criteria";
-import { isEmptyField } from "@sincpro/web-framework/core/edit";
+import { isEmptyField } from "@sincpro/web-framework/core/missing";
 import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";

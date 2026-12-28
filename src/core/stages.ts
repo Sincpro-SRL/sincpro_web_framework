@@ -1,7 +1,7 @@
 import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
-import { needsToReach, type StageNeed } from "@sincpro/web-framework/core/edit";
 import { changeAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { keyTextOf } from "@sincpro/web-framework/core/identity";
+import { needsToReach, type StageNeed } from "@sincpro/web-framework/core/missing";
 
 /** One stage of the way a record goes: a value of the field that says where it stands. */
 export type RecordStage = {

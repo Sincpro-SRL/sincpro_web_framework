@@ -3,7 +3,8 @@
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { canCreate, fieldStateOf } from "@sincpro/web-framework/core/edit";
+import { canCreate } from "@sincpro/web-framework/core/edit";
+import { fieldStateOf } from "@sincpro/web-framework/core/fieldState";
 import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { defaultFields, STAMPS } from "@sincpro/web-framework/core/present";

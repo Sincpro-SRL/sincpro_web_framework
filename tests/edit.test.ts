@@ -27,12 +27,8 @@ import {
   needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
-import {
-  carriedOf,
-  outOfReach,
-  proposedOf,
-  typedToAsk,
-} from "@sincpro/web-framework/core/edit";
+import { carriedOf } from "@sincpro/web-framework/core/edit";
+import { outOfReach, proposedOf, typedToAsk } from "@sincpro/web-framework/core/reach";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";

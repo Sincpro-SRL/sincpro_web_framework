@@ -3171,7 +3171,9 @@ Times in Chrome, a production build, both versions over web-ui 3.2: the best of 
 
 - **A root is a frame.** `RecordScreen` (579 lines) and `EntityList` (976) read their tree in one pure
   function and ask each concern of a hook; a screen's actions, several aggregates and the lines' editor
-  are a module per concern. What each means is in PATTERNS §1 and §3.
+  are a module per concern. What each means is in PATTERNS §1 and §3. In `core/`, how a value is written
+  (`valueText`) is apart from how a field is read (`present`), and an edit is four questions: the state of
+  a field, what a change reaches, what is missing, what the server refused.
 - **A field has one language.** Its name, a part of an embedded value by its path (`receipt.number`), and
   a relation by either of its two names (`customer`, `customer_id`) work wherever a field is named: a
   form, a column, a group, a refusal, an export, a row's face.

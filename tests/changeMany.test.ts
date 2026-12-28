@@ -1,6 +1,6 @@
 import { defineMeta, field } from "@sincpro/client-framework";
-import { NotChangeable, notChangeableOf } from "@sincpro/web-framework/core/edit";
 import { explain } from "@sincpro/web-framework/core/explain";
+import { NotChangeable, notChangeableOf } from "@sincpro/web-framework/core/missing";
 import { describe, expect, it } from "vitest";
 
 const invoice = defineMeta({

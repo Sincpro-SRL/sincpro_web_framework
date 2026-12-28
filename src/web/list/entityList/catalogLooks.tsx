@@ -17,12 +17,12 @@ import { keyTextOf, nameFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   defaultFields,
   fieldLabelOf,
-  numberTextOf,
   recordNameOf,
   textOf,
   viewOf,
 } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { numberTextOf } from "@sincpro/web-framework/core/valueText";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import {

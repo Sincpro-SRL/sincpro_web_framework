@@ -3,8 +3,8 @@
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { errorAt } from "@sincpro/web-framework/core/edit";
 import { placeLabelsOf } from "@sincpro/web-framework/core/present";
+import { errorAt } from "@sincpro/web-framework/core/refusals";
 import { fieldAliasesOf, isPlaceOf } from "@sincpro/web-framework/core/relation";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import { type Part, part, resolveParts } from "@sincpro/web-framework/web/parts";

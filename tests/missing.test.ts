@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { changeAt } from "@sincpro/web-framework/core/fieldPlace";
+import { fieldStateOf } from "@sincpro/web-framework/core/fieldState";
 import {
-  fieldStateOf,
   isEmptyField,
   missingOf,
   needsToReach,
   notChangeableOf,
-} from "@sincpro/web-framework/core/edit";
-import { changeAt } from "@sincpro/web-framework/core/fieldPlace";
+} from "@sincpro/web-framework/core/missing";
 import { test } from "vitest";
 
 /**

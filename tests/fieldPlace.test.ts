@@ -11,7 +11,7 @@ import {
   relationFieldOf,
   valueAt,
 } from "@sincpro/web-framework";
-import { errorsLeft } from "@sincpro/web-framework/core/edit";
+import { errorsLeft } from "@sincpro/web-framework/core/refusals";
 import { test } from "vitest";
 
 const issuerMeta = defineMeta({

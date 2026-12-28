@@ -31,7 +31,7 @@ import {
   SPANISH_FRAMEWORK_COPY,
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
-import type { DateStyle } from "@sincpro/web-framework/core/present";
+import type { DateStyle } from "@sincpro/web-framework/core/valueText";
 import { AdditionsProvider } from "@sincpro/web-framework/react/additions";
 import {
   FrameworkProvider,

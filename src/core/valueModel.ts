@@ -1,6 +1,7 @@
 import { choicesOf, type Meta } from "@sincpro/criteria";
 import { fieldAt, fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
-import { currencyNow, isMoneyDefinition } from "@sincpro/web-framework/core/present";
+import { isMoneyDefinition } from "@sincpro/web-framework/core/present";
+import { currencyNow } from "@sincpro/web-framework/core/valueText";
 
 /** One of the values a field takes, and the word it is read as. */
 export type ValueChoice = { value: unknown; label: string };

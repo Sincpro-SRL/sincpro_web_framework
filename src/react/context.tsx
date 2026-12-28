@@ -17,18 +17,18 @@ import type { Meta } from "@sincpro/criteria";
 import type { Uploads } from "@sincpro/web-framework/core/files";
 import { modelsOf } from "@sincpro/web-framework/core/models";
 import { type NameBook, nameBook } from "@sincpro/web-framework/core/names";
-import {
-  type DateStyle,
-  installCurrency,
-  installDateStyle,
-  installRegion,
-} from "@sincpro/web-framework/core/present";
 import { QueryCache } from "@sincpro/web-framework/core/queries";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { withRepeatableReadings } from "@sincpro/web-framework/core/repeatable";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import type { SavedViews } from "@sincpro/web-framework/core/savedViews";
 import type { Trail } from "@sincpro/web-framework/core/trail";
+import {
+  type DateStyle,
+  installCurrency,
+  installDateStyle,
+  installRegion,
+} from "@sincpro/web-framework/core/valueText";
 import { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 import {
   createContext,

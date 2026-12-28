@@ -1,6 +1,11 @@
 import type { AnyRecord } from "@sincpro/criteria";
-import { adviceAt, errorAt, linePlacesOf, pathOf } from "@sincpro/web-framework/core/edit";
 import { fieldPathOf, isWithin } from "@sincpro/web-framework/core/fieldPlace";
+import {
+  adviceAt,
+  errorAt,
+  linePlacesOf,
+  pathOf,
+} from "@sincpro/web-framework/core/refusals";
 import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import type { Editing } from "@sincpro/web-framework/react/useRecord";
 import type { LinesModel } from "@sincpro/web-framework/web/record/linesEditor/model";

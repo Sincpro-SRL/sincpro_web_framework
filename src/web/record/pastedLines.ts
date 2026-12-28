@@ -17,9 +17,10 @@ import {
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
-import { currencyNow, fieldLabelOf, regionNow } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { RelationField } from "@sincpro/web-framework/core/relation";
 import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
+import { currencyNow, regionNow } from "@sincpro/web-framework/core/valueText";
 import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
 
 /**

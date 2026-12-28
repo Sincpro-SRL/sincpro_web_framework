@@ -17,7 +17,7 @@ import {
   installCurrency,
   installRegion,
   numberTextOf,
-} from "@sincpro/web-framework/core/present";
+} from "@sincpro/web-framework/core/valueText";
 import {
   readPastedLines,
   recordNamed,

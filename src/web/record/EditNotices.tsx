@@ -2,9 +2,9 @@
 
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { pathOfAdvice } from "@sincpro/web-framework/core/edit";
 import { fieldErrorsOf } from "@sincpro/web-framework/core/explain";
 import { placeLabelOf } from "@sincpro/web-framework/core/present";
+import { pathOfAdvice } from "@sincpro/web-framework/core/refusals";
 import { isPlaceOf } from "@sincpro/web-framework/core/relation";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { Refused } from "@sincpro/web-framework/web/Refused";

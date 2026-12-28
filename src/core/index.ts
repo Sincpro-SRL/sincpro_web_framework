@@ -73,27 +73,11 @@ export {
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/core/copy";
 export {
-  type Advice,
-  adviceAt,
   canCreate,
   changesOf,
-  computedLocally,
   creationOf,
   defaultsOf,
   editedOf,
-  errorAt,
-  errorsByField,
-  type FieldState,
-  fieldStateOf,
-  type FieldStates,
-  isEmptyField,
-  linePlacesOf,
-  lineStatesOf,
-  missingOf,
-  needsPreview,
-  needsToReach,
-  pathOf,
-  type ServerFieldState,
 } from "@sincpro/web-framework/core/edit";
 export { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 export {
@@ -126,6 +110,13 @@ export {
   fieldPathOf,
   valueAt,
 } from "@sincpro/web-framework/core/fieldPlace";
+export {
+  type FieldState,
+  fieldStateOf,
+  type FieldStates,
+  lineStatesOf,
+  type ServerFieldState,
+} from "@sincpro/web-framework/core/fieldState";
 export {
   FILE_WIDGETS,
   FileNotSent,
@@ -205,27 +196,16 @@ export {
   type Total,
   totalOf,
 } from "@sincpro/web-framework/core/measure";
+export { isEmptyField, missingOf, needsToReach } from "@sincpro/web-framework/core/missing";
 export { knownModelOf, modelsOf } from "@sincpro/web-framework/core/models";
 export {
-  amountTextOf,
   BOOKKEEPING,
-  currencyNow,
-  type DateStyle,
-  dateStyleNow,
-  dayTextOf,
   defaultFields,
   fieldLabelOf,
   type FieldView,
-  installCurrency,
-  installDateStyle,
-  installRegion,
-  instantTextOf,
-  moneyTextOf,
-  numberTextOf,
   placeLabelOf,
   placeLabelsOf,
   recordNameOf,
-  regionNow,
   shortTextOf,
   sortKeyOf,
   STAMPS,
@@ -241,7 +221,16 @@ export {
   type QueryState,
   type ResponseOf,
 } from "@sincpro/web-framework/core/queries";
+export { computedLocally, needsPreview } from "@sincpro/web-framework/core/reach";
 export type { RecordState, StoredRecord } from "@sincpro/web-framework/core/recordSession";
+export {
+  type Advice,
+  adviceAt,
+  errorAt,
+  errorsByField,
+  linePlacesOf,
+  pathOf,
+} from "@sincpro/web-framework/core/refusals";
 export { type Related, relatedOf } from "@sincpro/web-framework/core/related";
 export {
   backReference,
@@ -294,3 +283,17 @@ export {
   summaryOf,
 } from "@sincpro/web-framework/core/summary";
 export { placeOf, stepIn, type Trail } from "@sincpro/web-framework/core/trail";
+export {
+  amountTextOf,
+  currencyNow,
+  type DateStyle,
+  dateStyleNow,
+  dayTextOf,
+  installCurrency,
+  installDateStyle,
+  installRegion,
+  instantTextOf,
+  moneyTextOf,
+  numberTextOf,
+  regionNow,
+} from "@sincpro/web-framework/core/valueText";

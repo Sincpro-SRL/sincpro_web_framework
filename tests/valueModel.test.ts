@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
-import { installCurrency } from "@sincpro/web-framework/core/present";
 import { valueModelOf } from "@sincpro/web-framework/core/valueModel";
+import { installCurrency } from "@sincpro/web-framework/core/valueText";
 import { afterEach, test } from "vitest";
 
 const moneyIn = (currency?: string) =>
