@@ -590,6 +590,42 @@ export const AccionesDeLaBarra: Story = {
   },
 };
 
+/** What the chosen rows start may bring its own window too: the list draws it. */
+function ConVentanaSobreLoElegido() {
+  const listing = useListing(facturas, { pageSize: 20 });
+  const [abierta, setAbierta] = useState(false);
+  return (
+    <EntityList
+      listing={listing}
+      columns={["number", "state"]}
+      selectionActions={(elegidas): DockedAction[] => [
+        {
+          action: {
+            id: "archivar",
+            label: `Archivar (${elegidas.size})`,
+            onSelect: () => setAbierta(true),
+          },
+          dialog: abierta ? <p className="text-ink">Se archivan {elegidas.size}</p> : null,
+        },
+      ]}
+    />
+  );
+}
+
+export const LoElegidoConSuVentana: Story = {
+  render: () => <ConVentanaSobreLoElegido />,
+  decorators: conServidor().decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("1–20");
+    const boxes = await canvas.findAllByRole("checkbox");
+    await userEvent.click(boxes[1]!);
+    await userEvent.click(boxes[2]!);
+    await userEvent.click(await canvas.findByRole("button", { name: "Archivar (2)" }));
+    await expect(await canvas.findByText("Se archivan 2")).toBeVisible();
+  },
+};
+
 /** The record's actions: on the record, beside the default screen. */
 function FacturaConAcciones() {
   return (
@@ -657,7 +693,13 @@ export const AccionesDelRegistro: Story = {
 };
 
 /** A list of the application's own — not an `EntityList` — that offers `<Action>`s. */
-function BorradoresPropios({ children }: { children?: ReactNode }) {
+function BorradoresPropios({
+  children,
+  alCorrer,
+}: {
+  children?: ReactNode;
+  alCorrer?: () => void;
+}) {
   const listing = useListing(facturas, { pageSize: 5, criteria: { selection: BORRADOR } });
   const acciones = useActions<Factura>({
     name: "BorradoresPropios",
@@ -665,7 +707,10 @@ function BorradoresPropios({ children }: { children?: ReactNode }) {
     subjects: listing.rows,
     keyOf: (f) => f.number,
     entity: facturas,
-    afterRun: listing.reload,
+    afterRun: () => {
+      listing.reload();
+      alCorrer?.();
+    },
   });
   return (
     <>
@@ -701,5 +746,44 @@ export const UnaListaPropiaOfreceAcciones: Story = {
     // The entity's Command, run by the framework on the line: the list reads again without it.
     await userEvent.click(within(primero).getByRole("button", { name: "Confirmar" }));
     await waitFor(() => expect(within(lista).queryByText(numero)).toBeNull());
+  },
+};
+
+/** **Corre una vez, avisa una vez.** Lo que la lista propia hace después de una acción —leer de
+ *  nuevo, avisar— ocurre una sola vez, también cuando la acción pidió algo en su ventana. */
+export const LoQuePreguntaAvisaUnaVez: Story = {
+  render: () => {
+    function Pantalla() {
+      const [veces, setVeces] = useState(0);
+      return (
+        <>
+          <p>Avisos: {veces}</p>
+          <BorradoresPropios alCorrer={() => setVeces((antes) => antes + 1)}>
+            <Action<Factura>
+              id="observar"
+              label="Observar…"
+              icon={StickyNote}
+              ask={[{ name: "motivo", label: "Motivo", required: true }]}
+              run={async () => null}
+            />
+          </BorradoresPropios>
+        </>
+      );
+    }
+    return <Pantalla />;
+  },
+  decorators: conServidor().decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [observar] = await canvas.findAllByRole("button", { name: "Observar…" });
+    await userEvent.click(observar!);
+    const ventana = await within(document.body).findByRole("dialog", { name: "Observar" });
+    await userEvent.type(
+      within(ventana).getByRole("textbox", { name: /Motivo/ }),
+      "Falta el NIT",
+    );
+    await userEvent.click(within(ventana).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByText("Avisos: 1")).toBeVisible();
   },
 };

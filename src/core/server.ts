@@ -74,6 +74,7 @@ function notRead(what: string, error: unknown): void {
     what,
     "error.type": failure.type,
     "error.kind": failure.kind,
+    // eslint-disable-next-line sincpro/undefined-is-absent -- a log writes every key it is given
     ...(failure.message === undefined ? {} : { "error.message": failure.message }),
   });
 }
@@ -142,7 +143,7 @@ export async function readRecordOnServer<T extends AnyRecord>(
   try {
     const answer = await readRecord<T>(screensOperations(transport), entity, id, {
       meta,
-      ...(options.signal === undefined ? {} : { signal: options.signal }),
+      signal: options.signal,
     });
     return plain({
       entity: entity.key,

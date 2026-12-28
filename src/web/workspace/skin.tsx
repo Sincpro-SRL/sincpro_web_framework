@@ -20,15 +20,6 @@ import {
 } from "lucide-react";
 
 /**
- * The composer, dressed as web-ui.
- *
- * Context: since 1.0 the composer owns the BEHAVIOUR of the workspace and ships a minimal look
- * of its own so it works alone; the look is the application's, piece by piece (`skin`). This
- * package is married to web-ui, so its workspace should read as web-ui: lucide's icons, web-ui's
- * `Peek` drawer, its `Dialog` for «discard what you typed?», its `Missing` where a view could not
- * be drawn. `<SincproApp>` uses it by default; any piece can still be replaced on top of it.
- */
-/**
  * A lucide icon at the composer's size. The composer draws an icon as `<Icon />`, sized by the
  * icon itself (its own glyphs are 16 px), and lucide's default is 24 px: unsized, every glyph
  * overflowed its 22 px control — a record link's peek/side/window grew larger than the name.
@@ -41,6 +32,15 @@ function sized(Icon: LucideIcon) {
   return Sized;
 }
 
+/**
+ * The composer, dressed as web-ui.
+ *
+ * Context: since 1.0 the composer owns the BEHAVIOUR of the workspace and ships a minimal look
+ * of its own so it works alone; the look is the application's, piece by piece (`skin`). This
+ * package is married to web-ui, so its workspace should read as web-ui: lucide's icons, web-ui's
+ * `Peek` drawer, its `Dialog` for «discard what you typed?», its `Missing` where a view could not
+ * be drawn. `<SincproApp>` uses it by default; any piece can still be replaced on top of it.
+ */
 export const webUiSkin: ComposerSkin = {
   icons: {
     more: sized(Ellipsis),

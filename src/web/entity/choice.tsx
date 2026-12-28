@@ -2,6 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
@@ -54,10 +55,22 @@ export function choiceTagOf<T extends AnyRecord>(
       : (given as [Meta | null | undefined, keyof T & string, unknown, string?]);
   const tones = presentationOf(entity).tones?.[field];
   return {
-    label: textOf(meta, field, value, locale) ?? String(value ?? ""),
-    tone: tones?.[String(value)] ?? "neutral",
+    label: textOf(meta, field, value, locale) ?? "",
+    tone: tones?.[keyTextOf(value)] ?? "neutral",
   };
 }
+
+/** What a `<ChoiceTag>` takes: whose field it is, and the value it draws. */
+export type ChoiceTagProps<T extends AnyRecord> = {
+  /** Whose field it is: what its model calls the value, and the colour it was given. */
+  entity: Entity<T>;
+  /** The choice, by its name. */
+  field: keyof T & string;
+  /** What the record holds in it: the value, never its word. */
+  value: unknown;
+  /** The model the record came with. Without it, the one known of the entity. */
+  meta?: Meta | null;
+};
 
 /**
  * A value of a choice, drawn as the framework draws it in a list — anywhere: a panel, a page of
@@ -71,12 +84,7 @@ export function ChoiceTag<T extends AnyRecord>({
   field,
   value,
   meta,
-}: {
-  entity: Entity<T>;
-  field: keyof T & string;
-  value: unknown;
-  meta?: Meta | null;
-}) {
+}: ChoiceTagProps<T>) {
   const framework = useFrameworkIfAny();
   const model =
     meta ?? (framework === null ? undefined : knownModelOf(framework.metas, entity)) ?? null;

@@ -34,13 +34,11 @@ export const cobroMeta = defineMeta({
     id: field.text({ label: "Código", readonly: true }),
     detalle: field.text({ label: "Detalle", readonly: true }),
     socio_id: field.text({ label: "Socio", readonly: true }),
-    estado: {
-      ...field.choice(["EN_REVISION", "APROBADO"], { label: "Estado", readonly: true }),
-      choice_labels: {
-        EN_REVISION: { default: "En revisión" },
-        APROBADO: { default: "Aprobado" },
-      },
-    },
+    estado: field.choice(["EN_REVISION", "APROBADO"], {
+      label: "Estado",
+      readonly: true,
+      labels: { EN_REVISION: "En revisión", APROBADO: "Aprobado" },
+    }),
     total: field.number({ label: "Total", readonly: true }),
     version: field.integer({ label: "Versión", readonly: true }),
   },
@@ -55,17 +53,11 @@ export const mensualidadMeta = defineMeta({
     id: field.text({ label: "Código", readonly: true }),
     mes: field.text({ label: "Mes", readonly: true }),
     cobro_id: field.text({ label: "Pago", readonly: true }),
-    estado: {
-      ...field.choice(["PENDIENTE", "EN_REVISION", "PAGADA"], {
-        label: "Estado",
-        readonly: true,
-      }),
-      choice_labels: {
-        PENDIENTE: { default: "Pendiente" },
-        EN_REVISION: { default: "En revisión" },
-        PAGADA: { default: "Pagada" },
-      },
-    },
+    estado: field.choice(["PENDIENTE", "EN_REVISION", "PAGADA"], {
+      label: "Estado",
+      readonly: true,
+      labels: { PENDIENTE: "Pendiente", EN_REVISION: "En revisión", PAGADA: "Pagada" },
+    }),
     monto: field.number({ label: "Monto", readonly: true }),
     version: field.integer({ label: "Versión", readonly: true }),
   },

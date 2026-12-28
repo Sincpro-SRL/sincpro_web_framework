@@ -1,11 +1,9 @@
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldErrorsOf, refusalOf } from "@sincpro/web-framework/core/explain";
-import { textOf, viewOf } from "@sincpro/web-framework/core/present";
-import type {
-  AggregateRecords,
-  Aggregates,
-} from "@sincpro/web-framework/react/useAggregates";
+import { nameHeldBy, placeLabelOf, placeLabelsOf } from "@sincpro/web-framework/core/present";
+import type { AggregateRecords } from "@sincpro/web-framework/react/aggregates/declaration";
+import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import type { DirtyState } from "@sincpro/web-ui";
@@ -25,12 +23,10 @@ export function dirtyOfAggregates<Records extends AggregateRecords>(
   if (pending.length === 0) return undefined;
   const copy = frameworkCopy().record;
   const isSeveral = pending.length > 1;
-  const lacking = missing.flatMap(({ reading, fields }) =>
-    fields.map((field) => {
-      const { label } = viewOf(reading.meta, field, reading.locale);
-      return isSeveral ? `${label} (${aggregateName(reading)})` : label;
-    }),
-  );
+  const lacking = missing.flatMap(({ reading, fields }) => {
+    const labels = placeLabelsOf(reading.meta, fields, reading.edit.values, reading.locale);
+    return isSeveral ? labels.map((one) => `${one} (${aggregateName(reading)})`) : labels;
+  });
   return {
     onSave: () => {
       handInTyped();
@@ -73,18 +69,17 @@ export function refusalOfAggregates<Records extends AggregateRecords>({
 function reasonOf({ edit, meta, locale }: RecordReading<AnyRecord>): string {
   if (Object.keys(fieldErrorsOf(edit.failure)).length === 0) return refusalOf(edit.failure);
   return Object.entries(edit.errors)
-    .map(([at, message]) => `${viewOf(meta, at.split("/")[0]!, locale).label}: ${message}`)
+    .map(([place, message]) => {
+      const label = placeLabelOf(meta, place, edit.values, locale);
+      return label === undefined ? message : `${label}: ${message}`;
+    })
     .join(" ");
 }
 
 /** An aggregate in a sentence about several: «Invoice F-118», or «Invoice» while it is new. */
 function aggregateName({ meta, record, isNew, locale }: RecordReading<AnyRecord>): string {
   const model = nameOf(meta, locale);
-  const shown = meta?.display;
-  const name =
-    isNew || record === null || !shown
-      ? ""
-      : (textOf(meta, shown, record[shown], locale) ?? "");
+  const name = isNew || record === null ? "" : (nameHeldBy(meta, record, locale) ?? "");
   if (name === "") return model;
   return name.toLowerCase().startsWith(model.toLowerCase()) ? name : `${model} ${name}`;
 }

@@ -1,6 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { ViewProps } from "@sincpro/web-composer";
-import { useCrumbs, useWorkspace } from "@sincpro/web-composer";
+import { useCrumbs, useWorkspace, type ViewProps } from "@sincpro/web-composer";
 import {
   entityView,
   factsOf,

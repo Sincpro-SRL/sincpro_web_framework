@@ -42,14 +42,8 @@ const entregaMeta = defineMeta({
   fields: {
     id: field.text({ label: "ID", readonly: true }),
     guia: field.text({ label: "Guía" }),
-    fotos: {
-      ...field.embedded(archivoMeta, { label: "Fotos", many: true }),
-      widget: "image",
-    },
-    papeles: {
-      ...field.embedded(archivoMeta, { label: "Papeles", many: true }),
-      widget: "file",
-    },
+    fotos: field.embedded(archivoMeta, { label: "Fotos", many: true, widget: "image" }),
+    papeles: field.embedded(archivoMeta, { label: "Papeles", many: true, widget: "file" }),
     version: field.integer({ label: "Versión", readonly: true }),
   },
 });
@@ -76,10 +70,7 @@ const reclamoMeta = defineMeta({
       { identifiedBy: "reclamo_id", definition: cajaMeta },
       { label: "Cajas" },
     ),
-    fotos: {
-      ...field.embedded(archivoMeta, { label: "Fotos", many: true }),
-      widget: "image",
-    },
+    fotos: field.embedded(archivoMeta, { label: "Fotos", many: true, widget: "image" }),
   },
 });
 

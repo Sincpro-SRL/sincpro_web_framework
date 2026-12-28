@@ -19,15 +19,15 @@ import { useListing } from "@sincpro/web-framework/react/useListing";
  * the context and every write to the entity as any list does — a payment saved in a modal moves
  * the number behind it. Never a page fetched to be counted here.
  */
-export function useCount<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
-  given: Entity<T, O> | ListDefinition<T>,
-  criteria?: Criteria<T>,
-): Count | null {
+export function useCount<
+  T extends AnyRecord,
+  Operations extends EntityOperations = EntityOperations,
+>(given: Entity<T, Operations> | ListDefinition<T>, criteria?: Criteria<T>): Count | null {
   const listing = useListing(given, {
     pageSize: 1,
     // How many there are, not how many hang from none.
     tree: false,
-    ...(criteria === undefined ? {} : { criteria }),
+    criteria,
   });
   return listing.status === "failed" ? null : listing.count;
 }

@@ -72,6 +72,44 @@ test("what a screen writes late, for the record of before, touches no other one"
   await act(() => root.unmount());
 });
 
+test("a new record keyed by what a person types still lacks what it lacked", async () => {
+  configureProcess({ logger: { engine: memoryLogger() } });
+  const accountMeta = defineMeta({
+    aggregate: "Account",
+    identity: "code",
+    fields: {
+      code: field.text({ required: true }),
+      rates: { ...field.one2many("Rate", { identifiedBy: "account_code" }), required: true },
+    },
+  });
+  const accounts = restEntity<{ code: string }>("ledger:account", {
+    list: "/accounts",
+    create: "/accounts",
+  });
+  const { container } = installDocument();
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(container());
+  let reading!: RecordReading<{ code: string }>;
+  function Screen() {
+    reading = useRecord(accounts, "");
+    return null;
+  }
+  const operations = restOperations(
+    memoryTransport({ "/accounts": { meta: accountMeta, rows: [] } }),
+  );
+  await act(async () =>
+    root.render(
+      <FrameworkProvider operations={operations} metas={{ [accounts.key]: accountMeta }}>
+        <Screen />
+      </FrameworkProvider>,
+    ),
+  );
+  assert.deepEqual(reading.edit.missing, ["code", "rates"]);
+  await act(async () => reading.edit.set("code", "1.1.01"));
+  assert.deepEqual(reading.edit.missing, ["rates"]);
+  await act(() => root.unmount());
+});
+
 test("a draft that was dropped does not come back with a reading asked before", async () => {
   configureProcess({ logger: { engine: memoryLogger() } });
   let draft: { version: number; values: { note: string } } | null = null;

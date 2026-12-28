@@ -37,12 +37,10 @@ import {
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
-import { useFramework } from "@sincpro/web-framework/react/context";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
-import { usePivot } from "@sincpro/web-framework/react/usePivot";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
-import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
+import { useFoldedPivot } from "@sincpro/web-framework/web/list/useFoldedPivot";
 import { type AutoReload, useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import {
   Board,
@@ -58,7 +56,7 @@ import {
   type Tone,
 } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
-import { createContext, type ReactNode, useContext, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
 /**
  * A span a board may be read over: a period the server names (`dynamic.period("this_month")`,
@@ -85,6 +83,7 @@ export function periodCut<T extends AnyRecord>(
   return { field: over, operator: "between", value: period.range } as Expression<T>;
 }
 
+/** What a tile reads: its own cut, and the date the board's period cuts it on. */
 export type BoardReadingOptions<T> = {
   /** The date the board's period cuts this reading on. Without it, the period does not. */
   over?: string;
@@ -98,8 +97,11 @@ export type BoardReadingOptions<T> = {
  */
 export function useBoardListing<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
->(entity: Entity<T, O>, { over, criteria }: BoardReadingOptions<T> = {}): Listing<T, O> {
+  Operations extends EntityOperations = EntityOperations,
+>(
+  entity: Entity<T, Operations>,
+  { over, criteria }: BoardReadingOptions<T> = {},
+): Listing<T, Operations> {
   const period = useBoardPeriod();
   const cut: Criteria<T> | undefined =
     period === null || over === undefined
@@ -109,7 +111,7 @@ export function useBoardListing<
     cut === undefined ? criteria : criteria === undefined ? cut : merge<T>(criteria, cut);
   return useListing(entity, {
     pageSize: 1,
-    ...(asked === undefined ? {} : { criteria: asked }),
+    criteria: asked,
   });
 }
 
@@ -126,7 +128,7 @@ export function boardStateOf(
     return {
       status: "failed",
       sentence: said.sentence || said.heading,
-      ...(retry === undefined ? {} : { onRetry: retry }),
+      onRetry: retry,
     };
   }
   return reading.status === "ready" ? { status: "ready" } : { status: "loading" };
@@ -139,13 +141,19 @@ export function boardStateOf(
  */
 function useReadingAgain(status: string, question: unknown): boolean {
   const asked = JSON.stringify(question);
-  const answered = useRef<string | null>(null);
-  if (status === "ready") answered.current = asked;
-  return status === "loading" && answered.current === asked;
+  const [answered, setAnswered] = useState<string | null>(null);
+  if (status === "ready" && answered !== asked) setAnswered(asked);
+  return status === "loading" && answered === asked;
 }
 
+/**
+ * What a `<Dashboard>` takes: what it is called, the periods it offers, its figures and its
+ * tiles.
+ */
 export type DashboardProps = {
+  /** What the board is called. */
   title: string;
+  /** What it is for, under its name. */
   description?: ReactNode;
   /** The spans offered, in order; the first is read unless `defaultPeriod` says otherwise. */
   periods?: readonly BoardPeriod[];
@@ -153,6 +161,7 @@ export type DashboardProps = {
   defaultPeriod?: string;
   /** The period on screen, by id, when the screen holds it (a window's `params`). */
   period?: string;
+  /** Another period was chosen, by its id: for the screen that holds it. */
   onPeriodChange?: (id: string) => void;
   /**
    * A button that reads every tile again.
@@ -226,6 +235,17 @@ export function Dashboard({
 
 type TileLook = { icon?: LucideIcon; hint?: ReactNode };
 
+/** What a `<Dashboard.Count>` takes: what is counted, and how the figure reads. */
+export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
+  TileLook & {
+    entity: Entity<T>;
+    label: string;
+    /** The one figure the board leads with. */
+    hero?: boolean;
+    /** The state the figure means — say why in `hint`. */
+    tone?: Tone;
+  };
+
 /** A headline figure: how many records of `entity` the period holds, counted by the server. */
 function Count<T extends AnyRecord>({
   entity,
@@ -236,18 +256,10 @@ function Count<T extends AnyRecord>({
   hint,
   hero,
   tone,
-}: BoardReadingOptions<T> &
-  TileLook & {
-    entity: Entity<T>;
-    label: string;
-    /** The one figure the board leads with. */
-    hero?: boolean;
-    /** The state the figure means — say why in `hint`. */
-    tone?: Tone;
-  }) {
+}: DashboardCountProps<T>) {
   const listing = useBoardListing(entity, {
-    ...(over === undefined ? {} : { over }),
-    ...(criteria === undefined ? {} : { criteria }),
+    over,
+    criteria,
   });
   const again = useReadingAgain(listing.status, listing.question);
   const state = boardStateOf(
@@ -267,6 +279,20 @@ function Count<T extends AnyRecord>({
   );
 }
 
+/** What a `<Dashboard.Chart>` takes: what is crossed by what, and how it is drawn. */
+export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
+  TileLook & {
+    entity: Entity<T>;
+    title: string;
+    description?: ReactNode;
+    rows: GroupLevel;
+    columns: GroupLevel;
+    /** The field added up in each crossing; the count without it. */
+    measure?: string;
+    kind?: ChartKind;
+    span?: 1 | 2 | "full";
+  };
+
 /**
  * A tile that crosses `entity` by two fields — the rows below, the columns as series — counted,
  * or added up by `measure`, by the server over the board's period.
@@ -284,52 +310,27 @@ function ChartTile<T extends AnyRecord>({
   measure,
   kind,
   span,
-}: BoardReadingOptions<T> &
-  TileLook & {
-    entity: Entity<T>;
-    title: string;
-    description?: ReactNode;
-    rows: GroupLevel;
-    columns: GroupLevel;
-    /** The field added up in each crossing; the count without it. */
-    measure?: string;
-    kind?: ChartKind;
-    span?: 1 | 2 | "full";
-  }) {
-  const { locale } = useFramework();
+}: DashboardChartProps<T>) {
   const listing = useBoardListing(entity, {
-    ...(over === undefined ? {} : { over }),
-    ...(criteria === undefined ? {} : { criteria }),
+    over,
+    criteria,
   });
-  const measures = measure === undefined ? [] : [measure];
-  const pivot = usePivot(listing, { rows, columns, measures });
-  const again = useReadingAgain(pivot.status, listing.question);
+  const { status, error, reload, pivot } = useFoldedPivot(listing, {
+    rows,
+    columns,
+    measures: measure === undefined ? [] : [measure],
+  });
+  const again = useReadingAgain(status, listing.question);
   // The listing refused is the tile refused: the crossing never asks then.
   const state =
     listing.status === "failed"
       ? boardStateOf(listing, listing.reload)
-      : boardStateOf(
-          again
-            ? { ...pivot, status: "ready" }
-            : pivot.status === "idle"
-              ? { ...pivot, status: "loading" }
-              : pivot,
-        );
-  const data =
-    pivot.status !== "ready" && !again
-      ? null
-      : chartFromPivot(
-          pivotOf({
-            crossed: pivot.crossed,
-            byColumn: pivot.columns,
-            rows,
-            columns,
-            measures: pivot.measures,
-            meta: listing.meta,
-            locale,
-          }),
-          { measure: measure ?? COUNT_MEASURE },
-        );
+      : boardStateOf({ status: again ? "ready" : status, error }, reload);
+  const data = useMemo(
+    () =>
+      pivot === null ? null : chartFromPivot(pivot, { measure: measure ?? COUNT_MEASURE }),
+    [pivot, measure],
+  );
   return (
     <BoardTile
       title={title}
@@ -339,7 +340,9 @@ function ChartTile<T extends AnyRecord>({
       description={description ?? undefined}
       span={span}
     >
-      {data === null ? null : <Chart data={data} label={title} kind={kind} />}
+      {data === null || (status !== "ready" && !again) ? null : (
+        <Chart data={data} label={title} kind={kind} />
+      )}
     </BoardTile>
   );
 }

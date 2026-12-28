@@ -27,12 +27,8 @@ import {
   needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
-import {
-  carriedOf,
-  outOfReach,
-  proposedOf,
-  typedToAsk,
-} from "@sincpro/web-framework/core/edit";
+import { carriedOf } from "@sincpro/web-framework/core/edit";
+import { outOfReach, proposedOf, typedToAsk } from "@sincpro/web-framework/core/reach";
 import { test } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
@@ -251,6 +247,53 @@ test("an edit reads as each field before and after, in the words it had then", (
   // Nothing of the edit is repeated as text, and its envelope is never JSON.
   assert.equal(entry?.detail, undefined);
   assert.equal(entry?.tone, undefined);
+});
+
+test("a fact's own fields read as its model writes them, never as they travel", () => {
+  const paid = defineMeta({
+    aggregate: "PaymentApproved",
+    identity: "id",
+    fields: {
+      id: field.text(),
+      amount: field.number({ exact: true, label: { es: "Monto" } }),
+      paid_on: field.date({ label: { es: "Pagado el" } }),
+      method: field.choice(["cash", "card"], {
+        label: { es: "Medio" },
+        labels: { cash: { es: "Efectivo" } },
+      }),
+    },
+  });
+  const [entry] = historyOf(
+    [
+      {
+        name: "sales.payment.v1.approved",
+        id: "e10",
+        created_at: "2026-11-17T06:00:00Z",
+        entity_id: "P-1",
+        label: { default: "Approved", es: "Se aprobó" },
+        amount: "1150.50",
+        paid_on: "2026-11-16",
+        method: "cash",
+        // What its model does not know: a boolean is still a word, a list what is in it.
+        urgent: true,
+        checks: ["stock", null, { rule: "limit" }],
+        notes: [],
+      },
+    ],
+    null,
+    "es",
+    { events: { "sales.payment.v1.approved": paid } },
+  );
+  assert.equal(
+    entry?.detail,
+    [
+      "Monto: 1150,50",
+      "Pagado el: 16/11/2026",
+      "Medio: Efectivo",
+      "urgent: yes",
+      'checks: stock, {"rule":"limit"}',
+    ].join(" · "),
+  );
 });
 
 test("a fact's own fields are named by its event's definition, by the fact's name", () => {

@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+
+import type { AnyRecord } from "@sincpro/criteria";
+import type { Groups, Listing } from "@sincpro/web-framework";
+import {
+  listStateOf,
+  type ShownReading,
+  shownReadingOf,
+} from "@sincpro/web-framework/web/list/entityList/shown";
+import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
+import type { FoldedPivotReading } from "@sincpro/web-framework/web/list/useFoldedPivot";
+import { test } from "vitest";
+
+import { facturaMeta } from "../stories/support/ventas";
+
+const reload = (what: string) => {
+  const ask = () => undefined;
+  return Object.defineProperty(ask, "name", { value: what });
+};
+
+const listing = (more: Partial<Listing<AnyRecord>> = {}) =>
+  ({
+    status: "ready",
+    rows: [{ id: "F-1" }],
+    viewport: undefined,
+    error: null,
+    meta: facturaMeta,
+    reload: reload("listing"),
+    ...more,
+  }) as Listing<AnyRecord>;
+
+const groups = (more: Partial<Groups<AnyRecord>> = {}) =>
+  ({
+    status: "ready",
+    buckets: [{ value: "paid" }],
+    error: null,
+    reload: reload("groups"),
+    ...more,
+  }) as Groups<AnyRecord>;
+
+const crossed = (keys: readonly string[]) =>
+  pivotOf({
+    crossed: keys.map((value) => ({
+      field: "state",
+      value,
+      count: 1,
+      measures: {},
+      groups: [],
+    })) as never,
+    byColumn: [],
+    rows: { field: "state" },
+    columns: { field: "payment" },
+    measures: [],
+    meta: facturaMeta,
+    locale: "es",
+  });
+
+const crossing = (more: Partial<FoldedPivotReading> = {}): FoldedPivotReading => ({
+  status: "ready",
+  error: null,
+  reload: reload("crossing"),
+  pivot: crossed(["paid"]),
+  ...more,
+});
+
+const asked = (reading: ShownReading) => reading.reload.name;
+
+test("what is on screen is what is asked again: the crossing, the groups, the rows", () => {
+  const all = { listing: listing(), groups: groups(), crossing: crossing() };
+  assert.equal(asked(shownReadingOf(all)), "crossing");
+  assert.equal(asked(shownReadingOf({ ...all, crossing: null })), "groups");
+  assert.equal(asked(shownReadingOf({ ...all, crossing: null, groups: null })), "listing");
+  // Without the model nothing can be crossed: what refused it is the listing's to say.
+  const unread = listing({ meta: null, status: "failed", error: new Error("no") });
+  assert.equal(asked(shownReadingOf({ ...all, listing: unread, groups: null })), "listing");
+});
+
+test("a crossing not asked yet is one being read, never an empty one", () => {
+  const first = shownReadingOf({
+    listing: listing(),
+    groups: null,
+    crossing: crossing({ status: "idle", pivot: crossed([]) }),
+  });
+  assert.deepEqual(
+    [listStateOf(first).loading, listStateOf(first).refreshing],
+    [true, false],
+  );
+});
+
+test("the skeleton is of the first reading; what is in hand stays while it is asked again", () => {
+  const stateOf = (reading: Partial<ShownReading>) =>
+    listStateOf({
+      status: "loading",
+      isEmpty: true,
+      error: null,
+      reload: reload("rows"),
+      ...reading,
+    });
+  assert.deepEqual(
+    [stateOf({}), stateOf({ isEmpty: false })].map(({ loading, refreshing }) => [
+      loading,
+      refreshing,
+    ]),
+    [
+      [true, false],
+      [false, true],
+    ],
+  );
+  // Its next page is not the set read again.
+  assert.equal(stateOf({ status: "loadingMore", isEmpty: false }).refreshing, false);
+  // Rows far down a windowed list are in hand though none of them is.
+  const windowed = listing({ status: "loading", rows: [], viewport: {} as never });
+  assert.equal(
+    listStateOf(shownReadingOf({ listing: windowed, groups: null, crossing: null })).loading,
+    false,
+  );
+});

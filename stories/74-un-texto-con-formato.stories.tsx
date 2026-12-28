@@ -28,7 +28,7 @@ const avisoMeta = defineMeta({
   fields: {
     id: field.text({ label: "ID", readonly: true }),
     titulo: field.text({ label: "Título" }),
-    cuerpo: { ...field.text({ label: "Cuerpo" }), widget: "html" },
+    cuerpo: field.text({ label: "Cuerpo", widget: "html" }),
   },
 });
 

@@ -52,7 +52,8 @@ import {
   useSearchRecords,
 } from "@sincpro/web-framework/web/entity/records";
 import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
-import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/workspace/open";
+import { RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/list/openIn";
+import { openIn } from "@sincpro/web-framework/web/workspace/open";
 import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
 import { ShortcutScope, useToastIfAny } from "@sincpro/web-ui";
 import {
@@ -65,34 +66,8 @@ import {
 } from "react";
 
 /**
- * An entity as the composer's view: one `ViewSpec` for its list (a reference without an id)
- * and its record (with one), searchable from ⌘K.
- *
- * Context: the composer opens references and never imports a domain — a domain DECLARES itself
- * with a `ViewSpec`. The entity already knows its key (`domain:kind`), its routes and how a
- * text finds one of its records (the framework's `LiteralSearch`: `meta.search` filled by
- * `matching`), so its spec is written here once instead of by hand per kind (forge wrote
- * eight). The screens stay the application's: `list` and `record` are its components.
- *
- * A reference with no id is the list — opened to choose one when it carries `pick` — and one
- * with `new` is the record's own view with no id: the form of a record that does not exist yet
- * (`entity.newRef(values)`), which `useRecord(entity, resource)` fills with the model's defaults
- * and what the reference carries.
- *
- * ⌘K asks the server with `matching` — 8 records — the same question a many2one asks. Each hit
- * says what it is (`noun`, composer's) and, beside it, what tells it apart: the entity's own
- * `option` look, else its summary's description or type — never its key, which tells a person
- * nothing a UUID long («María Fernanda Apaza Quispe 01a1ebd4…»). Its model is `meta`, else the
- * workspace's, else the one the entity carries (a generated entity always does). A search that answers a SCOPE by a field of its input (forge's projects
- * without `tenant_id` are the projects with NO tenant) is searched in the one ⌘K should see:
- * `search: { input }`.
- *
- * The screens can come in a chunk of their own (`load`): the composer asks for a view's
- * component when it first opens, so the application's bundle does not carry every screen of
- * every entity — `entityView` keeps that, where handing it the components had lost it.
- *
- *     entityView(invoices, { operations, name: "Facturas",
- *       load: () => import("./invoice_views").then((m) => ({ list: m.Invoices, record: m.Invoice })) })
+ * How an entity is seen in the workspace: its name, its screens, how it is searched, and what
+ * it is read through.
  */
 export type EntityViewOptions = {
   /** What ⌘K's search calls — the screens' operations (`screensOperations`, wrapped here when
@@ -272,8 +247,8 @@ function UnderItsCut({
     <ListScopeProvider
       value={{
         key: entity.key,
-        ...(cut === undefined ? {} : { selection: cut }),
-        ...(archived === undefined ? {} : { archived }),
+        selection: cut,
+        archived,
       }}
     >
       {children}
@@ -291,7 +266,6 @@ function recordOf<T extends AnyRecord>(
   };
 }
 
-/** The language the screens speak now — the provider puts it in the process's context. */
 /**
  * The models the mounted workspace knows — its `FrameworkProvider`'s store, the contract's
  * (`metasOf`) and what the screens learned —, for ⌘K: a view searches outside React, before any of
@@ -312,6 +286,7 @@ export function WorkspaceModels() {
   return null;
 }
 
+/** The language the screens speak now — the provider puts it in the process's context. */
 function localeNow(): string | undefined {
   const lang = processContext.get("lang");
   return typeof lang === "string" && lang !== "" ? lang : undefined;
@@ -331,6 +306,36 @@ function titleOf(ref: ResourceRef, name: string): string {
   return isEntityId(ref.id) ? name : ref.id;
 }
 
+/**
+ * An entity as the composer's view: one `ViewSpec` for its list (a reference without an id)
+ * and its record (with one), searchable from ⌘K.
+ *
+ * Context: the composer opens references and never imports a domain — a domain DECLARES itself
+ * with a `ViewSpec`. The entity already knows its key (`domain:kind`), its routes and how a
+ * text finds one of its records (the framework's `LiteralSearch`: `meta.search` filled by
+ * `matching`), so its spec is written here once instead of by hand per kind (forge wrote
+ * eight). The screens stay the application's: `list` and `record` are its components.
+ *
+ * A reference with no id is the list — opened to choose one when it carries `pick` — and one
+ * with `new` is the record's own view with no id: the form of a record that does not exist yet
+ * (`entity.newRef(values)`), which `useRecord(entity, resource)` fills with the model's defaults
+ * and what the reference carries.
+ *
+ * ⌘K asks the server with `matching` — 8 records — the same question a many2one asks. Each hit
+ * says what it is (`noun`, composer's) and, beside it, what tells it apart: the entity's own
+ * `option` look, else its summary's description or type — never its key, which tells a person
+ * nothing a UUID long («María Fernanda Apaza Quispe 01a1ebd4…»). Its model is `meta`, else the
+ * workspace's, else the one the entity carries (a generated entity always does). A search that answers a SCOPE by a field of its input (forge's projects
+ * without `tenant_id` are the projects with NO tenant) is searched in the one ⌘K should see:
+ * `search: { input }`.
+ *
+ * The screens can come in a chunk of their own (`load`): the composer asks for a view's
+ * component when it first opens, so the application's bundle does not carry every screen of
+ * every entity — `entityView` keeps that, where handing it the components had lost it.
+ *
+ *     entityView(invoices, { operations, name: "Facturas",
+ *       load: () => import("./invoice_views").then((m) => ({ list: m.Invoices, record: m.Invoice })) })
+ */
 export function entityView<T extends AnyRecord>(
   entity: Entity<T>,
   options: EntityViewOptions,
@@ -373,8 +378,8 @@ export function entityView<T extends AnyRecord>(
     },
     title: (ref) => titleOf(ref, options.name),
     goto: options.goto ?? true,
-    ...(options.icon === undefined ? {} : { icon: options.icon }),
-    ...(options.actions === undefined ? {} : { actions: options.actions }),
+    icon: options.icon,
+    actions: options.actions,
     search: async (query): Promise<readonly SearchHit[]> => {
       if (query.trim() === "") return [];
       meta ??=
@@ -388,7 +393,7 @@ export function entityView<T extends AnyRecord>(
       return choices.map((one) => ({
         ref: entity.ref(one.id),
         label: one.name,
-        ...(one.detail === undefined ? {} : { detail: one.detail }),
+        detail: one.detail,
       }));
     },
     load: () => {
@@ -402,6 +407,17 @@ export function entityView<T extends AnyRecord>(
 }
 
 /**
+ * How a named list is seen in the workspace: its screen, its icon, and whether ⌘K offers it.
+ */
+export type ListViewOptions = {
+  /** The screen; without it, `EntityList` over the definition, as it declares. */
+  list?: ComponentType<ViewProps>;
+  icon?: ViewSpec["icon"];
+  /** Listed under «Go to» in ⌘K. On by default. */
+  goto?: boolean;
+};
+
+/**
  * A named list as a view of its own: «Por cobrar» in ⌘K's «Go to», its own breadcrumb, the
  * list the definition declares. Its rows open the ENTITY's record — the view `entityView`
  * registered — so a list view needs no record screen of its own.
@@ -413,14 +429,6 @@ export function entityView<T extends AnyRecord>(
  * as `list` —, searched on what was typed and under the picker's cut. Registered with
  * `goto: false`, it chooses without being offered in ⌘K.
  */
-export type ListViewOptions = {
-  /** The screen; without it, `EntityList` over the definition, as it declares. */
-  list?: ComponentType<ViewProps>;
-  icon?: ViewSpec["icon"];
-  /** Listed under «Go to» in ⌘K. On by default. */
-  goto?: boolean;
-};
-
 export function listView<T extends AnyRecord>(
   list: ListDefinition<T>,
   options: ListViewOptions = {},
@@ -442,7 +450,7 @@ export function listView<T extends AnyRecord>(
     kind: list.ref().kind,
     title: () => list.title,
     goto: options.goto ?? true,
-    ...(options.icon === undefined ? {} : { icon: options.icon }),
+    icon: options.icon,
     load: async () => View,
   };
 }

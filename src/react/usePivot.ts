@@ -11,7 +11,34 @@ import {
   readerOf,
 } from "@sincpro/web-framework/react/useListing";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+/** The two fields a set is crossed by, and what is added up in each crossing. */
+export type PivotAxes = {
+  rows: GroupLevel;
+  columns: GroupLevel;
+  /** The fields added up in each crossing. Without it, the figures the model computes. */
+  measures?: readonly string[];
+};
+
+/**
+ * A crossing as the server answered it: each group of rows with its columns, and the columns'
+ * own totals.
+ */
+export type PivotReading<T> = {
+  status: "idle" | "loading" | "ready" | "failed";
+  /** Grouped by rows, then columns: a crossing is a row's group's group. */
+  crossed: readonly Bucket<T>[];
+  /** Grouped by the columns alone: each column's total. */
+  columns: readonly Bucket<T>[];
+  measures: readonly string[];
+  error: unknown;
+  /** Asks the crossing again, as `Listing.reload` does its rows: after a failure. */
+  reload: () => void;
+};
+
+/** The most groups an axis answers: a pivot of ten thousand rows is a list. */
+const MAX_KEYS = 100;
 
 /**
  * A list's set crossed by two fields — state by month, customer by payment — counted and added
@@ -27,39 +54,21 @@ import { useEffect, useMemo, useState } from "react";
  *     pivot.crossed   // [{ value: "paid", count: 187, measures, groups: [{ value: "cash", … }] }]
  *     pivot.columns   // [{ value: "cash", count: 340, measures }, …]
  */
-export type PivotAxes = {
-  rows: GroupLevel;
-  columns: GroupLevel;
-  /** The fields added up in each crossing. Without it, the figures the model computes. */
-  measures?: readonly string[];
-};
-
-export type PivotReading<T> = {
-  status: "idle" | "loading" | "ready" | "failed";
-  /** Grouped by rows, then columns: a crossing is a row's group's group. */
-  crossed: readonly Bucket<T>[];
-  /** Grouped by the columns alone: each column's total. */
-  columns: readonly Bucket<T>[];
-  measures: readonly string[];
-  error: unknown;
-};
-
-/** The most groups an axis answers: a pivot of ten thousand rows is a list. */
-const MAX_KEYS = 100;
-
 export function usePivot<T extends AnyRecord>(
   listing: Listing<T>,
   axes: PivotAxes | null,
 ): PivotReading<T> {
   const { operations, context } = useFramework();
-  const [state, setState] = useState<Omit<PivotReading<T>, "measures">>({
+  const [asked, setAsked] = useState(0);
+  const reload = useCallback(() => setAsked((times) => times + 1), []);
+  const [state, setState] = useState<Omit<PivotReading<T>, "measures" | "reload">>({
     status: "idle",
     crossed: [],
     columns: [],
     error: null,
   });
-  const { pagination: _page, ...asked } = listing.question;
-  const question = JSON.stringify(asked);
+  const { pagination: _page, ...unpaged } = listing.question;
+  const question = JSON.stringify(unpaged);
   const measures = axes?.measures ?? sumsOf(listing.meta);
   const sums = measures.join(",");
   // Each by the function the model adds it up with (`total`), as text: compared by content.
@@ -126,7 +135,7 @@ export function usePivot<T extends AnyRecord>(
       },
     );
     return () => aborter.abort();
-  }, [read, entityKey, question, shape, measured, waiting, context, writes]);
+  }, [read, entityKey, question, shape, measured, waiting, context, writes, asked]);
 
-  return { ...state, measures };
+  return { ...state, measures, reload };
 }

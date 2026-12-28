@@ -3,7 +3,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { viewOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { Button, type DataColumn, Pagination, Tag } from "@sincpro/web-ui";
@@ -21,7 +21,7 @@ import type { ReactNode } from "react";
  * this page's; inside a record or a panel a page's sum reads as THE total, so an embedded list
  * adds up only when every row is in hand.
  */
-export function useListPaging<T extends AnyRecord, O extends EntityOperations>({
+export function useListPaging<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   groups,
   grouped,
@@ -30,7 +30,7 @@ export function useListPaging<T extends AnyRecord, O extends EntityOperations>({
   embedded,
   present,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   groups: Groups<T>;
   grouped: boolean;
   records: number;
@@ -93,7 +93,7 @@ export function useListPaging<T extends AnyRecord, O extends EntityOperations>({
   );
 
   // The conditions the server could not apply, said where the set is counted.
-  const dropped = listing.dropped.map((d) => viewOf(meta, d.field, locale).label);
+  const dropped = listing.dropped.map((one) => fieldLabelOf(meta, one.field, locale));
   const pageTotals = totalled && partial && present === "table";
   // Its parts side by side and apart: the slot does not space them, and «Totales de esta
   // página» read glued to «1–50 / 112».

@@ -1,9 +1,11 @@
 "use client";
 
 import { stagesCopy } from "@sincpro/web-framework/core/copy";
+import { changeAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 import { type StageAhead, stagesAhead, stagesOf } from "@sincpro/web-framework/core/stages";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { Disclosure } from "@sincpro/web-framework/web/workspace/recordScreen/layout";
 import {
   recordPart,
@@ -32,7 +34,8 @@ export function stillAskedOf(
   const way = reading.isNew ? undefined : wayOf("RecordScreen", entity, meta, asked);
   if (way === undefined) return { next: undefined, later: [] };
   const options = { ...way.path, locale };
-  const typed = { ...edit.values, [way.field]: record[way.field] };
+  const stage = valueAt(meta, record, way.field);
+  const typed = { ...edit.values, ...changeAt(meta, edit.values, way.field, stage) };
   const [next] = stagesAhead(meta, typed, way.field, options);
   const later = stagesAhead(meta, record, way.field, options)
     .slice(1)
@@ -76,7 +79,7 @@ export const Stages = recordPart<StagesProps>("Stages", (asked, { reading }) => 
   const way = wayOf("RecordScreen.Stages", entity, meta, asked);
   if (way === undefined) return null;
   const stages = stagesOf(meta, way.field, { ...way.path, locale });
-  const current = String(record[way.field]);
+  const current = keyTextOf(valueAt(meta, record, way.field));
   if (!stages.some((one) => one.id === current)) return null;
   return (
     <Record.Status

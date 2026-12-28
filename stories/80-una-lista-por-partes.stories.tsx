@@ -1,5 +1,6 @@
-import { EntityList, useListing, useScreenListing } from "@sincpro/web-framework";
+import { Action, EntityList, useListing, useScreenListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Mail } from "lucide-react";
 import { expect, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
@@ -11,7 +12,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una lista propia se escribe con **las partes** de `EntityList`: `Bar` (migas, nombre, búsqueda, acciones, paginador) y las caras — `Table`, `Rows`, `Sheet`, `Pivot`, `Board`, `Tiles`. Las caras que se ofrecen son las que se escriben, en ese orden; un bloque de la aplicación lee el mismo conjunto con `useScreenListing`. Sin hijos, la lista es la de siempre.",
+          "Una lista propia se escribe con **las partes** de `EntityList`: `Bar` (migas, nombre, búsqueda, acciones, paginador) y las caras — `Table`, `Rows`, `Sheet`, `Pivot`, `Board`, `Tiles`. Las caras que se ofrecen son las que se escriben, en ese orden; un bloque de la aplicación lee el mismo conjunto con `useScreenListing`. Sin hijos — o si lo único escrito está bajo una condición que no se cumple —, la lista es la de siempre.",
       },
     },
   },
@@ -84,5 +85,38 @@ export const LoQueNoSeEscribeNoEsta: Story = {
     await expect(await canvas.findByRole("combobox", { name: "Buscar" })).toBeVisible();
     // Its name was not written: there is none.
     await expect(canvas.queryByRole("heading", { name: "Facturas" })).toBeNull();
+  },
+};
+
+/** A list that adds an action of its rows only where the application sends mail. */
+function FacturasQueSeAvisan({ conCorreo }: { conCorreo: boolean }) {
+  const listado = useListing(facturas);
+  return (
+    <EntityList listing={listado}>
+      {conCorreo && (
+        <EntityList.RowActions>
+          <Action id="avisar" label="Avisar" icon={Mail} run={() => Promise.resolve()} />
+        </EntityList.RowActions>
+      )}
+    </EntityList>
+  );
+}
+
+/** **Una condición que no se cumple no vacía la lista.** Lo único que escribe la pantalla suma a la
+ *  lista de siempre: donde no va, la lista sigue entera. */
+export const UnaCondicionQueNoSeCumple: Story = {
+  render: () => (
+    <Escenario tables={VENTAS} latency={40}>
+      <FacturasQueSeAvisan conCorreo={false} />
+    </Escenario>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("heading", { name: "Facturas" })).toBeVisible();
+    await expect(await canvas.findByText("1–50")).toBeVisible();
+    await expect(
+      await canvas.findByRole("columnheader", { name: /Número/ }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Avisar" })).toBeNull();
   },
 };

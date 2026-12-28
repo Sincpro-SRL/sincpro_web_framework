@@ -73,8 +73,7 @@ export type FrameworkCopy = {
     missing: (fields: readonly string[]) => string;
     keep: string;
     loading: string;
-    /** Under an embedded list the record holds only one page of. */
-    /** A relation that brought one page of its records: how many it shows, of how many — a
+    /** Under a relation that brought one page of its records: how many it shows, of how many — a
      *  floor when `exact` is false («at least 1000»). */
     partial: (shown: number, total: number, exact?: boolean) => string;
     /** The title of a record that does not exist yet, after the model's name. */
@@ -331,6 +330,7 @@ const ENGLISH_ROUTE: RouteCopy = {
   home: "Back to the start",
 };
 
+/** The framework's words in English: what it writes unless the application installs others. */
 export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   value: {
     yes: "yes",
@@ -501,6 +501,10 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   workspace: ENGLISH_WORKSPACE,
 };
 
+/**
+ * The framework's Spanish in vos, as Argentina and Uruguay write; `SPANISH_FRAMEWORK_COPY_TU`
+ * is in tú. Installed with `installFrameworkCopy`.
+ */
 export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
   value: {
     yes: "sí",
@@ -716,7 +720,9 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
 let installed: FrameworkCopy = ENGLISH_FRAMEWORK_COPY;
 
 /** A table as an application writes it: the words it says its own way, the rest in English. */
-export type FrameworkWords = { [S in keyof FrameworkCopy]?: Partial<FrameworkCopy[S]> };
+export type FrameworkWords = {
+  [Section in keyof FrameworkCopy]?: Partial<FrameworkCopy[Section]>;
+};
 
 /** Install the framework's words once, where the application starts. What the table does not say
  *  — a word a newer version writes — is read in English, never as nothing. */

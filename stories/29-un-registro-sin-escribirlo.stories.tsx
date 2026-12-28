@@ -1,4 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { Problem } from "@sincpro/criteria";
 import { entityView, SincproApp } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -21,11 +22,11 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-function App() {
+function App({ refuse }: { refuse?: (route: string) => Problem | undefined }) {
   const transport = useMemo(() => {
     const servidor = servidorVentas();
-    return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
-  }, []);
+    return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle, refuse });
+  }, [refuse]);
   const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
@@ -163,5 +164,47 @@ export const AnteriorYSiguiente: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Anterior" }));
     await expect(await canvas.findByRole("heading", { name: fiftieth })).toBeVisible();
     await expect(canvas.getByText("50 / 64")).toBeVisible();
+  },
+};
+
+/** The server stops answering lists, not records. */
+const listas = { caidas: false };
+const sinListas = (route: string): Problem | undefined =>
+  listas.caidas && !/\/F-2026-\d{4}/.test(route)
+    ? {
+        kind: "unavailable",
+        reason: "database_down",
+        status: 503,
+        detail: "La base de datos no responde.",
+        next_step: "retry_later",
+        retryable: true,
+        errors: [],
+        extensions: {},
+      }
+    : undefined;
+
+/** **Un vecino que el servidor rehúsa se dice.** El de la otra página se le pide al servidor: si no
+ *  contesta, el registro sigue en pantalla y la pulsación tiene respuesta. */
+export const UnVecinoQueNoLlega: Story = {
+  render: () => <App refuse={sinListas} />,
+  play: async ({ canvasElement }) => {
+    listas.caidas = false;
+    const canvas = within(canvasElement);
+    await canvas.findByText("1–50");
+    const numbers = canvas.getAllByText(/^F-2026-\d{4}$/).map((one) => one.textContent ?? "");
+    const fiftieth = numbers[49]!;
+    await userEvent.click(canvas.getAllByText(fiftieth)[0]!);
+    await expect(await canvas.findByText("50 / 64")).toBeVisible();
+    listas.caidas = true;
+    await userEvent.click(canvas.getByRole("button", { name: "Siguiente" }));
+    const page = within(canvasElement.ownerDocument.body);
+    await waitFor(() =>
+      expect(page.getByText(/La base de datos no responde\./)).toBeVisible(),
+    );
+    await expect(canvas.getByRole("heading", { name: fiftieth })).toBeVisible();
+    // It answers again: the same press steps.
+    listas.caidas = false;
+    await userEvent.click(canvas.getByRole("button", { name: "Siguiente" }));
+    await expect(await canvas.findByText("51 / 64")).toBeVisible();
   },
 };

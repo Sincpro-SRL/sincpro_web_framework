@@ -1,5 +1,6 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
+  Action,
   entityView,
   RecordScreen,
   SincproApp,
@@ -7,7 +8,8 @@ import {
   useScreenRecord,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo } from "react";
+import { Mail } from "lucide-react";
+import { type ReactNode, useMemo } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { servidorVentas } from "./support/servidor";
@@ -57,7 +59,7 @@ function FacturaPorPartes() {
   );
 }
 
-function App() {
+function App({ record }: { record: () => ReactNode }) {
   const transport = useMemo(() => {
     const servidor = servidorVentas();
     return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
@@ -68,11 +70,11 @@ function App() {
       entityView(facturas, {
         operations,
         name: "Facturas",
-        record: FacturaPorPartes,
+        record,
       }),
       entityView(clientes, { operations, name: "Clientes" }),
     ],
-    [operations],
+    [operations, record],
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
@@ -89,7 +91,7 @@ function App() {
 }
 
 export const LaPantallaSeEscribePorPartes: Story = {
-  render: () => <App />,
+  render: () => <App record={FacturaPorPartes} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText("1–50");
@@ -125,38 +127,8 @@ function FacturaSoloPaginador() {
   );
 }
 
-function AppSoloPaginador() {
-  const transport = useMemo(() => {
-    const servidor = servidorVentas();
-    return memoryTransport(servidor.tables, { latency: 40, handle: servidor.handle });
-  }, []);
-  const operations = useMemo(() => restOperations(transport), [transport]);
-  const views = useMemo(
-    () => [
-      entityView(facturas, {
-        operations,
-        name: "Facturas",
-        record: FacturaSoloPaginador,
-      }),
-    ],
-    [operations],
-  );
-  return (
-    <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
-        operations={operations}
-        transport={transport}
-        views={views}
-        entities={[facturas, clientes]}
-        start={facturas.ref()}
-        metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}
-      />
-    </div>
-  );
-}
-
 export const LoQueNoSeEscribeNoEsta: Story = {
-  render: () => <AppSoloPaginador />,
+  render: () => <App record={FacturaSoloPaginador} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText("1–50");
@@ -169,5 +141,38 @@ export const LoQueNoSeEscribeNoEsta: Story = {
     ).toBeVisible();
     // The history beside the paper was not written: it is not there, open or folded.
     await expect(canvasElement.querySelector("[data-activity]")).toBeNull();
+  },
+};
+
+/** A record that adds an action only where the application sends mail: not here. */
+const HAY_CORREO: boolean = false;
+
+function FacturaQueSeAvisa() {
+  return (
+    <RecordScreen entity={facturas}>
+      {HAY_CORREO && (
+        <RecordScreen.Actions>
+          <Action id="avisar" label="Avisar" icon={Mail} run={() => Promise.resolve()} />
+        </RecordScreen.Actions>
+      )}
+    </RecordScreen>
+  );
+}
+
+/** **Una condición que no se cumple no vacía el registro.** Lo único que escribe la pantalla suma a
+ *  la de siempre: donde no va, la ficha sigue entera. */
+export const UnaCondicionQueNoSeCumple: Story = {
+  render: () => <App record={FacturaQueSeAvisa} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("1–50");
+    const [first] = canvas.getAllByText(/^F-2026-\d{4}$/);
+    await userEvent.click(first!);
+    // The rail and the model's whole form: the default screen.
+    await expect(await canvas.findByText("1 / 64")).toBeVisible();
+    await expect(
+      await canvas.findByRole("textbox", { name: "Nombre del cliente" }),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Avisar" })).toBeNull();
   },
 };

@@ -27,6 +27,24 @@ export type FileLook = {
   accept?: string;
 };
 
+/** What a `<FileControl>` takes: its field, how a file is given, and who is told of it. */
+export type FileControlProps = FileLook & {
+  /** The field: its value, how to change it, and its state. */
+  control: FieldControl;
+  /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
+  image?: boolean;
+  /** What the record holds as saved: what a file sent and not saved yet gives way to when it is
+   *  taken back. Absent, what the field held before it. */
+  stored?: unknown;
+  /** What to do once the bytes are there; by default the field takes `Published.value`. */
+  onKept?: (published: Published) => void;
+  /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
+   *  pressed meanwhile waits for it). */
+  onSending?: (work: Promise<boolean>) => void;
+  /** Whether it shows one that did not get there (`Editing.notSent`). */
+  onNotSent?: (is: boolean) => void;
+};
+
 /**
  * A record's file or picture, given by a person: what it holds now — its picture or its kind,
  * the name it was sent with —, in the zone that takes another — dropped, pasted or chosen —, its
@@ -51,21 +69,7 @@ export function FileControl({
   onKept,
   onSending,
   onNotSent,
-}: FileLook & {
-  control: FieldControl;
-  /** A picture: the zone's dialog offers images only. What it may be is still the backend's. */
-  image?: boolean;
-  /** What the record holds as saved: what a file sent and not saved yet gives way to when it is
-   *  taken back. Absent, what the field held before it. */
-  stored?: unknown;
-  /** What to do once the bytes are there; by default the field takes `Published.value`. */
-  onKept?: (published: Published) => void;
-  /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
-   *  pressed meanwhile waits for it). */
-  onSending?: (work: Promise<boolean>) => void;
-  /** Whether it shows one that did not get there (`Editing.notSent`). */
-  onNotSent?: (is: boolean) => void;
-}) {
+}: FileControlProps) {
   const upload = useUpload(control.about ?? { entity: "", id: null, field: control.label });
   // The file just sent, shown by its name while the field holds what it answered — until the
   // record holds it as a stored file, or the edit is discarded.
@@ -84,7 +88,7 @@ export function FileControl({
   const stored = attachmentOf(control.value);
   const shown =
     stored ?? (sent !== null && (sent.value === undefined || taken) ? sent.file : null);
-  const last = useRef<File | null>(null);
+  const [last, setLast] = useState<File | null>(null);
   // Which file is the one: another in its place, or none, and what became of it is nobody's.
   const turn = useRef(0);
   const cancel = () => {
@@ -92,10 +96,10 @@ export function FileControl({
     upload.cancel();
   };
   // Shown by its name while there is nothing else to show, with the way to take it out.
-  const failed = upload.error !== null && shown === null ? last.current : null;
+  const failed = upload.error !== null && shown === null ? last : null;
   useNotSent(failed !== null, onNotSent);
   const send = async (file: File): Promise<boolean> => {
-    last.current = file;
+    setLast(file);
     const own = (turn.current += 1);
     const published = await upload.send(file);
     if (published === undefined) return turn.current !== own;
@@ -141,11 +145,7 @@ export function FileControl({
       onCancel={upload.busy || failed !== null ? cancel : taken ? takeBack : undefined}
       // A refused file is not sent twice: another is chosen. After anything else the same one goes
       // again, through `take`: the field takes what the new link answers.
-      onSendAgain={
-        upload.retryable && last.current !== null
-          ? () => take(last.current as File)
-          : undefined
-      }
+      onSendAgain={upload.retryable && last !== null ? () => take(last) : undefined}
       invalid={control.invalid || upload.error !== null}
     />
   );

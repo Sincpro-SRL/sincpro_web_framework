@@ -22,13 +22,11 @@ const entregaMeta = defineMeta({
     id: field.text({ label: "Código", readonly: true }),
     factura: field.text({ label: "Factura", readonly: true }),
     destino: field.text({ label: "Destino", readonly: true }),
-    estado: {
-      ...field.choice(["PROGRAMADA", "ENTREGADA"], { label: "Estado", readonly: true }),
-      choice_labels: {
-        PROGRAMADA: { default: "Programada" },
-        ENTREGADA: { default: "Entregada" },
-      },
-    },
+    estado: field.choice(["PROGRAMADA", "ENTREGADA"], {
+      label: "Estado",
+      readonly: true,
+      labels: { PROGRAMADA: "Programada", ENTREGADA: "Entregada" },
+    }),
   },
 });
 

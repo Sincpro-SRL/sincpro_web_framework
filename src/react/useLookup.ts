@@ -2,6 +2,7 @@
 
 import { type Entity, readPage } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, merge, type Meta } from "@sincpro/criteria";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf, type LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -9,24 +10,7 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/**
- * The records of an entity as choices — the literal search of a many2one.
- *
- * Context: it is a listing like any other — the entity's own search template fills with what
- * is typed, debounced, asked of the server — whose rows are read as choices (`lookupOf`). It
- * opens on the first TEN in the entity's own order (what Odoo's many2one shows, and what fits
- * a dropdown); typing asks the server, so the record 123 455 of 200 000 is found by its name
- * though it was never among the ten. Never the table.
- *
- * The chosen record usually is NOT on the page on screen — a search narrowed it, or it lies
- * past the first ten — so its name is kept: from the options it was seen among, or asked of
- * the server once by its key (`chosen`).
- *
- * `exclude` leaves keys out of the choices — the tenants a project is already shared with — and
- * the SERVER leaves them out (`not in` under `criteria`), so the ten are ten that may be chosen.
- * It needs the entity's key field: until its definition is known the first ten come
- * unexcluded, and the reading starts over when it arrives.
- */
+/** The records that may be chosen, as they are searched, and the chosen ones by name. */
 export type Lookup = {
   options: LookupOption[];
   text: string;
@@ -62,7 +46,7 @@ export function excluding<T extends AnyRecord>(
   if (exclude === undefined || exclude.length === 0 || meta == null) return criteria;
   const out = {
     selection: {
-      field: meta.get_id || meta.identity || "id",
+      field: keyFieldOf(meta),
       operator: "not in",
       value: [...exclude],
     },
@@ -70,6 +54,24 @@ export function excluding<T extends AnyRecord>(
   return criteria === undefined ? out : merge<T>(criteria, out);
 }
 
+/**
+ * The records of an entity as choices — the literal search of a many2one.
+ *
+ * Context: it is a listing like any other — the entity's own search template fills with what
+ * is typed, debounced, asked of the server — whose rows are read as choices (`lookupOf`). It
+ * opens on the first TEN in the entity's own order (what Odoo's many2one shows, and what fits
+ * a dropdown); typing asks the server, so the record 123 455 of 200 000 is found by its name
+ * though it was never among the ten. Never the table.
+ *
+ * The chosen record usually is NOT on the page on screen — a search narrowed it, or it lies
+ * past the first ten — so its name is kept: from the options it was seen among, or asked of
+ * the server once by its key (`chosen`).
+ *
+ * `exclude` leaves keys out of the choices — the tenants a project is already shared with — and
+ * the SERVER leaves them out (`not in` under `criteria`), so the ten are ten that may be chosen.
+ * It needs the entity's key field: until its definition is known the first ten come
+ * unexcluded, and the reading starts over when it arrives.
+ */
 export function useLookup<T extends AnyRecord>(
   /** The entity, or a named list of it: «active customers» chooses only those. */
   entity: Entity<T> | ListDefinition<T>,
@@ -88,7 +90,7 @@ export function useLookup<T extends AnyRecord>(
     exclude?: readonly string[];
   } = {},
 ): Lookup {
-  const { operations, metas, context } = useFramework();
+  const { operations, metas, context, locale } = useFramework();
   const base = isList(entity) ? entity.entity : entity;
   // The key field to exclude by comes with the definition: known already, or with the first
   // answer — then this renders again and the reading starts over without the excluded.
@@ -104,13 +106,13 @@ export function useLookup<T extends AnyRecord>(
     // What is chosen may hang from anywhere.
     tree: false,
     pageSize: options.pageSize ?? FIRST,
-    ...(scope === undefined ? {} : { criteria: scope }),
+    criteria: scope,
   });
   useEffect(() => {
     if (keyed === undefined && listing.meta !== null)
       setDefinition({ key: base.key, meta: listing.meta });
   }, [keyed, listing.meta, base.key]);
-  const choices = lookupOf(listing.meta, listing.rows, base.summary);
+  const choices = lookupOf(listing.meta, listing.rows, base.summary, locale);
 
   // Every choice seen is remembered: the chosen are named even after the page moved on.
   const seen = useRef(new Map<string, LookupOption>());
@@ -124,7 +126,7 @@ export function useLookup<T extends AnyRecord>(
   /** Records never seen, asked by their keys in one question and remembered. */
   const learn = useCallback(
     async (keys: readonly string[], meta: Meta, signal?: AbortSignal) => {
-      const key = meta.get_id || meta.identity || "id";
+      const key = keyFieldOf(meta);
       const page = await readPage<AnyRecord>(
         operations,
         base,
@@ -137,10 +139,10 @@ export function useLookup<T extends AnyRecord>(
         },
         { signal, meta },
       );
-      for (const one of lookupOf(meta, page.rows, base.summary))
+      for (const one of lookupOf(meta, page.rows, base.summary, locale))
         seen.current.set(one.id, one);
     },
-    [operations, base],
+    [operations, base, locale],
   );
 
   // Chosen but never seen (a form opened on a saved record): their names, asked ONCE by key.
@@ -149,7 +151,7 @@ export function useLookup<T extends AnyRecord>(
     if (missingKey === "" || meta === null) return;
     const aborter = new AbortController();
     learn(missingKey.split("\u0000"), meta, aborter.signal)
-      .then(() => setNamed((n) => n + 1))
+      .then(() => setNamed((count) => count + 1))
       .catch(() => undefined); // unnamed is not an error: the field shows its key
     return () => aborter.abort();
   }, [learn, meta, missingKey, context]);

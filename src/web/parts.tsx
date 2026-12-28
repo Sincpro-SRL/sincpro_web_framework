@@ -28,25 +28,25 @@ const RESOLVE = Symbol("part");
 /** A part that takes nothing: what it draws is its root's. */
 export type NoProps = { children?: never };
 
-/** A part of a screen piece, resolved by its root against the root's state `S`. Drawn by React
+/** A part of a screen piece, resolved by its root against the root's state. Drawn by React
  *  itself — never resolved — it throws. */
-export type Part<P, S> = ((props: P) => null) & {
-  [RESOLVE]: (props: P, state: S) => ReactNode;
+export type Part<Props, State> = ((props: Props) => null) & {
+  [RESOLVE]: (props: Props, state: State) => ReactNode;
   /** What kind of part it is, when the root must know before resolving (a list's faces). */
   kind?: string;
   displayName: string;
 };
 
 /** Marks a part: `name` is how it reads in React's tools, `resolve` what it becomes. */
-export function part<P, S>(
+export function part<Props, State>(
   name: string,
-  resolve: (props: P, state: S) => ReactNode,
+  resolve: (props: Props, state: State) => ReactNode,
   kind?: string,
-): Part<P, S> {
+): Part<Props, State> {
   // Drawn by React means no root resolved it: written outside its root, or inside a component
   // of the application's that hides it from the root. web-ui would never find it either, so it
   // says so — an anchor that does not exist is an error, never a silent gap (MANIFESTO).
-  const drawn = (_props: P): null => {
+  const drawn = (_props: Props): null => {
     throw new Error(
       `${name} is drawn by its root: write it inside one — directly, or inside one of its parts.`,
     );
@@ -54,11 +54,11 @@ export function part<P, S>(
   return Object.assign(drawn, { [RESOLVE]: resolve, displayName: name, kind });
 }
 
-function partOf<S>(node: ReactElement): Part<unknown, S> | undefined {
-  const type = node.type as Partial<Part<unknown, S>> | string;
+function partOf<State>(node: ReactElement): Part<unknown, State> | undefined {
+  const type = node.type as Partial<Part<unknown, State>> | string;
   return typeof type === "string" || type[RESOLVE] === undefined
     ? undefined
-    : (type as Part<unknown, S>);
+    : (type as Part<unknown, State>);
 }
 
 /** The kinds of the parts written at the top of a tree, fragments opened, in order. */
@@ -81,7 +81,7 @@ export function kindsIn(children: ReactNode): string[] {
  * any web-ui slot that carries a tree (`Record.Paper`, `List.Bar`) resolved in turn. Fragments
  * are opened, so two parts under one condition are still found.
  */
-export function resolveParts<S>(children: ReactNode, state: S): ReactNode[] {
+export function resolveParts<State>(children: ReactNode, state: State): ReactNode[] {
   const out: ReactNode[] = [];
   Children.toArray(children).forEach((child) => {
     if (!isValidElement(child)) {
@@ -92,7 +92,7 @@ export function resolveParts<S>(children: ReactNode, state: S): ReactNode[] {
       out.push(...resolveParts((child.props as { children?: ReactNode }).children, state));
       return;
     }
-    const found = partOf<S>(child);
+    const found = partOf<State>(child);
     if (found !== undefined) {
       // The written key goes in front: two parts of the same kind stay apart.
       out.push(
@@ -125,17 +125,17 @@ export function written(nodes: readonly ReactNode[]): ReactNode[] {
  * (the actions written in `EntityList.RowActions`, a column's cell) before it resolves the tree.
  * Nothing is collected inside an element of one of `apart`: what it holds is its own.
  */
-export function partsIn<P>(
+export function partsIn<Props>(
   children: ReactNode,
-  target: Part<P, never>,
+  target: Part<Props, never>,
   apart: readonly unknown[] = [],
-): P[] {
-  const found: P[] = [];
+): Props[] {
+  const found: Props[] = [];
   Children.toArray(children).forEach((child) => {
     if (!isValidElement(child) || apart.includes(child.type)) return;
     const props = child.props as { children?: ReactNode };
     if (child.type === target) {
-      found.push(child.props as P);
+      found.push(child.props as Props);
       return;
     }
     const inner = props.children;
@@ -143,6 +143,19 @@ export function partsIn<P>(
       found.push(...partsIn(inner, target, apart));
   });
   return found;
+}
+
+/** What every element of one part holds — the actions written in `RecordScreen.Actions` —, each
+ *  element's apart; `null` when none is written. */
+export function writtenIn<Props extends { children?: ReactNode }>(
+  children: ReactNode,
+  target: Part<Props, never>,
+  apart?: readonly unknown[],
+): ReactNode {
+  const found = partsIn(children, target, apart);
+  return found.length === 0
+    ? null
+    : found.map((one, index) => <Fragment key={index}>{one.children}</Fragment>);
 }
 
 /** The elements at the top of a tree, fragments opened. */

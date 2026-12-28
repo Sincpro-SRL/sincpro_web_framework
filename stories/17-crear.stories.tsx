@@ -14,12 +14,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { restEntity } from "./support/entidad";
-import { metasOfTables } from "./support/entidad";
+import { metasOfTables, restEntity } from "./support/entidad";
 import { type Call, restServer } from "./support/rest";
 import { servidorVentas } from "./support/servidor";
-import { type Cliente, clientes, type Factura, facturas } from "./support/ventas";
-import { VENTAS } from "./support/ventas";
+import { type Cliente, clientes, type Factura, facturas, VENTAS } from "./support/ventas";
 
 /** What the contract gives the screens (`metasOf`): here, the tables' own models. */
 const MODELOS = metasOfTables(VENTAS);

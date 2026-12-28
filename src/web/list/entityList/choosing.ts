@@ -7,10 +7,13 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { choosesMany } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
-import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import {
+  dockActionOf,
+  type OfferedAction,
+} from "@sincpro/web-framework/web/entity/action/offer";
 import type { AskField } from "@sincpro/web-framework/web/entity/ask";
+import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import { useChangeMany } from "@sincpro/web-framework/web/list/changeMany";
-import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { useEffect, useRef } from "react";
 
 /**
@@ -36,7 +39,7 @@ export function purposeOf(api: WorkspaceApi | undefined): {
  * without knowing this list. Its actions — answering whoever asked for several, else the
  * screen's — go to the dock as data, or into the bar when drawn by hand.
  */
-export function useListChoosing<T extends AnyRecord, O extends EntityOperations>({
+export function useListChoosing<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   api,
   idOf,
@@ -48,7 +51,7 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
   compare = false,
   contributed,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   api: WorkspaceApi | undefined;
   idOf: (row: T) => string;
   held: ListSelection<T> | undefined;
@@ -122,6 +125,8 @@ export function useListChoosing<T extends AnyRecord, O extends EntityOperations>
     chosen,
     /** What the chosen rows start, floating in the dock. */
     dock: [...forChosen.dock, ...written, ...changing.dock],
+    /** The windows of the ones that bring their own (`DockedAction`). */
+    dialogs: forChosen.dialogs,
     /** The window of «Change a field…», while it is open. */
     window: changing.window,
     /** web-ui `List`'s `selection`, when the rows can be ticked. */

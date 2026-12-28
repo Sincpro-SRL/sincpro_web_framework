@@ -5,7 +5,12 @@ import type {
   TransportRequest,
 } from "@sentry/core";
 import { type ErrorReporter, outcomeOf } from "@sincpro/client-framework";
-import { digestOf, narrowed, type SentEvent } from "@sincpro/web-framework/errors/narrowed";
+import {
+  clientOptionsOf,
+  digestOf,
+  type ReportingOptions,
+  type SentEvent,
+} from "@sincpro/web-framework/errors/narrowed";
 
 /**
  * The server's side of `./errors`: what a server that renders pages — Next.js, TanStack Start,
@@ -47,17 +52,9 @@ import { digestOf, narrowed, type SentEvent } from "@sincpro/web-framework/error
  * sends is narrowed as the browser's: no cookies, headers, bodies, query strings, and of the
  * person only their id.
  */
-export type ServerErrorsOptions = {
+export type ServerErrorsOptions = ReportingOptions & {
   /** The application's DSN, from its settings. None — an empty setting — and reporting is off. */
   dsn: string | undefined;
-  /** `<name>:<version>` as deployed, the same text as `configureProcess({ identity })`. */
-  release?: string;
-  /** `production`, `staging`… */
-  environment?: string;
-  /** Fraction of errors sent, 0 to 1. Default 1. */
-  sampling?: number;
-  /** The application's last word on an event: change it, or answer `null` to drop it. */
-  beforeSend?: (event: SentEvent) => SentEvent | null;
 };
 
 /** The process's reporting, once registered. */
@@ -211,14 +208,7 @@ async function started(
       integrations: [],
       platform: "node",
       runtime: { name: "node", ...(runtime ? { version: runtime } : {}) },
-      ...(options.release ? { release: options.release } : {}),
-      ...(options.environment ? { environment: options.environment } : {}),
-      ...(options.sampling === undefined ? {} : { sampleRate: options.sampling }),
-      beforeSend: (event) => {
-        const own = narrowed(readable({ ...event }, findSourceMap));
-        const kept = options.beforeSend ? options.beforeSend(own) : own;
-        return kept as typeof event | null;
-      },
+      ...clientOptionsOf(options, (event) => readable(event, findSourceMap)),
     });
     client.init();
     const shared = held();

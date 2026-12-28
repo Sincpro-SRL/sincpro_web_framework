@@ -2,18 +2,28 @@
 
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
-import { explain } from "@sincpro/web-framework/core/explain";
+import { categoryOf } from "@sincpro/web-framework/core/catalog";
 import { useGroups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
-import { type ChosenGroup, splitOf } from "@sincpro/web-framework/react/useSelection";
+import {
+  type ChosenGroup,
+  type ListSelection,
+  splitOf,
+} from "@sincpro/web-framework/react/useSelection";
 import {
   keyedLevels,
   keysOfPiles,
   namedPiles,
   pilesOf,
 } from "@sincpro/web-framework/web/list/groups";
-import { type DataColumn, pathKey, type Pile } from "@sincpro/web-ui";
+import {
+  type DataColumn,
+  type ListProps,
+  pathKey,
+  type Pile,
+  type PileChoice,
+} from "@sincpro/web-ui";
 
 /** Where each group and each row in hand sits in the tree — what choosing a group whole asks. */
 function placesOf<T>(
@@ -33,6 +43,42 @@ function placesOf<T>(
   return { groups, rows };
 }
 
+/** web-ui `List`'s `selection`, the groups included: the list reads them, and its own type says so
+ *  from web-ui 3.2 on. */
+export type DrawnSelection<T extends AnyRecord> = NonNullable<ListProps<T>["selection"]> & {
+  groups?: PileChoice;
+};
+
+/**
+ * The list's selection over a grouped list: a group is chosen whole from its band, and a row
+ * answers by the group it is drawn in — one of a group chosen whole is chosen without its key ever
+ * being ticked.
+ */
+export function selectionInGroups<T extends AnyRecord>(
+  drawn: DrawnSelection<T>,
+  chosen: ListSelection<T>,
+  {
+    pathOfRow,
+    chosenGroupOf,
+  }: Pick<ReturnType<typeof useListGrouping>, "pathOfRow" | "chosenGroupOf">,
+): DrawnSelection<T> {
+  return {
+    ...drawn,
+    has: (id: string) => chosen.isChosen(id, pathOfRow(id)),
+    toggle: (id: string) => chosen.toggle(id, pathOfRow(id)),
+    groups: {
+      state: (key: string) => {
+        const group = chosenGroupOf(key);
+        return group === undefined ? false : chosen.groupState(group.path);
+      },
+      toggle: (key: string) => {
+        const group = chosenGroupOf(key);
+        if (group !== undefined) chosen.toggleGroup(group);
+      },
+    },
+  };
+}
+
 /**
  * The set grouped by the server, as web-ui's piles — and what failed to be read.
  *
@@ -44,14 +90,14 @@ function placesOf<T>(
  * than it counts offers the next page of them. A table and a sheet say a group's sums under their
  * columns: beside the group's name, only what no column shown adds up.
  */
-export function useListGrouping<T extends AnyRecord, O extends EntityOperations>({
+export function useListGrouping<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   sums,
   columns,
   present,
   idOf,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   sums: readonly string[] | false | undefined;
   columns: readonly DataColumn<T>[];
   present: string;
@@ -96,15 +142,6 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
   const at = (pile: Pile<T>) => bucketAt.get(pathKey(pile.path));
   const morePiles = groups.bringsGroups(null);
 
-  // What failed is what is on screen: the groups when grouped, else the listing.
-  const failed = grouped
-    ? groups.status === "failed"
-      ? explain(groups.error)
-      : null
-    : listing.status === "failed"
-      ? explain(listing.error)
-      : null;
-
   const places = placesOf(piles, idOf);
   /** A group of the tree, as choosing it whole keeps it: its question on the server. A group
    *  cut by a part of a date («every March») has none of its own, and cannot be chosen. */
@@ -127,7 +164,6 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
     /** Where a row in hand is drawn — the path of its group. */
     pathOfRow: (id: string) => places.rows.get(id),
     chosenGroupOf,
-    failure: failed,
     /** How many records the SERVER counted — never the sum of the groups in hand. */
     records: groups.records ?? groups.buckets.reduce((sum, bucket) => sum + bucket.count, 0),
     /** web-ui `List`'s `group`, while the set is grouped. */
@@ -135,7 +171,7 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
       ? {
           group: {
             levels: groups.levels,
-            of: (row: T, level: { field: string }) => String(row[level.field] ?? ""),
+            of: (row: T, level: { field: string }) => categoryOf(meta, row, level.field),
             piles,
             collapsed,
             onToggle: (key: string) => {
@@ -156,7 +192,7 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
             // «Ver N grupos más» after the last group of a level: the first level, or the one
             // under an open group — counted by the server (`groups_count`).
             ...(groups.groupsCount === null ? {} : { pilesCount: groups.groupsCount }),
-            ...(morePiles === undefined ? {} : { morePiles }),
+            morePiles,
             onMorePiles: (parent: Pile<T> | null) => {
               if (parent === null) return groups.moreGroups(null);
               const bucket = at(parent);

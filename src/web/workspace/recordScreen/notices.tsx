@@ -62,6 +62,12 @@ export const Notices = recordPart<NoProps>("Notices", (_props, state) =>
   noticesOf(state.reading, state.restoredAway, state.putRestoredAway),
 );
 
+/** What a `<RecordScreen.Notice>` takes: web-ui's notice, and when it is shown. */
+export type RecordNoticeProps<T> = ComponentProps<typeof Record.Notice> & {
+  /** Asked of the record on screen. Without it, always. */
+  when?: ((record: T) => boolean) | undefined;
+};
+
 /**
  * A notice of the screen's own about the record — «Cuenta desactivada» —, written once in the
  * tree and shown while `when` holds on the record read. web-ui's `Record.Notice` is a slot read
@@ -71,18 +77,17 @@ export const Notices = recordPart<NoProps>("Notices", (_props, state) =>
  *       No puede ingresar al portal.
  *     </RecordScreen.Notice>
  */
-const NoticePart = recordPart<
-  ComponentProps<typeof Record.Notice> & { when?: ((record: never) => boolean) | undefined }
->("Notice", ({ when, ...notice }, { reading }) =>
-  when === undefined || when(reading.record as never) ? <Record.Notice {...notice} /> : null,
+const NoticePart = recordPart<RecordNoticeProps<never>>(
+  "Notice",
+  ({ when, ...notice }, { reading }) =>
+    when === undefined || when(reading.record as never) ? (
+      <Record.Notice {...notice} />
+    ) : null,
 );
 
 /** Typed by its `when`: the record is what the condition written asks for. */
-export const Notice: (<T>(
-  props: ComponentProps<typeof Record.Notice> & {
-    when?: ((record: T) => boolean) | undefined;
-  },
-) => null) & { displayName: string } = NoticePart;
+export const Notice: (<T>(props: RecordNoticeProps<T>) => null) & { displayName: string } =
+  NoticePart;
 
 /** The server's advice, as notices of the record (`adviceOf`). */
 export const Advice = recordPart<NoProps>("Advice", (_props, { reading }) =>

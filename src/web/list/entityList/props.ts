@@ -8,14 +8,12 @@ import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import type { AskField } from "@sincpro/web-framework/web/entity/ask";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
-import type { DockedAction } from "@sincpro/web-framework/web/entity/dock";
-import type { ScreenActions } from "@sincpro/web-framework/web/list/dock";
+import type { ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
 import type { AutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type {
   CompareBest,
   CompareField,
-  DockAction,
   ListCalendar,
   ListCompare,
   ListCrumb,
@@ -36,8 +34,6 @@ import type {
 } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
-export type { NamedFilter };
-
 /** The columns changed from the list, by field (`EntityList editable`). */
 export type EditableColumns =
   | readonly string[]
@@ -49,9 +45,10 @@ export type EditableColumns =
  */
 export type EntityListProps<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
+  Operations extends EntityOperations = EntityOperations,
 > = {
-  listing: Listing<T, O>;
+  /** What it draws, as it is read: `useListing(invoices)`, of an entity or of a named list. */
+  listing: Listing<T, Operations>;
   /**
    * The workspace this list is a view of. With it, a row opens its record as a page, the
    * identity column is the composer's `RecordLink` (peek, side panel, window on hover) and the
@@ -107,7 +104,9 @@ export type EntityListProps<
     | undefined;
   /** Without it, the model's own name. */
   title?: string | undefined;
+  /** What this list is, under its name. */
   description?: string | undefined;
+  /** Where it hangs from: the steps before its name, each a way back. */
   crumbs?: readonly ListCrumb[] | undefined;
   /**
    * What the list starts — «Importar», «Exportar ▸» —, beside «Nuevo». As data (`DockAction`s)
@@ -117,8 +116,10 @@ export type EntityListProps<
    * `useServiceAction` or the application's hook) goes here too: the list draws its window, as
    * `RecordScreen` does. Or written as `<Action>`s in `EntityList.Actions`.
    */
-  actions?: ScreenActions | readonly (DockAction | DockedAction | Hole)[] | undefined;
+  actions?: ScreenActions | undefined;
+  /** A row was pressed. Without it and with `api`, its record opens in the workspace. */
   onOpen?: ((row: T) => void) | undefined;
+  /** A look at a row's record without leaving the list (👁). With `api`, the workspace's. */
   onPeek?: ((row: T) => void) | undefined;
   /**
    * Where a row's record may open besides a press (the page): a look (👁), a modal, beside, a
@@ -225,7 +226,7 @@ export type EntityListProps<
    * The entity's Commands offered on each row («Confirmar»), sent with their idempotency key;
    * the list is read again when one is done (`useRowCommands`).
    */
-  commands?: readonly RowCommand<T, O>[] | undefined;
+  commands?: readonly RowCommand<T, Operations>[] | undefined;
   /** Any other action of a row — or the commands built by hand with `useRowCommands`. */
   rowActions?: ((row: T) => readonly (RowAction | Hole)[]) | undefined;
   /**
@@ -253,15 +254,16 @@ export type EntityListProps<
    */
   review?: true | EntityReview<T> | undefined;
   /**
-   * When each record of the PAGE happens. The calendar draws this page, not the month the
-   * server holds: use options.onRangeChange to refine the server query. Offered only when asked.
+   * When each record happens. With `range`, what happens in the period on screen is asked of the
+   * server; without it, the calendar draws the PAGE, not the month the server holds. Offered only
+   * when asked.
    */
   calendar?: EntityCalendar<T> | undefined;
-  /** Each record of the page as a span from `start` to `end`. Same page limit as the calendar. */
+  /** Each record of the PAGE as a span from `start` to `end`: it draws no other. */
   gantt?: EntityGantt<T> | undefined;
   /**
-   * Records of the page in rows across time. `row` is the field that names the row
-   * (a customer, a room). Same page limit as the calendar.
+   * Records in rows across time. `row` is the field that names the row (a customer, a room). With
+   * `range`, the period on screen is asked of the server, as the calendar's; without it, the PAGE.
    */
   timeline?: EntityTimeline<T> | undefined;
   /**
@@ -278,32 +280,46 @@ export type EntityListProps<
 
 /** The queue as a screen names it: the field of the lane, and whether places are numbered. */
 export type EntityQueue<T extends AnyRecord = AnyRecord> = {
+  /** Anything else web-ui's `List.Queue` takes. */
   options?: Omit<ListQueue<T>, "titleOf" | "categoryOf" | "numbered">;
+  /** The field that names the lane. Without it, the groups of a grouped list, else one lane. */
   category?: string;
+  /** Each one's place in its lane — 1, 2, 3 —, said unless this is `false`. */
   numbered?: boolean;
 };
 
 /** The comparison: which fields, and which of them rank (`min` / `max`). */
 export type EntityCompare<T extends AnyRecord = AnyRecord> = {
+  /** Anything else web-ui's `List.Compare` takes. */
   options?: Omit<ListCompare<T, string>, "fields" | "titleOf">;
+  /** The fields compared, in this order. Without them, the columns on screen. */
   fields?: readonly string[];
   /** Per-field overrides, including custom equality, summary and ranking. */
   widgets?: Readonly<Partial<Record<string, Partial<Omit<CompareField<T>, "id">>>>>;
+  /** The fields of number that say how far each record is from the first. */
   delta?: readonly string[];
+  /** The fields that rank, and which end of each is the best: `{ price: "min" }`. */
   best?: Readonly<Partial<Record<string, CompareBest>>>;
 };
 
 /** The review: which fields each record shows. */
 export type EntityReview<T extends AnyRecord = AnyRecord> = {
+  /** Anything else web-ui's `List.Review` takes. */
   options?: Omit<ListReview<T>, "fields" | "titleOf">;
+  /** The fields each record shows, in this order. Without them, the columns on screen. */
   fields?: readonly string[];
 };
 
 /** The calendar: the field the record starts on, and optionally the one it ends on. */
 export type EntityCalendar<T extends AnyRecord = AnyRecord> = {
+  /** The period on screen is asked of the server, under the list's search. Without it, only the
+   *  page's records are drawn. */
   range?: boolean;
+  /** Anything else web-ui's `List.Calendar` takes: the day it opens on, its scales. */
   options?: Omit<ListCalendar<T>, "titleOf" | "startOf" | "endOf" | "allDayOf">;
+  /** The field of the day, or the instant, it starts on. */
   start: string;
+  /** The field it ends on. Without it, it lasts what web-ui gives one with no end. */
   end?: string;
 };
 
@@ -311,50 +327,80 @@ export type EntityCalendar<T extends AnyRecord = AnyRecord> = {
 export type EntityGantt<T extends AnyRecord = AnyRecord> = {
   /** Model text below the task name, unless options.detailOf supplies the content. */
   detail?: string;
+  /** Anything else web-ui's `List.Gantt` takes. */
   options?: Omit<ListGantt<T>, "titleOf" | "startOf" | "endOf">;
+  /** The field the span starts on. */
   start: string;
+  /** The field it ends on; a record without one lasts its first day. */
   end: string;
 };
 
 /** The timeline: when it starts, optionally when it ends, and the field of the row. */
 export type EntityTimeline<T extends AnyRecord = AnyRecord> = {
+  /** The period on screen is asked of the server, under the list's search. Without it, only the
+   *  page's records are drawn. */
   range?: boolean;
+  /** Anything else web-ui's `List.Timeline` takes: the day it opens on, its scale. */
   options?: Omit<ListTimeline<T>, "titleOf" | "startOf" | "endOf" | "rowOf">;
+  /** The field of the day, or the instant, it starts on. */
   start: string;
+  /** The field it ends on. Without it, it lasts its first day. */
   end?: string;
+  /** The field that names its row: a customer, a room. The records of none have a row too. */
   row: string;
 };
 
 /** The map: coordinate fields, or a function; routes the application already computed. */
 export type EntityMap<T extends AnyRecord = AnyRecord> = {
+  /** What the part of the map on screen means to the server: moving the map asks it for the
+   *  records there. Without it, only the page's records are drawn. */
   bounds?: (bounds: MapBounds) => Expression<T>;
+  /** Anything else web-ui's `RecordMap` takes. */
   options?: Omit<RecordMapViewProps<T>, "set" | "at" | "labelOf" | "onMove" | "routes">;
+  /** The field of its latitude. */
   lat?: string;
+  /** The field of its longitude. */
   lng?: string;
+  /** Where a record is, when no two fields say it; `null` for one with no place. */
   at?: (row: T) => CatalogPoint | null;
+  /** Lines over the map, already computed by the application. */
   routes?: readonly MapRoute[];
+  /** A record dragged to another place. Without it, none can be. */
   onMove?: (row: T, next: CatalogPoint) => void;
 };
 
 /** The floor plan: the drawing, and the box of each record. */
 export type EntityPlan<T extends AnyRecord = AnyRecord> = {
+  /** Anything else web-ui's `List.Plan` takes. */
   options?: Omit<ListPlan<T>, "image" | "label" | "boxOf" | "labelOf" | "onPlace">;
+  /** The address of the drawing. */
   image: string;
+  /** What the drawing is of, for whoever does not see it. */
   label: string;
+  /** The field of its left edge, in percent of the drawing. */
   x?: string;
+  /** The field of its top edge, in percent. */
   y?: string;
+  /** The field of its width, in percent. */
   w?: string;
+  /** The field of its height, in percent. */
   h?: string;
+  /** Its box, when no fields say it; `null` for one with no place yet. */
   boxOf?: (row: T) => CatalogBox | null;
+  /** A record dragged or stretched on the drawing. Without it, none can be. */
   onPlace?: (row: T, box: CatalogBox) => void;
 };
 
 /** A face of a list written by the screen: its name and icon in the switcher, and how it draws
- *  the set. `wide` when it needs width (a narrow list does not offer it). */
+ *  the set. */
 export type EntityFace<T> = {
+  /** What `views` names it by. */
   id: string;
+  /** Its word in the switcher. */
   label: string;
+  /** Its drawing in the switcher. */
   icon: ListPresentProps<T>["icon"];
+  /** It needs width: a narrow list does not offer it. */
   wide?: boolean;
   /** Handed the set the other faces draw — and `actionsOf`, what a row offers (its Commands,
    *  the `EntityList.RowActions` written, `rowActions`), so a face of the screen's draws the
@@ -394,6 +440,7 @@ export function emptyOf(
 /** No commands: one constant, so the hook is not handed a new array on every render. */
 export const NO_COMMANDS: readonly never[] = [];
 
+/** A built-in face of a list, by the name `views` offers it. */
 export type View =
   | "table"
   | "rows"
@@ -413,29 +460,47 @@ export type View =
 /** What a list offers when nobody said: every face that needs no configuration. */
 export const EVERY_VIEW: readonly View[] = ["table", "rows", "board", "sheet"];
 
-/** The catalog faces a screen asked for by giving their config, in switcher order. */
-export function configuredViews(asked: {
-  pivot?: unknown;
-  queue?: unknown;
-  compare?: unknown;
-  review?: unknown;
-  calendar?: unknown;
-  gantt?: unknown;
-  timeline?: unknown;
-  map?: unknown;
-  plan?: unknown;
-}): View[] {
-  const views: View[] = [];
-  if (asked.pivot !== undefined) views.push("pivot");
-  if (asked.queue !== undefined) views.push("queue");
-  if (asked.compare !== undefined) views.push("compare");
-  if (asked.review !== undefined) views.push("review");
-  if (asked.calendar !== undefined) views.push("calendar");
-  if (asked.gantt !== undefined) views.push("gantt");
-  if (asked.timeline !== undefined) views.push("timeline");
-  if (asked.map !== undefined) views.push("map");
-  if (asked.plan !== undefined) views.push("plan");
-  return views;
+/** The faces offered only when a screen says what they show, in switcher order. */
+const CONFIGURED = [
+  "pivot",
+  "queue",
+  "compare",
+  "review",
+  "calendar",
+  "gantt",
+  "timeline",
+  "map",
+  "plan",
+] as const satisfies readonly View[];
+
+/** The faces a screen asked for by saying what they show, in switcher order. */
+export function configuredViews(
+  asked: Readonly<Partial<Record<(typeof CONFIGURED)[number], unknown>>>,
+): View[] {
+  return CONFIGURED.filter((view) => asked[view] !== undefined);
+}
+
+/**
+ * The faces a list offers, in switcher order: the ones the screen names, else those its tree writes,
+ * else the named list's. With none said, every one the columns make and the ones `configured`; inside
+ * a record, the table.
+ */
+export function viewsOf({
+  asked,
+  written,
+  named,
+  configured,
+  embedded,
+}: {
+  asked: readonly string[] | undefined;
+  written: readonly string[] | undefined;
+  named: readonly string[] | undefined;
+  configured: readonly View[];
+  embedded: boolean;
+}): readonly string[] {
+  const said = asked ?? written ?? named;
+  if (said !== undefined) return said;
+  return embedded ? ["table"] : [...EVERY_VIEW, ...configured];
 }
 
 /** `true` is the face with its defaults; an object is those defaults with what it says. */

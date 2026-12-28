@@ -2,6 +2,7 @@
 
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { isPlaceOf } from "@sincpro/web-framework/core/relation";
 import { Fields } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {
   aboutOne,
@@ -91,6 +92,20 @@ function useOwnWidth(): [RefObject<HTMLDivElement | null>, number] {
   return [place, width];
 }
 
+/** What a `<RecordScreen.Disclosure>` takes: its name, and what is in it. */
+export type RecordDisclosureProps<T extends AnyRecord = AnyRecord> = {
+  /** Its name in this browser's memory: the same on every record of the entity. */
+  id: string;
+  title: string;
+  /** Its fields. */
+  names?: readonly string[] | undefined;
+  /** What it says closed: a count, a date, «Nothing yet». A function reads the record it is about:
+   *  on a screen about several, inside one of their blocks. */
+  detail?: ReactNode | ((record: T) => ReactNode);
+  /** Its blocks, drawn when it is first opened. */
+  children?: ReactNode;
+};
+
 /**
  * What a record has and few people need every day: a section folded to its name.
  *
@@ -119,18 +134,7 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
   names,
   detail,
   children,
-}: {
-  /** Its name in this browser's memory: the same on every record of the entity. */
-  id: string;
-  title: string;
-  /** Its fields. */
-  names?: readonly string[] | undefined;
-  /** What it says closed: a count, a date, «Nothing yet». A function reads the record it is about:
-   *  on a screen about several, inside one of their blocks. */
-  detail?: ReactNode | ((record: T) => ReactNode);
-  /** Its blocks, drawn when it is first opened. */
-  children?: ReactNode;
-}) {
+}: RecordDisclosureProps<T>) {
   const state = useBlocksState("Disclosure");
   const { reading } = state;
   const kept = `sincpro/record/${reading?.entity.key ?? "several"}/${id}`;
@@ -140,13 +144,8 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
   useEffect(() => {
     if (recalled(kept)) setOpen(true);
   }, [kept]);
-  const calls = (field: string) =>
-    (names ?? []).some((name) => {
-      // An embedded field is written `receipt.number`, and refused at `receipt/number`.
-      const at = name.replaceAll(".", "/");
-      const said = field.replaceAll(".", "/");
-      return said === at || said.startsWith(`${at}/`);
-    });
+  const calls = (place: string) =>
+    (names ?? []).some((name) => isPlaceOf(reading?.meta, name, place));
   const needed =
     reading !== null &&
     (Object.keys(reading.edit.errors).some(calls) ||

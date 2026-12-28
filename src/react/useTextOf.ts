@@ -5,7 +5,7 @@ import {
   dayTextOf,
   instantTextOf,
   numberTextOf,
-} from "@sincpro/web-framework/core/present";
+} from "@sincpro/web-framework/core/valueText";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useMemo } from "react";
 

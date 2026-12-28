@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 
-import { askFormOf, unansweredOf } from "@sincpro/web-framework";
+import { defineMeta, field } from "@sincpro/client-framework";
+import { askFormOf, type FieldControl, unansweredOf } from "@sincpro/web-framework";
+import type { ReactElement } from "react";
 import { test } from "vitest";
 
 import { cuentaMeta } from "../stories/support/colegio";
@@ -34,6 +36,34 @@ test("a field the entity does not have is the action's own, drawn by its label",
     [["motivo", "Motivo", false]],
   );
   assert.deepEqual(form.initial, {});
+});
+
+test("a field asked as a type of the action's own answers that type, not what the model holds", () => {
+  const money = defineMeta({
+    aggregate: "Money",
+    identity: "",
+    fields: { amount: field.number({ exact: true }), currency: field.text() },
+  });
+  const saleMeta = defineMeta({
+    aggregate: "Sale",
+    identity: "id",
+    fields: { id: field.text(), total: field.embedded(money) },
+  });
+  const control: FieldControl = {
+    value: null,
+    set: () => undefined,
+    readonly: false,
+    invalid: false,
+    label: "Total",
+  };
+  /** What the control of the asked field is told of its value. */
+  const toldOf = (type?: "number") => {
+    const form = askFormOf([{ name: "total", type }], { meta: saleMeta });
+    const { props } = form.fields[0]!.draw(control) as ReactElement<Record<string, unknown>>;
+    return [props["type"], props["widget"], props["currency"]];
+  };
+  assert.deepEqual(toldOf(), ["embedded", "money", ""]);
+  assert.deepEqual(toldOf("number"), ["number", undefined, undefined]);
 });
 
 test("a required answer is the action's word, else the model's fixed required", () => {

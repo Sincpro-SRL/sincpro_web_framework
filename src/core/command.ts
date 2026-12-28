@@ -8,11 +8,14 @@ import {
 import type { AnyRecord } from "@sincpro/criteria";
 
 /** What an operation takes, as its contract types it. */
-export type InputOf<O> =
-  O extends Operation<infer I, unknown> ? Exclude<I, undefined> : AnyRecord;
+export type InputOf<OperationType> =
+  OperationType extends Operation<infer Input, unknown>
+    ? Exclude<Input, undefined>
+    : AnyRecord;
 
 /** What an operation answers, as its contract types it. */
-export type AnswerOf<O> = O extends Operation<unknown, infer A> ? A : unknown;
+export type AnswerOf<OperationType> =
+  OperationType extends Operation<unknown, infer Answer> ? Answer : unknown;
 
 /**
  * An operation of an entity called for one record — what a button runs once (`useCommand`) and a
@@ -24,36 +27,36 @@ export type AnswerOf<O> = O extends Operation<unknown, infer A> ? A : unknown;
  * The idempotency key is the caller's: one per gesture and record, kept while it goes unanswered
  * (`retryKeys`).
  */
-export function callFor<A>(
+export function callFor<Answer>(
   transport: OperationTransport,
   entity: Pick<Entity, "model">,
   operation: Operation,
   id: string | undefined,
   input: AnyRecord,
   options: OperationOptions = {},
-): Promise<A> {
-  return transport.call<A>(operation, targeted(entity, operation, id, input), options);
+): Promise<Answer> {
+  return transport.call<Answer>(operation, targeted(entity, operation, id, input), options);
 }
 
 /** An entity's Commands by name, as its operations declare them. */
-export type CommandsOf<O> = O extends { readonly commands?: infer C }
-  ? NonNullable<C>
+export type CommandsOf<Operations> = Operations extends { readonly commands?: infer Commands }
+  ? NonNullable<Commands>
   : never;
 
 /** The names of an entity's Commands. */
-export type CommandName<O> = keyof CommandsOf<O> & string;
+export type CommandName<Operations> = keyof CommandsOf<Operations> & string;
 
 /**
  * What a screen gives a Command of an entity: its input, each field optional — the record's key
  * is put where the operation names it (`targeted`), and the server says what is missing.
  */
-export type BodyOf<O, N> = N extends keyof CommandsOf<O>
-  ? Partial<InputOf<CommandsOf<O>[N]>>
+export type BodyOf<Operations, Name> = Name extends keyof CommandsOf<Operations>
+  ? Partial<InputOf<CommandsOf<Operations>[Name]>>
   : AnyRecord;
 
-/** What a Command answers: `R` when the screen writes it, else what its operation answers. */
-export type CommandAnswer<R, O, N> = unknown extends R
-  ? N extends keyof CommandsOf<O>
-    ? AnswerOf<CommandsOf<O>[N]>
+/** What a Command answers: `Answer` when the screen writes it, else what its operation answers. */
+export type CommandAnswer<Answer, Operations, Name> = unknown extends Answer
+  ? Name extends keyof CommandsOf<Operations>
+    ? AnswerOf<CommandsOf<Operations>[Name]>
     : unknown
-  : R;
+  : Answer;

@@ -17,18 +17,18 @@ import type { Meta } from "@sincpro/criteria";
 import type { Uploads } from "@sincpro/web-framework/core/files";
 import { modelsOf } from "@sincpro/web-framework/core/models";
 import { type NameBook, nameBook } from "@sincpro/web-framework/core/names";
-import {
-  type DateStyle,
-  installCurrency,
-  installDateStyle,
-  installRegion,
-} from "@sincpro/web-framework/core/present";
 import { QueryCache } from "@sincpro/web-framework/core/queries";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { withRepeatableReadings } from "@sincpro/web-framework/core/repeatable";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
 import type { SavedViews } from "@sincpro/web-framework/core/savedViews";
 import type { Trail } from "@sincpro/web-framework/core/trail";
+import {
+  type DateStyle,
+  installCurrency,
+  installDateStyle,
+  installRegion,
+} from "@sincpro/web-framework/core/valueText";
 import { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 import {
   createContext,
@@ -40,33 +40,7 @@ import {
   useState,
 } from "react";
 
-/**
- * Who answers, in which language a screen reads, and which model definitions are already
- * known — for everything under it.
- *
- * Context: a view receives its record reference and nothing else — the composer hands it no
- * client on purpose — so the transport reaches it through context, set once where the
- * application starts.
- *
- * This is the GLOBAL part, and only that. What an OPENING carries is the composer's, and it
- * already has it: `params` on the reference (a company, a filter, a default — survives a reload
- * and a link), `api.over` (in a modal, the record it covers), `pick(…, { question })` +
- * `api.choosing` (what a chooser was asked, in memory) and `api.context` (what the user is on,
- * what is selected). Read `~/dev/sincpro_web_composer/README.md` before writing a second one
- * here. A value the backend must see on every request (the active company) goes in the
- * process's context (`processContext.set({ company_id })`, @sincpro/client-framework): every
- * request under this provider carries it in `sincpro-context` (`screensOperations`), and a change
- * reads every screen again. The language is one of those values: the provider puts its `locale`
- * there as `lang`, so what the server writes in the call's language — a dry run's «Se eliminará
- * «F-0042»», a use case's message — comes in the screen's. An application that sets `lang`
- * itself keeps its own.
- *
- * What was written is the process's too (`processChanges`, @sincpro/client-framework): every write
- * a transport of the framework sends is announced there, whoever sent it — a screen, or a use
- * case's generated client. A reading on screen follows it (`useWrites`) and reads again when a
- * write touches what it shows; the names in cells (`useNameOf`) are asked through one book per
- * transport and company (`nameBook`), and forget what a write touches.
- */
+/** What the provider holds for everything under it. */
 type FrameworkContextValue = {
   /** What the screens read and write: each call a use case of `screens` (`screensOperations`). */
   operations: OperationTransport;
@@ -89,8 +63,11 @@ type FrameworkContextValue = {
   /** How dates are written now — a piece that keeps its texts compares it to know when to
    *  write them again. */
   dateStyle: DateStyle;
-  /** The business's currency, when one was installed. */
+  /** The business's currency, its region and its zone, when they were installed: what a piece that
+   *  is drawn again only when it says something else compares, as `dateStyle`. */
   currency: string | undefined;
+  region: string | undefined;
+  timeZone: string | undefined;
   /** Each domain event's definition, by its wire name: what a history calls a fact's fields. */
   events: Readonly<Record<string, Meta>>;
   /** How a rich text is written and read here (`FrameworkProvider richText`). */
@@ -112,25 +89,11 @@ export type People = (who: readonly string[]) => Promise<Readonly<Record<string,
 
 const FrameworkContext = createContext<FrameworkContextValue | null>(null);
 
-export function FrameworkProvider({
-  operations,
-  transport,
-  locale,
-  metas: seed,
-  entities = NO_ENTITIES,
-  timeZone,
-  dateStyle = "numeric",
-  currency,
-  region,
-  events = NO_EVENTS,
-  richText = NO_RICH_TEXT,
-  uploads,
-  savedViews,
-  people,
-  changes = processChanges,
-  notices,
-  children,
-}: {
+/**
+ * What a `<FrameworkProvider>` takes: who answers, what is known before asking, and how the
+ * business reads and writes its values.
+ */
+export type FrameworkProviderProps = {
   /** The operations every screen reads and writes through — `restOperations(…)`,
    *  `jsonRpcOperations(…)`, a cache over one (`cachedOperations`). */
   operations: OperationTransport;
@@ -193,7 +156,54 @@ export function FrameworkProvider({
    */
   notices?: NoticeHub;
   children: ReactNode;
-}) {
+};
+
+/**
+ * Who answers, in which language a screen reads, and which model definitions are already
+ * known — for everything under it.
+ *
+ * Context: a view receives its record reference and nothing else — the composer hands it no
+ * client on purpose — so the transport reaches it through context, set once where the
+ * application starts.
+ *
+ * This is the GLOBAL part, and only that. What an OPENING carries is the composer's, and it
+ * already has it: `params` on the reference (a company, a filter, a default — survives a reload
+ * and a link), `api.over` (in a modal, the record it covers), `pick(…, { question })` +
+ * `api.choosing` (what a chooser was asked, in memory) and `api.context` (what the user is on,
+ * what is selected). Read `~/dev/sincpro_web_composer/README.md` before writing a second one
+ * here. A value the backend must see on every request (the active company) goes in the
+ * process's context (`processContext.set({ company_id })`, @sincpro/client-framework): every
+ * request under this provider carries it in `sincpro-context` (`screensOperations`), and a change
+ * reads every screen again. The language is one of those values: the provider puts its `locale`
+ * there as `lang`, so what the server writes in the call's language — a dry run's «Se eliminará
+ * «F-0042»», a use case's message — comes in the screen's. An application that sets `lang`
+ * itself keeps its own.
+ *
+ * What was written is the process's too (`processChanges`, @sincpro/client-framework): every write
+ * a transport of the framework sends is announced there, whoever sent it — a screen, or a use
+ * case's generated client. A reading on screen follows it (`useWrites`) and reads again when a
+ * write touches what it shows; the names in cells (`useNameOf`) are asked through one book per
+ * transport and company (`nameBook`), and forget what a write touches.
+ */
+export function FrameworkProvider({
+  operations,
+  transport,
+  locale,
+  metas: seed,
+  entities = NO_ENTITIES,
+  timeZone,
+  dateStyle = "numeric",
+  currency,
+  region,
+  events = NO_EVENTS,
+  richText = NO_RICH_TEXT,
+  uploads,
+  savedViews,
+  people,
+  changes = processChanges,
+  notices,
+  children,
+}: FrameworkProviderProps) {
   // Installed before the children draw, and again when it changes (another company): the
   // formatters read it, so it cannot wait for an effect.
   const zoned = useRef<string | undefined | null>(null);
@@ -273,6 +283,8 @@ export function FrameworkProvider({
       names,
       dateStyle,
       currency,
+      region,
+      timeZone,
       events,
       richText,
       uploads,
@@ -293,6 +305,8 @@ export function FrameworkProvider({
       names,
       dateStyle,
       currency,
+      region,
+      timeZone,
       events,
       richText,
       uploads,
@@ -308,6 +322,10 @@ const NO_ENTITIES: readonly Entity[] = [];
 const NO_EVENTS: Readonly<Record<string, Meta>> = {};
 const NO_RICH_TEXT: RichTextSettings = {};
 
+/**
+ * What the `FrameworkProvider` around holds: the operations, the language, the models, the
+ * process's context. An error outside one; `useFrameworkIfAny` answers `null` there.
+ */
 export function useFramework(): FrameworkContextValue {
   const value = useContext(FrameworkContext);
   if (value === null) throw new Error("useFramework outside a FrameworkProvider");

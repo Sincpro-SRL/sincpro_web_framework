@@ -224,6 +224,29 @@ test("cleared, a query nobody shows is forgotten", async () => {
   assert.equal(cache.getState("k"), undefined);
 });
 
+test("of the Responses nobody shows, the last hundred left are kept; one on screen always is", async () => {
+  const cache = new QueryCache();
+  const show = async (key: string) => {
+    const leave = cache.subscribe(key, () => {});
+    cache.fetch(key, () => Promise.resolve(key));
+    await new Promise((done) => setTimeout(done, 0));
+    return leave;
+  };
+  const isKept = (key: string) => cache.getState(key) !== undefined;
+  await show("the one on screen");
+  (await show("course 0"))();
+  (await show("course 1"))();
+  for (let course = 2; course < 100; course += 1) (await show(`course ${course}`))();
+  assert.equal(isKept("course 0"), true);
+
+  // Seen again, it is the last one left; the next in line goes.
+  (await show("course 0"))();
+  (await show("course 100"))();
+  assert.equal(isKept("course 0"), true);
+  assert.equal(isKept("course 1"), false);
+  assert.equal(isKept("the one on screen"), true);
+});
+
 test("a hydrated Response is kept unless the cache already has the query", () => {
   const cache = new QueryCache();
   cache.hydrate("k", "from the server");

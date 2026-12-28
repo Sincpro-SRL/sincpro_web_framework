@@ -12,23 +12,28 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
-  type Advice,
   carriedOf,
   changesOf,
   creationOf,
   defaultsOf,
   editedOf,
-  type FieldStates,
+  withTargetsOf,
+} from "@sincpro/web-framework/core/edit";
+import { changeAt, fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
+import type { FieldStates } from "@sincpro/web-framework/core/fieldState";
+import { FileNotSent } from "@sincpro/web-framework/core/files";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { linesAnswered } from "@sincpro/web-framework/core/lines";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
+import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
+import {
   outOfReach,
   proposedOf,
   reachOf,
   typedToAsk,
-  withTargetsOf,
-} from "@sincpro/web-framework/core/edit";
-import { FileNotSent } from "@sincpro/web-framework/core/files";
-import { linesAnswered } from "@sincpro/web-framework/core/lines";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
+} from "@sincpro/web-framework/core/reach";
+import type { Advice } from "@sincpro/web-framework/core/refusals";
+import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import {
   filesTyped,
@@ -38,23 +43,7 @@ import {
   typedOver,
 } from "@sincpro/web-framework/core/typed";
 
-/**
- * One record opened in a screen: read, typed over, previewed, kept as a draft and stored.
- *
- * Context: this was the inside of `useRecord` — twenty pieces of state, half of them mirrored in
- * refs so that a save pressed in one render read what was typed in the next, and a list of
- * fourteen resets to go from one record to another. It is a machine of its own, so it is one: a
- * session holds ONE record from the moment it is opened, its state is one value replaced whole
- * (`snapshot`), and whoever draws it subscribes. Two things follow by construction:
- *
- *   - **another record is another session.** Nothing is reset: what the screen shows is the new
- *     session's, and what was asked for the old one finds it closed. A save that landed there
- *     used to leave the next record saving for ever; a refusal, to become its conflict.
- *   - **a write reads what is on the form when it leaves**, never what it held in the render its
- *     button was drawn in: a save may have waited for a file.
- *
- * No React here: `useRecord` opens it, says when to read, and draws it.
- */
+/** How the reading of a record stands: on its way, in hand, or refused. */
 export type RecordState<T> =
   | { status: "loading"; record: null; meta: Meta | null; error: null }
   | { status: "ready"; record: T; meta: Meta | null; error: null }
@@ -87,7 +76,7 @@ export type RecordSnapshot<T> = {
   saving: boolean;
   /** The last write's refusal, when it was not a conflict. */
   failure: unknown;
-  /** The fields written since it: what the server said of them no longer holds. */
+  /** Where the record was written since it (`fieldPathOf`): what was refused there no longer holds. */
   rewritten: ReadonlySet<string>;
   conflict: boolean;
   /** The fields with a file on its way, and the ones showing one that did not get there. */
@@ -144,8 +133,6 @@ const NO_FIELDS: ReadonlySet<string> = new Set();
 const NOTHING_SAID = { computed: NOTHING, states: {}, advice: [], conflict: false };
 const NOTHING_TYPED = { ...NOTHING_SAID, typed: NOTHING, failure: null };
 
-const identityOf = (meta: Meta | null): string => meta?.get_id || meta?.identity || "id";
-
 const loading = (meta: Meta | null) =>
   ({ status: "loading", record: null, meta, error: null }) as const;
 
@@ -165,8 +152,25 @@ const newRecordOf = (
  *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
  *  give) is still created through `create`. */
 export const isBornByEdit = (entity: Entity, meta: Meta | null): boolean =>
-  entity.operations.edit !== undefined && identityOf(meta) === "id";
+  entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
 
+/**
+ * One record opened in a screen: read, typed over, previewed, kept as a draft and stored.
+ *
+ * Context: this was the inside of `useRecord` — twenty pieces of state, half of them mirrored in
+ * refs so that a save pressed in one render read what was typed in the next, and a list of
+ * fourteen resets to go from one record to another. It is a machine of its own, so it is one: a
+ * session holds ONE record from the moment it is opened, its state is one value replaced whole
+ * (`snapshot`), and whoever draws it subscribes. Two things follow by construction:
+ *
+ *   - **another record is another session.** Nothing is reset: what the screen shows is the new
+ *     session's, and what was asked for the old one finds it closed. A save that landed there
+ *     used to leave the next record saving for ever; a refusal, to become its conflict.
+ *   - **a write reads what is on the form when it leaves**, never what it held in the render its
+ *     button was drawn in: a save may have waited for a file.
+ *
+ * No React here: `useRecord` opens it, says when to read, and draws it.
+ */
 export class RecordSession<T extends AnyRecord> {
   private now: RecordSnapshot<T>;
   private readonly listeners = new Set<() => void>();
@@ -492,16 +496,22 @@ export class RecordSession<T extends AnyRecord> {
     this.put({ sending: [], unsent: NO_FIELDS, sitting: this.now.sitting + 1 });
   }
 
+  /** Writes a field, or a part of a value the record embeds (`receipt.number`): the rest of that
+   *  value stays as it is on screen now. */
   readonly set = (name: string, value: unknown): void => {
     // Written by a screen that waited —a range being read, an «undo»— for the record of before.
     if (this.isReplaced || this.given === null) return;
-    const { typed, failure, rewritten } = this.now;
-    const next = { ...typed, [name]: value };
+    const { typed, values, failure, rewritten } = this.now;
+    const change = changeAt(this.meta, values, name, value);
+    const next = { ...typed, ...change };
     this.put({
       typed: next,
-      rewritten: failure === null ? rewritten : new Set(rewritten).add(name),
+      rewritten:
+        failure === null
+          ? rewritten
+          : new Set([...rewritten, ...fieldAliasesOf(this.meta, name).map(fieldPathOf)]),
     });
-    this.ask(next, [name]);
+    this.ask(next, Object.keys(change));
   };
 
   /** Computes what a change of `names` reaches: here when the model says how, and by the server.
@@ -689,7 +699,7 @@ export class RecordSession<T extends AnyRecord> {
       return;
     }
     // What is still of it lives in its form: it stays, on what was stored, until it is read.
-    const record = { ...own.values, ...own.answer, [identityOf(this.meta)]: key };
+    const record = { ...own.values, ...own.answer, [keyFieldOf(this.meta)]: key };
     this.readFor = key;
     this.put({
       born: key,
@@ -828,7 +838,7 @@ export class RecordSession<T extends AnyRecord> {
       if (!this.isOpen()) return true;
       const said =
         typeof answer === "object" && answer !== null ? (answer as AnyRecord) : null;
-      const made = said?.[identityOf(this.meta)];
+      const made = said?.[keyFieldOf(this.meta)];
       const isKnown = typeof made === "string" || typeof made === "number";
       landing(own, isKnown ? String(made) : null, answer);
       return true;
@@ -849,7 +859,8 @@ export class RecordSession<T extends AnyRecord> {
     if (edit === undefined) return;
     // After what is on its way: a second one, pressed before the first answered, is kept over the
     // version the first one left.
-    const before = [...this.held.keys(), this.coming?.landed];
+    const before: Promise<unknown>[] = [...this.held.keys()];
+    if (this.coming !== null) before.push(this.coming.landed);
     // While a save travels there is nothing to keep: what is typed since stays, dirty.
     const work = Promise.all(before).then(
       () => this.isOpen() && this.sent === null && this.keepDraft(edit),

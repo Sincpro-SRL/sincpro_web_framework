@@ -1,5 +1,12 @@
 import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
-import { BOOKKEEPING, defaultFields } from "@sincpro/web-framework/core/present";
+import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
+import { changeAt, fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
+import { identityFieldOf, keyTextOf } from "@sincpro/web-framework/core/identity";
+import {
+  BOOKKEEPING,
+  defaultFields,
+  isMoneyDefinition,
+} from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 
@@ -21,8 +28,8 @@ let minted = 0;
 
 /** The key a line is drawn and found by: its identity, or a local one while it has none. */
 export function lineKey(line: AnyRecord, identity: string): string {
-  const own = line[identity];
-  if (own !== undefined && own !== null && own !== "") return String(own);
+  const own = keyTextOf(line[identity]);
+  if (own !== "") return own;
   let key = keys.get(line);
   if (key === undefined) {
     key = `new-${++minted}`;
@@ -38,13 +45,31 @@ export function sameLine<T extends AnyRecord>(line: AnyRecord, next: T): T {
   return next;
 }
 
+/**
+ * `line` with `changes` written in it — each by its name, or by its path inside a value the line
+ * embeds —, still the same line.
+ *
+ *     writtenLine(meta, line, { quantity: 3, "discount.percent": 10 })
+ *       ->  { …line, quantity: 3, discount: { …line.discount, percent: 10 } }
+ */
+export function writtenLine(
+  definition: Meta | null,
+  line: AnyRecord,
+  changes: Readonly<Record<string, unknown>>,
+): AnyRecord {
+  let next = line;
+  for (const [name, value] of Object.entries(changes))
+    next = { ...next, ...changeAt(definition, next, name, value) };
+  return sameLine(line, next);
+}
+
 /** The field a line is found by. A value inside the record (an embedded list) has no identity of
  *  its own, and falling back to `id` would key it by whatever it holds under that name. */
 export function lineIdentityOf(field: FieldMeta | undefined): string {
   const definition = field?.definition;
   return field?.type === "embedded"
     ? (definition?.identity ?? "")
-    : definition?.identity || "id";
+    : identityFieldOf(definition);
 }
 
 /** What the server answered about the list it was sent, each line keeping its key by position. */
@@ -52,7 +77,9 @@ export function linesAnswered(
   sent: readonly AnyRecord[],
   answered: readonly AnyRecord[],
 ): AnyRecord[] {
-  return answered.map((line, i) => (sent[i] === undefined ? line : sameLine(sent[i], line)));
+  return answered.map((line, index) =>
+    sent[index] === undefined ? line : sameLine(sent[index], line),
+  );
 }
 
 /**
@@ -75,19 +102,21 @@ export function linesStored(
   };
   const isSameList =
     sent.length === answered.length &&
-    sent.every((line, i) => isNew(line) || line[identity] === answered[i]?.[identity]);
+    sent.every(
+      (line, index) => isNew(line) || line[identity] === answered[index]?.[identity],
+    );
   if (!isSameList) return null;
-  const places = new Map(sent.map((line, i) => [lineKey(line, identity), i]));
+  const places = new Map(sent.map((line, index) => [lineKey(line, identity), index]));
   // The places of the lines that say which one they are: none of them is another line's.
   const claimed = new Set(
     typed
       .filter((line) => !isNew(line) || keys.has(line))
       .map((line) => places.get(lineKey(line, identity))),
   );
-  return typed.map((line, i) => {
+  return typed.map((line, index) => {
     const isByHand =
-      isNew(line) && !keys.has(line) && typed.length === sent.length && !claimed.has(i);
-    const place = isByHand ? i : places.get(lineKey(line, identity));
+      isNew(line) && !keys.has(line) && typed.length === sent.length && !claimed.has(index);
+    const place = isByHand ? index : places.get(lineKey(line, identity));
     const before = place === undefined ? undefined : sent[place];
     const stored = place === undefined ? undefined : answered[place];
     if (before === undefined || stored === undefined) return line;
@@ -116,7 +145,7 @@ export function isReference(field: FieldMeta | undefined): boolean {
  */
 export function editableLines(value: unknown, field?: FieldMeta): AnyRecord[] | null {
   if (isReference(field)) return null;
-  if (Array.isArray(value)) return value;
+  if (Array.isArray(value)) return value as AnyRecord[];
   const related = relatedOf<AnyRecord>(value);
   return related.partial ? null : [...related.items];
 }
@@ -166,7 +195,7 @@ const CELL_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The fields a line is drawn and written by: its scalars, as a form's — never its identity
+ * The fields a line is drawn and written by: its values, as a form's — never its identity
  * (the server mints it) nor the bookkeeping. A many2one is its key (`product_code`), which the
  * screen names by its relation (`product`).
  */
@@ -178,16 +207,62 @@ export function lineFields(definition: Meta | null): string[] {
 }
 
 /**
- * Whether a field of a line can be written inside its cell.
+ * The fields of a whole line, as its dialog holds them: the ones of its columns and, after them,
+ * each value the line embeds — a discount, its percent and its reason —, a section of its own.
+ */
+export function lineFormFields(definition: Meta | null): string[] {
+  if (definition === null) return [];
+  const embedded = Object.keys(definition.fields).filter(
+    (name) => fieldKindOf(definition, name).kind === "embedded",
+  );
+  return [...lineFields(definition), ...embedded];
+}
+
+/** Where a person writes a field of a line: in its cell, only in the line's dialog, or nowhere —
+ *  the model computes it, or no control writes it (a many2many, a file sent apart). */
+type WritingPlace = "cell" | "dialog" | "nowhere";
+
+/**
+ * Where the field `name` of a line — or a part of a value it embeds, by its path — is written.
  *
  * Context: a cell holds a control as wide as its column. A many2one is a picker only when the
- * application declared the entity it points at — otherwise its key is an id nobody types.
- * An embedded value or anything the table has no control for needs the dialog's room.
+ * application declared the entity it points at — otherwise its key is an id nobody types. An
+ * embedded value, a formatted text or anything the table has no control for needs the dialog's
+ * room.
  */
+function writingPlaceOf(
+  definition: Meta,
+  name: string,
+  { declared, own }: Pick<AddingRule, "declared" | "own">,
+): WritingPlace {
+  const field = fieldMetaOf(definition, name);
+  if (field === undefined || field.readonly === true) return "nowhere";
+  if (own?.has(name) === true) return "cell";
+  const relation = relationFieldOf(definition, name);
+  if (relation !== undefined) {
+    if (relation.many) return "nowhere";
+    return declared(relation.target) ? "cell" : "dialog";
+  }
+  const { kind } = fieldKindOf(definition, name);
+  switch (kind) {
+    case "whole":
+    case "file":
+    case "files":
+      return "nowhere";
+    case "richText":
+    case "embedded":
+      return "dialog";
+    default:
+      return CELL_TYPES.has(field.type) || isMoneyDefinition(field.definition)
+        ? "cell"
+        : "dialog";
+  }
+}
+
+/** Whether a person can write a field of a line — or a part of a value it embeds, by its path —
+ *  inside its cell. */
 export function writtenInCell(definition: Meta, field: string, declared: Declared): boolean {
-  const relation = relationFieldOf(definition, field);
-  if (relation !== undefined) return !relation.many && declared(relation.target);
-  return CELL_TYPES.has(definition.fields[field]?.type ?? "");
+  return writingPlaceOf(definition, field, { declared }) === "cell";
 }
 
 /**
@@ -224,8 +299,9 @@ export type AddingRule = {
   /** Whether the application declared the entity a relation points at. */
   declared: Declared;
   /** The screen's choice: «editor» always holds, «inline» only where it works. */
-  asked?: LineAdding;
-  /** The fields drawn as columns, when the screen chose them. Without it, every line field. */
+  asked?: LineAdding | undefined;
+  /** The fields drawn as columns, when the screen chose them — a part of an embedded value by its
+   *  path. Without it, every line field. */
   shown?: readonly string[];
   /** The fields the screen writes with a control of its own: they fit a cell whatever their
    *  type — the screen said how. */
@@ -233,21 +309,29 @@ export type AddingRule = {
 };
 
 /**
- * How «Agregar una línea» adds: in the table when every column a person may write fits a cell
- * and nothing required is left out of the columns; in the dialog otherwise — a row that cannot
- * be finished where it was opened is a trap.
+ * Whether a row could not be finished in the table: something the line must hold has no column.
+ * Of a value the line embeds, its own fields answer once one of them has a column.
+ */
+function isLeftOut(definition: Meta, name: string, shown: ReadonlySet<string>): boolean {
+  const field = fieldMetaOf(definition, name);
+  if (field === undefined || field.readonly === true || shown.has(name)) return false;
+  const kind = fieldKindOf(definition, name);
+  const isStarted = [...shown].some((one) => one.startsWith(`${name}.`));
+  return kind.kind === "embedded" && isStarted
+    ? kind.parts.some((part) => isLeftOut(definition, `${name}.${part}`, shown))
+    : field.required === true;
+}
+
+/**
+ * How «Agregar una línea» adds: in the table when every column a person writes fits a cell and
+ * nothing required is left out of the columns; in the dialog otherwise — a row that cannot be
+ * finished where it was opened is a trap. A column that is only read takes no part in it.
  */
 export function addingOf(definition: Meta | null, rule: AddingRule): LineAdding {
   if (rule.asked === "editor" || definition === null) return "editor";
-  const fields = lineFields(definition);
-  const shown = new Set(rule.shown ?? fields);
-  const writable = (field: string) => definition.fields[field]?.readonly !== true;
-  const fits = (field: string) =>
-    rule.own?.has(field) === true || writtenInCell(definition, field, rule.declared);
-  const ok = fields
-    .filter(writable)
-    .every((field) =>
-      shown.has(field) ? fits(field) : definition.fields[field]?.required !== true,
-    );
-  return ok ? "inline" : "editor";
+  const shown = new Set(rule.shown ?? lineFields(definition));
+  const isFinishable =
+    [...shown].every((name) => writingPlaceOf(definition, name, rule) !== "dialog") &&
+    !lineFormFields(definition).some((name) => isLeftOut(definition, name, shown));
+  return isFinishable ? "inline" : "editor";
 }

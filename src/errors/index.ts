@@ -1,8 +1,21 @@
 import type { ErrorAbout, ErrorReporter } from "@sincpro/client-framework";
-import { digestOf, narrowed, type SentEvent } from "@sincpro/web-framework/errors/narrowed";
+import {
+  clientOptionsOf,
+  digestOf,
+  type ReportingOptions,
+  type SentEvent,
+} from "@sincpro/web-framework/errors/narrowed";
 
 export type { SentEvent };
 export { reportUncaught } from "@sincpro/web-framework/errors/uncaught";
+
+/** Where a browser's errors are reported, and what is said of them. */
+export type GlitchtipOptions = ReportingOptions & {
+  /** The application's DSN. Public by nature: it ships to the browser. */
+  dsn: string;
+};
+
+const WAITING_AT_MOST = 20;
 
 /**
  * An `ErrorReporter` for the browser, built from the application's own settings: a
@@ -31,20 +44,6 @@ export { reportUncaught } from "@sincpro/web-framework/errors/uncaught";
  * drawing on the server, reported by `RouteError` — is tagged with it, as the server's report of
  * it is (`./errors/server`): the two reports of one failure are found by the same tag.
  */
-export type GlitchtipOptions = {
-  /** The application's DSN. Public by nature: it ships to the browser. */
-  dsn: string;
-  /** `<name>:<version>`, the same text as `configureProcess({ identity })`: GlitchTip's release. */
-  release?: string;
-  environment?: string;
-  /** Fraction of errors sent, 0 to 1. Default 1. */
-  sampling?: number;
-  /** The application's last word on an event: change it, or answer `null` to drop it. */
-  beforeSend?: (event: SentEvent) => SentEvent | null;
-};
-
-const WAITING_AT_MOST = 20;
-
 export function glitchtipReporter(options: GlitchtipOptions): ErrorReporter {
   let ready: ErrorReporter | null = null;
   let failed = false;
@@ -61,14 +60,7 @@ export function glitchtipReporter(options: GlitchtipOptions): ErrorReporter {
         transport: sentry.makeFetchTransport,
         stackParser: sentry.defaultStackParser,
         integrations: [],
-        ...(options.release ? { release: options.release } : {}),
-        ...(options.environment ? { environment: options.environment } : {}),
-        ...(options.sampling === undefined ? {} : { sampleRate: options.sampling }),
-        beforeSend: (event) => {
-          const own = narrowed({ ...event });
-          const kept = options.beforeSend ? options.beforeSend(own) : own;
-          return kept as typeof event | null;
-        },
+        ...clientOptionsOf(options),
       });
       client.init();
       ready = sentryReporter({

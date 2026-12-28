@@ -68,9 +68,9 @@ so that no screen writes a rule.
   one whose `errors` pointed at a field in another tab said «correct the fields named» and named none.
 - **Asked of sincpro_framework:** a contract publishes a model's fields by their name, not as they
   were written, so what a stage asks for comes in alphabetical order («Invoice», «Invoice number»).
-- **In client-framework**: `field.embedded` takes `requiredWhen`, `visibleWhen` and `readonlyWhen`
-  and drops them, so a hand-written model cannot ask for a file from a stage on; a generated one
-  can. Story 116 writes the hint on the field.
+- **In client-framework** (done, 3.13.1): `field.embedded` took `requiredWhen`, `visibleWhen` and
+  `readonlyWhen` and dropped them, so a hand-written model could not ask for a file from a stage on.
+  Story 116 says it as any other field does.
 - **Needs web-ui 2.34**: `Metrics ordered`, `DropZone value` and `onSendAgain`, and the status bar
   that folds on a phone. `clashes` on the timeline face goes through `EntityTimeline` as it is.
 - **Waits for the backend**: whose turn an approval is, the documents a record came from and
@@ -2155,7 +2155,7 @@ a pill of pills. What was ours:
   screen's actions to `List.Dock` as `DockAction`s, so the application's style draws them: the
   bar's buttons in `traditional`, ONE pill floating at the bottom in `modern` — the chosen rows'
   while some are chosen («2 elegidas ✕ · Confirmar (2)»). `actions` and `selectionActions` take
-  `DockAction[]`; a node drawn by hand still works and stays in the bar (`actionsOf`, web/list/dock).
+  `DockAction[]`; a node drawn by hand still works and stays in the bar (`actionsOf`, web/entity/dock).
 - **Group totals under their columns.** What the server summed for a group (`Bucket.measures`)
   is the pile's `totals` (`pilesOf`): the grouped table and the sheet say it under each column, as
   Odoo's grouped list. Beside the group's name only what no column shown says.
@@ -3183,3 +3183,61 @@ development, a list born with `page` is read once more.
 
 **For the next major:** nothing here imports `@sincpro/criteria-react` any more (only `useListing` did). It
 stays a peer dependency until then: an application may import it without declaring it.
+
+**Left, in the order they would pay:** `useGroups` (546 lines) and `useListing` are conversations too, and
+would read as sessions; `RecordField` and `useEntityList` are the most branched pieces left.
+
+## The debt, paid (2026-12-28, SP-2026-2691)
+
+A release about how the package is made, and about what reading it whole turned up. Every public name
+stays, with its type; what is new is added.
+
+| Measured                                                             | Before  | Now                     |
+| -------------------------------------------------------------------- | ------- | ----------------------- |
+| One letter in a form of 24 fields                                    | 3.90 ms | 0.30 ms                 |
+| A list of 80 rows × 10 columns, when its screen draws again          | 17.3 ms | 2.8 ms                  |
+| The same, read again with the same answer                            | 29.6 ms | 4.8 ms                  |
+| Memory held by the cache after 3 000 different searches of 50 rows   | 50.0 MB | 0.2 MB                  |
+| A list opened in the workspace, from the press to its rows           | 367 ms  | 40 ms                   |
+| A workspace with a list and a record, downloaded (gzip, React aside) | 597 KB  | 559 KB, with web-ui 3.2 |
+| Exports that explain nothing to an editor                            | 103     | 0                       |
+| Blocks of 60 tokens written twice                                    | 5       | 0                       |
+
+Times in Chrome, a production build, both versions over web-ui 3.2: the best of three rounds of medians.
+
+- **A root is a frame.** `RecordScreen` (579 lines) and `EntityList` (976) read their tree in one pure
+  function and ask each concern of a hook; a screen's actions, several aggregates and the lines' editor
+  are a module per concern. What each means is in PATTERNS §1 and §3. In `core/`, how a value is written
+  (`valueText`) is apart from how a field is read (`present`), and an edit is four questions: the state of
+  a field, what a change reaches, what is missing, what the server refused.
+- **A field has one language.** Its name, a part of an embedded value by its path (`receipt.number`), and
+  a relation by either of its two names (`customer`, `customer_id`) work wherever a field is named: a
+  form, a column, a group, a refusal, an export, a row's face.
+- **Fixed, each with a test or a story that fails without it:** a refusal of a checkbox or of a part of an
+  embedded value was said nowhere; a many2many named by a screen could be typed over; a wizard held
+  «Next» for a customer already chosen; a line whose required part had no column could not be finished; a
+  pivot the server refused looked empty; an export wrote «[object Object]», instants in UTC and a text a
+  spreadsheet would run; records with no value vanished from a timeline by a relation; an action that
+  asked told `afterRun` twice; an answer that came while its screen was hidden (`<Activity>`) left a
+  button busy for good; and `SincproApp` took neither `savedViews` nor `notices`.
+- **Lint holds what a reader had to:** no value goes untyped, a name has one door, an `undefined` prop is
+  an absent prop.
+
+**Found on the way, fixed where it belongs:** the 300 ms were React's, which holds whatever appears after a
+`Suspense` fallback, and every view was a `lazy` of its own (web-composer 1.10.1); a relation and an
+embedded value dropped part of what `field` was told of them (`required`, `readonlyWhen`), and the zone
+was asked of the platform once per value written (client-framework 3.13.1). Both are the minimum this
+version asks for.
+
+**Left:**
+
+- **A natural key in a relation.** A many2one holds the identity of the record it points at, and a record is
+  fetched by its key (`keyFieldOf`). Where the two differ, `useLookup`, the pickers, the name book and a
+  related list still read one as the other. No application declares such an entity today.
+- **With web-ui 3.2 as the minimum:** `sortingMode="server"` on a list's table, web-ui's own
+  `lazyComponent`, and what goes: the guard over a price with a dash («20.-», `pastedLines`), which web-ui
+  reads from then on; `DrawnSelection`, which its list's type says; and the development dependency on
+  `@tanstack/react-table`, a peer of web-ui up to 3.1.
+- **For the next major:** the deprecated `capped` and `groupsCapped`; `stats` of a `Dashboard`, and `w` and
+  `h` of a plan, by their whole names.
+- An export of a relation writes its key unless the page brought the record.

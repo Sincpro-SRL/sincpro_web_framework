@@ -1,6 +1,19 @@
 import type { SummaryFields } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { recordNameOf } from "@sincpro/web-framework/core/present";
+import { pictureOf, summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+
+/** A record as a choice: its key, the name it is read by, and what tells it from another. */
+export type LookupOption = {
+  id: string;
+  label: string;
+  detail?: string;
+  image?: string;
+  /** The row it was read from: what an entity's own presentation draws the choice with. */
+  record?: AnyRecord;
+};
 
 /**
  * A record as a choice: what a many2one select, a «share with» and ⌘K show for it.
@@ -12,29 +25,19 @@ import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
  * («Globex Bolivia · C-004»), which is what tells two «Globex» apart. Its picture is the
  * record's summary image (`entity(…, { summary })`): a person is chosen by their face.
  */
-export type LookupOption = {
-  id: string;
-  label: string;
-  detail?: string;
-  image?: string;
-  /** The row it was read from: what an entity's own presentation draws the choice with. */
-  record?: AnyRecord;
-};
-
 export function lookupOf(
   meta: Meta | null | undefined,
   rows: readonly AnyRecord[],
   summary: SummaryFields = {},
+  locale?: string,
 ): LookupOption[] {
-  const key = meta?.get_id || meta?.identity || "id";
-  const display = meta?.display || key;
   return rows.map((row) => {
-    const id = String(row[key] ?? "");
-    const shown = row[display];
-    const label = shown === undefined || shown === null || shown === "" ? id : String(shown);
+    const id = recordKeyOf(meta, row);
+    const label = recordNameOf(meta, row, locale);
     const imageField = summaryFieldsOf(meta, row, summary).image;
-    const picture = imageField === undefined ? undefined : row[imageField];
-    const image = typeof picture === "string" && picture !== "" ? { image: picture } : {};
+    const picture =
+      imageField === undefined ? null : pictureOf(valueAt(meta, row, imageField));
+    const image = picture === null ? {} : { image: picture };
     return label === id
       ? { id, label, ...image, record: row }
       : { id, label, detail: id, ...image, record: row };

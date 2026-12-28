@@ -16,9 +16,9 @@ import { useSyncExternalStore } from "react";
  * stays the level's (`processContext.set({ company_id })`), so a screen, a service and a test
  * change it the same way and nothing here is a second store.
  */
-export function useContextValues<C extends object = ContextValues>(
-  context: Context<C>,
-): Readonly<Partial<C>> {
+export function useContextValues<Values extends object = ContextValues>(
+  context: Context<Values>,
+): Readonly<Partial<Values>> {
   const values = () => context.values;
   return useSyncExternalStore(context.watch, values, values);
 }

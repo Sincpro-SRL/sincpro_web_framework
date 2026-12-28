@@ -9,6 +9,7 @@ import {
   type StateOf,
   useInteraction,
 } from "@sincpro/web-framework/react/useInteraction";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Avatar, Button, Callout, Skeleton } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
@@ -43,10 +44,10 @@ function useRoot(part: string): Root {
 }
 
 /** The interaction of the screen around, with a state that is already there. */
-export type ScreenInteraction<G extends InteractionGroup, S = StateOf<G>> = Omit<
-  Interaction<G, S>,
+export type ScreenInteraction<Group extends InteractionGroup, State = StateOf<Group>> = Omit<
+  Interaction<Group, State>,
   "state" | "id"
-> & { id: string; state: S };
+> & { id: string; state: State };
 
 /**
  * The interaction of the `InteractionScreen` around, for the application's own blocks:
@@ -57,18 +58,22 @@ export type ScreenInteraction<G extends InteractionGroup, S = StateOf<G>> = Omit
  * `state` is never missing here — the root draws its children once there is one — and its type is
  * what the generated client says (`StateOf`).
  */
-export function useScreenInteraction<G extends InteractionGroup, S = StateOf<G>>(
-  group: G,
-): ScreenInteraction<G, S> {
+export function useScreenInteraction<Group extends InteractionGroup, State = StateOf<Group>>(
+  group: Group,
+): ScreenInteraction<Group, State> {
   const root = useRoot("useScreenInteraction");
   if (root.group !== group)
     throw new Error("useScreenInteraction: the screen around is of another interaction");
-  return root.interaction as ScreenInteraction<G, S>;
+  return root.interaction as ScreenInteraction<Group, State>;
 }
 
-export type InteractionScreenProps<G extends InteractionGroup, S = StateOf<G>> = {
+/**
+ * What an `<InteractionScreen>` takes: the generated group, which process, and what is drawn of
+ * its state.
+ */
+export type InteractionScreenProps<Group extends InteractionGroup, State = StateOf<Group>> = {
   /** The generated group: `api.paymentReviewInteraction`. */
-  interaction: G;
+  interaction: Group;
   /** Which one: clients that say the same id share it. */
   id?: string;
   /** What `start` takes besides the id. Read once, when it opens. */
@@ -77,7 +82,7 @@ export type InteractionScreenProps<G extends InteractionGroup, S = StateOf<G>> =
    *  `activities`. */
   activity?: string;
   /** Where the process stands. Absent, `state.status`, the field its `transitions` read. */
-  statusOf?: (state: S) => string | undefined;
+  statusOf?: (state: State) => string | undefined;
   children: ReactNode;
 };
 
@@ -113,8 +118,8 @@ export type InteractionScreenProps<G extends InteractionGroup, S = StateOf<G>> =
  * What is written to a record stays the record's (`RecordScreen`); this is for what is decided
  * between calls. It imports no composer: a process works in a page, a modal or a kiosk.
  */
-export function InteractionScreen<G extends InteractionGroup, S = StateOf<G>>(
-  props: InteractionScreenProps<G, S>,
+export function InteractionScreen<Group extends InteractionGroup, State = StateOf<Group>>(
+  props: InteractionScreenProps<Group, State>,
 ) {
   /* Another process is another screen: kept mounted, it would show the one before until the
      server answers, and a gesture pressed meanwhile would move that one. */
@@ -122,18 +127,18 @@ export function InteractionScreen<G extends InteractionGroup, S = StateOf<G>>(
   return <OpenInteraction key={which} {...props} />;
 }
 
-function OpenInteraction<G extends InteractionGroup, S = StateOf<G>>({
+function OpenInteraction<Group extends InteractionGroup, State = StateOf<Group>>({
   interaction: group,
   id,
   start,
   activity,
   statusOf,
   children,
-}: InteractionScreenProps<G, S>) {
+}: InteractionScreenProps<Group, State>) {
   const copy = frameworkCopy().interaction;
   /* One per screen and not per person: the same person on two tabs is two clients. */
   const [client] = useState(() => globalThis.crypto.randomUUID());
-  const interaction = useInteraction<G, S>(group, { client, activity });
+  const interaction = useInteraction<Group, State>(group, { client, activity });
   const [running, setRunning] = useState<string | null>(null);
 
   const members = interaction as InteractionMembers<InteractionGroup>;
@@ -158,10 +163,9 @@ function OpenInteraction<G extends InteractionGroup, S = StateOf<G>>({
     });
     setIsOut(joined === undefined);
   };
-  const opening = useRef(open);
-  opening.current = open;
+  const opening = useLatest(open);
   const starts = members["start"];
-  useEffect(() => void opening.current(), [starts, id]);
+  useEffect(() => void opening.current(), [starts, id, opening]);
 
   const someoneFirst = isLate(interaction.error);
   /* The answer is written over the process, and the step was pressed wherever it is: at the foot

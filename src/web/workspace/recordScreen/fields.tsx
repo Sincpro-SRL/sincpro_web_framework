@@ -1,10 +1,11 @@
 "use client";
 
-import { type AnyRecord, labelOf } from "@sincpro/criteria";
-import { isEmptyValue } from "@sincpro/web-framework/core/edit";
+import type { AnyRecord } from "@sincpro/criteria";
+import { isEmptyField } from "@sincpro/web-framework/core/missing";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { FormSection, goToField } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useRef } from "react";
@@ -40,7 +41,8 @@ export function Fields({
     return visible && !readonly;
   });
   const first =
-    writable.find((name) => isEmptyValue(reading.edit.values[name])) ?? writable[0];
+    writable.find((name) => isEmptyField(reading.meta, name, reading.edit.values)) ??
+    writable[0];
   // The next one of a pile is written without the hand leaving the keyboard: the cursor goes to
   // the first field left to fill — what it took from the one before is filled already.
   useEffect(() => {
@@ -50,7 +52,9 @@ export function Fields({
   }, [cursorFor, screen.stored, first]);
   const { meta, locale } = reading;
   const named =
-    title !== undefined && shown.length === 1 && labelOf(meta, shown[0]!, locale) === title;
+    title !== undefined &&
+    shown.length === 1 &&
+    fieldLabelOf(meta, shown[0]!, locale) === title;
   return (
     <>
       {screen.stored === 0 ? null : <span ref={mark} hidden />}
@@ -79,7 +83,7 @@ export function Sections() {
   return (
     <>
       {sections.map((name) => (
-        <FormSection key={name} title={labelOf(meta, name, locale)} columns={columns}>
+        <FormSection key={name} title={fieldLabelOf(meta, name, locale)} columns={columns}>
           {Object.keys(meta?.fields[name]?.definition?.fields ?? {}).map((one) => (
             <RecordField key={one} record={reading} name={`${name}.${one}`} />
           ))}

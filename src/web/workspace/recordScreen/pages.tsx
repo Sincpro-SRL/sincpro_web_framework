@@ -1,13 +1,15 @@
 "use client";
 
-import { labelOf, type Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
+import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
 import { holdsFile } from "@sincpro/web-framework/core/files";
-import { fieldMetaOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import { topOf } from "@sincpro/web-framework/web/parts";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import {
   recordPart,
   RecordScreenContext,
+  type ScreenState,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Record } from "@sincpro/web-ui";
@@ -33,18 +35,18 @@ export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNod
   ({ names, children }, state) => {
     const { reading, page, setPage } = state;
     const tabs = (names ?? state.pages).filter((name) => isPageOf(reading, name));
-    const pages =
+    const pages: readonly ReactElement<WrittenPage>[] =
       children === undefined
         ? tabs.map((name) => (
             <Record.Page
               key={name}
               id={name}
-              label={labelOf(reading.meta, name, reading.locale)}
+              label={fieldLabelOf(reading.meta, name, reading.locale)}
             >
               <RecordField record={reading} name={name} bare />
             </Record.Page>
           ))
-        : topOf(children);
+        : (topOf(children) as ReactElement<WrittenPage>[]);
     if (children === undefined && pages.length === 0) return null;
     // One this notebook does not draw is not opened: it would be left blank, with no tab chosen.
     const ids = pages.map(({ props }) => props.id);
@@ -66,6 +68,16 @@ export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNod
     );
   },
 );
+
+/** The page of the notebook a person opened. The next one of a pile (`stored`) starts on its
+ *  first. */
+export function useOpenPage(stored: number): Pick<ScreenState, "page" | "setPage"> {
+  const [opened, setOpened] = useState<{ of: number; page: string } | undefined>(undefined);
+  return {
+    page: opened?.of === stored ? opened.page : undefined,
+    setPage: (page) => setOpened({ of: stored, page }),
+  };
+}
 
 /** Whether a record has `name` as a page now: a new one, only the files that travel with it. */
 export function isPageOf(

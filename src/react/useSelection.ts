@@ -11,6 +11,7 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Bucket, Expression } from "@sincpro/criteria";
 import { groupKeyOf } from "@sincpro/web-framework/core/groups";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -83,8 +84,8 @@ const NO_PARTS: Parts = { wholes: [], extra: [], paths: {} };
 
 const within = (path: readonly string[], above: readonly string[]) =>
   above.length <= path.length && above.every((part, at) => path[at] === part);
-const same = (a: readonly string[], b: readonly string[]) =>
-  a.length === b.length && within(a, b);
+const same = (one: readonly string[], other: readonly string[]) =>
+  one.length === other.length && within(one, other);
 
 /** The chosen group that holds what is at `path`, unless a subgroup it is in was let go. */
 const holderOf = (wholes: readonly Whole[], path: readonly string[] | undefined) =>
@@ -176,7 +177,7 @@ export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSele
   const among =
     listing.tree === undefined ? asked : [listing.searched?.selection, listing.pinned];
   const question = JSON.stringify(among ?? null);
-  const identity = listing.meta?.identity ?? "id";
+  const identity = keyFieldOf(listing.meta);
   const nothing: Held<T> = { ...NO_PARTS, question, selection: NOTHING_CHOSEN };
   const [held, setHeld] = useState<Held<T>>(nothing);
   // Held under the question it was made for: under another one, nothing is chosen.
@@ -316,7 +317,7 @@ export function useSelection<T extends AnyRecord>(listing: Listing<T>): ListSele
     follow: (split, countOf) => {
       const isHere = (group: { split?: string }) =>
         group.split === undefined || group.split === split;
-      const recounted = <G extends KeptGroup>(group: G): G => {
+      const recounted = <Group extends KeptGroup>(group: Group): Group => {
         const count = group.path.length === 0 ? (total ?? undefined) : countOf(group.path);
         return count === undefined || count === group.count ? group : { ...group, count };
       };

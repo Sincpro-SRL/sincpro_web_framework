@@ -1,4 +1,4 @@
-import type { Criteria } from "@sincpro/criteria";
+import type { Criteria, Problem } from "@sincpro/criteria";
 import { EntityList, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -77,5 +77,63 @@ export const EstadoPorFormaDePago: Story = {
         fila.textContent!.includes(text),
       ),
     ).toBe(true);
+  },
+};
+
+/** The server counts nothing until it is asked a second time. */
+const conteo = { cruza: false, puede: false };
+const SIN_CONTEO: Problem = {
+  title: "Unavailable",
+  status: 503,
+  kind: "unavailable",
+  detail: "El conteo está ocupado.",
+  reason: "",
+  next_step: "retry_later",
+  retryable: true,
+  errors: [],
+  extensions: {},
+};
+
+export const UnCruceRechazadoLoDiceYSeVuelveAPedir: Story = {
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 10 });
+    return (
+      <EntityList
+        listing={listing}
+        columns={["number", "state", "payment", "amount_total"]}
+        pivot={{ rows: "state", columns: "payment" }}
+      />
+    );
+  },
+  decorators: [
+    (Story) => (
+      <Escenario
+        tables={VENTAS}
+        observe={(_route, criteria) => {
+          conteo.cruza = criteria.grouping !== undefined;
+        }}
+        refuse={() => (conteo.cruza && !conteo.puede ? SIN_CONTEO : undefined)}
+      >
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    conteo.puede = false;
+    const canvas = within(canvasElement);
+    await canvas.findAllByText(/^F-2026-\d{4}$/);
+    await userEvent.click(canvas.getByLabelText("Pivote"));
+    // Refused, it says so: a grid with nothing in it would read as «no hay nada».
+    await expect(await canvas.findByText(/El conteo está ocupado/)).toBeVisible();
+    await expect(canvas.queryByText("Pagada")).toBeNull();
+
+    conteo.puede = true;
+    await userEvent.click(canvas.getByRole("button", { name: "Reintentar" }));
+    const pivote = await canvas.findByRole("table");
+    await expect(await within(pivote).findByText("Pagada")).toBeVisible();
+    await expect(canvas.queryByText(/El conteo está ocupado/)).toBeNull();
+    // The rows were never refused: back on their face they are there.
+    await userEvent.click(canvas.getByLabelText("Tabla"));
+    await expect((await canvas.findAllByText(/^F-2026-\d{4}$/)).length).toBeGreaterThan(0);
   },
 };

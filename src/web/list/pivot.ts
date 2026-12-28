@@ -1,8 +1,9 @@
-import { type AnyRecord, type Bucket, labelOf, type Meta } from "@sincpro/criteria";
+import type { AnyRecord, Bucket, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { groupKeyOf } from "@sincpro/web-framework/core/groups";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { totalOf } from "@sincpro/web-framework/core/measure";
-import { shortTextOf, textOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf, shortTextOf, textOf } from "@sincpro/web-framework/core/present";
 import { groupNameOf } from "@sincpro/web-framework/web/list/groups";
 import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
 
@@ -42,14 +43,11 @@ export function pivotOf<T extends AnyRecord>({
   // A period without a date is web-ui's empty key: it says «sin fecha» and a chart keeps it last.
   const keyFor =
     (level: GroupLevel) =>
-    (bucket: Bucket<T>): string =>
-      bucket.value === null || bucket.value === undefined || bucket.value === ""
-        ? level.grain === undefined
-          ? none
-          : ""
-        : level.grain === undefined
-          ? groupNameOf(bucket, meta, locale, String(bucket.value))
-          : String(bucket.value);
+    (bucket: Bucket<T>): string => {
+      const key = groupKeyOf(bucket);
+      if (level.grain !== undefined) return key;
+      return key === "" ? none : groupNameOf(bucket, meta, locale, key);
+    };
   const rowKeyOf = keyFor(rows);
   const columnKeyOf = keyFor(columns);
   const cellOf = (bucket: Bucket<T>): PivotCell => ({
@@ -89,16 +87,16 @@ export function pivotOf<T extends AnyRecord>({
 
   return {
     rows: {
-      levels: [{ ...rows, label: labelOf(meta, rows.field, locale) }],
+      levels: [{ ...rows, label: fieldLabelOf(meta, rows.field, locale) }],
       keys: rowKeys,
     },
     columns: {
-      levels: [{ ...columns, label: labelOf(meta, columns.field, locale) }],
+      levels: [{ ...columns, label: fieldLabelOf(meta, columns.field, locale) }],
       keys: columnKeys.map((key) => [key]),
     },
     measures: measures.map((name) => ({
       id: name,
-      header: labelOf(meta, name, locale),
+      header: fieldLabelOf(meta, name, locale),
       format: (value: number) => textOf(meta, name, value, locale) ?? String(value),
       // Under a chart's tick: «Bs 120 k», never the bare number.
       formatShort: (value: number) => shortTextOf(meta, name, value, locale) ?? String(value),

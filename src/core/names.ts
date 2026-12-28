@@ -7,8 +7,31 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { touches } from "@sincpro/web-framework/core/changes";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
+
+/** The names of records by their keys, each asked once. */
+export type NameBook = {
+  /** The name of record `id` of `entity`; `undefined` when it has none to read or it failed. */
+  nameOf(entity: Entity, id: string): Promise<string | undefined>;
+  /** A write landed: forget the names it may have changed. */
+  changed(change: Change): void;
+};
+
+/** The most keys one request asks for. */
+const SLICE = 100;
+
+type Waiting = Map<string, (name: string | undefined) => void>;
+
+type Shelf = { entity: Entity; names: Map<string, Promise<string | undefined>> };
+
+/** Whether an entity is searched on its own — not only under a record of another model. */
+export function searchedAlone(entity: Entity): boolean {
+  return Object.keys(entity.operations.search.targets).every(
+    (model) => model === entity.model,
+  );
+}
 
 /**
  * The names of records by their keys — what a cell, a fact or a chip that holds only a key shows
@@ -27,31 +50,9 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
  *     const names = nameBook(operations, metas);
  *     await names.nameOf(tenants, "acme")   ->  "ACME S.R.L."
  */
-export type NameBook = {
-  /** The name of record `id` of `entity`; `undefined` when it has none to read or it failed. */
-  nameOf(entity: Entity, id: string): Promise<string | undefined>;
-  /** A write landed: forget the names it may have changed. */
-  changed(change: Change): void;
-};
-
-/** The most keys one request asks for. */
-const SLICE = 100;
-
-type Waiting = Map<string, (name: string | undefined) => void>;
-
-/** Whether an entity is searched on its own — not only under a record of another model. */
-export function searchedAlone(entity: Entity): boolean {
-  return Object.keys(entity.operations.search.targets).every(
-    (model) => model === entity.model,
-  );
-}
-
 export function nameBook(transport: OperationTransport, metas: MetaStore): NameBook {
   /** By entity key: its model, and by record key the name, asked or answered. */
-  const known = new Map<
-    string,
-    { entity: Entity; names: Map<string, Promise<string | undefined>> }
-  >();
+  const known = new Map<string, Shelf>();
   /** By entity key: the keys waiting for the next request, and how to answer each. */
   const asking = new Map<string, { entity: Entity; waiting: Waiting }>();
 
@@ -61,7 +62,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
     asking.delete(entityKey);
     const { entity, waiting } = batch;
     const meta = knownModelOf(metas, entity);
-    const field = meta?.get_id || meta?.identity || "id";
+    const field = keyFieldOf(meta);
     const keys = [...waiting.keys()];
     for (let at = 0; at < keys.length; at += SLICE) {
       const slice = keys.slice(at, at + SLICE);
@@ -92,7 +93,7 @@ export function nameBook(transport: OperationTransport, metas: MetaStore): NameB
   return {
     nameOf(entity, id) {
       if (!searchedAlone(entity) || id === "") return Promise.resolve(undefined);
-      const shelf = known.get(entity.key) ?? { entity, names: new Map() };
+      const shelf: Shelf = known.get(entity.key) ?? { entity, names: new Map() };
       known.set(entity.key, shelf);
       const kept = shelf.names.get(id);
       if (kept !== undefined) return kept;

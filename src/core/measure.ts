@@ -1,5 +1,6 @@
-import { labelOf, type Measure, measure, type Meta } from "@sincpro/criteria";
-import { BOOKKEEPING, fieldMetaOf, textOf } from "@sincpro/web-framework/core/present";
+import { type Measure, measure, type Meta } from "@sincpro/criteria";
+import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
+import { BOOKKEEPING, fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
 
 /**
  * How the model adds a field up (`Presentation.totals` on the server, `"total": "sum"` in the
@@ -10,6 +11,10 @@ export type Total = "sum" | "avg" | "min" | "max";
 
 const TOTALS: ReadonlySet<string> = new Set(["sum", "avg", "min", "max"]);
 
+/**
+ * How the model adds a field up; `undefined` when it says nothing, or a function no screen
+ * draws.
+ */
 export function totalOf(meta: Meta | null | undefined, name: string): Total | undefined {
   const total = fieldMetaOf(meta, name)?.total;
   if (typeof total !== "string") return undefined;
@@ -91,7 +96,7 @@ export function detailOf(
   const parts = Object.entries(measures)
     .map(([field, value]) => {
       const text = textOf(meta, field, value, locale);
-      return text === null ? null : `${labelOf(meta, field, locale)} ${text}`;
+      return text === null ? null : `${fieldLabelOf(meta, field, locale)} ${text}`;
     })
     .filter((part): part is string => part !== null);
   return parts.length === 0 ? undefined : parts.join(" · ");

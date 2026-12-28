@@ -42,7 +42,7 @@ const cobroMeta = defineMeta({
   fields: {
     id: field.text({ label: "ID", readonly: true }),
     concepto: field.text({ label: "Concepto" }),
-    monto: { ...field.number({ label: "Monto", exact: true }), widget: "money" },
+    monto: field.number({ label: "Monto", exact: true, widget: "money" }),
     anticipo: field.embedded(dineroMeta, { label: "Anticipo", nullable: true }),
     estado: field.choice(["PENDIENTE", "VENCIDO", "PAGADO"], {
       label: "Estado",
@@ -131,6 +131,26 @@ export const SeEscribeComoSeLee: Story = {
         canvas.getByText(`anticipo: ${JSON.stringify({ amount: "450", currency: "USD" })}`),
       ).toBeVisible(),
     );
+  },
+};
+
+export const VaciadoSigueEnSuMoneda: Story = {
+  render: SeEscribeComoSeLee.render!,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const anticipo = await canvas.findByRole("textbox", { name: "Anticipo" });
+    await userEvent.clear(anticipo);
+    await userEvent.tab();
+    await expect(await canvas.findByText("anticipo: null")).toBeVisible();
+    // Typed again later, twenty-five are the dollars they were — never the business's currency.
+    await userEvent.type(anticipo, "25");
+    await userEvent.tab();
+    await expect(
+      await canvas.findByText(
+        `anticipo: ${JSON.stringify({ amount: "25", currency: "USD" })}`,
+      ),
+    ).toBeVisible();
+    await expect((anticipo as HTMLInputElement).value).toMatch(/(US\$|USD)\s?25,00/);
   },
 };
 

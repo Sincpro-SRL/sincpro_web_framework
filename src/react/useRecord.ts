@@ -8,15 +8,15 @@ import {
   WITH_PARAM,
 } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { canCreate } from "@sincpro/web-framework/core/edit";
+import { fieldErrorsOf } from "@sincpro/web-framework/core/explain";
 import {
-  type Advice,
-  canCreate,
   type FieldState,
   fieldStateOf,
   lineStatesOf,
-  missingOf,
-} from "@sincpro/web-framework/core/edit";
-import { fieldErrorsOf } from "@sincpro/web-framework/core/explain";
+} from "@sincpro/web-framework/core/fieldState";
+import { lineIdentityOf } from "@sincpro/web-framework/core/lines";
+import { missingOf } from "@sincpro/web-framework/core/missing";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import {
   isBornByEdit,
@@ -25,6 +25,7 @@ import {
   type RecordState,
   type StoredRecord,
 } from "@sincpro/web-framework/core/recordSession";
+import { type Advice, errorsLeft } from "@sincpro/web-framework/core/refusals";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
@@ -37,6 +38,10 @@ import {
   useSyncExternalStore,
 } from "react";
 
+/**
+ * What is typed over a record: its values on screen, what each field lets a person do, what was
+ * refused, and how to save it, keep it or let it go.
+ */
 export type Editing = {
   /** The record as on screen: what was read, what the server computed, what was typed. */
   values: AnyRecord;
@@ -49,15 +54,19 @@ export type Editing = {
    *  another record, a discarded edit, the next one of a pile start with nothing of the one
    *  before. A new record keeps it when it is stored. */
   key: string;
+  /** Writes a field — or a part of a value the record embeds, by its path (`receipt.number`): the
+   *  rest of that value stays. */
   set: (name: string, value: unknown) => void;
   /** Whether the entity can store this record at all — `create` for a new one, `edit`/`save`
    *  for a stored one. Without it every field is read only (`state`), the hints aside. */
   writable: boolean;
+  /** Whether a field — or a part of an embedded value — shows, is read only, has to be given. */
   state: (name: string) => FieldState;
-  /** A cell of a list of records — line `index` of `name`, its `field`: the line model's hints
-   *  over that line, refined by what the server's preview said of it (`items`, by the line's
-   *  identity, by its position when it has none). */
-  cell: (name: string, index: number, field: string) => FieldState;
+  /** A cell of a list of records — line `index` of `name`, its `field`, or a part of a value the
+   *  line embeds by its path: the line model's hints over that line, refined by what the server's
+   *  preview said of it (`items`, by the line's identity, by its position when it has none).
+   *  `line` is that line as it is being written apart — a dialog's draft, not in the list yet. */
+  cell: (name: string, index: number, field: string, line?: AnyRecord) => FieldState;
   /** The server's word on what did not validate, by where it points (`pathOf`): `discount`,
    *  `lines/1/qty`. Read a field's — its lines' included — with `errorAt`. */
   errors: Record<string, string>;
@@ -112,6 +121,7 @@ export type RecordHandle<T> = {
   edit: Editing;
 };
 
+/** One record as `useRecord` answers it: how its reading stands, the record, and its edit. */
 export type RecordReading<T> = RecordState<T> & RecordHandle<T>;
 
 /** A record that is on screen: read, never loading or failed. */
@@ -159,29 +169,22 @@ function editingOf<T extends AnyRecord>(
     set: session.set,
     writable,
     state: (name) => said(fieldStateOf(meta, name, values, states)),
-    cell: (name, index, field) => {
+    cell: (name, index, field, draft) => {
       const lines: readonly unknown[] = Array.isArray(values[name]) ? values[name] : [];
-      const line = lines[index] as AnyRecord | undefined;
-      const definition = meta?.fields[name]?.definition;
-      const identity = definition?.identity || "id";
+      const line = draft ?? (lines[index] as AnyRecord | undefined);
+      const list = meta?.fields[name];
       return said(
         fieldStateOf(
-          definition,
+          list?.definition,
           field,
           line ?? {},
-          lineStatesOf(states, name, line, index, identity),
+          lineStatesOf(states, name, line, index, lineIdentityOf(list)),
         ),
       );
     },
-    // A refusal's word on a field holds until the field is written again: corrected, it is
-    // the next save's to judge — a flow would otherwise stay blocked by what no longer holds.
-    errors: Object.fromEntries(
-      Object.entries(fieldErrorsOf(failure)).filter(
-        ([at]) => !rewritten.has(at.split("/")[0] ?? at),
-      ),
-    ),
+    errors: errorsLeft(fieldErrorsOf(failure), rewritten),
     advice: now.advice,
-    missing: missingOf(meta, values, states),
+    missing: missingOf(meta, values, states, { isNew }),
     saving: now.saving,
     failure,
     conflict: now.conflict,
@@ -259,6 +262,9 @@ export function useRecord<T extends AnyRecord>(
   opened: string | ResourceRef,
   options?: RecordOptions<T>,
 ): RecordReading<T>;
+/**
+ * The same for a record that may not be there: a key that is `null` answers an `absent` one.
+ */
 export function useRecord<T extends AnyRecord>(
   entity: Entity<T>,
   opened: string | ResourceRef | null,

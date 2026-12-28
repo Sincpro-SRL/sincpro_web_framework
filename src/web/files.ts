@@ -18,8 +18,8 @@ export function attachmentOf(value: unknown): AttachmentFile | null {
     name: file.name,
     type: file.content_type,
     size: file.size,
-    ...(file.url === undefined ? {} : { url: file.url }),
-    ...(thumbnail === undefined ? {} : { thumbnail }),
+    url: file.url,
+    thumbnail,
   };
 }
 

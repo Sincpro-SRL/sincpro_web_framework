@@ -9,9 +9,10 @@ import {
   withView,
 } from "@sincpro/web-framework/core/savedViews";
 import { useFramework } from "@sincpro/web-framework/react/context";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Button, Checkbox, Dialog, Field, type MenuGroup, TextInput } from "@sincpro/web-ui";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 /**
  * A person's views kept in this browser, under who they are: two people who share a computer
@@ -71,8 +72,7 @@ export function useSavedViews({
   const [unread, setUnread] = useState(false);
   const [asked, setAsked] = useState(0);
   const [opened, setOpened] = useState<Opened>(null);
-  const latest = useRef({ apply, untouched });
-  latest.current = { apply, untouched };
+  const latest = useLatest({ apply, untouched });
   const offered = store !== undefined && list !== undefined;
   useEffect(() => {
     if (store === undefined || list === undefined) return;
@@ -93,7 +93,7 @@ export function useSavedViews({
     return () => {
       left = true;
     };
-  }, [store, list, asked]);
+  }, [store, list, asked, latest]);
   const write = useCallback(
     async (change: (kept: readonly SavedView[]) => readonly SavedView[]) => {
       if (store === undefined || list === undefined) return;

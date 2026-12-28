@@ -1,5 +1,30 @@
 import { type Entity, entityKeyOf, kindOf, relatedCriteria } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, FieldMeta, Meta } from "@sincpro/criteria";
+import {
+  fieldAt,
+  fieldPathOf,
+  isWithin,
+  valueAt,
+} from "@sincpro/web-framework/core/fieldPlace";
+import { identityFieldOf } from "@sincpro/web-framework/core/identity";
+
+/**
+ * A field that points at another record: its relation, the key it is written by, and what it
+ * points at.
+ */
+export type RelationField = {
+  /** The relation field: `customer`. */
+  relation: string;
+  /** The scalar written for it: `customer_id` (the relation itself when it has none). */
+  key: string;
+  /** The aggregate on the other side: `"Cliente"`. */
+  target: string;
+  many: boolean;
+  field: FieldMeta;
+  /** The record it points at comes with the record (a relation field the server expands), or
+   *  only its key does (`EntityID[Tenant]`): then `relation` IS the key. */
+  held: boolean;
+};
 
 /**
  * Which record a field of a form is about, read from the model — so a form draws a many2one
@@ -16,41 +41,32 @@ import type { AnyRecord, Criteria, FieldMeta, Meta } from "@sincpro/criteria";
  * many2one all the same — chosen with the picker of that entity — but only its key is in hand
  * (`held: false`): nothing else is written beside it, and its name is asked for by key.
  */
-export type RelationField = {
-  /** The relation field: `customer`. */
-  relation: string;
-  /** The scalar written for it: `customer_id` (the relation itself when it has none). */
-  key: string;
-  /** The aggregate on the other side: `"Cliente"`. */
-  target: string;
-  many: boolean;
-  field: FieldMeta;
-  /** The record it points at comes with the record (a relation field the server expands), or
-   *  only its key does (`EntityID[Tenant]`): then `relation` IS the key. */
-  held: boolean;
-};
-
 export function relationFieldOf(
   meta: Meta | null | undefined,
   name: string,
 ): RelationField | undefined {
-  if (!meta) return undefined;
+  const place = fieldAt(meta, name);
+  const fields = place.meta?.fields ?? {};
+  // Of a value the record embeds (`address.country_id`), its names are paths too.
+  const inside = name.slice(0, name.length - place.name.length);
   const of = (relation: string, field: FieldMeta): RelationField | undefined =>
     field.kind !== "relation" || !field.relation
       ? undefined
       : {
-          relation,
-          key: field.identified_by || relation,
+          relation: `${inside}${relation}`,
+          key: `${inside}${field.identified_by || relation}`,
           target: field.relation,
           many: field.many === true,
           field,
           held: true,
         };
-  const own = meta.fields[name];
-  if (own?.kind === "relation") return of(name, own);
-  // A scalar that a relation is identified by: `customer_id` IS the customer.
-  for (const [relation, field] of Object.entries(meta.fields))
-    if (field.kind === "relation" && field.identified_by === name) return of(relation, field);
+  const own = fields[place.name];
+  if (own?.kind === "relation") return of(place.name, own);
+  // A scalar that a relation is identified by: `customer_id` IS the customer, and a tree's
+  // `parent_id` its parent.
+  const [, relation] = fieldAliasesOf(place.meta, place.name);
+  const pointed = relation === undefined ? undefined : fields[relation];
+  if (relation !== undefined && pointed !== undefined) return of(relation, pointed);
   // A key alone that says whose record it names: the record is not in hand, its key is.
   if (own !== undefined && own.kind !== "embedded" && own.relation)
     return {
@@ -62,6 +78,97 @@ export function relationFieldOf(
       held: false,
     };
   return undefined;
+}
+
+/**
+ * The key of the record that `record` points at with a relation to one, by either of its names:
+ * what its key column holds, else what the record that came in its place is identified by.
+ * `undefined` for a field that is not one, and for one that points at nothing.
+ *
+ *     relatedKeyOf(saleMeta, { customer: { id: "C-1", name: "Globex" } }, "customer_id")  -> "C-1"
+ */
+export function relatedKeyOf(
+  meta: Meta | null | undefined,
+  record: AnyRecord,
+  name: string,
+): unknown {
+  const relation = relationFieldOf(meta, name);
+  if (relation === undefined || relation.many) return undefined;
+  const key = valueAt(meta, record, relation.key) ?? valueAt(meta, record, relation.relation);
+  return typeof key === "object" && key !== null
+    ? (key as AnyRecord)[identityFieldOf(relation.field.definition)]
+    : (key ?? undefined);
+}
+
+/** The relations to one of each model and their keys, each by the other. */
+const pairs = new WeakMap<Meta, ReadonlyMap<string, string>>();
+
+function pairsOf(meta: Meta): ReadonlyMap<string, string> {
+  const known = pairs.get(meta);
+  if (known !== undefined) return known;
+  const found = new Map<string, string>();
+  for (const [name, { kind, many, identified_by: key }] of Object.entries(meta.fields)) {
+    // What identifies several is THEIR key: `lines` by `order_id`.
+    if (kind !== "relation" || many === true || !key) continue;
+    found.set(name, key);
+    if (!found.has(key)) found.set(key, name);
+  }
+  pairs.set(meta, found);
+  return found;
+}
+
+/**
+ * The names one field goes by, the given one first: a relation to one and the key it is written by
+ * are the same field.
+ *
+ *     fieldAliasesOf(saleMeta, "customer")            -> ["customer", "customer_id"]
+ *     fieldAliasesOf(saleMeta, "address.country_id")  -> ["address.country_id", "address.country"]
+ *     fieldAliasesOf(saleMeta, "notes")               -> ["notes"]
+ *
+ * Context: a screen may name either and so may the model, whose hints are written on one of them.
+ * Each was read by the name in hand, so a customer the model asks for as `customer` was missing
+ * after it was chosen (`customer_id`), and one it locks as `customer_id` could be changed in a
+ * form that says `customer`.
+ */
+export function fieldAliasesOf(
+  meta: Meta | null | undefined,
+  name: string,
+): readonly [string, ...string[]] {
+  const place = fieldAt(meta, name);
+  const other = place.meta == null ? undefined : pairsOf(place.meta).get(place.name);
+  if (other === undefined) return [name];
+  return [name, `${name.slice(0, name.length - place.name.length)}${other}`];
+}
+
+/** The fields of a model, each once: a relation to one is its key, the name it is written by. */
+export function writtenFieldsOf(meta: Meta | null | undefined): string[] {
+  return Object.entries(meta?.fields ?? {}).flatMap(
+    ([name, { kind, many, identified_by: key }]) =>
+      kind === "relation" &&
+      many !== true &&
+      key &&
+      key !== name &&
+      meta?.fields[key] !== undefined
+        ? []
+        : [name],
+  );
+}
+
+/**
+ * Whether `place` — as the model names it (`receipt.number`) or as the server points at it
+ * (`lines/1/qty`) — is the field a screen calls `name`, or is inside it.
+ *
+ *     isPlaceOf(saleMeta, "receipt", "receipt.number")   -> true
+ *     isPlaceOf(saleMeta, "customer", "customer_id")     -> true
+ *     isPlaceOf(saleMeta, "receipt.number", "receipt")   -> false
+ */
+export function isPlaceOf(
+  meta: Meta | null | undefined,
+  name: string,
+  place: string,
+): boolean {
+  const at = fieldPathOf(place);
+  return fieldAliasesOf(meta, name).some((one) => isWithin(at, fieldPathOf(one)));
 }
 
 /**

@@ -3,14 +3,17 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
-import type { EntityListProps } from "@sincpro/web-framework/web/list/useEntityList";
+import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
 import { useViewApi } from "@sincpro/web-framework/web/workspace/view";
 import type { ReactNode } from "react";
 
+/**
+ * What a `<ListScreen>` takes: an `EntityList`'s props, without what it reads from its view.
+ */
 export type ListScreenProps<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
-> = EntityListProps<T, O> & {
+  Operations extends EntityOperations = EntityOperations,
+> = EntityListProps<T, Operations> & {
   /** The list's tree, as `EntityList`'s. Without it, the default. */
   children?: ReactNode;
 };
@@ -31,11 +34,12 @@ export type ListScreenProps<
  * (its lines, its payments) must not become that silently. Saying which one is the screen is
  * the application's: `ListScreen` for the view, `EntityList` for a list inside something.
  */
-function ListScreenRoot<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
-  props: ListScreenProps<T, O>,
-) {
+function ListScreenRoot<
+  T extends AnyRecord,
+  Operations extends EntityOperations = EntityOperations,
+>(props: ListScreenProps<T, Operations>) {
   const api = useViewApi("ListScreen", props.api);
-  return <EntityList<T, O> {...props} api={api} />;
+  return <EntityList<T, Operations> {...props} api={api} />;
 }
 
 /** The view's list, by parts — `EntityList`'s parts, under the screen's name. */

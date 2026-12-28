@@ -269,7 +269,7 @@ export class ListingSession<T extends AnyRecord> {
         ? criteria
         : { ...criteria, pagination: { ...criteria.pagination, limit } };
     return readPage<T>(this.means.operations, entity, question, {
-      ...(signal === undefined ? {} : { signal }),
+      signal,
       input,
       meta: knownModelOf(this.metas, entity) ?? null,
     });

@@ -5,8 +5,8 @@ import type { AnyRecord } from "@sincpro/criteria";
 import type {
   AggregateReading,
   AggregateRecords,
-  Aggregates,
-} from "@sincpro/web-framework/react/useAggregates";
+} from "@sincpro/web-framework/react/aggregates/declaration";
+import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import {
   createContext,
@@ -19,6 +19,15 @@ import {
 
 /** The aggregates around, or `null` where there are none — inside a screen about one record. */
 export const AggregatesContext = createContext<Aggregates | null>(null);
+
+/**
+ * What an `<AggregatesProvider>` takes: the aggregates of the screen, as `useAggregates`
+ * answers them.
+ */
+export type AggregatesProviderProps<Records extends AggregateRecords> = {
+  aggregates: Aggregates<Records>;
+  children?: ReactNode;
+};
 
 /**
  * Shares the aggregates of a screen with everything under it, so that a section — the invoice's
@@ -37,10 +46,7 @@ export const AggregatesContext = createContext<Aggregates | null>(null);
 export function AggregatesProvider<Records extends AggregateRecords>({
   aggregates,
   children,
-}: {
-  aggregates: Aggregates<Records>;
-  children?: ReactNode;
-}) {
+}: AggregatesProviderProps<Records>) {
   return (
     <AggregatesContext.Provider value={aggregates}>{children}</AggregatesContext.Provider>
   );

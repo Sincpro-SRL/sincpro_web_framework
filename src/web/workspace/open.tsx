@@ -28,8 +28,6 @@ import type { ReactNode } from "react";
  * The phone is composer's: a modal becomes a sheet, a side panel the page. No view asks.
  */
 
-export { openOptions, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/list/openIn";
-
 /**
  * Open a record where it was asked, or where it belongs from here.
  *
@@ -47,6 +45,20 @@ export function openIn(
   api.open(ref, openOptions(where ?? "page", size));
 }
 
+/** What a `<RelatedRecord>` takes: the record it names, and the control that changes it. */
+export type RelatedRecordProps<T extends AnyRecord> = {
+  /** The workspace it opens in. Without it, the view's it is drawn in (`useView()`). */
+  api?: WorkspaceApi | undefined;
+  /** The entity on the other side. */
+  entity: Entity<T>;
+  /** The record as the relation brought it, or its key alone: its name is then asked for. */
+  value: AnyRecord | string | null | undefined;
+  /** The model of the record it names, when it is in hand. */
+  meta?: Meta | null;
+  /** The control that edits the relation — an `EntityPicker` — drawn in a form's edit mode. */
+  editor?: ReactNode;
+};
+
 /**
  * A record this one points at — the customer of an invoice — read and opened: its name as a
  * link, its face and what it is, the summary that floats from the name, and «Abrir en…».
@@ -62,15 +74,7 @@ export function RelatedRecord<T extends AnyRecord>({
   value,
   meta,
   editor,
-}: {
-  /** The workspace it opens in. Without it, the view's it is drawn in (`useView()`). */
-  api?: WorkspaceApi | undefined;
-  entity: Entity<T>;
-  value: AnyRecord | string | null | undefined;
-  meta?: Meta | null;
-  /** The control that edits the relation — an `EntityPicker` — drawn in a form's edit mode. */
-  editor?: ReactNode;
-}) {
+}: RelatedRecordProps<T>) {
   const api = useViewApi("RelatedRecord", ownApi);
   const summarize = useSummaryOf(entity);
   usePhone(api); // «Abrir en…» follows the mode: on a phone, no side panel and no window

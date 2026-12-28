@@ -1,3 +1,5 @@
+import { defineMeta, field } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import {
   type AskField,
   EntityList,
@@ -8,8 +10,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
-import { servidorVentas } from "./support/servidor";
+import { applied, servidorVentas } from "./support/servidor";
 import { clientes, facturas } from "./support/ventas";
 
 const meta: Meta = {
@@ -135,6 +138,90 @@ export const VaciarloADrede: Story = {
     await userEvent.click(ventana.getByRole("button", { name: "Listo" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(fila.queryByText("15/11/2026")).toBeNull());
+  },
+};
+
+const reciboMeta = defineMeta({
+  aggregate: "Recibo",
+  identity: "",
+  fields: {
+    numero: field.text({
+      label: "Número",
+      readonlyWhen: { field: "banco", operator: "=", value: "Unión" },
+    }),
+    banco: field.text({ label: "Banco" }),
+  },
+});
+const cobroMeta = defineMeta({
+  aggregate: "Cobro",
+  identity: "id",
+  display: "id",
+  fields: {
+    id: field.text({ label: "Cobro", readonly: true }),
+    recibo: field.embedded(reciboMeta, { label: "Recibo" }),
+  },
+});
+const cobros = restEntity("caja:cobro", { list: "/cobros", edit: "PUT /cobros/{id}" });
+
+function Cobros() {
+  const listing = useListing(cobros);
+  return (
+    <EntityList
+      listing={listing}
+      columns={["id", "recibo.numero", "recibo.banco"]}
+      changeMany={["recibo.numero"]}
+    />
+  );
+}
+
+function Caja() {
+  const guardados: AnyRecord[] = useMemo(
+    () => [
+      { id: "C-1", recibo: { numero: "0041", banco: "Ganadero" } },
+      { id: "C-2", recibo: { numero: "0042", banco: "Mercantil" } },
+      { id: "C-3", recibo: { numero: "0043", banco: "Unión" } },
+    ],
+    [],
+  );
+  return (
+    <Escenario
+      tables={{ "/cobros": { meta: cobroMeta, rows: guardados } }}
+      handle={(method, route, body) => {
+        if (method !== "PUT") return undefined;
+        const { id, values } = body as { id: string; values: AnyRecord };
+        const guardado = guardados.find((one) => one["id"] === id)!;
+        return Object.assign(guardado, applied(route, values, ["id", "recibo"], ["id"]));
+      }}
+      latency={20}
+      entities={[cobros]}
+    >
+      <Cobros />
+    </Escenario>
+  );
+}
+
+/** El número del recibo, sobre el banco que cada uno ya tiene. */
+export const UnaParteDeUnValor: Story = {
+  render: () => <Caja />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("0041");
+    const casillas = await canvas.findAllByRole("checkbox");
+    for (const casilla of casillas.slice(1)) await userEvent.click(casilla);
+    await userEvent.click(await canvas.findByRole("button", { name: "Cambiar un dato…" }));
+    const page = within(canvasElement.ownerDocument.body);
+    const ventana = within(await page.findByRole("dialog", { name: "Cambiar un dato" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: /Número/ }), "0099");
+    await userEvent.click(ventana.getByRole("button", { name: "Cambiar en 3" }));
+    // El del Unión lo escribe el banco: su regla es la del recibo, y se nombra.
+    await expect(await ventana.findByText("2 hechos · 1 falló")).toBeInTheDocument();
+    await expect(
+      ventana.getByText(/Acá no se puede cambiar: Recibo · Número/),
+    ).toBeInTheDocument();
+    await userEvent.click(ventana.getByRole("button", { name: "Listo" }));
+    await waitFor(() => expect(canvas.getAllByText("0099")).toHaveLength(2));
+    for (const seguido of ["Ganadero", "Mercantil", "0043"])
+      await expect(canvas.getByText(seguido)).toBeInTheDocument();
   },
 };
 

@@ -13,7 +13,11 @@ import {
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework/core/copy";
-import { installRegion, numberTextOf } from "@sincpro/web-framework/core/present";
+import {
+  installCurrency,
+  installRegion,
+  numberTextOf,
+} from "@sincpro/web-framework/core/valueText";
 import {
   readPastedLines,
   recordNamed,
@@ -51,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
   installTimeZone(undefined);
   installRegion(undefined);
+  installCurrency(undefined);
 });
 
 const read = (name: string, text: string, held?: unknown) =>
@@ -120,6 +125,97 @@ test("a money keeps its currency", () => {
     currency: "USD",
   });
   assert.ok(Money.isMoney(read("price", "1", { amount: "1", currency: "USD" })));
+});
+
+const moneyMeta = defineMeta({
+  aggregate: "Money",
+  identity: "",
+  fields: { amount: field.number({ exact: true }), currency: field.text() },
+});
+const priced = defineMeta({
+  aggregate: "Line",
+  identity: "id",
+  fields: {
+    id: field.text(),
+    price: field.embedded(moneyMeta, { label: "Precio" }),
+    cost: field.number({ label: "Costo", widget: "money" }),
+    discount: field.embedded(
+      defineMeta({
+        aggregate: "Discount",
+        identity: "",
+        fields: { percent: field.number({ label: "Descuento" }), reason: field.text() },
+      }),
+    ),
+  },
+});
+
+test("a money pasted where there was none is in the business's currency", () => {
+  installCurrency("BOB");
+  const price = (said: string, held?: unknown) =>
+    valuePasted(priced, "price", said, "es-BO", held);
+  assert.deepEqual(price("1.450,50"), { amount: "1450.5", currency: "BOB" });
+  assert.deepEqual(price("Bs. 20"), { amount: "20", currency: "BOB" });
+  assert.equal(price("a consultar"), undefined);
+});
+
+test("an amount in another currency is not read as one in ours", () => {
+  installCurrency("BOB");
+  const said = (name: string, text: string, held?: unknown) =>
+    valuePasted(priced, name, text, "es-BO", held);
+  // Twenty dollars over a price in bolivianos is not twenty bolivianos.
+  for (const text of ["US$ 20", "20 USD", "$us 20", "€ 20"]) {
+    assert.equal(said("price", text), undefined, text);
+    assert.equal(said("cost", text), undefined, text);
+  }
+  assert.equal(said("cost", "Bs 20"), 20);
+  const dollars = { amount: "1", currency: "USD" };
+  assert.deepEqual(said("price", "US$ 20", dollars), { amount: "20", currency: "USD" });
+  assert.deepEqual(said("price", "$us 20", dollars), { amount: "20", currency: "USD" });
+  assert.equal(said("price", "Bs 20", dollars), undefined);
+});
+
+test("the dash of a price is never read as a minus", () => {
+  installCurrency("BOB");
+  for (const text of ["Bs.- 20", "Bs.- 1.250,50", "20.-", "20,-"]) {
+    assert.equal(valuePasted(priced, "price", text, "es-BO"), undefined, text);
+    assert.equal(read("price", text), undefined, text);
+  }
+  assert.equal(read("price", "Bs. -20"), -20);
+});
+
+test("a price in a code no country uses is pasted as any other", async () => {
+  installCurrency("BOB");
+  const held = { amount: "1", currency: "PUNTOS" };
+  const range = ["12", "Bs 12", "13"].map((text, at) => ({
+    kind: "change" as const,
+    line: { id: String(at), price: held },
+    cells: { price: text },
+    texts: [text],
+  }));
+  // «Bs 12» says another one: it is said, and the lines around it are written.
+  const { lines, unread } = await readPastedLines(range, {
+    ...options,
+    definition: priced,
+    columns: ["price"],
+  });
+  assert.deepEqual(
+    lines.map((one) => one.changes["price"]),
+    [
+      { amount: "12", currency: "PUNTOS" },
+      { amount: "13", currency: "PUNTOS" },
+    ],
+  );
+  assert.deepEqual(unread, [{ label: "Precio", text: "Bs 12" }]);
+});
+
+test("a column of a value the line embeds is pasted as any other", async () => {
+  const row = { kind: "change", line: { id: "1" }, texts: ["10", "x"] } as const;
+  const { lines, unread } = await readPastedLines(
+    [{ ...row, cells: { "discount.percent": "10", "discount.nope": "x" } }],
+    { ...options, definition: priced, columns: ["discount.percent"] },
+  );
+  assert.deepEqual(lines[0]?.changes, { "discount.percent": 10 });
+  assert.deepEqual(unread, [{ label: "discount.nope", text: "x" }]);
 });
 
 const range = (rows: Record<string, string>[]): PastedLine<AnyRecord>[] =>

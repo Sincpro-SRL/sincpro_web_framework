@@ -30,6 +30,7 @@ export type CountedStage = RecordStage & {
   measures: Readonly<Record<string, unknown>> | undefined;
 };
 
+/** How many records stand in each stage, and how that reading went. */
 export type StageCounts = {
   stages: readonly CountedStage[];
   /** The first count is on its way. Asked again, the counts on screen stay until the answer. */
@@ -54,8 +55,11 @@ const RETIRED_VALUES = 20;
  * looking at one stage does not empty the others, and it follows every write and the process's
  * context.
  */
-export function useStages<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
-  listing: Listing<T, O>,
+export function useStages<
+  T extends AnyRecord,
+  Operations extends EntityOperations = EntityOperations,
+>(
+  listing: Listing<T, Operations>,
   field: string,
   options: Pick<StagesAsked, "exits" | "only"> & {
     /** The fields added up in each stage, by the server (as `EntityList sums`). None by default. */

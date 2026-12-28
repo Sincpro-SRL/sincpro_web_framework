@@ -1,9 +1,10 @@
 "use client";
 
 import { type Entity, readPage } from "@sincpro/client-framework";
-import type { Criteria, Expression } from "@sincpro/criteria";
+import type { Expression } from "@sincpro/criteria";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import { useEffect, useRef, useState } from "react";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
+import { useEffect, useState } from "react";
 
 /** One question to count: the records of `entity` that `where` keeps. */
 export type CountAsked = { entity: Entity; where: Expression };
@@ -28,8 +29,7 @@ export function useCounts(asked: readonly CountAsked[]): readonly (number | null
   // The questions by their content: a new array of the same questions asks nothing again.
   const key = JSON.stringify(asked.map((one) => [one.entity.key, one.where]));
   // The entities of the questions now: the key says which, the latest render says what they are.
-  const entities = useRef(asked.map((one) => one.entity));
-  entities.current = asked.map((one) => one.entity);
+  const entities = useLatest(asked.map((one) => one.entity));
   const [counted, setCounted] = useState<{ key: string; values: (number | null)[] }>();
   useEffect(() => {
     const questions = JSON.parse(key) as [string, Expression][];
@@ -41,7 +41,7 @@ export function useCounts(asked: readonly CountAsked[]): readonly (number | null
           selection: where,
           count: "exact",
           pagination: { limit: 1 },
-        } as Criteria).then(
+        }).then(
           (page) => page.count?.value ?? null,
           () => null,
         ),
@@ -50,6 +50,6 @@ export function useCounts(asked: readonly CountAsked[]): readonly (number | null
       if (current) setCounted({ key, values });
     });
     return () => void (current = false);
-  }, [operations, key, context]);
+  }, [operations, key, context, entities]);
   return counted?.key === key ? counted.values : asked.map(() => null);
 }

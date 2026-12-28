@@ -1,16 +1,13 @@
 "use client";
 
 import { type Entity, type EntityOperations, readRecord } from "@sincpro/client-framework";
-import { type AnyRecord, labelOf } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import {
-  changesOf,
-  editedOf,
-  NotChangeable,
-  notChangeableOf,
-  withTargetsOf,
-} from "@sincpro/web-framework/core/edit";
+import { changesOf, editedOf, withTargetsOf } from "@sincpro/web-framework/core/edit";
+import { recordWith, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { NotChangeable, notChangeableOf } from "@sincpro/web-framework/core/missing";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
+import { placeLabelsOf } from "@sincpro/web-framework/core/present";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import {
   type BatchOptions,
@@ -21,10 +18,12 @@ import { useCallback } from "react";
 
 /**
  * The same fields written on every record of a selection — a new due date for the twelve ticked,
- * another salesperson for all a filter shows —, one outcome per record.
+ * another salesperson for all a filter shows —, one outcome per record. A part of an embedded value
+ * goes by its name, over what each record holds in the rest of it.
  *
  *     const change = useBatchEdit(invoices);
  *     change.run(chosen.selection, { due_date: "2026-12-31" });
+ *     change.run(chosen.selection, { "address.city": "La Paz" });
  *     <BatchProgress batch={change} />
  *
  * Context: there is no second way to write a record. Each one is read and saved through the
@@ -36,8 +35,11 @@ import { useCallback } from "react";
  */
 export function useBatchEdit<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
->(entity: Entity<T, O>, options: BatchOptions = {}): BatchState<unknown, AnyRecord, T> {
+  Operations extends EntityOperations = EntityOperations,
+>(
+  entity: Entity<T, Operations>,
+  options: BatchOptions = {},
+): BatchState<unknown, AnyRecord, T> {
   const { operations, metas, locale } = useFramework();
   const send = useCallback(
     async (key: string, values: AnyRecord, idempotencyKey: string): Promise<unknown> => {
@@ -49,26 +51,35 @@ export function useBatchEdit<
       });
       if (read.draft) throw new NotChangeable(copy.batch.draftKept);
       const { record, meta } = read;
-      const changed = changesOf(record, values);
-      if (Object.keys(changed).length === 0) return null;
-      const refused = notChangeableOf(meta, record, changed);
+      // 1. What it already holds is not written.
+      const asked = Object.fromEntries(
+        Object.entries(values).filter(
+          ([name, value]) =>
+            JSON.stringify(value) !== JSON.stringify(valueAt(meta, record, name)),
+        ),
+      );
+      const next = recordWith(meta, record, asked);
+      const changed = Object.keys(changesOf(record, next));
+      if (changed.length === 0) return null;
+      // 2. What its hints do not allow is said, and nothing is sent.
+      const refused = notChangeableOf(meta, record, asked);
       if (refused !== null) {
         const labels = (names: readonly string[]) =>
-          names.map((name) => labelOf(meta, name, locale));
+          placeLabelsOf(meta, names, record, locale);
         throw new NotChangeable(
           refused.readonly.length > 0
             ? copy.batch.readonlyThere(labels(refused.readonly))
             : copy.record.missing(labels(refused.missing)),
         );
       }
-      const next = { ...record, ...changed };
+      // 3. It is saved as its own form saves it, over the version just read.
       const version = record["version"];
       return operations.call(
         edit,
         withTargetsOf(edit, next, {
           id: key,
-          values: editedOf(meta, next, Object.keys(changed)),
-          changed: Object.keys(changed),
+          values: editedOf(meta, next, changed),
+          changed,
           version: 0,
           ...(typeof version === "number" ? { origin_version: version } : {}),
           action: "save",

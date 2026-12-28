@@ -2,17 +2,42 @@
 
 import { type Entity, keysOf, type Selection } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type OpenTarget, type TagOption, TagsField, useToastIfAny } from "@sincpro/web-ui";
-import { useRef } from "react";
+
+/** What an `<EntityTags>` takes: what is chosen from, and the keys chosen. */
+export type EntityTagsProps<T extends AnyRecord> = {
+  /** What is chosen from: an entity, or a named list of it. */
+  entity: Entity<T> | ListDefinition<T>;
+  /** The keys chosen, in the order they were added — what the backend stores. */
+  value: readonly string[];
+  /** The keys now chosen, and the records in hand among them, each by its key. */
+  onChange: (next: string[], chosen: ReadonlyMap<string, T>) => void;
+  /** Which records may be put at all: applied by the server under what is typed. */
+  criteria?: Criteria<T>;
+  /** Open the record behind a chip — in composer, `(id, to) => openIn(api, entity.ref(id), to)`. */
+  onOpen?: (id: string, to: OpenTarget) => void;
+  /** Where the record behind a chip opens: a look (`peek`) by default. */
+  openTarget?: OpenTarget;
+  /** «Buscar más…»: the list that adds several at once, opened on what was typed. */
+  onBrowseAll?: (query: string) => void;
+  /** What it says while nothing is chosen. */
+  placeholder?: string;
+  /** Shown, and not chosen from. */
+  disabled?: boolean;
+  /** Its name, where no `Field` around it says one. */
+  "aria-label"?: string;
+};
 
 /**
  * A many2many: put SEVERAL records of an entity on this one — the followers of an invoice,
@@ -54,32 +79,14 @@ export function EntityTags<T extends AnyRecord>({
   placeholder,
   disabled,
   "aria-label": ariaLabel,
-}: {
-  /** What is chosen from: an entity, or a named list of it. */
-  entity: Entity<T> | ListDefinition<T>;
-  /** The keys chosen, in the order they were added — what the backend stores. */
-  value: readonly string[];
-  /** The keys now chosen, and the records in hand among them, each by its key. */
-  onChange: (next: string[], chosen: ReadonlyMap<string, T>) => void;
-  /** Which records may be put at all: applied by the server under what is typed. */
-  criteria?: Criteria<T>;
-  /** Open the record behind a chip — in composer, `(id, to) => openIn(api, entity.ref(id), to)`. */
-  onOpen?: (id: string, to: OpenTarget) => void;
-  openTarget?: OpenTarget;
-  /** «Buscar más…»: the list that adds several at once, opened on what was typed. */
-  onBrowseAll?: (query: string) => void;
-  placeholder?: string;
-  disabled?: boolean;
-  "aria-label"?: string;
-}) {
+}: EntityTagsProps<T>) {
   const { metas, operations } = useFramework();
   const opening = useRecordOpening();
   const toast = useToastIfAny();
   const base = isList(entity) ? entity.entity : entity;
   // «Buscar más…» answers after the chooser closes: it adds to the chips on screen THEN, and
   // tells the screen as it is THEN.
-  const now = useRef({ value, onChange });
-  now.current = { value, onChange };
+  const now = useLatest({ value, onChange });
   const opens =
     onOpen ??
     (opening === null
@@ -99,7 +106,7 @@ export function EntityTags<T extends AnyRecord>({
     keysOf(selection, {
       transport: operations,
       entity: base,
-      identity: meta?.get_id || meta?.identity || "id",
+      identity: keyFieldOf(meta),
       limit: BATCH_LIMIT,
     }).then(add, (failure: unknown) => toast?.show(refusalNotice(failure)));
   };
@@ -134,7 +141,7 @@ export function EntityTags<T extends AnyRecord>({
             );
           });
   const lookup = useLookup(entity, {
-    ...(criteria === undefined ? {} : { criteria }),
+    criteria,
     values: value,
   });
   const person = base.summary.person === true;
@@ -149,7 +156,7 @@ export function EntityTags<T extends AnyRecord>({
     return {
       value: one.id,
       label: own.name ?? one.label,
-      ...(avatar === undefined ? {} : { avatar }),
+      avatar,
       ...(meta === undefined || meta === "" ? {} : { meta }),
     };
   };

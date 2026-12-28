@@ -1,5 +1,9 @@
-import { choiceLabelOf, isRelational, labelOf, type Meta } from "@sincpro/criteria";
+import { choiceLabelOf, isRelational, type Meta } from "@sincpro/criteria";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { ModelDefinition, SearchFacet } from "@sincpro/web-ui";
+
+/** The comparisons of a text a person types: never asked of a key. */
+const TYPED_TEXT: ReadonlySet<string> = new Set(["like", "starts with"]);
 
 /**
  * The model, as web-ui's search bar and criteria builder read it.
@@ -21,9 +25,6 @@ import type { ModelDefinition, SearchFacet } from "@sincpro/web-ui";
  * the model with the text fields a person types into (`facetsOf`) — and the criteria builder the
  * whole one.
  */
-/** The comparisons of a text a person types: never asked of a key. */
-const TYPED_TEXT: ReadonlySet<string> = new Set(["like", "starts with"]);
-
 export function modelOf(
   meta: Meta,
   locale?: string,
@@ -59,14 +60,12 @@ export function modelOf(
             nullable: field.nullable,
             sortable: field.sortable,
             ops: identifying.has(name)
-              ? field.ops.filter((op) => !TYPED_TEXT.has(op))
+              ? field.ops.filter((operator) => !TYPED_TEXT.has(operator))
               : field.ops,
             kind: field.kind,
-            ...(field.many === undefined ? {} : { many: field.many }),
-            ...(field.relation === undefined ? {} : { relation: field.relation }),
-            ...(field.identified_by === undefined
-              ? {}
-              : { identifiedBy: field.identified_by }),
+            many: field.many,
+            relation: field.relation,
+            identifiedBy: field.identified_by,
             ...(field.choices && field.choices.length > 0 ? { choices: field.choices } : {}),
             ...(field.many === true && field.definition
               ? { relationKey: field.definition.get_id || field.definition.identity }
@@ -79,7 +78,7 @@ export function modelOf(
         default: meta.name?.[locale ?? ""] ?? meta.name?.["default"] ?? meta.aggregate,
       },
       labels: Object.fromEntries(
-        names.map((name) => [name, { default: labelOf(meta, name, locale) }]),
+        names.map((name) => [name, { default: fieldLabelOf(meta, name, locale) }]),
       ),
       choices: Object.fromEntries(
         names
@@ -131,5 +130,5 @@ export function facetsOf(
   const searched = [...new Set(searchedFields(meta))];
   const fields =
     named ?? (searched.length > 0 ? searched : meta.display ? [meta.display] : []);
-  return fields.map((name) => ({ id: name, label: labelOf(meta, name, locale) }));
+  return fields.map((name) => ({ id: name, label: fieldLabelOf(meta, name, locale) }));
 }

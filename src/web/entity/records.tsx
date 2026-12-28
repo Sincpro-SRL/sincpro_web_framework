@@ -18,6 +18,7 @@ import {
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import type { ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -65,20 +66,20 @@ export async function findChoices<T extends AnyRecord>(
   const { specification: _reference, ...question } = matching(meta, text);
   const page = await readPage<AnyRecord>(operations, entity, question, { ...options, meta });
   const look = presentationOf(entity).option;
-  return lookupOf(meta, page.rows, entity.summary).map((one) => {
+  return lookupOf(meta, page.rows, entity.summary, locale).map((one) => {
     const own = look === undefined || one.record === undefined ? {} : look(one.record as T);
     const summary =
       one.record === undefined
         ? undefined
         : summaryOf(meta, one.record, {
             fields: entity.summary ?? {},
-            ...(locale === undefined ? {} : { locale }),
+            locale,
           });
     const detail = own.meta ?? summary?.description ?? summary?.type ?? undefined;
     return {
       id: one.id,
       name: own.name ?? one.label,
-      ...(detail === undefined ? {} : { detail }),
+      detail,
     };
   });
 }
@@ -126,7 +127,7 @@ export function recordsSearch(
     return choices.map((one): RecordOption => ({
       id: one.id,
       name: one.name,
-      ...(one.detail === undefined ? {} : { meta: one.detail }),
+      meta: one.detail,
     }));
   };
 }
@@ -202,9 +203,9 @@ export function useLoadModel(root: Meta | null | undefined): LoadModel | undefin
  * its columns, filters, facets and the screen written for it choose; a chooser of the
  * application's own reads it to decide what opens. `entity` is always the list's entity.
  */
-export type Chooser<A> = (
+export type Chooser<Answer> = (
   entity: Entity,
-  answer: (value: A) => void,
+  answer: (value: Answer) => void,
   query: string,
   scope?: Expression,
   archived?: Archived,
@@ -233,7 +234,7 @@ export function recordsBrowser(
     const entity = entityFor(framework.entities, browse.relation, framework.metas.get);
     if (entity === undefined) return;
     const meta = knownModelOf(framework.metas, entity);
-    const identity = meta?.get_id || meta?.identity || "id";
+    const identity = keyFieldOf(meta);
     const chosen = browse.chosen.map((one) => String(one.id));
     const scope =
       chosen.length === 0

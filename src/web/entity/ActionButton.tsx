@@ -2,6 +2,7 @@
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import { AskFields, type AskForm, unansweredOf } from "@sincpro/web-framework/web/entity/ask";
+import type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Button, Dialog, FormSection } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";
@@ -27,7 +28,7 @@ export function wordsOf(
 ): { title: string; subtitle?: string } {
   return {
     title: dialog?.title ?? label.replace(/\s*(?:…|\.\.\.)$/u, ""),
-    ...(dialog?.subtitle === undefined ? {} : { subtitle: dialog.subtitle }),
+    subtitle: dialog?.subtitle,
   };
 }
 
@@ -35,12 +36,12 @@ export function wordsOf(
  * What a button needs of an action to draw it — whatever runs behind: an entity's Command
  * (`useCommand`) or one of the application's use cases (`useServiceCommand`).
  */
-export type ButtonAction<R> = {
+export type ButtonAction<Answer> = {
   /** Does it — with what was asked, when it asks —; `undefined` when it failed: the failure is
    *  in `error`. */
-  run: (asked?: Asked) => Promise<R | undefined>;
+  run: (asked?: Asked) => Promise<Answer | undefined>;
   /** Asks first what it would do — a dry run: the action destroys something. */
-  rehearse?: (asked?: Asked) => Promise<Rehearsal | undefined>;
+  rehearse?: ((asked?: Asked) => Promise<Rehearsal | undefined>) | undefined;
   busy: boolean;
   error: unknown;
   /** What the last dry run said it would do. */
@@ -48,20 +49,37 @@ export type ButtonAction<R> = {
   reset: () => void;
 };
 
+/** What an action's window says and asks, and what is done once it ran. */
+type GestureWords<Answer> = {
+  label: string;
+  /** What it asks for before it runs — `askFormOf`. */
+  ask?: AskForm | undefined;
+  /** What its window says, over the default. */
+  dialog?: ActionDialog | undefined;
+  onDone?: ((answer: Answer) => void) | undefined;
+};
+
+/** An action as a screen offers it, whatever draws it: a button, or one of a dock. */
+export type OfferedGesture<Answer> = GestureWords<Answer> & {
+  action: ButtonAction<Answer>;
+  /** Not offered right now. */
+  disabled?: boolean | undefined;
+};
+
 /** The fields of an action that asks, its refusal over them and what its dry run said. Internal:
- *  `useActionGesture` and the action scopes (`action.tsx`) draw it. */
-export function AskDialog<R>({
+ *  `useActionGesture` and the action scopes (`OpenActionWindow`) draw it. */
+export function AskDialog<Answer>({
   action,
   form,
   words,
   onClose,
   onDone,
 }: {
-  action: ButtonAction<R>;
+  action: ButtonAction<Answer>;
   form: AskForm;
   words: { title: string; subtitle?: string };
   onClose: () => void;
-  onDone: (answer: R) => void;
+  onDone: (answer: Answer) => void;
 }) {
   const copy = frameworkCopy().command;
   const [values, setValues] = useState<Record<string, unknown>>(() => ({ ...form.initial }));
@@ -138,33 +156,17 @@ export function AskDialog<R>({
  *
  * Internal: the gesture is drawn here once; what runs behind is each button's own.
  */
-export function ActionButton<R>({
-  action,
-  label,
+export function ActionButton<Answer>({
   role = "secondary",
   disabled = false,
-  ask: form,
-  dialog,
-  onDone,
-}: {
-  action: ButtonAction<R>;
-  label: string;
-  role?: "primary" | "secondary" | "ghost";
-  disabled?: boolean;
-  /** What it asks for before it runs — `askFormOf`. */
-  ask?: AskForm;
-  /** What its window says, over the default. */
-  dialog?: ActionDialog;
-  onDone?: (answer: R) => void;
+  ...offered
+}: OfferedGesture<Answer> & {
+  role?: "primary" | "secondary" | "ghost" | undefined;
 }) {
-  const gesture = useActionGesture(action, {
-    label,
-    ...(form === undefined ? {} : { ask: form }),
-    ...(dialog === undefined ? {} : { dialog }),
-    ...(onDone === undefined ? {} : { onDone }),
-  });
+  const { action, ask, label } = offered;
+  const gesture = useActionGesture(action, offered);
   // One that destroys is never the gold button: what it would do is read first.
-  const destructive = form === undefined && action.rehearse !== undefined;
+  const destructive = ask === undefined && action.rehearse !== undefined;
   return (
     <>
       <Button
@@ -178,6 +180,34 @@ export function ActionButton<R>({
       {gesture.dialog}
     </>
   );
+}
+
+/** The dock's action started by a gesture: off while it runs. */
+export function dockedOf(
+  gesture: ActionGesture,
+  label: string,
+  { id = label, ...look }: ActionLook,
+  disabled = false,
+): DockedAction {
+  return {
+    action: {
+      ...look,
+      id,
+      label,
+      disabled: disabled || gesture.busy,
+      onSelect: gesture.start,
+    },
+    dialog: gesture.dialog,
+  };
+}
+
+/** An action as one of a dock: the same gesture, started by what the view style draws. */
+export function useDockedAction<Answer>(
+  { disabled, ...offered }: OfferedGesture<Answer>,
+  look: ActionLook,
+): DockedAction {
+  const gesture = useActionGesture(offered.action, offered);
+  return dockedOf(gesture, offered.label, look, disabled);
 }
 
 /** An action's gesture, for whatever starts it — a button, a dock's action, a shortcut. */
@@ -199,14 +229,9 @@ export type ActionGesture = {
  * data — a label and an `onSelect` —, not buttons. The gesture is the same: `start` is the
  * button's click, and `dialog` the window it opened.
  */
-export function useActionGesture<R>(
-  action: ButtonAction<R>,
-  {
-    label,
-    ask: form,
-    dialog,
-    onDone,
-  }: { label: string; ask?: AskForm; dialog?: ActionDialog; onDone?: (answer: R) => void },
+export function useActionGesture<Answer>(
+  action: ButtonAction<Answer>,
+  { label, ask: form, dialog, onDone }: GestureWords<Answer>,
 ): ActionGesture {
   const [open, setOpen] = useState(false);
   const words = wordsOf(label, dialog);
@@ -214,7 +239,7 @@ export function useActionGesture<R>(
     setOpen(false);
     action.reset();
   };
-  const done = (answer: R) => {
+  const done = (answer: Answer) => {
     close();
     onDone?.(answer);
   };
@@ -255,14 +280,14 @@ export function useActionGesture<R>(
  * The window of an action that asks nothing: what it would do (it destroys — «Confirmar» does
  * it), or why it was refused. Internal: `useActionGesture` and the action scopes draw it.
  */
-export function ConsequenceDialog<R>({
+export function ConsequenceDialog<Answer>({
   action,
   words,
   destructive,
   onClose,
   onConfirm,
 }: {
-  action: ButtonAction<R>;
+  action: ButtonAction<Answer>;
   words: { title: string; subtitle?: string };
   destructive: boolean;
   onClose: () => void;

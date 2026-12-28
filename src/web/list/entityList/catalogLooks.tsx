@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnyRecord, choiceLabelOf, type Expression, type Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   boxOf,
   calendarDateOf,
@@ -12,42 +12,43 @@ import {
   sameValue,
 } from "@sincpro/web-framework/core/catalog";
 import { differenceOf, operandOf } from "@sincpro/web-framework/core/comparison";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyTextOf, nameFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   defaultFields,
-  fieldAt,
-  fieldMetaOf,
-  isMoneyDefinition,
-  numberTextOf,
+  fieldLabelOf,
+  recordNameOf,
   textOf,
-  valueAt,
   viewOf,
 } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import { numberTextOf } from "@sincpro/web-framework/core/valueText";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
-import type {
-  EntityCalendar,
-  EntityCompare,
-  EntityGantt,
-  EntityMap,
-  EntityPlan,
-  EntityQueue,
-  EntityReview,
-  EntityTimeline,
+import {
+  askedOf,
+  type EntityCalendar,
+  type EntityCompare,
+  type EntityGantt,
+  type EntityMap,
+  type EntityPlan,
+  type EntityQueue,
+  type EntityReview,
+  type EntityTimeline,
 } from "@sincpro/web-framework/web/list/entityList/props";
-import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
-import type {
-  CompareField,
-  ListCalendar,
-  ListCompare,
-  ListGantt,
-  ListPlan,
-  ListQueue,
-  ListReview,
-  ListTimeline,
-  Tone,
+import {
+  type CompareField,
+  ComparisonDelta,
+  type ListCalendar,
+  type ListCompare,
+  type ListGantt,
+  type ListPlan,
+  type ListQueue,
+  type ListReview,
+  type ListTimeline,
+  Tag,
+  type Tone,
 } from "@sincpro/web-ui";
-import { ComparisonDelta, Tag } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /**
@@ -59,15 +60,6 @@ import type { ReactNode } from "react";
  * `compare`, `invoice_date` onto `startOf`. A cell the screen already draws (`cells`) is
  * the same widget in the comparison.
  */
-
-function titleOfRecord<T extends AnyRecord>(
-  listing: Listing<T>,
-  idOf: (row: T) => string,
-): (row: T) => string {
-  const { meta, locale } = listing;
-  const display = meta?.display || meta?.identity || "id";
-  return (row) => textOf(meta, display, valueAt(meta, row, display), locale) ?? idOf(row);
-}
 
 /** web-ui's calendar, Gantt and timeline take a `Date`. A missing value is an invalid one,
  *  which those faces already skip. */
@@ -92,17 +84,11 @@ function queueLookOf<T extends AnyRecord>(asked: {
     numbered: queue?.numbered ?? (queue?.options?.positionOf !== undefined || !partial),
     categoryOf:
       category === undefined ? undefined : (row: T) => categoryOf(meta, row, category),
-    categoryLabel:
-      category === undefined
-        ? undefined
-        : (id: string) => {
-            const place = fieldAt(meta, category);
-            return id === "" ? id : choiceLabelOf(place.meta, place.name, id, locale);
-          },
-    categories: category === undefined ? undefined : categoriesOf(meta, category, locale),
+    categories:
+      category === undefined ? undefined : categoriesOf(meta, category, locale, listing.rows),
     metaOf: (row: T) => {
-      const display = meta?.display || meta?.identity || "id";
-      const fact = shownOf(meta, columns, undefined).find((name) => name !== display);
+      const named = nameFieldOf(meta);
+      const fact = shownOf(meta, columns, undefined).find((name) => name !== named);
       if (fact === undefined) return "";
       return textOf(meta, fact, valueAt(meta, row, fact), locale) ?? "";
     },
@@ -126,14 +112,17 @@ function toneOfRecord<T extends AnyRecord>(
   if (tones === undefined || state === undefined) return undefined;
   const ofState = tones[state];
   if (ofState === undefined) return undefined;
-  return (row) => ofState[String(valueAt(listing.meta, row, state))] ?? "neutral";
+  return (row) => ofState[keyTextOf(valueAt(listing.meta, row, state))] ?? "neutral";
 }
+
+/** The plus a difference is read with; a minus comes with the number. */
+const signOf = ({ isPositive }: { isPositive: boolean }) => (isPositive ? "+" : "");
 
 function compareFieldsOf<T extends AnyRecord>(
   listing: Listing<T>,
   names: readonly string[],
   cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined,
-  config: EntityCompare<T> | undefined,
+  compared: EntityCompare<T> | undefined,
 ): CompareField<T>[] {
   const { meta, locale } = listing;
   const tones = presentationOf(listing.entity).tones;
@@ -141,53 +130,49 @@ function compareFieldsOf<T extends AnyRecord>(
     const view = viewOf(meta, name, locale);
     const fieldTones = tones?.[name];
     const cell = cells?.[name];
-    const numeric = view.numeric || isMoneyDefinition(fieldMetaOf(meta, name)?.definition);
+    const { numeric } = view;
     const read = (item: T) => valueAt(meta, item, name);
     const amount = (item: T) => operandOf(read(item));
-    const best = config?.best?.[name];
+    const best = compared?.best?.[name];
     const format = (value: string, currency?: string) =>
       textOf(meta, name, currency ? { amount: value, currency } : value, locale);
-    const widget = config?.widgets?.[name];
+    const widget = compared?.widgets?.[name];
     return {
       id: name,
       label: view.label,
       value: (row) => textOf(meta, name, valueAt(meta, row, name), locale) ?? "",
       numeric,
-      same: (a, b) =>
+      same: (one, other) =>
         numeric
-          ? (differenceOf(read(a), read(b))?.change.isZero ?? sameValue(read(a), read(b)))
-          : sameValue(read(a), read(b)),
+          ? (differenceOf(read(one), read(other))?.change.isZero ??
+            sameValue(read(one), read(other)))
+          : sameValue(read(one), read(other)),
       ranked: numeric ? (item) => amount(item) !== null : undefined,
       compare:
         numeric && best
-          ? (a, b) => {
-              const left = amount(a),
-                right = amount(b);
+          ? (one, other) => {
+              const left = amount(one),
+                right = amount(other);
               // No candidate wins when the pool mixes currencies.
               if (!left || !right || left.currency !== right.currency) return Number.NaN;
               return left.amount.compare(right.amount) * (best === "min" ? 1 : -1);
             }
           : undefined,
       difference:
-        numeric && config?.delta?.includes(name)
+        numeric && compared?.delta?.includes(name)
           ? (item, reference) => {
-              const diff = differenceOf(read(item), read(reference));
-              if (!diff || diff.change.isZero) return null;
-              const sign = diff.change.isPositive ? "+" : "";
+              const difference = differenceOf(read(item), read(reference));
+              if (!difference || difference.change.isZero) return null;
+              const { change, percent, currency } = difference;
+              const share =
+                percent === null ? null : numberTextOf(percent.toString(), locale);
               return (
                 <ComparisonDelta
-                  change={
-                    <>
-                      {sign}
-                      {format(diff.change.toString(), diff.currency)}
-                    </>
-                  }
+                  change={`${signOf(change)}${format(change.toString(), currency) ?? ""}`}
                   percent={
-                    diff.percent === null
+                    percent === null || share === null
                       ? undefined
-                      : (diff.percent.isPositive ? "+" : "") +
-                        numberTextOf(diff.percent.toString(), locale) +
-                        "%"
+                      : `${signOf(percent)}${share}%`
                   }
                 />
               );
@@ -201,7 +186,7 @@ function compareFieldsOf<T extends AnyRecord>(
               const value = valueAt(meta, row, name);
               const word = textOf(meta, name, value, locale);
               return word === null ? null : (
-                <Tag tone={fieldTones[String(value)] ?? "neutral"}>{word}</Tag>
+                <Tag tone={fieldTones[keyTextOf(value)] ?? "neutral"}>{word}</Tag>
               );
             }),
       ...widget,
@@ -209,6 +194,7 @@ function compareFieldsOf<T extends AnyRecord>(
   });
 }
 
+/** Each catalog face a list can draw, as web-ui's props; `undefined` for one it cannot. */
 export type CatalogLooks<T extends AnyRecord> = {
   titleOf: (row: T) => string;
   toneOf: ((row: T) => Tone) | undefined;
@@ -225,7 +211,6 @@ export type CatalogLooks<T extends AnyRecord> = {
 /** The catalog faces this list can draw, from the screen's config and the model. */
 export function catalogLooksOf<T extends AnyRecord>(asked: {
   listing: Listing<T>;
-  idOf: (row: T) => string;
   columns: readonly string[] | undefined;
   cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined;
   queue: true | EntityQueue<T> | undefined;
@@ -238,9 +223,9 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
   plan: EntityPlan<T> | undefined;
   views: readonly string[];
 }): CatalogLooks<T> {
-  const { listing, idOf, columns, cells, views } = asked;
+  const { listing, columns, cells, views } = asked;
   const { meta, locale } = listing;
-  const titleOf = titleOfRecord(listing, idOf);
+  const titleOf = (row: T) => recordNameOf(meta, row, locale);
   const toneOf = toneOfRecord(listing);
   const queueAsked = askedOf(asked.queue);
   const compareAsked = askedOf(asked.compare);
@@ -253,7 +238,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
 
   // Both faces already name the record in the header. Keep explicit fields
   // and custom cells, even when the application also uses them as titles.
-  const display = meta?.display || meta?.identity || "id";
+  const display = nameFieldOf(meta);
   const names = shownOf(meta, columns, undefined);
   const details = names.filter((name) => name !== display);
   const defaults = cells?.[display] || !details.length ? names : details;
@@ -281,7 +266,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
           titleOf,
           fields: (row) =>
             reviewNames.map((name) => ({
-              label: viewOf(meta, name, locale).label,
+              label: fieldLabelOf(meta, name, locale),
               value:
                 cells?.[name]?.(row) ??
                 textOf(meta, name, valueAt(meta, row, name), locale) ??
@@ -293,7 +278,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
   const rangeFor = (face: EntityTimeline<T> | EntityCalendar<T>) =>
     face.range
       ? (start: Date, end: Date) => {
-          listing.setViewport?.(periodOf(meta, face, start, end) as Expression<T>);
+          listing.setViewport?.(periodOf(meta, face, start, end));
           face.options?.onRangeChange?.(start, end);
         }
       : face.options?.onRangeChange;
@@ -329,7 +314,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             calendarDateOf(valueAt(meta, row, ganttAsked.end)) ??
             calendarDateOf(valueAt(meta, row, ganttAsked.start)) ??
             MISSING_DATE,
-          nameHeader: viewOf(meta, meta?.display || meta?.identity || "id", locale).label,
+          nameHeader: fieldLabelOf(meta, nameFieldOf(meta), locale),
           // The task name can be a button. A table cell can itself be a link or button.
           detailOf:
             detail === undefined
@@ -351,10 +336,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             calendarDateOf(valueAt(meta, row, timelineAsked.start)) ??
             MISSING_DATE,
           rowOf: (row) => categoryOf(meta, row, timelineAsked.row),
-          rows: categoriesOf(meta, timelineAsked.row, locale)?.map((one) => ({
-            id: one.id,
-            label: one.label,
-          })),
+          rows: categoriesOf(meta, timelineAsked.row, locale, listing.rows),
           ...timelineAsked.options,
           onRangeChange: rangeFor(timelineAsked),
         };

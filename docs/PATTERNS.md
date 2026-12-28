@@ -68,6 +68,16 @@ whole tree. See §1b.
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook
 (`useEntityList`, `useRecordScreen`), never mixed with its tree.
 
+**A root is a frame.** It reads what is written ONCE, with a function that draws nothing and is
+tested with no screen (`readRecordScreen`, `readEntityList`), asks each concern of its own hook, and
+hands web-ui the tree its parts resolve to. Two rules come from there:
+
+- **Nothing written is the default, whatever left it so.** `{sendsMail && <RecordScreen.Actions>…}`
+  where no mail is sent is a screen that adds nothing: the default one, never a blank record.
+- **A face written as a part adds to what the root asked of it** — `timeline={{ start, end, row }}`
+  on the root and `<EntityList.Timeline options={…} />` in the tree are one timeline —, and the part
+  wins where both speak.
+
 **What a root says of its record is a value, computed from the record.** A record screen's
 heading, pill and links are props of the root — `title`, `subtitle`, `tag`, `creating`, `moment`,
 `links`, `actions` —, never a slot the application writes by hand. What hangs off a record is
@@ -183,9 +193,23 @@ the root, never in every block.
 
 **A controller is one hook per concern.** When what a piece knows before it draws grows past one
 screenful, it is composed of hooks that each answer one question, in a folder beside it:
-`useEntityList` is `useListChoosing`, `useListOpening`, `useListFaces`, `useListGrouping`,
-`useListPaging` and `useListRowActions` (`web/list/entityList/`). Each takes what it reads as
-named arguments and returns named values; the controller only puts them in order.
+`useEntityList` is `useListChoosing`, `useListOpening`, `useListColumns`, `useListPivot`,
+`useListGrouping`, `useListPaging` and `useListRowActions` (`web/list/entityList/`). Each takes what
+it reads as named arguments and returns named values; the controller only puts them in order. One that
+keeps nothing is a plain function (`rowLooksOf`), and is tested as one. `useRecordScreen` is
+`useAuthorship`, `useNeighbours` and `useSaveAndNew`, with `headingOf` and `momentOf`
+(`web/workspace/recordScreen/`).
+
+**What the last draw handed is read through `useLatest`.** A handler or an effect that must call the
+function of NOW — not the one of the draw it was made in — keeps it with `useLatest(value)` and names
+it among its dependencies; `useLatestWriter` when a handler also writes it. Never a ref written in the
+middle of a draw: React may throw that draw away. What is read WHILE drawing is a value, never one of
+these.
+
+**No hook keeps a `mounted` flag around a `setState`.** React lets one on a component that left go by
+itself, and under `<Activity mode="hidden">` the flag loses the answer that comes meanwhile: the button
+stays busy for good. What must not land late says what it belongs to — the key of its question, the
+session it was asked by.
 
 **A hook that holds a conversation draws a session.** When what a hook keeps has an order — a read
 that may arrive late, a save that waits for a file, a draft, a discard in between —, refs and effects

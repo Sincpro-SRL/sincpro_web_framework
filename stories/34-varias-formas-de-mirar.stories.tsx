@@ -81,3 +81,18 @@ export const LaPlanillaMuestraLaPagina: Story = {
     await expect(planilla.scrollHeight).toBeLessThanOrEqual(planilla.clientHeight + 1);
   },
 };
+
+export const UnaCeldaVaciaNoEsUnaQueFalta: Story = {
+  render: function Render() {
+    const listing = useListing(facturas, { pageSize: 10 });
+    return (
+      <EntityList listing={listing} columns={["number", "notes", "tags"]} views={["sheet"]} />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const planilla = await within(canvasElement).findByRole("grid");
+    await within(planilla).findAllByText(/^F-2026-\d{4}$/);
+    // No invoice has a note, and most have no tag: written so, not values that are missing.
+    await expect(within(planilla).queryByText("falta")).toBeNull();
+  },
+};

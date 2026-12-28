@@ -1,6 +1,7 @@
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { changesOf } from "@sincpro/web-framework/core/edit";
 import { filesOver, holdsFile } from "@sincpro/web-framework/core/files";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   editableLines,
   lineIdentityOf,
@@ -144,7 +145,7 @@ export function storedOf(
   key: string,
 ): AnyRecord | null {
   if (typeof answer !== "object" || answer === null) return null;
-  const identity = meta?.get_id || meta?.identity || "id";
+  const identity = keyFieldOf(meta);
   const found = Object.values(answer).find(
     (one: unknown): one is AnyRecord =>
       typeof one === "object" &&

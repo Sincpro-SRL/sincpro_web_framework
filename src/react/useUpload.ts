@@ -10,6 +10,7 @@ import {
   type Uploads,
 } from "@sincpro/web-framework/core/files";
 import { useFramework } from "@sincpro/web-framework/react/context";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** A file on its way, as a screen draws it. */
@@ -62,45 +63,47 @@ export function useUpload(about: UploadAbout, own?: Uploads): Upload {
   const running = useRef<AbortController | null>(null);
   const last = useRef<File | null>(null);
   // The latest of what it is for: a send that starts later reads the record's id now.
-  const now = useRef({ about, uploads, transport });
-  now.current = { about, uploads, transport };
+  const now = useLatest({ about, uploads, transport });
   useEffect(() => () => running.current?.abort(), []);
 
-  const send = useCallback(async (file: File): Promise<Published | undefined> => {
-    const { about: target, uploads: where, transport: wire } = now.current;
-    // Where the bytes go is REST's transport: without it, nothing is sent.
-    if (where === undefined || wire === undefined) return undefined;
-    running.current?.abort();
-    const control = new AbortController();
-    running.current = control;
-    last.current = file;
-    setState({ ...IDLE, busy: true, percent: 0, name: file.name });
-    try {
-      const published = await sendFile(wire, where, file, target, {
-        signal: control.signal,
-        onProgress: (fraction) =>
-          !control.signal.aborted &&
-          setState((was) => ({ ...was, percent: percentOf(fraction) })),
-      });
-      if (control.signal.aborted) return undefined;
-      setState(IDLE);
-      return published;
-    } catch (error) {
-      if (!control.signal.aborted)
-        setState({
-          ...IDLE,
-          error: uploadRefusalOf(error),
-          retryable: isWorthSendingAgain(error),
-          name: file.name,
+  const send = useCallback(
+    async (file: File): Promise<Published | undefined> => {
+      const { about: target, uploads: where, transport: wire } = now.current;
+      // Where the bytes go is REST's transport: without it, nothing is sent.
+      if (where === undefined || wire === undefined) return undefined;
+      running.current?.abort();
+      const control = new AbortController();
+      running.current = control;
+      last.current = file;
+      setState({ ...IDLE, busy: true, percent: 0, name: file.name });
+      try {
+        const published = await sendFile(wire, where, file, target, {
+          signal: control.signal,
+          onProgress: (fraction) =>
+            !control.signal.aborted &&
+            setState((was) => ({ ...was, percent: percentOf(fraction) })),
         });
-      // Cancelled is not a failure: nothing is said. Another file in its place already says its
-      // own progress.
-      else if (running.current === control) setState(IDLE);
-      return undefined;
-    } finally {
-      if (running.current === control) running.current = null;
-    }
-  }, []);
+        if (control.signal.aborted) return undefined;
+        setState(IDLE);
+        return published;
+      } catch (error) {
+        if (!control.signal.aborted)
+          setState({
+            ...IDLE,
+            error: uploadRefusalOf(error),
+            retryable: isWorthSendingAgain(error),
+            name: file.name,
+          });
+        // Cancelled is not a failure: nothing is said. Another file in its place already says its
+        // own progress.
+        else if (running.current === control) setState(IDLE);
+        return undefined;
+      } finally {
+        if (running.current === control) running.current = null;
+      }
+    },
+    [now],
+  );
 
   const cancel = useCallback(() => {
     if (running.current === null) setState(IDLE);

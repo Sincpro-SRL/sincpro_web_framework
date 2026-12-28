@@ -3,8 +3,9 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { nameHeldBy } from "@sincpro/web-framework/core/present";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
-import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import {
   presentationOf,
@@ -64,13 +65,14 @@ export function useRelatedRecords<T extends AnyRecord>(
  *     }
  *     <RecordScreen.Related entity={dues} where={…} latest={12}><DuesByMonth /></RecordScreen.Related>
  */
-export function Related<T extends AnyRecord>(props: RelatedProps<T>) {
+export function Related<T extends AnyRecord>(props: RecordRelatedProps<T>) {
   const { reading } = useScreenState("Related");
   // A record that does not exist yet has none, and no key to ask by.
   return reading.isNew ? null : <RelatedCard {...props} />;
 }
 
-type RelatedProps<T extends AnyRecord> = {
+/** What a `<RecordScreen.Related>` takes: which records, and how each one reads here. */
+export type RecordRelatedProps<T extends AnyRecord> = {
   entity: Entity<T>;
   /** Which ones: read off the screen's record. */
   where: Expression | ((record: never) => Expression);
@@ -95,12 +97,12 @@ function RelatedCard<T extends AnyRecord>({
   row,
   empty,
   children,
-}: RelatedProps<T>) {
+}: RecordRelatedProps<T>) {
   const { reading } = useScreenState("Related");
   const selection = typeof where === "function" ? where(reading.record as never) : where;
   const asked = JSON.stringify(selection);
   const criteria = useMemo(
-    () => ({ selection: JSON.parse(asked), count: "exact" }) as Criteria<T>,
+    (): Criteria<T> => ({ selection: JSON.parse(asked) as Expression<T>, count: "exact" }),
     [asked],
   );
   // The latest `row`, read when a row is drawn: a function written inline must not make another
@@ -118,15 +120,13 @@ function RelatedCard<T extends AnyRecord>({
   const opening = useRecordOpening();
   const own = useBlockActions(reading);
   const named = title ?? nameOf(listing.meta, listing.locale);
+  // Whose they are, for the list opened from here.
+  const ownName = nameHeldBy(reading.meta, reading.record, reading.locale) ?? undefined;
   const total = listing.count?.value;
   const place = opening?.targets[0] ?? "page";
   const opens = opening !== null && opening.holds?.(entity.ref("")) !== false;
   const open = opens
-    ? (record: T) =>
-        opening.open(
-          entity.ref(String(record[listing.meta?.get_id || listing.meta?.identity || "id"])),
-          place,
-        )
+    ? (record: T) => opening.open(entity.ref(recordKeyOf(listing.meta, record)), place)
     : undefined;
   const { actions, beside, blocks } = aggregateParts(children);
   return (
@@ -141,9 +141,7 @@ function RelatedCard<T extends AnyRecord>({
             <Button
               size="sm"
               role="ghost"
-              onClick={() =>
-                opening.open(entity.listRef(selection, nameOfRecord(reading)), place)
-              }
+              onClick={() => opening.open(entity.listRef(selection, ownName), place)}
             >
               {frameworkCopy().record.seeAll}
             </Button>
@@ -172,10 +170,4 @@ function RelatedCard<T extends AnyRecord>({
       )}
     </FormSection>
   );
-}
-
-/** The record's own name, for the list opened from it. */
-function nameOfRecord({ meta, record }: ReadyRecord<AnyRecord>): string | undefined {
-  const named = meta?.display ? record[meta.display] : undefined;
-  return typeof named === "string" && named !== "" ? named : undefined;
 }

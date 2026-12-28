@@ -91,6 +91,7 @@ type TimelineAnswer = {
   position?: string;
 };
 
+/** Who reads a record's conversation, and what they may write in it. */
 export type EntityConversationOptions = {
   /** Who reads — the `author` the server stamps a message with: what makes a message `mine`
    *  and a reaction the viewer's. */

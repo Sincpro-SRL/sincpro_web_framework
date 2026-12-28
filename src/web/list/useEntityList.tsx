@@ -6,6 +6,7 @@ import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
 import { explain } from "@sincpro/web-framework/core/explain";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import {
@@ -13,46 +14,38 @@ import {
   useChosenGroups,
 } from "@sincpro/web-framework/react/useSelection";
 import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
-import type { OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
+import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/catalogLooks";
 import {
   purposeOf,
   useListChoosing,
 } from "@sincpro/web-framework/web/list/entityList/choosing";
-import { useListFaces } from "@sincpro/web-framework/web/list/entityList/faces";
-import { useListGrouping } from "@sincpro/web-framework/web/list/entityList/grouping";
-import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/looks";
+import { useListColumns } from "@sincpro/web-framework/web/list/entityList/columns";
+import {
+  type DrawnSelection,
+  selectionInGroups,
+  useListGrouping,
+} from "@sincpro/web-framework/web/list/entityList/grouping";
 import { useListOpening } from "@sincpro/web-framework/web/list/entityList/opening";
 import { useListPaging } from "@sincpro/web-framework/web/list/entityList/paging";
+import { useListPivot } from "@sincpro/web-framework/web/list/entityList/pivot";
 import {
   configuredViews,
   emptyOf,
   type EntityListProps,
-  EVERY_VIEW,
   NO_COMMANDS,
+  viewsOf,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
+import { rowLooksOf } from "@sincpro/web-framework/web/list/entityList/rowLooks";
+import {
+  listStateOf,
+  shownReadingOf,
+} from "@sincpro/web-framework/web/list/entityList/shown";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-
-export type {
-  EditableColumns,
-  EntityCalendar,
-  EntityCompare,
-  EntityEmpty,
-  EntityFace,
-  EntityGantt,
-  EntityListProps,
-  EntityListSet,
-  EntityMap,
-  EntityPlan,
-  EntityQueue,
-  EntityReview,
-  EntityTimeline,
-  NamedFilter,
-  View,
-} from "@sincpro/web-framework/web/list/entityList/props";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 /**
  * What the list's tree wrote besides its props — `EntityList.RowActions`, `.SelectionActions`,
@@ -72,35 +65,6 @@ export type ListContributions<T extends AnyRecord> = {
   /** The cells `EntityList.Column` wrote: over the `cells` prop. */
   cells?: Readonly<Record<string, (row: T) => ReactNode>> | undefined;
 };
-
-/**
- * The cells as the table keeps them: one function per field, the same while the fields are, each
- * calling the screen's latest. So `cells` needs no memo — an inline object closing over state
- * is read fresh on every draw without rebuilding the table's columns.
- */
-function useStableCells<T>(
-  cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined,
-): Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined {
-  const now = useRef(cells);
-  now.current = cells;
-  const names =
-    cells === undefined
-      ? ""
-      : Object.keys(cells)
-          .filter((name) => cells[name] !== undefined)
-          .join("\u0000");
-  return useMemo(
-    () =>
-      names === ""
-        ? undefined
-        : Object.fromEntries(
-            names
-              .split("\u0000")
-              .map((name) => [name, (row: T) => now.current?.[name]?.(row) ?? null]),
-          ),
-    [names],
-  );
-}
 
 /** The branches of the listing as web-ui's table opens them. */
 function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
@@ -139,8 +103,11 @@ const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
  * | ----------------------------------------------------- | ------------------- |
  * | why it is open, what is chosen and what is done to it | `useListChoosing`   |
  * | what a row does, where its record opens, «Nuevo»      | `useListOpening`    |
- * | the columns, the sheet, a row's facts, cards, pivot   | `useListFaces`      |
- * | the groups the server counts, what failed             | `useListGrouping`   |
+ * | the columns, the sheet's, what the faces sort by      | `useListColumns`    |
+ * | a row's facts, its card, its tile                     | `rowLooksOf`        |
+ * | the set crossed by two fields                         | `useListPivot`      |
+ * | the groups the server counts                          | `useListGrouping`   |
+ * | what is on screen: waited for, refused, asked again   | `shownReadingOf`    |
  * | the way through the set, the totals at the foot       | `useListPaging`     |
  * | a row's Commands, the trash, reordering by hand       | `useListRowActions` |
  *
@@ -149,7 +116,7 @@ const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
  */
 export function useEntityList<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
+  Operations extends EntityOperations = EntityOperations,
 >(
   {
     listing,
@@ -196,7 +163,7 @@ export function useEntityList<
     timeline,
     map,
     plan,
-  }: EntityListProps<T, O>,
+  }: EntityListProps<T, Operations>,
   /** The faces the screen's tree writes, when it writes one (`EntityList.Table`…). */
   writtenViews?: readonly string[],
   /** What the tree wrote besides — actions, columns (`EntityList.tsx` collects them). */
@@ -207,22 +174,14 @@ export function useEntityList<
   const reloading = useAutoReload(autoReload, { entity: listing.entity });
   const columns =
     askedColumns ?? definition?.columns ?? presentationOf(listing.entity).columns;
-  const extra = configuredViews({
-    pivot,
-    queue,
-    compare,
-    review,
-    calendar,
-    gantt,
-    timeline,
-    map,
-    plan,
+  const catalogAsked = { queue, compare, review, calendar, gantt, timeline, map, plan };
+  const views = viewsOf({
+    asked: askedViews,
+    written: writtenViews,
+    named: definition?.views,
+    configured: configuredViews({ pivot, ...catalogAsked }),
+    embedded,
   });
-  const views =
-    askedViews ??
-    writtenViews ??
-    definition?.views ??
-    (embedded ? ["table"] : extra.length === 0 ? EVERY_VIEW : [...EVERY_VIEW, ...extra]);
   const recent =
     askedRecent === false
       ? undefined
@@ -231,11 +190,11 @@ export function useEntityList<
         : askedRecent;
   const { meta, locale } = listing;
   const written = contributed.cells;
-  const cellsNow = useStableCells<T>(
-    written === undefined ? cells : cells === undefined ? written : { ...cells, ...written },
+  const cellsNow = useMemo(
+    () => (written === undefined ? cells : { ...cells, ...written }),
+    [cells, written],
   );
-  const identity = meta?.identity ?? "id";
-  const idOf = (row: T) => String(row[identity]);
+  const idOf = (row: T) => recordKeyOf(meta, row);
   const [present, setPresent] = useState<string>(views[0] ?? "table");
   /** How the person left the columns: as they arranged them here, or as the view they opened. */
   const [columnsLeft, setColumnsLeft] = useState<Pick<SavedLook, "columns" | "layout">>({});
@@ -298,29 +257,30 @@ export function useEntityList<
   const trail = crumbs ?? (embedded || api === undefined ? undefined : ownCrumbs(following));
 
   // 5. The set read several ways, grouped, and walked through.
-  const face = useListFaces({
+  const table = useListColumns({
     listing,
     api,
-    idOf,
     columns,
     cells: cellsNow,
     yesNo,
-    choosing,
-    refOf: opening.refOf,
-    elsewhere: opening.elsewhere,
-    opens: opening.opens,
-    openInOf: opening.openInOf,
-    present,
-    views,
-    pivot,
+    editable,
     columnsLeft,
     embedded,
-    editable,
+    choosing,
+    trailKey: opening.trailKey,
   });
+  const looks = rowLooksOf({
+    listing,
+    columns: table.columns,
+    naming: table.naming,
+    openInOf: opening.openInOf,
+  });
+  const isPivot = present === "pivot" && views.includes("pivot");
+  const crossing = useListPivot(listing, pivot, isPivot);
   const grouping = useListGrouping({
     listing,
     sums,
-    columns: face.columns,
+    columns: table.columns,
     present,
     idOf,
   });
@@ -335,33 +295,16 @@ export function useEntityList<
   useEffect(() => {
     tree?.show(showsTree);
   });
-  // A grouped list chooses a group whole from its band, and answers for a row by the group it
-  // is drawn in — a row of a group chosen whole is chosen without its key ever being ticked.
-  const selection =
+  const selection: DrawnSelection<T> | undefined =
     chosen.selection === undefined || !grouping.grouped
       ? chosen.selection
-      : {
-          ...chosen.selection,
-          has: (id: string) => chosen.chosen.isChosen(id, grouping.pathOfRow(id)),
-          toggle: (id: string) => chosen.chosen.toggle(id, grouping.pathOfRow(id)),
-          count: chosen.chosen.size ?? 0,
-          groups: {
-            state: (key: string) => {
-              const group = grouping.chosenGroupOf(key);
-              return group === undefined ? false : chosen.chosen.groupState(group.path);
-            },
-            toggle: (key: string) => {
-              const group = grouping.chosenGroupOf(key);
-              if (group !== undefined) chosen.chosen.toggleGroup(group);
-            },
-          },
-        };
+      : selectionInGroups(chosen.selection, chosen.chosen, grouping);
   const { totalled, paging } = useListPaging({
     listing,
     groups: grouping.groups,
     grouped: grouping.grouped,
     records: grouping.records,
-    columns: face.columns,
+    columns: table.columns,
     embedded,
     present,
   });
@@ -379,25 +322,20 @@ export function useEntityList<
 
   const catalog = catalogLooksOf({
     listing,
-    idOf,
     columns,
     cells: cellsNow,
-    queue,
-    compare,
-    review,
-    calendar,
-    gantt,
-    timeline,
-    map,
-    plan,
+    ...catalogAsked,
     views,
   });
 
-  const { groups, grouped, failure } = grouping;
-  const refreshing = grouped
-    ? groups.status === "loading" && groups.buckets.length > 0
-    : listing.status === "loading" &&
-      (listing.rows.length > 0 || listing.viewport !== undefined);
+  const { groups, grouped } = grouping;
+  const state = listStateOf(
+    shownReadingOf({
+      listing,
+      groups: grouped ? groups : null,
+      crossing: isPivot ? crossing : null,
+    }),
+  );
   return {
     listing,
     meta,
@@ -420,36 +358,15 @@ export function useEntityList<
       // The whole order, as web-ui shows and sets it: ⇧-click on a header adds a field, the sort
       // menu reorders them — the same list the criteria builder writes. While the rows can be
       // dragged the order shown IS their position: no column sort.
-      sort: rows.reorder.move === undefined ? face.sortStates : [],
+      sort: rows.reorder.move === undefined ? table.sort : [],
       // The faces with no headers sort too, on the server. Not inside a record or a panel: a
       // handful of rows has no «Ordenar» to offer, and the table's headers still sort.
-      ...(embedded ? {} : { sortable: face.sortable }),
+      ...(embedded ? {} : { sortable: table.sortable }),
       onSortChange: (next: readonly { key: string; direction: "asc" | "desc" }[]) =>
         listing.orderBy(
           next.map((one) => ({ field: one.key, descending: one.direction === "desc" })),
         ),
-      state: {
-        // Only the FIRST reading shows the skeleton. Refining keeps the rows on screen until the
-        // server answers — a row that vanished under the pointer lost a click — and `refreshing`
-        // draws a quiet bar over them: asking, not gone.
-        loading: grouped
-          ? groups.status === "loading" && groups.buckets.length === 0
-          : listing.status === "loading" &&
-            listing.rows.length === 0 &&
-            listing.viewport === undefined,
-        refreshing,
-        error:
-          failure === null
-            ? null
-            : [failure.heading, failure.sentence].filter(Boolean).join(". "),
-        // Offered only when asking again can help: «you have no access» does not change.
-        onRetry:
-          failure?.retryable === true
-            ? grouped
-              ? groups.reload
-              : listing.reload
-            : undefined,
-      },
+      state,
       filtered: listing.selection !== undefined || listing.text !== "",
       empty: emptyOf(empty, frameworkCopy().list),
       ...(selection === undefined ? {} : { selection }),
@@ -460,7 +377,7 @@ export function useEntityList<
     bar: {
       autoReload,
       reloading,
-      refreshing,
+      refreshing: state.refreshing,
       trail,
       title: title ?? definition?.title ?? nameOf(meta, locale),
       description: description ?? definition?.description,
@@ -475,7 +392,7 @@ export function useEntityList<
         ? undefined
         : {
             list: definition?.key ?? listing.entity.kind,
-            look: { face: present, layout: face.columnsLayout },
+            look: { face: present, layout: table.layout },
             onLook: (look: SavedLook) => {
               if (views.includes(look.face)) setPresent(look.face);
               setColumnsLeft({ columns: look.columns, layout: look.layout });
@@ -486,7 +403,7 @@ export function useEntityList<
       drawn: opening.started.drawn,
       creating: opening.started.creating,
       /** The windows of the actions given with their own (`DockedAction`). */
-      dialogs: opening.started.dialogs,
+      dialogs: [opening.started.dialogs, chosen.dialogs],
       /** The window of «Change a field…», while it is open. */
       window: chosen.window,
       startDock: opening.started.dock,
@@ -495,9 +412,9 @@ export function useEntityList<
     },
     /** The faces' pieces: the same set read as a table, rows, a sheet, a pivot, cards, tiles. */
     face: {
-      columns: face.columns,
+      columns: table.columns,
       arrangeable: arrangeable ?? (keepsViews && own && savedViews !== undefined),
-      columnsLayout: face.columnsLayout,
+      columnsLayout: table.layout,
       arrangeColumns: (layout: ColumnLayout) => setColumnsLeft({ layout }),
       totalled,
       rowActions: rows.rowActions,
@@ -506,12 +423,12 @@ export function useEntityList<
       tree:
         tree?.isShown === true && branches !== undefined ? tableTreeOf(branches) : undefined,
       detail,
-      rowOf: face.rowOf,
-      sheetColumns: face.sheetColumns,
-      tones: face.tones,
-      folded: face.folded,
-      cardOfRow: face.cardOfRow,
-      tileOfRow: face.tileOfRow,
+      rowOf: looks.rowOf,
+      sheetColumns: table.sheetColumns,
+      tones: presentationOf(listing.entity).tones,
+      folded: crossing.pivot,
+      cardOfRow: looks.cardOf,
+      tileOfRow: looks.tileOf,
       faces: faces ?? [],
     },
     /** The catalog faces: field names mapped onto web-ui's functions over the record. */

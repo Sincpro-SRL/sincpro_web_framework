@@ -3,18 +3,18 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldMetaOf, textOf, valueAt, viewOf } from "@sincpro/web-framework/core/present";
+import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { lineIdentityOf, lineKey } from "@sincpro/web-framework/core/lines";
+import { textOf, viewOf } from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import {
   entityFor,
+  isKeyValue,
   type RelationField,
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
 import { holdsRichText } from "@sincpro/web-framework/core/richText";
 import { useEntityFor, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
-import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
 import {
   type ChoiceTones,
   type PartLook,
@@ -23,15 +23,9 @@ import {
   tonesOver,
 } from "@sincpro/web-framework/web/entity/presentation";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
+import { PointedRecord } from "@sincpro/web-framework/web/record/PointedRecord";
 import { RichTextFact } from "@sincpro/web-framework/web/record/richText";
-import {
-  type DockAction,
-  List,
-  type OpenTarget,
-  RelationValue,
-  type RowAction,
-  type SheetField,
-} from "@sincpro/web-ui";
+import { type DockAction, List, type RowAction, type SheetField } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";
 
 /**
@@ -55,6 +49,11 @@ import { type ReactNode, useState } from "react";
 
 const EMPTY = "—";
 
+/**
+ * A record's fields as `Record.Facts` takes them: each one's word and its value as text, a link
+ * when it points at a record. The props of a slot, never a component around it: web-ui finds
+ * its slots by type.
+ */
 export function factsOf<T extends AnyRecord>(
   record: T,
   meta: Meta | null | undefined,
@@ -86,17 +85,16 @@ export function factsOf<T extends AnyRecord>(
         // A field of an embedded value is named by its path: `recibo.numero`.
         (textOf(meta, name, valueAt(meta, record, name), options.locale) ?? EMPTY)
       ),
-      ...(view.help === undefined ? {} : { hint: view.help }),
+      hint: view.help,
       ...(name === meta?.identity ? { mono: true } : {}),
     };
   });
 }
 
 /**
- * A many2one read as a fact: the name of the record it points at, as a link that opens it where
- * the view says (`RecordOpening`: the workspace's places, «Abrir en…») — when the application
- * declared its entity. A key alone (`EntityID[Tenant]`) is named by key (`useNameOf`). Of an
- * entity nobody declared, it is the text it always was.
+ * A many2one read as a fact: the record it points at, as a link that opens it where the view says
+ * — when the application declared its entity. Of an entity nobody declared, it is the text it
+ * always was.
  *
  * Context: a fact a person read as «Globex Bolivia» led nowhere, so an application wrote its own
  * link for «this payment's member», or misused a smart button for it. A component inside the
@@ -106,7 +104,7 @@ function RelationFact({
   record,
   meta,
   name,
-  relation,
+  relation: { key, relation, target: aggregate, held },
   locale,
 }: {
   record: AnyRecord;
@@ -115,41 +113,26 @@ function RelationFact({
   relation: RelationField;
   locale: string | undefined;
 }) {
-  const target = useEntityFor(relation.target);
-  const opening = useRecordOpening();
-  const raw = record[relation.key];
-  const key = raw === null || raw === undefined ? "" : String(raw);
-  const asked = useNameOf(relation.held ? undefined : target, key);
-  if (target === undefined || key === "")
-    return <>{textOf(meta, name, record[name], locale) ?? EMPTY}</>;
-  const held = relation.held
-    ? textOf(meta, relation.relation, record[relation.relation], locale)
-    : null;
-  // A person reads as their face and name; their card opens their record.
-  if (isPersonEntity(target))
-    return (
-      <PersonValue
-        target={target}
-        id={key}
-        name={held ?? asked ?? key}
-        held={relation.held ? (record[relation.relation] as AnyRecord | null) : null}
-        opening={opening}
-      />
-    );
+  const target = useEntityFor(aggregate);
+  const id = valueAt(meta, record, key);
+  if (target === undefined || !isKeyValue(id))
+    return <>{textOf(meta, name, valueAt(meta, record, name), locale) ?? EMPTY}</>;
   return (
-    <RelationValue
-      name={held ?? asked ?? key}
-      onOpenIn={
-        opening === null ? undefined : (to: OpenTarget) => opening.open(target.ref(key), to)
-      }
-      openTargets={opening?.targets}
+    <PointedRecord
+      target={target}
+      id={String(id)}
+      meta={meta}
+      locale={locale}
+      relation={relation}
+      held={valueAt(meta, record, relation)}
+      isHeld={held}
     />
   );
 }
 
 /** How many records a relation of this record holds — the TOTAL, not the page it brought. */
 export function countOf(record: AnyRecord, name: string): number {
-  return relatedOf(record[name]).count.value;
+  return relatedOf(valueAt(null, record, name)).count.value;
 }
 
 /**
@@ -181,10 +164,42 @@ export function usePartLook<T extends AnyRecord>(
   const columns = own.columns ?? declared.columns ?? itself.columns;
   const tones = tonesOver<T>(itself.tones, declared.tones, own.tones);
   return {
-    ...(columns === undefined ? {} : { columns: columns }),
-    ...(tones === undefined ? {} : { tones }),
+    columns,
+    tones,
   };
 }
+
+/**
+ * What a `<RecordLines>` takes: the record, which of its relations, and how its parts are
+ * drawn.
+ */
+export type RecordLinesProps<T extends AnyRecord> = {
+  /** The record they are parts of. */
+  record: AnyRecord;
+  /** Its model. */
+  meta: Meta | null | undefined;
+  /** Which of its relations. */
+  name: string;
+  /** The record's entity, whose presentation says how these rows look (`parts`). Without it,
+   *  the provider's entity of the model's aggregate. */
+  entity?: Entity | undefined;
+  /** The fields of a part shown, in this order. Without it, the ones declared for them
+   *  (`presented(entity, { parts })`), or the model's. */
+  columns?: readonly string[];
+  /** The cells that are not plain text, by field name. */
+  cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
+  /** The colour of each value of a choice of a row, over what the entities declared. */
+  tones?: ChoiceTones<T> | undefined;
+  /** The language its words are read in (`"es"`). */
+  locale?: string | undefined;
+  /** A part was pressed. */
+  onOpen?: (row: T) => void;
+  /** What a row's part can be acted on with — a Command of the record. */
+  rowActions?: (row: T) => readonly RowAction[];
+  /** What is done to several parts at once; giving it makes the parts choosable. Handed the
+   *  chosen parts, and `clear` to drop the choice once done. */
+  selectionActions?: (chosen: readonly T[], clear: () => void) => readonly DockAction[];
+};
 
 /**
  * A one2many / many2many of the record, as an embedded list.
@@ -225,31 +240,15 @@ export function RecordLines<T extends AnyRecord>({
   onOpen,
   rowActions,
   selectionActions,
-}: {
-  record: AnyRecord;
-  meta: Meta | null | undefined;
-  name: string;
-  /** The record's entity, whose presentation says how these rows look (`parts`). Without it,
-   *  the provider's entity of the model's aggregate. */
-  entity?: Entity | undefined;
-  columns?: readonly string[];
-  cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
-  /** The colour of each value of a choice of a row, over what the entities declared. */
-  tones?: ChoiceTones<T> | undefined;
-  locale?: string | undefined;
-  onOpen?: (row: T) => void;
-  /** What a row's part can be acted on with — a Command of the record. */
-  rowActions?: (row: T) => readonly RowAction[];
-  /** What is done to several parts at once; giving it makes the parts choosable. Handed the
-   *  chosen parts, and `clear` to drop the choice once done. */
-  selectionActions?: (chosen: readonly T[], clear: () => void) => readonly DockAction[];
-}) {
+}: RecordLinesProps<T>) {
   const look = usePartLook<T>(meta, name, { entity, columns, tones });
-  const related = relatedOf<T>(record[name]);
-  const definition = meta?.fields[name]?.definition ?? describeRows(related.items);
-  const identity = definition.identity || "id";
+  const related = relatedOf<T>(valueAt(meta, record, name));
+  const field = fieldMetaOf(meta, name);
+  const definition = field?.definition ?? describeRows(related.items);
   const copy = frameworkCopy();
-  const keyOf = (row: T) => String(row[identity]);
+  // A value of the record has no identity, and what `describeRows` takes for one is a guess: each
+  // row is told apart by its own, else by being that row.
+  const keyOf = (row: T) => lineKey(row, lineIdentityOf(field));
   // The choice is the screen's moment, not the record's: held here, by key, and dropped of the
   // keys no longer among the parts (a part the Command removed is not chosen any more).
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
@@ -295,7 +294,7 @@ export function RecordLines<T extends AnyRecord>({
           columns={columnsOf<T>(definition, look.columns, {
             locale,
             ...(cells ? { cells } : {}),
-            ...(look.tones === undefined ? {} : { tones: look.tones }),
+            tones: look.tones,
           })}
           rowActions={rowActions}
         />

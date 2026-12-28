@@ -1,9 +1,11 @@
 "use client";
 
 import type { AnyRecord } from "@sincpro/criteria";
+import { fieldNameOf } from "@sincpro/web-framework/core/fieldPlace";
 import { lineIdentityOf, lineKey } from "@sincpro/web-framework/core/lines";
 import { placeLabelOf } from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
+import { isPlaceOf } from "@sincpro/web-framework/core/relation";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { FormProblems, goToRow, revealField } from "@sincpro/web-ui";
 import { useEffect, useRef, useState } from "react";
@@ -41,16 +43,18 @@ export function Problems() {
   const paths = Object.keys(errors);
 
   /** The field that says `path`: the place itself (`receipt/number`), else the one that holds it
-   *  (`lines` of `lines/1/quantity`) — this record's, never another's drawn beside it. */
+   *  (`lines` of `lines/1/quantity`, `customer` of `customer_id`) — this record's, never another's
+   *  drawn beside it. */
   function fieldOf(path: string): HTMLElement | undefined {
     const own = mark.current?.closest(AGGREGATE) ?? null;
     const screen = own ?? mark.current?.closest("article") ?? document;
     const drawn = [...screen.querySelectorAll<HTMLElement>("[data-field-name]")].filter(
       (one) => one.closest(AGGREGATE) === own,
     );
+    const nameOf = (one: HTMLElement) => one.dataset["fieldName"] ?? "";
     return (
-      drawn.find((one) => one.dataset["fieldName"] === path) ??
-      drawn.find((one) => path.startsWith(`${one.dataset["fieldName"] ?? ""}/`))
+      drawn.find((one) => nameOf(one) === path) ??
+      drawn.find((one) => isPlaceOf(meta, fieldNameOf(nameOf(one)), path))
     );
   }
 

@@ -25,6 +25,7 @@
  */
 
 import { type AnyRecord, type Meta, parseOrder, type Sort } from "@sincpro/criteria";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 
 /** The widget that marks a field as the record's position by hand. */
 export const HANDLE_WIDGET = "handle";
@@ -32,6 +33,7 @@ export const HANDLE_WIDGET = "handle";
 /** The room left between two positions: a thousand moves between them before a respacing. */
 export const GAP = 1000;
 
+/** What a list ordered by hand is ordered by, and among which rows a row may move. */
 export type Reordering = {
   /** The position field. */
   handle: string;
@@ -57,9 +59,9 @@ export function reorderingOf(
   const handle = handleOf(meta);
   if (handle === undefined || meta == null) return undefined;
   const active = order.length > 0 ? order : parseOrder(meta.default_order ?? "");
-  const at = active.findIndex((sort) => String(sort.field) === handle);
+  const at = active.findIndex((sort) => sort.field === handle);
   if (at < 0 || active[at]?.descending === true) return undefined;
-  return { handle, group: active.slice(0, at).map((sort) => String(sort.field)) };
+  return { handle, group: active.slice(0, at).map((sort) => sort.field) };
 }
 
 const positionOf = (row: AnyRecord, handle: string): number => {
@@ -91,18 +93,19 @@ export function movesFor<T extends AnyRecord>(
     before === id ||
     (following === undefined ? before === null : before === keyOf(following));
   if (moved === undefined || stays) return [];
-  const groupOf = (row: T) => JSON.stringify(group.map((field) => row[field] ?? null));
+  const groupOf = (row: T) =>
+    JSON.stringify(group.map((field) => valueAt(null, row, field) ?? null));
   const own = groupOf(moved);
   const rest = rows.filter((row) => keyOf(row) !== id);
   const at = before === null ? rest.length : rest.findIndex((row) => keyOf(row) === before);
   if (at < 0) return [];
   const above = rest[at - 1];
   const below = rest[at];
-  const prev = above !== undefined && groupOf(above) === own ? above : undefined;
+  const previous = above !== undefined && groupOf(above) === own ? above : undefined;
   const next = below !== undefined && groupOf(below) === own ? below : undefined;
-  if (prev === undefined && next === undefined) return "elsewhere";
+  if (previous === undefined && next === undefined) return "elsewhere";
 
-  const low = prev === undefined ? undefined : positionOf(prev, handle);
+  const low = previous === undefined ? undefined : positionOf(previous, handle);
   const high = next === undefined ? undefined : positionOf(next, handle);
   if (low === undefined && high !== undefined) return [{ id, value: high - GAP }];
   if (high === undefined && low !== undefined) return [{ id, value: low + GAP }];

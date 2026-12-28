@@ -7,6 +7,19 @@ import type { BatchCommandState } from "@sincpro/web-framework/react/useBatchCom
 import { Button, Callout, ProgressBar, RecordLink } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
+/** What a `<BatchProgress>` takes: the batch, and how its records are named and opened. */
+export type BatchProgressProps<Answer> = {
+  /** Resolve a display name from the key, even when the record is off the current page. */
+  labelOf?: (key: string) => ReactNode;
+  /** The host decides where a failed record opens. The result remains available. */
+  onOpen?: (key: string) => void;
+  /** The batch it follows: `useBatch(…)`, `useBatchCommand(…)`. */
+  batch: Pick<
+    BatchCommandState<Answer>,
+    "running" | "progress" | "result" | "error" | "retry" | "stop" | "reset"
+  >;
+};
+
 /**
  * A batch running once per record — a Command, or a change of its fields (`useBatchEdit`) —, drawn: how far it is while it runs, then what became of
  * each — «2 hechos · 1 falló», every failure named by its record and its reason, «Reintentar los
@@ -19,20 +32,11 @@ import type { ReactNode } from "react";
  * by name, with the server's reason —, not a count. web-ui draws (`ProgressBar`, `Callout`); the
  * words are the framework's copy, the reasons the server's (`explain`).
  */
-export function BatchProgress<R>({
+export function BatchProgress<Answer>({
   batch,
   labelOf,
   onOpen,
-}: {
-  /** Resolve a display name from the key, even when the record is off the current page. */
-  labelOf?: (key: string) => ReactNode;
-  /** The host decides where a failed record opens. The result remains available. */
-  onOpen?: (key: string) => void;
-  batch: Pick<
-    BatchCommandState<R>,
-    "running" | "progress" | "result" | "error" | "retry" | "stop" | "reset"
-  >;
-}) {
+}: BatchProgressProps<Answer>) {
   const copy = frameworkCopy().batch;
   const { running, progress, result, error } = batch;
 

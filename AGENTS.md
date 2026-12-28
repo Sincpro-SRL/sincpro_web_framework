@@ -46,7 +46,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 | `src/core/`            | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                                                            | `@sincpro/criteria`, `@sincpro/client-framework`                                           |
 | `src/react/`           | hooks and the provider — state, no drawing                                                                                                                              | `core/`, React, `@sincpro/criteria-react`                                                  |
 | `src/web/entity/`      | what a list and a record both need of an entity: its presentation, its actions, its controls and pickers, its records to choose                                         | everything above, web-ui — NOT composer                                                    |
-| `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                                                    | everything above, web-ui, composer                                                         |
+| `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model; `entityList/`: its parts and a hook per concern, a file each                                      | everything above, web-ui, composer                                                         |
 | `src/web/record/`      | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                    |
 | `src/web/interaction/` | a process of the server, shared: `InteractionScreen` and its parts                                                                                                      | everything above, web-ui — NOT composer                                                    |
 | `src/web/board/`       | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer                                                    |
@@ -70,6 +70,9 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **An assertion never silences the compiler** (eslint, in `src/`): no `as unknown as` — type what is
   built, or say in an `eslint-disable` why it cannot be. A type is imported and re-exported as one
   (`import type {…}`): with `verbatimModuleSyntax`, `import { type X }` still loads the module.
+- **A name has one door, its folder's `index.ts`, and no value goes untyped** (eslint, in `src/`): no
+  other module re-exports one; an `any` — what `JSON.parse`, `Array.isArray` or a loose `Map` answers —
+  is given its type where it comes in; a promise nobody waits for says so (`void`).
 - **Built for millions.** Never filter, order, count or group on the page; never grow a page
   without a ceiling (`pages` is the default paging); never fetch a whole table to search it.
   A new collection piece proves it on story 15's 200 000 rows.
@@ -103,7 +106,16 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   `mergeProps` keeps the other value when one is `undefined`. A spread also hides a prop the
   component does not take — two were found that way (a `title` on React Aria's `Tag`, and a
   `loadModel` the criteria builder dropped). A conditional spread is right only after a
-  `{...rest}` that can carry the same key, and in a DATA object read with `in`.
+  `{...rest}` that can carry the same key, and in a DATA object read by its keys. Lint keeps it
+  (`sincpro/undefined-is-absent`, in `eslint.config.js`) and `--fix` writes it.
+- **A piece explains itself where an editor shows it**: on the function or the component, not on the
+  first type of its file, and each prop says what it is. The props of a generic component have a
+  name exported beside it (`EntityPickerProps`), and those of a generic part too
+  (`RecordRelatedProps`), as `ComponentProps<typeof EntityPicker>` loses the record's type:
+  `tests/apiStandards.test.ts` keeps it.
+- **A root that mounts another hands on whole what it does not read itself**: `SincproAppProps` is the
+  provider's and its own. Listed one by one, two of the provider's never reached an application
+  (`savedViews`, `notices`).
 
 ## Known traps
 
@@ -207,6 +219,16 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   `warnings` (sincpro_framework 3.28.2 — `fields`/`advice` before). The fake server in
   `stories/support/servidor.ts` must speak the REAL contract: when it spoke its own (`text`,
   `expected`), the stories passed while the real backend drew empty warnings and refused drafts.
+- **A relation to one and its key are ONE field with two names** (`fieldAliasesOf`): the model asks
+  for `customer_id`, a screen writes `customer`, the server refuses either. Never compare names with
+  `===` or `includes`: `isPlaceOf(meta, name, place)` answers it, for a part of an embedded value and
+  a line's cell too; hand every name to `errorAt` / `adviceAt`. A wizard that compared them held
+  «Next» for a customer already chosen. A field's word is `fieldLabelOf`, never criteria's `labelOf`
+  (it knows no paths, and a key with no label is its own name).
+- **An edit outside a record's frame says what happened to it with `EditNotices`** (a kept draft, a
+  conflict), and what no field on it says with `UnsaidNotices drawn={…}`: a refusal of the whole
+  record or of a field nobody draws there. A cell, a wizard or a block that says only its fields'
+  refusals looks saved when it is not.
 - **Lines travel whole and in order; a new line has NO id** (`core/lines`). Its key lives apart
   (`lineKey`, carried with `sameLine`, matched by position with `linesAnswered`). Never invent a
   per-line command: add, remove, undo and reorder are the screen's. A page of lines is never
@@ -412,16 +434,30 @@ RECORD_SEQUENCES=1`.
   search bar all took the same id and the relation's name.
 - **`aria-label` only where nothing names the control** (`FieldControl.standalone`, a cell): inside
   a `Field` React Aria reads both and the name doubles («Precio Precio»).
-- **Where a line is written is ONE decision, `addingOf`**: the table when every field a person
-  writes fits a cell, the dialog otherwise — never force «inline». A many2one fits only when its
-  entity is declared, and it resolves by the entity's `aggregate` or its meta already read:
-  declare `aggregate` in `entity()` or preload the meta, or the line falls to the dialog.
+- **Where a line is written is ONE decision, `addingOf`**: the table when every column a person
+  writes fits a cell and nothing required has none, the dialog otherwise — never force «inline». A
+  many2one fits only when its entity is declared, and it resolves by the entity's `aggregate` or its
+  meta already read: declare `aggregate` in `entity()` or preload the meta, or the line falls to the
+  dialog.
+- **A field of a form is drawn by ONE function, `fieldByKind`** (`web/record/recordField`), over what
+  holds it (`FieldsHolder`): a record's form and a line's dialog. What only a record has — its
+  lines, a related list, a file sent apart — is `RecordField`'s. The dialog had a chain of its own
+  and drew a photo as «[object Object]» in a text box, where a letter replaced it.
+- **What a value is edited with is read by `valueModelOf`**, whole — type, widget, choices, currency
+  — and handed to `ValueControl`: a form, a cell, what an action asks. Read apart they disagreed.
+- **What a handler reads of the last draw goes through `useLatest`**, never a ref written in the middle
+  of a draw; **what writes a list it does not hold uses `useLatestWriter`**: a callback runs seconds
+  after its draw («Undo»), and two writes of one gesture start from the same draw without it.
+- **A root reads its tree in ONE pure function** (`readRecordScreen`, `readEntityList`, a file `written.tsx`
+  beside its parts), and a tree that writes nothing once its conditions are read is the default. Reading
+  `children === undefined` for «nothing written» left a blank record where the only part was
+  `{sendsMail && …}`.
 - **web-ui's `LineItems` draws `value` unless the column has `cell`** — `text` is only what its
   search reads. Give `cell` the model's text.
 - **The contract's `widget` is read only for the framework's own names** (`textarea` today, in
   `controlFor`). A widget an application registers is drawn with `as`: never a registry of
-  strings here. A hand-written `defineMeta` cannot say it yet (client-framework's `FieldOptions`
-  has no `widget`): spread it into the field (story 49).
+  strings here. A hand-written model says it with the field's own options:
+  `field.text({ widget: "textarea" })` (story 49).
 - **Every level has its way in** (`RecordField as` / `lines` / `list`, `EntityList cells` /
   `faces`, `RecordLinesEditor look`): a new default piece ships with the prop that replaces it.
   A screen's face goes in as web-ui's `List.Present` written straight into `List` — a slot.

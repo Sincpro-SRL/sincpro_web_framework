@@ -1,6 +1,6 @@
 import { type Entity, type OperationTransport, readPage } from "@sincpro/client-framework";
-import type { AnyRecord, Criteria } from "@sincpro/criteria";
-import { resumingFrom } from "@sincpro/criteria";
+import { type AnyRecord, type Criteria, resumingFrom } from "@sincpro/criteria";
+import { keyTextOf } from "@sincpro/web-framework/core/identity";
 
 /**
  * Where a record was opened from: the page of the list it was a row of, so the record can go
@@ -76,7 +76,7 @@ async function page(
     { input: trail.input },
   );
   return {
-    ids: answer.rows.map((row) => String(row[trail.key] ?? "")),
+    ids: answer.rows.map((row) => keyTextOf(row[trail.key])),
     after: answer.cursor,
   };
 }

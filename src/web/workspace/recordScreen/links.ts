@@ -38,11 +38,10 @@ export function useSmartLinks(
   const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
   return links.map((one) => {
     if (!isRelated(one)) return one;
-    const count = counts[related.indexOf(one)];
     return {
       icon: one.icon,
       label: one.label,
-      ...(count === null || count === undefined ? {} : { count }),
+      count: counts[related.indexOf(one)] ?? undefined,
       onClick: () => open(one.list.listRef(one.where, one.title)),
     };
   });

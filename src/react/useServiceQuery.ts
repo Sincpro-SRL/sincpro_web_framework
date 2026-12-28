@@ -9,18 +9,20 @@ import {
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useHydratedState } from "@sincpro/web-framework/react/hydration";
 import { useReadings } from "@sincpro/web-framework/react/readings";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 /** What a screen shows of a query: the Response to the Command it runs NOW. */
-export type ServiceQuery<R> = {
+export type ServiceQuery<Answer> = {
   /** `loading` until the Response to this query arrives — never another query's. */
   status: "loading" | "ready" | "failed";
-  response: R | undefined;
+  response: Answer | undefined;
   error: unknown;
   /** Fetch it again; the Response stays on screen until the new one lands. */
   refetch: () => void;
 };
 
+/** What makes a query be asked again, and whether it is asked at all. */
 export type ServiceQueryOptions = {
   /** Fetch again when a write touches any of these — whoever sent it. */
   follows?: readonly Entity[];
@@ -56,17 +58,16 @@ export type ServiceQueryOptions = {
  * `enabled: false` is a query that cannot run yet. Never return a pending promise from the use
  * case to hold it back: the screen would wait on a request nobody sent.
  */
-export function useServiceQuery<C extends Command<unknown>>(
+export function useServiceQuery<CommandType extends Command<unknown>>(
   boundedContext: QueryBoundedContext,
-  command: C,
+  command: CommandType,
   options: ServiceQueryOptions = {},
-): ServiceQuery<ResponseOf<C>> {
+): ServiceQuery<ResponseOf<CommandType>> {
   const { queries } = useFramework();
   const key = queryKeyOf(boundedContext, command);
   const enabled = options.enabled ?? true;
   // The query as the latest render wrote it.
-  const latest = useRef({ boundedContext, command });
-  latest.current = { boundedContext, command };
+  const latest = useLatest({ boundedContext, command });
 
   // Prefetched on the server: this query's Response from the start, rendered there, kept here.
   const hydrated = useHydratedState();
@@ -87,7 +88,7 @@ export function useServiceQuery<C extends Command<unknown>>(
   useEffect(() => {
     if (!enabled) return;
     queries.fetch(key, () => latest.current.boundedContext.execute(latest.current.command));
-  }, [queries, key, enabled, state]);
+  }, [queries, key, enabled, state, latest]);
 
   // A write anyone sends — a save, another use case, a panel beside — to what it follows: the
   // cache keeps it with the Response, so a write while this screen is gone still marks it stale.
@@ -109,7 +110,7 @@ export function useServiceQuery<C extends Command<unknown>>(
     return { status: "loading", response: undefined, error: null, refetch };
   return {
     status: state.status,
-    response: state.response as ResponseOf<C> | undefined,
+    response: state.response as ResponseOf<CommandType> | undefined,
     error: state.error,
     refetch,
   };

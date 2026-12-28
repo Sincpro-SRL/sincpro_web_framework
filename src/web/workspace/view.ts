@@ -14,7 +14,7 @@ import { useCallback } from "react";
 export function useViewOf(
   piece: string,
   api: ViewProps["api"] | undefined,
-  resource?: ViewProps["resource"] | undefined,
+  resource?: ViewProps["resource"],
 ): ViewProps {
   const view = useViewOrNull();
   const shownApi = api ?? view?.api;

@@ -1,6 +1,6 @@
-import { type AnyRecord, labelOf, type Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
 
 /**
  * A record's history as people read it — its business events, newest first.
@@ -92,11 +92,35 @@ const ENVELOPE = new Set([
   "field_labels",
 ]);
 
+/** A value no model describes, as text: a list by what is in it, a structure as it travels. A
+ *  boolean is still the copy table's word, never «true». */
 function said(value: unknown): string | null {
   if (value === null || value === undefined || value === "") return null;
-  if (Array.isArray(value)) return value.length === 0 ? null : value.map(String).join(", ");
+  if (typeof value === "boolean") {
+    const { yes, no } = frameworkCopy().value;
+    return value ? yes : no;
+  }
+  if (Array.isArray(value))
+    return (
+      value
+        .map(said)
+        .filter((one) => one !== null)
+        .join(", ") || null
+    );
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
+
+/** What `meta` calls a field's value — a choice by its word, money as money —, and what it does
+ *  not know as it is. */
+const writtenBy = (
+  meta: Meta | null | undefined,
+  field: string,
+  value: unknown,
+  locale: string | undefined,
+): string | null =>
+  meta?.fields[field] === undefined
+    ? said(value)
+    : (textOf(meta, field, value, locale) ?? said(value));
 
 /** A word in every language (`{default, es}`), or a plain one, in `locale`. */
 function wordOf(
@@ -105,24 +129,6 @@ function wordOf(
 ): string | undefined {
   if (typeof word === "string") return word === "" ? undefined : word;
   return (locale ? word?.[locale] : undefined) ?? word?.["default"];
-}
-
-/** One side of a change, as the record's model writes the field; nothing is `null`. */
-function sideOf(
-  record: Meta | null | undefined,
-  field: string,
-  value: unknown,
-  locale: string | undefined,
-): string | null {
-  // A record's own model writes it (a choice by its word, money as money); without one, a
-  // boolean is still the copy table's word and never «true».
-  const text =
-    typeof value === "boolean" && !record?.fields[field]
-      ? value
-        ? frameworkCopy().value.yes
-        : frameworkCopy().value.no
-      : (textOf(record, field, value, locale) ?? said(value));
-  return text === null || text === undefined || text === "" ? null : text;
 }
 
 /** What an edit moved, one field each: its word then, as it was and as it is. */
@@ -138,12 +144,12 @@ function editOf(
   >;
   return Object.entries(changes).map(([field, pair]) => {
     // `(before, after)` travels as a list; anything else is only what it is now.
-    const [before, after] = Array.isArray(pair) ? pair : [undefined, pair];
+    const [before, after] = Array.isArray(pair) ? (pair as unknown[]) : [undefined, pair];
     return {
       // The word it had THEN, else the record's model's, else its name.
-      field: wordOf(labels[field], locale) ?? labelOf(record, field, locale),
-      from: sideOf(record, field, before, locale),
-      to: sideOf(record, field, after, locale),
+      field: wordOf(labels[field], locale) ?? fieldLabelOf(record, field, locale),
+      from: writtenBy(record, field, before, locale),
+      to: writtenBy(record, field, after, locale),
     };
   });
 }
@@ -177,11 +183,12 @@ export function historyOf(
     const word = wordOf(label, locale) ?? frameworkCopy().summary.recorded;
     // This kind of fact's own definition names its fields; the route's, when it is not known.
     const own = (typeof row["name"] === "string" && options.events?.[row["name"]]) || meta;
-    const parts = Object.entries(row)
-      .filter(([key]) => !ENVELOPE.has(key))
-      .map(([key, value]) => [key, said(value)] as const)
-      .filter(([, value]) => value !== null && value !== row["entity_id"])
-      .map(([key, value]) => `${labelOf(own, key, locale)}: ${value}`);
+    const parts = Object.entries(row).flatMap(([field, value]) => {
+      // The record's own key says nothing in its own history.
+      if (ENVELOPE.has(field) || value === row["entity_id"]) return [];
+      const text = writtenBy(own, field, value, locale);
+      return text === null ? [] : [`${fieldLabelOf(own, field, locale)}: ${text}`];
+    });
     const changes = editOf(row, options.record, locale);
     const actor = said(row["actor"]);
     const tone = toneOfFact(row["name"], tones);
@@ -192,6 +199,7 @@ export function historyOf(
       ...(actor === null ? {} : { by: actor }),
       ...(parts.length === 0 ? {} : { detail: parts.join(" · ") }),
       ...(changes.length === 0 ? {} : { changes }),
+      // eslint-disable-next-line sincpro/undefined-is-absent -- a fact is data: it has what it says
       ...(tone === undefined ? {} : { tone }),
     };
   });

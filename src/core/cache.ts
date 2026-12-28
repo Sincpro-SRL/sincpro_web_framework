@@ -9,6 +9,37 @@ import {
 } from "@sincpro/client-framework";
 import { touchesOperation } from "@sincpro/web-framework/core/changes";
 
+/** What `cachedOperations` answers: the operations it wraps, and how to make them forget. */
+export type CachedOperations = OperationTransport & {
+  /** Forget every answer of an operation of these entities; every answer, with none. */
+  invalidate: (entities?: readonly string[]) => void;
+  /** A write made elsewhere: forget what it touched, as a write through here does. */
+  changed: (change: Change) => void;
+};
+
+/** For how long answers are served from memory, and how many are held. */
+export type CacheOptions = {
+  /** How long an answer is served from memory, in milliseconds: 30 seconds. */
+  ttl?: number;
+  /** How many answers are kept at most, the last ones read: 500. */
+  capacity?: number;
+  /** The clock — for tests. */
+  now?: () => number;
+};
+
+type Entry = { at: number; answer: unknown; operation: RemoteOperation };
+
+/** One request every reader of the same question waits for. */
+type Flight = {
+  answer: Promise<unknown>;
+  aborter: AbortController;
+  /** Readers still waiting; at none, the request is cancelled. */
+  waiting: number;
+  /** A write landed while it flew: its answer is handed over, never kept. */
+  stale: boolean;
+  operation: RemoteOperation;
+};
+
 /**
  * Operations that remember what they read, for a while, and forget it when something writes.
  *
@@ -29,6 +60,9 @@ import { touchesOperation } from "@sincpro/web-framework/core/changes";
  * the request is cancelled only when every one of them did. A write while it flies makes its
  * answer old: it is handed to who waited, never kept, and the next reader asks again.
  *
+ * What is over is dropped as new answers come, and no more than `capacity` are ever held: a window
+ * open all day asks thousands of questions, and each answer is a page of records.
+ *
  * Who wrote does not matter. A write through here forgets at once; one made elsewhere — a use
  * case's generated client, another adapter — is told with `changed`, which is what the process's
  * change feed carries (`processChanges`, @sincpro/client-framework). A write touches every
@@ -41,53 +75,40 @@ import { touchesOperation } from "@sincpro/web-framework/core/changes";
  *     processChanges.follow((change) => operations.changed(change));
  *     operations.invalidate(["Factura"]);   // forget an entity by hand
  */
-export type CachedOperations = OperationTransport & {
-  /** Forget every answer of an operation of these entities; every answer, with none. */
-  invalidate: (entities?: readonly string[]) => void;
-  /** A write made elsewhere: forget what it touched, as a write through here does. */
-  changed: (change: Change) => void;
-};
-
-export type CacheOptions = {
-  /** How long an answer is served from memory, in milliseconds. */
-  ttl?: number;
-  /** The clock — for tests. */
-  now?: () => number;
-};
-
-type Entry = { at: number; answer: unknown; operation: RemoteOperation };
-
-/** One request every reader of the same question waits for. */
-type Flight = {
-  answer: Promise<unknown>;
-  aborter: AbortController;
-  /** Readers still waiting; at none, the request is cancelled. */
-  waiting: number;
-  /** A write landed while it flew: its answer is handed over, never kept. */
-  stale: boolean;
-  operation: RemoteOperation;
-};
-
 export function cachedOperations(
   transport: OperationTransport,
-  options: CacheOptions = {},
+  { ttl = 30_000, capacity = 500, now = Date.now }: CacheOptions = {},
 ): CachedOperations {
-  const ttl = options.ttl ?? 30_000;
-  const now = options.now ?? (() => Date.now());
+  /** In the order they were read: the first is the oldest. */
   const entries = new Map<string, Entry>();
   const flights = new Map<string, Flight>();
 
   /** The answer to `key`: kept while fresh; else the request already flying for it; else a new one. */
-  function remembered<A>(
+  function remembered<Answer>(
     key: string,
     operation: RemoteOperation,
-    read: (signal: AbortSignal) => Promise<A>,
+    read: (signal: AbortSignal) => Promise<Answer>,
     signal?: AbortSignal,
-  ): Promise<A> {
+  ): Promise<Answer> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const kept = entries.get(key);
-    if (kept !== undefined && now() - kept.at < ttl) return Promise.resolve(kept.answer as A);
-    return awaited(key, flights.get(key) ?? fly(key, operation, read), signal) as Promise<A>;
+    if (kept !== undefined && now() - kept.at < ttl)
+      return Promise.resolve(kept.answer as Answer);
+    return awaited(
+      key,
+      flights.get(key) ?? fly(key, operation, read),
+      signal,
+    ) as Promise<Answer>;
+  }
+
+  /** Keeps an answer, and drops with it what is over and the oldest ones beyond the ceiling. */
+  function keep(key: string, answer: unknown, operation: RemoteOperation) {
+    entries.delete(key);
+    entries.set(key, { at: now(), answer, operation });
+    for (const [oldest, { at }] of entries) {
+      if (entries.size <= capacity && now() - at < ttl) return;
+      entries.delete(oldest);
+    }
   }
 
   function fly(
@@ -105,7 +126,7 @@ export function cachedOperations(
     };
     flight.answer = read(aborter.signal)
       .then((answer) => {
-        if (!flight.stale) entries.set(key, { at: now(), answer, operation });
+        if (!flight.stale) keep(key, answer, operation);
         return answer;
       })
       .finally(() => {
@@ -147,9 +168,8 @@ export function cachedOperations(
   /** Forget every answer `touched` says, and leave behind the ones still flying for it — one
    *  walk over each, whatever their number. */
   const forget = (touched: (operation: RemoteOperation) => boolean) => {
-    for (const [key, entry] of [...entries])
-      if (touched(entry.operation)) entries.delete(key);
-    for (const [key, flight] of [...flights]) {
+    for (const [key, entry] of entries) if (touched(entry.operation)) entries.delete(key);
+    for (const [key, flight] of flights) {
       if (!touched(flight.operation)) continue;
       flight.stale = true;
       flights.delete(key);

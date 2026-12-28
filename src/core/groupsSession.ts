@@ -263,8 +263,8 @@ export class GroupsSession<T extends AnyRecord> {
     const order = definition?.groupOrder;
     return levelQuestion(under, level, page, {
       counted,
-      ...(order === undefined ? {} : { order }),
-      ...(measures === undefined ? {} : { measures }),
+      order,
+      measures,
     });
   }
 

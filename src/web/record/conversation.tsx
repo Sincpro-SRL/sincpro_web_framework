@@ -30,6 +30,7 @@ import { type ReactNode, useState } from "react";
  * `EntityConversation` draws it alone (a portal, where the history is not shown).
  */
 export type ConversationSetup = {
+  /** Where it is read and written: `entityConversation(…)`, or the application's own. */
   source: ConversationSource;
   /** Who is writing — the name a message shows while it is being sent. */
   author?: string | undefined;
@@ -136,6 +137,9 @@ export function useConversationActivity(
   };
 }
 
+/**
+ * What an `<EntityConversation>` takes: how it is read and written, and the record it is about.
+ */
 export type EntityConversationProps = ConversationSetup & {
   /** The record it is about. */
   id: string;

@@ -6,7 +6,10 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { type OfferedAction, rowActionOf } from "@sincpro/web-framework/web/entity/action";
+import {
+  type OfferedAction,
+  rowActionOf,
+} from "@sincpro/web-framework/web/entity/action/offer";
 import { useReorder } from "@sincpro/web-framework/web/list/reorder";
 import {
   RESTORE,
@@ -27,7 +30,7 @@ const SCOPE = "EntityList.RowActions";
  * undone, so it runs on the click, and the list reads again after. Rows are reordered only on the
  * whole order, never grouped or while choosing.
  */
-export function useListRowActions<T extends AnyRecord, O extends EntityOperations>({
+export function useListRowActions<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   idOf,
   commands,
@@ -36,9 +39,9 @@ export function useListRowActions<T extends AnyRecord, O extends EntityOperation
   grouped,
   choosing,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   idOf: (row: T) => string;
-  commands: readonly RowCommand<T, O>[];
+  commands: readonly RowCommand<T, Operations>[];
   rowActions: ((row: T) => readonly (RowAction | Hole)[]) | undefined;
   /** The `<Action>`s written in `EntityList.RowActions`. */
   contributed?: { any: boolean; offered: (row: T) => readonly OfferedAction[] } | undefined;

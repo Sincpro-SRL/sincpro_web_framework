@@ -37,7 +37,7 @@ const organoMeta = defineMeta({
   fields: {
     id: field.text(),
     nombre: field.text(),
-    foto: { ...field.embedded(archivoMeta, { nullable: true }), widget: "image" },
+    foto: field.embedded(archivoMeta, { nullable: true, widget: "image" }),
     recibo: field.embedded(archivoMeta, { nullable: true }),
   },
 });
@@ -98,7 +98,7 @@ test("formatted text reads as its words where there is one line — never its ta
     identity: "id",
     fields: {
       id: field.text(),
-      cuerpo: { ...field.text({ label: "Cuerpo" }), widget: "html" },
+      cuerpo: field.text({ label: "Cuerpo", widget: "html" }),
     },
   });
   assert.equal(holdsRichText(meta.fields["cuerpo"]), true);
@@ -126,7 +126,7 @@ test("several files read as their names, in a list or in a page of one", () => {
     identity: "id",
     fields: {
       id: field.text(),
-      fotos: { ...field.embedded(archivoMeta, { many: true }), widget: "image" },
+      fotos: field.embedded(archivoMeta, { many: true, widget: "image" }),
     },
   });
   const otra = { ...FOTO, key: "otra", name: "Portón.jpg" };

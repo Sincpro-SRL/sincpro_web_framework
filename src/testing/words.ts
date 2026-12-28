@@ -29,6 +29,9 @@ const wordsOf = (
   drawn: Pick<ScreenWords, "save" | "discard" | "close" | "unset">,
 ): ScreenWords => ({ confirm: command.send, proceed: command.confirm, ...drawn });
 
+/**
+ * The words of the stack's buttons in English: what a test presses unless it says otherwise.
+ */
 export const ENGLISH_SCREEN_WORDS: ScreenWords = wordsOf(ENGLISH_FRAMEWORK_COPY, {
   save: "Save",
   discard: "Discard",
@@ -36,6 +39,7 @@ export const ENGLISH_SCREEN_WORDS: ScreenWords = wordsOf(ENGLISH_FRAMEWORK_COPY,
   unset: "not set",
 });
 
+/** The same in Spanish, for an application that installs the Spanish copy. */
 export const SPANISH_SCREEN_WORDS: ScreenWords = wordsOf(SPANISH_FRAMEWORK_COPY, {
   save: "Guardar",
   discard: "Descartar",

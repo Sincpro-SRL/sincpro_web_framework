@@ -1,8 +1,9 @@
 import { failureOf, TransportError } from "@sincpro/client-framework";
 import { frameworkCopy, notStoredCopy } from "@sincpro/web-framework/core/copy";
-import { errorsByField, NotChangeable } from "@sincpro/web-framework/core/edit";
 import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { NotGrouped } from "@sincpro/web-framework/core/groups";
+import { NotChangeable } from "@sincpro/web-framework/core/missing";
+import { errorsByField } from "@sincpro/web-framework/core/refusals";
 import { isRepeatable } from "@sincpro/web-framework/core/repeatable";
 
 /**

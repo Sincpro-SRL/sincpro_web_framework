@@ -6,6 +6,7 @@ import type { ScreenWords } from "@sincpro/web-framework/testing/words";
 /** Where an entity's screens are: what `entity.ref(id)` answers. */
 export type EntityReference = Pick<Entity<never>, "ref">;
 
+/** What a person needs of the application to use it: where its workspace is, and its words. */
 export type PersonSettings = {
   /** The path of the page that holds the workspace: `/`, `/panel`. */
   workspacePath: string;

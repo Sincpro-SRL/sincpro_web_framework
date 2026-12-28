@@ -1,16 +1,20 @@
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   browserSavedViews,
   defineList,
   EntityList,
+  entityView,
   type ListDefinition,
   type SavedView,
   type SavedViews,
+  SincproApp,
   useListing,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { metasOfTables } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 import { servidorVentas } from "./support/servidor";
 import { clientes, type Factura, facturas } from "./support/ventas";
@@ -351,5 +355,40 @@ export const AbreConLaSuyaAunqueVengaAgrupada: Story = {
     await expect(
       await within(canvasElement).findByText("Estado: Pagada"),
     ).toBeInTheDocument();
+  },
+};
+
+function Aplicacion() {
+  const operations = useMemo(() => {
+    const { tables, handle } = servidorVentas();
+    return restOperations(memoryTransport(tables, { latency: 20, handle }));
+  }, []);
+  const views = useMemo(
+    () => [entityView(facturas, { operations, name: "Facturas" })],
+    [operations],
+  );
+  const guardadas = useMemo(() => browserSavedViews({ owner: "ana" }), []);
+  return (
+    <SincproApp
+      operations={operations}
+      metas={useMemo(() => metasOfTables(servidorVentas().tables), [])}
+      views={views}
+      start={facturas.ref()}
+      savedViews={guardadas}
+    />
+  );
+}
+
+/** The application's root takes what the provider takes: where a person's views are kept, too. */
+export const EnLaAplicacionEntera: Story = {
+  parameters: { layout: "fullscreen" },
+  beforeEach: AbrirConLaSuya.beforeEach!,
+  render: () => <Aplicacion />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Estado: Pagada")).toBeInTheDocument();
+    const page = await abrirCortes(canvasElement);
+    await expect(await page.findByText("Guardar esta vista…")).toBeInTheDocument();
+    await expect(page.getByText("Administrar vistas…")).toBeInTheDocument();
   },
 };

@@ -2,18 +2,16 @@
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy, windowTitle } from "@sincpro/web-framework/core/copy";
-import { isEmptyValue } from "@sincpro/web-framework/core/edit";
-import { entityFor } from "@sincpro/web-framework/core/relation";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
+import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
 import { useBatchEdit } from "@sincpro/web-framework/react/useBatchEdit";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import {
-  type AskedField,
   type AskField,
   AskFields,
-  askFormOf,
+  useAskFormOf,
 } from "@sincpro/web-framework/web/entity/ask";
 import { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
 import {
@@ -35,8 +33,8 @@ import { type ReactNode, useState } from "react";
  * it runs and shows what became of each (`useBatchEdit`, `BatchProgress`). Nothing is written
  * from a value nobody gave: empty is only what «Leave it empty» says.
  */
-export function useChangeMany<T extends AnyRecord, O extends EntityOperations>(
-  listing: Listing<T, O>,
+export function useChangeMany<T extends AnyRecord, Operations extends EntityOperations>(
+  listing: Listing<T, Operations>,
   chosen: ListSelection<T>,
   fields: readonly AskField[] | undefined,
 ): { dock: readonly DockAction[]; window: ReactNode } {
@@ -87,27 +85,27 @@ function yesOrNo(field: AskField, isBoolean: boolean): AskField {
   };
 }
 
-function ChangeMany<T extends AnyRecord, O extends EntityOperations>({
+function ChangeMany<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   chosen,
   fields,
   onClose,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   chosen: ListSelection<T>;
   fields: readonly AskField[];
   onClose: () => void;
 }) {
-  const { entity, meta, locale } = listing;
+  const { entity, meta } = listing;
   const copy = frameworkCopy().batch;
-  const batch = useBatchEdit<T, O>(entity);
-  const { entities, metas } = useFramework();
+  const batch = useBatchEdit<T, Operations>(entity);
+  const askForm = useAskFormOf();
   const nameOf = (field: AskField) => (typeof field === "string" ? field : field.name);
-  const isBoolean = (name: string) => meta?.fields[name]?.type === "boolean";
-  const asked: readonly AskedField[] = askFormOf(
+  const isBoolean = (name: string) => fieldMetaOf(meta, name)?.type === "boolean";
+  const { fields: asked } = askForm(
     fields.map((one) => yesOrNo(one, isBoolean(nameOf(one)))),
-    { meta, locale, entityFor: (target) => entityFor(entities, target, metas.get) },
-  ).fields;
+    { meta },
+  );
   const [name, setName] = useState(asked[0]?.name ?? "");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [emptied, setEmptied] = useState(false);

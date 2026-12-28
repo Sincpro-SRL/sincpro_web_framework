@@ -6,12 +6,30 @@
 export { AdditionsProvider, useAdded } from "@sincpro/web-framework/react/additions";
 export {
   AggregatesProvider,
+  type AggregatesProviderProps,
   useAggregate,
   useAggregatesContext,
   useJoinedAggregate,
-} from "@sincpro/web-framework/react/aggregates";
+} from "@sincpro/web-framework/react/aggregates/context";
+export type {
+  AggregateDeclaration,
+  AggregateDeclarations,
+  AggregateReading,
+  AggregateReadings,
+  AggregateRecords,
+  AggregateResource,
+  SettledAggregate,
+  SettledAggregates,
+} from "@sincpro/web-framework/react/aggregates/declaration";
+export {
+  type Aggregates,
+  type AggregatesOptions,
+  type AggregatesOutcome,
+  useAggregates,
+} from "@sincpro/web-framework/react/aggregates/useAggregates";
 export {
   FrameworkProvider,
+  type FrameworkProviderProps,
   ModelDefinitions,
   type People,
   useEntityFor,
@@ -24,20 +42,6 @@ export {
   ListScopeProvider,
   useListScope,
 } from "@sincpro/web-framework/react/scope";
-export {
-  type AggregateDeclaration,
-  type AggregateDeclarations,
-  type AggregateReading,
-  type AggregateReadings,
-  type AggregateRecords,
-  type AggregateResource,
-  type Aggregates,
-  type AggregatesOptions,
-  type AggregatesOutcome,
-  type SettledAggregate,
-  type SettledAggregates,
-  useAggregates,
-} from "@sincpro/web-framework/react/useAggregates";
 export { BATCH_LIMIT, type BatchOptions } from "@sincpro/web-framework/react/useBatch";
 export {
   type BatchCommandState,

@@ -5,9 +5,12 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import {
   AggregatesContext,
   useJoinedAggregate,
-} from "@sincpro/web-framework/react/aggregates";
+} from "@sincpro/web-framework/react/aggregates/context";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
-import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import { dockActionOf } from "@sincpro/web-framework/web/entity/action/offer";
+import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
+import { EditNotices } from "@sincpro/web-framework/web/record/EditNotices";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,
@@ -25,14 +28,7 @@ import {
   useBlocksState,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import {
-  Button,
-  Callout,
-  type DockAction,
-  FormGroup,
-  FormSection,
-  Skeleton,
-} from "@sincpro/web-ui";
+import { Button, type DockAction, FormGroup, FormSection, Skeleton } from "@sincpro/web-ui";
 import {
   type ComponentProps,
   type ReactNode,
@@ -45,7 +41,8 @@ import {
 
 /** The words, the state and the ways in of a record that is not the screen's: what the screen's
  *  own says in its heading. The screen's own entity is the screen's record: nothing read again. */
-type AggregateProps<T extends AnyRecord> = BlockRecord<T> & {
+/** What a `<RecordScreen.Aggregate>` takes: which record it is, and how its block is headed. */
+export type RecordAggregateProps<T extends AnyRecord> = BlockRecord<T> & {
   /** What heads its block. Without it, its model's name. */
   title?: string | undefined;
   hint?: string | undefined;
@@ -107,7 +104,7 @@ type AggregateProps<T extends AnyRecord> = BlockRecord<T> & {
  * Context: two aggregates that a person reads as one — a member and the account they sign in
  * with — were two screens joined by a smart button, each with half of the answer.
  */
-export function Aggregate<T extends AnyRecord>(props: AggregateProps<T>) {
+export function Aggregate<T extends AnyRecord>(props: RecordAggregateProps<T>): ReactNode {
   const { reading } = useBlocksState("Aggregate");
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const which = useBlockRecord("Aggregate", props);
@@ -150,7 +147,7 @@ function OwnAggregate<T extends AnyRecord>({
   hint,
   grouped,
   children,
-}: AggregateProps<T>) {
+}: RecordAggregateProps<T>) {
   const state = useScreenState("Aggregate");
   const { actions, beside, blocks } = aggregateParts(children);
   const { scope, buttons } = useBlockActions(state.reading);
@@ -188,15 +185,15 @@ function drawnAlike(before: readonly DockAction[], now: readonly DockAction[]): 
   return (
     before.length === now.length &&
     now.every((one, at) => {
-      const [a, b] = [said(before[at]!), said(one)];
-      return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) =>
-        Object.is(a[key], b[key]),
+      const [left, right] = [said(before[at]!), said(one)];
+      return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) =>
+        Object.is(left[key], right[key]),
       );
     })
   );
 }
 
-type ReadAggregateProps<T extends AnyRecord> = AggregateProps<T> & {
+type ReadAggregateProps<T extends AnyRecord> = RecordAggregateProps<T> & {
   id: string;
   /** This record holds what was typed (its key), or no longer does (`null`). */
   onTyped: (id: string | null) => void;
@@ -273,7 +270,7 @@ function AggregateBlock<T extends AnyRecord>({
   reading,
   isBeingTyped,
   editControls = null,
-}: Omit<AggregateProps<T>, "id" | "name" | "absent"> & {
+}: Omit<RecordAggregateProps<T>, "id" | "name" | "absent"> & {
   reading: RecordReading<T>;
   /** Its save comes first: its actions wait. */
   isBeingTyped: boolean;
@@ -313,8 +310,7 @@ function AggregateBlock<T extends AnyRecord>({
         id: `${entity.key}/${id}/${one.id}`,
         group: named === undefined ? undefined : { label: named, status },
       }));
-  const latest = useRef(offered);
-  latest.current = offered;
+  const latest = useLatest(offered);
   const told = useRef<readonly DockAction[]>([]);
   const place = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -367,13 +363,7 @@ function AggregateBlock<T extends AnyRecord>({
               {blockActions.scope.host(beside)}
               {blockActions.scope.window}
             </RecordScreenContext.Provider>
-            {edit.conflict ? (
-              <Callout tone="bad" title={copy.conflict}>
-                <Button size="sm" role="secondary" onClick={reading.reload}>
-                  {copy.reload}
-                </Button>
-              </Callout>
-            ) : null}
+            <EditNotices reading={reading} />
             {edit.failure == null || state.tellsRefusals ? null : (
               <Refused error={edit.failure} />
             )}

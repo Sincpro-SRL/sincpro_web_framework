@@ -1,7 +1,6 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
-import type { ViewProps } from "@sincpro/web-composer";
-import { useCrumbs } from "@sincpro/web-composer";
+import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   defineList,
   EntityList,

@@ -70,6 +70,24 @@ test("a row only lands among its group; across it, it is elsewhere", () => {
   assert.equal(movesFor(fotos, keyOf, porAlbum, "b1", "a1"), "elsewhere");
 });
 
+test("the position and the group may live inside a value the record embeds", () => {
+  const cajas = [
+    { id: "a", lugar: { pasillo: "1" }, orden: 1000 },
+    { id: "b", lugar: { pasillo: "1" }, orden: 2000 },
+    { id: "c", lugar: { pasillo: "2" }, orden: 1000 },
+  ];
+  const porPasillo = { handle: "orden", group: ["lugar.pasillo"] };
+  // «c» stands in another aisle: between it and the end there is no place of «a»'s.
+  assert.equal(
+    movesFor(cajas, (one) => one.id, porPasillo, "a", null),
+    "elsewhere",
+  );
+  assert.deepEqual(
+    movesFor(cajas, (one) => one.id, porPasillo, "a", "c"),
+    [{ id: "a", value: 3000 }],
+  );
+});
+
 test("a drop where it already is writes nothing, and the screen shows the new order at once", () => {
   assert.deepEqual(movesFor(filas, keyOf, todo, "b", "b"), []);
   assert.deepEqual(placed(filas, keyOf, "c", "a").map(keyOf), ["c", "a", "b"]);

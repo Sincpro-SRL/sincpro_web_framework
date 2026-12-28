@@ -5,6 +5,7 @@ import { routeCopy } from "@sincpro/web-framework/core/copy";
 import { Button, ButtonLink, Failed } from "@sincpro/web-ui";
 import { useEffect } from "react";
 
+/** What a `<RouteError>` takes: the error, as the router hands it, and how to try again. */
 export type RouteErrorProps = {
   /**
    * What broke, as the route's error boundary hands it: Next's `error.tsx` and TanStack

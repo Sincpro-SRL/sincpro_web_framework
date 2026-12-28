@@ -13,7 +13,7 @@ import {
   listChooserRef,
   type ListDefinition,
 } from "@sincpro/web-framework/core/list";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { nameHeldBy, recordNameOf } from "@sincpro/web-framework/core/present";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useEffect } from "react";
 
@@ -33,7 +33,8 @@ import { useEffect } from "react";
  * record it became instead, and the surface closes: whoever asked reads it again.
  *
  * Its name is the model's display field — or the screen's word for it (`title`), for a record
- * whose model has none: a singleton («the institution's texts») would read as its key.
+ * whose model has none: a singleton («the institution's texts») would read as its key. One that
+ * holds nothing there — a draft with no number yet — leaves its tab the name of its view.
  *
  *     const invoice = useRecord(invoices, resource);
  *     useRecordInWorkspace(api, invoice);
@@ -51,10 +52,11 @@ export function useRecordInWorkspace<T extends AnyRecord>(
     unsaved?: boolean | undefined;
   } = {},
 ): void {
-  const display = record.meta?.display || record.meta?.identity || "";
+  // The key only of a model that displays no field: where one is still empty, it says nothing.
+  const read = record.meta?.display ? nameHeldBy : recordNameOf;
   const standard =
-    record.status === "ready" && display !== ""
-      ? (textOf(record.meta, display, record.record[display], record.locale) ?? undefined)
+    record.status === "ready"
+      ? read(record.meta, record.record, record.locale) || undefined
       : undefined;
   const named =
     record.status === "ready" && options.title !== undefined

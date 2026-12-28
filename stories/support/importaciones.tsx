@@ -66,11 +66,13 @@ const archivoMeta = defineMeta({
   },
 });
 
-const archivo = (label: string, state: (typeof CAMINO)[number]) => ({
-  ...field.embedded(archivoMeta, { label, nullable: true, widget: "file" }),
-  // Client's `embedded` takes `requiredWhen` and drops it: written as the server publishes it.
-  required_when: desde(state),
-});
+const archivo = (label: string, state: (typeof CAMINO)[number]) =>
+  field.embedded(archivoMeta, {
+    label,
+    nullable: true,
+    widget: "file",
+    requiredWhen: desde(state),
+  });
 
 export const importacionMeta = defineMeta({
   aggregate: "Importacion",

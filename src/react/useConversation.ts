@@ -10,12 +10,17 @@ import {
   withOlder,
 } from "@sincpro/web-framework/core/conversation";
 import { useFramework } from "@sincpro/web-framework/react/context";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** A message sent and not answered yet: what it showed, and what to send again. */
 type Sending = { message: ConversationMessage; post: ConversationPost; done: boolean };
 
+/**
+ * A record's conversation as web-ui's chatter and chat draw it: its messages, and each gesture
+ * its source answers.
+ */
 export type Conversation = {
   /** Oldest first, what is sending at the end. `undefined` while it is not read, without a
    *  source or a saved record, or when it cannot be read — never an empty one that lies. */
@@ -70,8 +75,7 @@ export function useConversation(
   const [asked, setAsked] = useState(0);
   const writes = useWrites(source === undefined || id === "" ? undefined : source.follows);
   /* The latest of each, for a callback that runs after its render (a retry, an undo). */
-  const latest = useRef({ source, id });
-  latest.current = { source, id };
+  const latest = useLatest({ source, id });
   const counter = useRef(0);
 
   useEffect(() => {
@@ -111,10 +115,10 @@ export function useConversation(
   const position = live?.position;
   useEffect(() => {
     if (notices === undefined || topic === undefined || position === undefined) return;
-    return notices.watch(topic, position, () => setAsked((n) => n + 1));
+    return notices.watch(topic, position, () => setAsked((count) => count + 1));
   }, [notices, topic, position]);
 
-  const reload = useCallback(() => setAsked((n) => n + 1), []);
+  const reload = useCallback(() => setAsked((count) => count + 1), []);
 
   const loadOlder = useCallback(() => {
     const { source: from, id: of } = latest.current;
@@ -129,50 +133,53 @@ export function useConversation(
       },
       () => setLoadingOlder(false),
     );
-  }, [older, loadingOlder]);
+  }, [latest, older, loadingOlder]);
 
   const patch = (key: string, change: Partial<ConversationMessage>) =>
     setShown((current) =>
       current?.map((one) => (one.id === key ? { ...one, ...change } : one)),
     );
 
-  const send = useCallback(async (item: Sending) => {
-    const { source: from, id: of } = latest.current;
-    if (from?.post === undefined) return;
-    const key = item.message.id;
-    setSending((list) =>
-      list.map((one) =>
-        one.message.id === key
-          ? { ...one, message: { ...one.message, status: "pending" } }
-          : one,
-      ),
-    );
-    try {
-      await from.post(of, item.post);
-      setSending((list) =>
-        list.map((one) => (one.message.id === key ? { ...one, done: true } : one)),
-      );
-      setAsked((n) => n + 1);
-    } catch {
+  const send = useCallback(
+    async (item: Sending) => {
+      const { source: from, id: of } = latest.current;
+      if (from?.post === undefined) return;
+      const key = item.message.id;
       setSending((list) =>
         list.map((one) =>
           one.message.id === key
-            ? {
-                ...one,
-                message: {
-                  ...one.message,
-                  status: "failed",
-                  files: one.message.files?.map((file) => ({
-                    ...file,
-                    status: "failed" as const,
-                  })),
-                },
-              }
+            ? { ...one, message: { ...one.message, status: "pending" } }
             : one,
         ),
       );
-    }
-  }, []);
+      try {
+        await from.post(of, item.post);
+        setSending((list) =>
+          list.map((one) => (one.message.id === key ? { ...one, done: true } : one)),
+        );
+        setAsked((count) => count + 1);
+      } catch {
+        setSending((list) =>
+          list.map((one) =>
+            one.message.id === key
+              ? {
+                  ...one,
+                  message: {
+                    ...one.message,
+                    status: "failed",
+                    files: one.message.files?.map((file) => ({
+                      ...file,
+                      status: "failed" as const,
+                    })),
+                  },
+                }
+              : one,
+          ),
+        );
+      }
+    },
+    [latest],
+  );
 
   const post = useCallback(
     async (what: ConversationPost) => {
@@ -201,51 +208,63 @@ export function useConversation(
     [sending, send],
   );
 
-  const edit = useCallback(async (message: ConversationMessage, body: string) => {
-    const { source: from, id: of } = latest.current;
-    if (from?.edit === undefined) return;
-    patch(message.id, { body, editedAt: new Date() });
-    try {
-      await from.edit(of, message, body);
-    } catch {
-      setAsked((n) => n + 1);
-    }
-  }, []);
+  const edit = useCallback(
+    async (message: ConversationMessage, body: string) => {
+      const { source: from, id: of } = latest.current;
+      if (from?.edit === undefined) return;
+      patch(message.id, { body, editedAt: new Date() });
+      try {
+        await from.edit(of, message, body);
+      } catch {
+        setAsked((count) => count + 1);
+      }
+    },
+    [latest],
+  );
 
-  const remove = useCallback(async (message: ConversationMessage) => {
-    const { source: from, id: of } = latest.current;
-    if (from?.remove === undefined) return undefined;
-    patch(message.id, { deleted: true });
-    try {
-      await from.remove(of, message);
-    } catch {
-      setAsked((n) => n + 1);
-      return undefined;
-    }
-    const restore = from.restore;
-    if (restore === undefined) return undefined;
-    return () => {
-      patch(message.id, { deleted: false });
-      restore(of, message).then(
-        () => setAsked((n) => n + 1),
-        () => setAsked((n) => n + 1),
-      );
-    };
-  }, []);
+  const remove = useCallback(
+    async (message: ConversationMessage) => {
+      const { source: from, id: of } = latest.current;
+      if (from?.remove === undefined) return undefined;
+      patch(message.id, { deleted: true });
+      try {
+        await from.remove(of, message);
+      } catch {
+        setAsked((count) => count + 1);
+        return undefined;
+      }
+      const restore = from.restore;
+      if (restore === undefined) return undefined;
+      return () => {
+        patch(message.id, { deleted: false });
+        restore(of, message).then(
+          () => setAsked((count) => count + 1),
+          () => setAsked((count) => count + 1),
+        );
+      };
+    },
+    [latest],
+  );
 
-  const pin = useCallback((message: ConversationMessage, pinned: boolean) => {
-    const { source: from, id: of } = latest.current;
-    if (from?.pin === undefined) return;
-    patch(message.id, { pinned });
-    from.pin(of, message, pinned).catch(() => setAsked((n) => n + 1));
-  }, []);
+  const pin = useCallback(
+    (message: ConversationMessage, pinned: boolean) => {
+      const { source: from, id: of } = latest.current;
+      if (from?.pin === undefined) return;
+      patch(message.id, { pinned });
+      from.pin(of, message, pinned).catch(() => setAsked((count) => count + 1));
+    },
+    [latest],
+  );
 
-  const react = useCallback((message: ConversationMessage, emoji: string) => {
-    const { source: from, id: of } = latest.current;
-    if (from?.react === undefined) return;
-    patch(message.id, { reactions: reacted(message.reactions, emoji) });
-    from.react(of, message, emoji).catch(() => setAsked((n) => n + 1));
-  }, []);
+  const react = useCallback(
+    (message: ConversationMessage, emoji: string) => {
+      const { source: from, id: of } = latest.current;
+      if (from?.react === undefined) return;
+      patch(message.id, { reactions: reacted(message.reactions, emoji) });
+      from.react(of, message, emoji).catch(() => setAsked((count) => count + 1));
+    },
+    [latest],
+  );
 
   const messages =
     shown === undefined

@@ -1,0 +1,209 @@
+"use client";
+
+import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { WorkspaceApi } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { fieldStateOf } from "@sincpro/web-framework/core/fieldState";
+import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { textOf } from "@sincpro/web-framework/core/present";
+import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
+import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { useSameList } from "@sincpro/web-framework/react/useSameList";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
+import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
+import { columnsOf } from "@sincpro/web-framework/web/list/columns";
+import type {
+  EditableColumns,
+  EntityListProps,
+} from "@sincpro/web-framework/web/list/entityList/props";
+import { RowLink } from "@sincpro/web-framework/web/list/entityList/RowLink";
+import {
+  arrangeColumns,
+  type ColumnLayout,
+  type DataColumn,
+  laidOutIds,
+  layoutShowing,
+  Skeleton,
+  specsFromColumns,
+  visibleColumns,
+} from "@sincpro/web-ui";
+import { useMemo } from "react";
+
+/** The record's own form with one field, loaded when a cell is first edited: it draws a relation
+ *  as a list, so a list that imported it would be importing itself. */
+const CellEdit = lazyComponent(
+  () =>
+    import("@sincpro/web-framework/web/record/CellEdit").then((module) => module.CellEdit),
+  () => <Skeleton rows={2} label={frameworkCopy().record.loading} />,
+);
+
+/** The controls of the columns changed from the list: `true`, the one the field's type asks for. */
+type Editors = Exclude<EditableColumns, readonly string[]>;
+type Editor = NonNullable<Editors[string]>;
+
+const NO_NAMES: readonly string[] = [];
+
+function editorsOf(editable: EditableColumns): Editors {
+  const isNames = (one: EditableColumns): one is readonly string[] => Array.isArray(one);
+  return isNames(editable)
+    ? Object.fromEntries(editable.map((name) => [name, true as const]))
+    : editable;
+}
+
+/** The column that names a row, and so is the link to its record: the key, or — in a list that
+ *  leaves it out, as a relation inside a record does — the record's name, else the first one. */
+function namingColumnOf(
+  meta: Meta | null | undefined,
+  names: readonly string[] | undefined,
+): string {
+  const key = keyFieldOf(meta);
+  if (names === undefined || names.includes(key)) return key;
+  return meta?.display && names.includes(meta.display) ? meta.display : (names[0] ?? key);
+}
+
+/** A cell changed where it is read, by the record's own rules. */
+function cellEditOf<T extends AnyRecord>(
+  entity: Entity<T>,
+  meta: Meta | null | undefined,
+  name: string,
+  editor: Editor,
+): DataColumn<T>["edit"] {
+  return {
+    when: (row) => {
+      const state = fieldStateOf(meta, name, row);
+      return state.visible && !state.readonly;
+    },
+    render: (row, done) => (
+      <CellEdit
+        entity={entity}
+        id={recordKeyOf(meta, row)}
+        name={name}
+        as={editor === true ? undefined : editor}
+        done={done}
+      />
+    ),
+  };
+}
+
+/**
+ * The fields of the set as columns: the table's, the sheet's — the same ones, as the person
+ * arranged them — and what the faces with no headers sort by.
+ *
+ * Context: one set of fields, many faces. The columns are the model's (`columnsOf`); the one that
+ * names a row is the link to its record. They are made again when what the screen says is other,
+ * and that costs nothing: web-ui's table asks each cell what it draws and leaves alone the rows
+ * that answer the same, so `cells`, `editable` and `yesNo` are written inline.
+ */
+export function useListColumns<T extends AnyRecord, Operations extends EntityOperations>({
+  listing,
+  api,
+  columns,
+  cells,
+  yesNo,
+  editable,
+  columnsLeft,
+  embedded,
+  choosing,
+  trailKey,
+}: {
+  listing: Listing<T, Operations>;
+  api: WorkspaceApi | undefined;
+  columns: readonly string[] | undefined;
+  cells: EntityListProps<T, Operations>["cells"];
+  yesNo: EntityListProps<T, Operations>["yesNo"];
+  editable: EntityListProps<T, Operations>["editable"];
+  /** How the person left the columns: the sheet reads them as the table does. */
+  columnsLeft: Pick<SavedLook, "columns" | "layout">;
+  embedded: boolean;
+  choosing: boolean;
+  /** The trail the records opened from this list walk on. */
+  trailKey: string;
+}) {
+  const { entity, meta, locale, order } = listing;
+  const { tones } = presentationOf(entity);
+  const written = useSameList(columns ?? NO_NAMES);
+  const names = columns === undefined ? undefined : written;
+  const naming = namingColumnOf(meta, names);
+
+  const drawn = useMemo<typeof cells>(() => {
+    // Opened to choose, the row's press answers; with no workspace there is nowhere to go.
+    if (choosing || api === undefined || cells?.[naming] !== undefined) return cells;
+    return {
+      ...cells,
+      [naming]: (row: T) => {
+        const id = recordKeyOf(meta, row);
+        const name = textOf(meta, naming, valueAt(meta, row, naming), locale) ?? id;
+        return <RowLink api={api} entity={entity} id={id} trailKey={trailKey} name={name} />;
+      },
+    };
+  }, [api, cells, choosing, entity, locale, meta, naming, trailKey]);
+
+  // As a record's form: with no `edit` nothing can save, and nothing is offered.
+  const isStored = entity.operations.edit !== undefined;
+  const editors = useMemo(
+    () => (editable === undefined || choosing || !isStored ? {} : editorsOf(editable)),
+    [editable, choosing, isStored],
+  );
+
+  const shown = useMemo(
+    () =>
+      columnsOf<T>(meta, names, { locale, cells: drawn, tones, yesNo }).map((column) => {
+        // The one that names its rows stays: a person takes off any other, and nothing is written
+        // over it — a link inside a button is neither.
+        if (column.id === naming) return column;
+        const editor = editors[column.id];
+        return {
+          ...column,
+          // Inside a record a list is its rows: what it shows is the record's to say.
+          optional: embedded ? column.optional : true,
+          edit:
+            editor === undefined ? undefined : cellEditOf(entity, meta, column.id, editor),
+        };
+      }),
+    [drawn, editors, embedded, entity, locale, meta, names, naming, tones, yesNo],
+  );
+
+  const specs = useMemo(() => specsFromColumns(shown, false), [shown]);
+  // A view kept before 6.0 says every column it had on screen: read here, where the list's own are
+  // known, and from the first change on it is only what changed.
+  const layout: ColumnLayout | undefined = useMemo(
+    () =>
+      columnsLeft.columns === undefined
+        ? columnsLeft.layout
+        : layoutShowing(specs, columnsLeft.layout, columnsLeft.columns),
+    [specs, columnsLeft],
+  );
+  const sheetColumns = useMemo(
+    () =>
+      visibleColumns(arrangeColumns(shown, layout), laidOutIds(specs, layout)).map(
+        (column) => ({
+          id: column.id,
+          header: column.header,
+          numeric: column.numeric,
+          // A state in a toned tag, as the table draws it — not a painted cell, which is how
+          // a sheet marks a value out of range.
+          look: tones?.[column.id] === undefined ? undefined : ("tag" as const),
+        }),
+      ),
+    [shown, specs, tones, layout],
+  );
+  const sort = useMemo(
+    () =>
+      order.map((one) => ({
+        key: one.field,
+        direction: one.descending ? ("desc" as const) : ("asc" as const),
+      })),
+    [order],
+  );
+  // The faces with no headers (rows, board) sort too, by the fields the model marks sortable.
+  const sortable = useMemo(
+    () =>
+      shown.flatMap(({ field, header, sortable: isSortable }) =>
+        isSortable === true && field !== undefined ? [{ field, label: header }] : [],
+      ),
+    [shown],
+  );
+  return { columns: shown, naming, layout, sheetColumns, sort, sortable };
+}

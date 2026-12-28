@@ -16,7 +16,9 @@ import {
   relatedOf,
   relatedScope,
   sameLine,
+  writtenInCell,
 } from "@sincpro/web-framework";
+import { lineFormFields, writtenLine } from "@sincpro/web-framework/core/lines";
 import { test } from "vitest";
 
 test("a line from the server is keyed by its id; a new one by a local key it keeps", () => {
@@ -129,6 +131,83 @@ test("a control of the screen's own fits a cell; a required field left out of th
     },
   };
   assert.equal(addingOf(required, { declared, shown: ["quantity"] }), "editor");
+});
+
+/** A line of a purchase that holds more than single values: a discount, a photo, its terms. */
+const discountMeta = defineMeta({
+  aggregate: "Discount",
+  identity: "",
+  fields: {
+    percent: field.number({ label: "Porcentaje", required: true }),
+    reason: field.text({ label: "Motivo" }),
+  },
+});
+const moneyMeta = defineMeta({
+  aggregate: "Money",
+  identity: "",
+  fields: { amount: field.number({ exact: true }), currency: field.text() },
+});
+const purchaseLine = (more: Parameters<typeof defineMeta>[0]["fields"] = {}) =>
+  defineMeta({
+    aggregate: "PurchaseLine",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      quantity: field.integer(),
+      price: field.embedded(moneyMeta),
+      discount: field.embedded(discountMeta),
+      ...more,
+    },
+  });
+
+test("a value a line embeds is a section of its dialog, never a column; a money is one value", () => {
+  const line = purchaseLine();
+  assert.deepEqual(lineFields(line), ["quantity", "price"]);
+  assert.deepEqual(lineFormFields(line), ["quantity", "price", "discount"]);
+  assert.deepEqual(lineFormFields(null), []);
+  assert.equal(writtenInCell(line, "price", none), true);
+  assert.equal(writtenInCell(line, "discount", none), false);
+  assert.equal(writtenInCell(line, "discount.percent", none), true);
+});
+
+test("a row is written in the table while nothing it must hold is only in the dialog", () => {
+  const adding = (line: ReturnType<typeof purchaseLine>, shown?: string[]) =>
+    addingOf(line, { declared: none, shown });
+  // The discount is optional: the row is finished without it, and the pencil opens it.
+  assert.equal(adding(purchaseLine()), "inline");
+  const discounted = purchaseLine({
+    discount: field.embedded(discountMeta, { required: true }),
+  });
+  assert.equal(adding(discounted), "editor");
+  // Its percent as a column, which is all it asks for: the row can be finished again.
+  assert.equal(adding(discounted, ["quantity", "discount.percent"]), "inline");
+  // One of its fields begun in the table and the one it requires left out: not finished there.
+  assert.equal(adding(purchaseLine(), ["quantity", "discount.reason"]), "editor");
+});
+
+test("what nobody types in a line takes no part in where it is written", () => {
+  const adding = (more: Parameters<typeof purchaseLine>[0]) =>
+    addingOf(purchaseLine(more), { declared: none });
+  // A photo is sent apart, never typed: it is read, in the table as in the dialog.
+  assert.equal(
+    adding({ photo: field.embedded(discountMeta, { widget: "image" }) }),
+    "inline",
+  );
+  // Its terms are formatted text: a cell would show its tags, and a letter write over them.
+  assert.equal(adding({ terms: field.text({ widget: "html" }) }), "editor");
+});
+
+test("what is written in a line keeps the rest of it, and its key", () => {
+  const line = blankLine(
+    { quantity: 1, discount: { percent: 5, reason: "Mayorista" } },
+    "id",
+  );
+  const key = lineKey(line, "id");
+  const next = writtenLine(purchaseLine(), line, { quantity: 3, "discount.percent": 10 });
+  assert.deepEqual(next, { quantity: 3, discount: { percent: 10, reason: "Mayorista" } });
+  assert.equal(lineKey(next, "id"), key);
+  // The line it came from is as it was: an edit is a copy.
+  assert.deepEqual(line["discount"], { percent: 5, reason: "Mayorista" });
 });
 
 test("the records a relation only references are never lines to edit, however few came", () => {

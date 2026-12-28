@@ -1,221 +1,12 @@
-import { isCollection, totalOf } from "@sincpro/client-framework";
-import {
-  type AnyRecord,
-  type Expression,
-  type FieldError,
-  matches,
-  type Meta,
-  valueOf,
-} from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { identityFieldOf, keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isReference } from "@sincpro/web-framework/core/lines";
 
-/**
- * What an edit is, as plain functions: the state of each field and what changed.
- *
- * Context: sincpro_framework publishes form HINTS on each field — `readonly`, `required`, and
- * `readonly_when` / `required_when` / `visible_when` as criteria conditions over the record —
- * and says they are evaluated «with the same evaluator a client filters with». So a field's
- * state is `matches(values, condition, meta)` over what is on screen NOW: typing «card» in the
- * payment makes «card reference» required at once, with no round trip. A `Preview` from the
- * server, when the entity has one, refines it — the server's word wins.
- *
- * Hints are defaults for a screen, never protection: the server keeps whatever rule matters.
+/*
+ * What a form sends: what changed of a stored record, what a new one starts with and carries. The state
+ * of a field is `core/fieldState`'s, what is missing `core/missing`'s, what the server refused
+ * `core/refusals`'.
  */
-export type FieldState = { readonly: boolean; required: boolean; visible: boolean };
-
-/**
- * What a server preview said about a field. A list of records — an invoice's lines — carries
- * each one's own in `items`, by the line: its identity, or its position for a line that has
- * none (sincpro_framework's `FieldState.items`).
- */
-export type ServerFieldState = Partial<FieldState> & {
-  items?: Readonly<Record<string, Readonly<Record<string, ServerFieldState>>>>;
-};
-export type FieldStates = Readonly<Record<string, ServerFieldState>>;
-
-/** What the server's preview warned about, pointing where it belongs (`path`: the field, or a
- *  line's cell — `["lines", "0192…", "price"]`, the line by its identity, by its position when
- *  it has none). It refuses nothing. sincpro_framework's warning. */
-export type Advice = {
-  message: string;
-  field?: string | null;
-  path?: readonly (string | number)[];
-  /** The rule that said it (`Sale.delivery_when_confirmed`), when one did. */
-  rule?: string | null;
-  /** A rule the save enforces (`@check`): the save will be refused while it holds. */
-  blocks_save?: boolean;
-};
-
-/**
- * What a change of `name` moves, computed here when every field it reaches says how
- * (`computes`, the formula the server published): each in the order the server runs them, a
- * computation of a computation reading the one before. `undefined` when one of them does not
- * say — the server's preview answers it — or the change reaches nothing.
- *
- *     computedLocally(saleMeta, { subtotal: "25.30", discount: "1.5" }, "discount")
- *       ->  { total: "22.105" }
- */
-export function computedLocally(
-  meta: Meta | null | undefined,
-  values: AnyRecord,
-  name: string,
-): AnyRecord | undefined {
-  const reached = meta?.fields[name]?.affects ?? [];
-  if (meta == null || reached.length === 0) return undefined;
-  const working: AnyRecord = { ...values };
-  const moved: AnyRecord = {};
-  for (const one of reached) {
-    const formula = meta.fields[one]?.computes;
-    if (formula === undefined || formula === null) return undefined;
-    working[one] = valueOf(formula, working);
-    moved[one] = working[one];
-  }
-  return moved;
-}
-
-/**
- * Whether a change of `name` needs the server's preview: when the model says what each change
- * reaches (`affects`, `judged_by` — sincpro_framework publishes them in the contract), only a
- * field that reaches something does; a model that says nothing of it is always asked.
- */
-export function needsPreview(meta: Meta | null | undefined, name: string): boolean {
-  const fields = Object.values(meta?.fields ?? {});
-  const says = fields.some((one) => one.affects !== undefined || one.judged_by !== undefined);
-  if (!says) return true;
-  const field = meta?.fields[name];
-  return (field?.affects?.length ?? 0) > 0 || (field?.judged_by?.length ?? 0) > 0;
-}
-
-/**
- * What a change of `names` reaches in a form that holds `values`: what is computed `here`, and the
- * names the server has to be asked about (`reaching`). What the server wrote down is computed as it
- * would be, so a change whose every reach has a formula needs it only for a rule that judges it;
- * one that reaches nothing — no computation, no rule — has nothing to ask.
- *
- *     reachOf(saleMeta, { quantity: 3, price: "8" }, ["quantity"])
- *       ->  { here: { subtotal: "24" }, reaching: [] }
- */
-export function reachOf(
-  meta: Meta | null | undefined,
-  values: AnyRecord,
-  names: readonly string[],
-): { here: AnyRecord; reaching: string[] } {
-  const here: AnyRecord = {};
-  const reaching = names.filter((name) => {
-    const field = name.split(".")[0] ?? name;
-    // A list's own fields are computed line by line, on the server.
-    const local = Array.isArray(values[field])
-      ? undefined
-      : computedLocally(meta, { ...values, ...here }, field);
-    Object.assign(here, local);
-    const isJudged = (meta?.fields[field]?.judged_by?.length ?? 0) > 0;
-    return needsPreview(meta, field) && (local === undefined || isJudged);
-  });
-  return { here, reaching };
-}
-
-/**
- * What was computed for the form and a new answer about `names` does not speak of: a preview
- * answers what the fields asked reach, so what another field moved before still holds. A model
- * that does not say what its fields reach answers for the whole form.
- */
-export function outOfReach(
-  meta: Meta | null | undefined,
-  names: readonly string[],
-  computed: AnyRecord,
-): AnyRecord {
-  const says = Object.values(meta?.fields ?? {}).some((one) => one.affects !== undefined);
-  if (!says) return {};
-  const reached = new Set(
-    names.flatMap((name) => meta?.fields[name.split(".")[0] ?? name]?.affects ?? []),
-  );
-  return Object.fromEntries(Object.entries(computed).filter(([name]) => !reached.has(name)));
-}
-
-/** What the server computed for fields a person writes: a price a product proposes. */
-export function proposedOf(meta: Meta | null | undefined, computed: AnyRecord): AnyRecord {
-  return Object.fromEntries(
-    Object.entries(computed).filter(([name]) => {
-      const field = meta?.fields[name];
-      return field !== undefined && !field.readonly;
-    }),
-  );
-}
-
-/**
- * The fields of `typed` to ask the server about when all of them are asked at once — the record
- * was read again —: one that proposes a value the person typed over is left out, or its proposal
- * would run again and what follows from it be computed over it.
- *
- *     typed: { product: "P", price: "8" }, product affects price  -> ["price"]
- */
-export function typedToAsk(meta: Meta | null | undefined, typed: AnyRecord): string[] {
-  return Object.keys(typed).filter(
-    (name) => !(meta?.fields[name]?.affects ?? []).some((one) => one in typed),
-  );
-}
-
-function holds(values: AnyRecord, condition: unknown, meta: Meta): boolean {
-  if (condition === null || condition === undefined) return false;
-  return matches(values, condition as Expression, meta);
-}
-
-export function fieldStateOf(
-  meta: Meta | null | undefined,
-  name: string,
-  values: AnyRecord,
-  fromServer?: FieldStates,
-): FieldState {
-  const field = meta?.fields[name];
-  const own: FieldState =
-    field === undefined || meta == null
-      ? { readonly: false, required: false, visible: true }
-      : {
-          readonly: (field.readonly ?? false) || holds(values, field.readonly_when, meta),
-          required: (field.required ?? false) || holds(values, field.required_when, meta),
-          visible:
-            field.visible_when === null || field.visible_when === undefined
-              ? true
-              : holds(values, field.visible_when, meta),
-        };
-  // `items` is the lines' own word, read with `lineStatesOf` — never a state of the field.
-  const { items: _lines, ...server } = fromServer?.[name] ?? {};
-  return { ...own, ...server };
-}
-
-/**
- * The states the server said of one line of a list of records: under the line's identity —
- * the same line wherever it moved — or under its position when it has none.
- */
-export function lineStatesOf(
-  fromServer: FieldStates | undefined,
-  name: string,
-  line: AnyRecord | undefined,
-  index: number,
-  identity: string,
-): FieldStates | undefined {
-  const items = fromServer?.[name]?.items ?? {};
-  const own = line?.[identity];
-  const named =
-    own === undefined || own === null || own === "" ? undefined : items[String(own)];
-  return named ?? items[String(index)];
-}
-
-/**
- * Where the server names a line in a path, most specific first: `lines/0192…` by its identity,
- * `lines/2` by its position — an error, a warning and a state are looked for under each.
- */
-export function linePlacesOf(
-  name: string,
-  line: AnyRecord,
-  index: number,
-  identity: string,
-): string[] {
-  const own = line[identity];
-  return own === undefined || own === null || own === ""
-    ? [`${name}/${index}`]
-    : [`${name}/${String(own)}`, `${name}/${index}`];
-}
 
 /** The fields whose value differs from the record's — what a save or a draft sends. */
 export function changesOf(record: AnyRecord, values: AnyRecord): AnyRecord {
@@ -223,154 +14,6 @@ export function changesOf(record: AnyRecord, values: AnyRecord): AnyRecord {
   for (const [name, value] of Object.entries(values))
     if (JSON.stringify(value) !== JSON.stringify(record[name])) changed[name] = value;
   return changed;
-}
-
-/** Whether a value says nothing: `null`, nothing at all, an empty text or an empty list. What a
- *  required field may not be — in a record's save and in what an action asks. */
-export function isEmptyValue(value: unknown): boolean {
-  return (
-    value === null ||
-    value === undefined ||
-    value === "" ||
-    (Array.isArray(value) && value.length === 0)
-  );
-}
-
-/** What is missing before it can be saved: a required, visible, editable field left empty. */
-export function missingOf(
-  meta: Meta | null | undefined,
-  values: AnyRecord,
-  fromServer?: FieldStates,
-): string[] {
-  if (!meta) return [];
-  return Object.keys(meta.fields).filter((name) => {
-    const state = fieldStateOf(meta, name, values, fromServer);
-    return state.required && state.visible && !state.readonly && isEmptyValue(values[name]);
-  });
-}
-
-/** Why a change was not even sent for one record: it is that record's failure, in the copy's words. */
-export class NotChangeable extends Error {
-  constructor(sentence: string) {
-    super(sentence);
-    this.name = "NotChangeable";
-  }
-}
-
-/**
- * What keeps `values` from being written on one record among many, by the hints its model
- * publishes: a field read only on it, or one the change makes required and nobody was asked —
- * «card» without its reference. `null` when nothing does.
- */
-export function notChangeableOf(
-  meta: Meta | null | undefined,
-  record: AnyRecord,
-  values: AnyRecord,
-): { readonly: string[]; missing: string[] } | null {
-  const readonly = Object.keys(values).filter((name) => {
-    const state = fieldStateOf(meta, name, record);
-    return state.readonly || !state.visible;
-  });
-  // Only what THIS change leaves missing: a record stored without one before is not its fault.
-  const before = missingOf(meta, record);
-  const missing = missingOf(meta, { ...record, ...values }).filter(
-    (name) => !before.includes(name),
-  );
-  return readonly.length + missing.length === 0 ? null : { readonly, missing };
-}
-
-/** A field the record needs once it is where it is going, and whether it already has it. */
-export type StageNeed = { name: string; done: boolean };
-
-/**
- * What a record needs to reach its next stage: the fields the model requires THERE and not
- * here, each with whether it is already filled.
- *
- *     needsToReach(saleMeta, sale, { state: "delivered" })
- *       ->  [{ name: "delivery_date", done: true }, { name: "received_by", done: false }]
- *
- * Context: a person learns what is missing from the refusal, after pressing. The server already
- * publishes it (`required_when: state = delivered`), and it is an ordinary hint read over the
- * record as it WOULD be — so no stage has a list of requirements written on a screen, and a rule
- * added in the backend shows up here on its own.
- *
- * A field that is read only there still counts: a delivered sale locks its date, and that is
- * exactly why it has to be there before. One that is not shown there does not, nor one the model
- * hides until then: nobody could fill it from here. It says what the
- * hints say; a rule the server only checks when saving is said by its preview (`Advice`).
- */
-export function needsToReach(
-  meta: Meta | null | undefined,
-  values: AnyRecord,
-  change: AnyRecord,
-): StageNeed[] {
-  if (!meta) return [];
-  const there = { ...values, ...change };
-  return Object.keys(meta.fields).flatMap((name) => {
-    if (name in change) return [];
-    const now = fieldStateOf(meta, name, values);
-    const next = fieldStateOf(meta, name, there);
-    const asked = next.required && next.visible && now.visible && !now.required;
-    if (!asked) return [];
-    const held = values[name];
-    // A relation comes as a page of itself (`{ items, count }`): empty, it says nothing either.
-    const isEmpty = isCollection(held) ? totalOf(held).value === 0 : isEmptyValue(held);
-    return [{ name, done: !isEmpty }];
-  });
-}
-
-/**
- * Where the server's word points inside the record, as one key: `"discount"`, `"lines/1/qty"`.
- * A JSON pointer (RFC 6901), bare (`/discount`) or as a fragment (`#/values/lines/1/qty`) — the
- * command's `values/` envelope dropped, `~1`/`~0` read back — or a path (`["lines", 1, "qty"]`).
- * Errors and warnings are read with the same rule, so both land on the same cell.
- */
-export function pathOf(at: string | readonly (string | number)[]): string {
-  if (typeof at !== "string") return at.map(String).join("/");
-  const segments = at
-    .replace(/^#/, "")
-    .replace(/^\//, "")
-    .split("/")
-    .map((one) => one.replace(/~1/g, "/").replace(/~0/g, "~"));
-  if (segments[0] === "values" && segments.length > 1) segments.shift();
-  return segments.join("/");
-}
-
-/**
- * The server's word on what did not validate, by where it points (`pathOf`): a field's own
- * error under its name, a line's cell's under its whole path (`lines/1/qty`). The first word for
- * a place wins. `errorAt` reads a field's, its lines' included.
- */
-export function errorsByField(
-  errors: readonly FieldError[] | undefined,
-): Record<string, string> {
-  const found: Record<string, string> = {};
-  for (const error of errors ?? []) {
-    const at = pathOf(error.pointer);
-    if (at !== "" && found[at] === undefined) found[at] = error.detail;
-  }
-  return found;
-}
-
-/** The error at `at` or under it (`lines` finds `lines/1/qty`): what marks a field invalid. */
-export function errorAt(
-  errors: Readonly<Record<string, string>>,
-  at: string,
-): string | undefined {
-  const own = errors[at];
-  if (own !== undefined) return own;
-  const under = Object.keys(errors).find((key) => key.startsWith(`${at}/`));
-  return under === undefined ? undefined : errors[under];
-}
-
-/** The warnings at `at` or under it — a line's (`lines/1`) finds its cells'. One with no path
- *  is placed by its field. */
-export function adviceAt(advice: readonly Advice[], at: string): Advice[] {
-  return advice.filter((one) => {
-    const key =
-      one.path !== undefined && one.path.length > 0 ? pathOf(one.path) : (one.field ?? "");
-    return key === at || key.startsWith(`${at}/`);
-  });
 }
 
 /**
@@ -414,7 +57,7 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
  *       -> { supplier_id: "s1", lines: [{ qty: 2 }] }
  */
 export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): AnyRecord {
-  const identity = meta?.get_id || meta?.identity || "id";
+  const identity = keyFieldOf(meta);
   const carried = Object.entries(values).filter(
     ([name]) =>
       name !== identity && name !== "version" && meta?.fields[name]?.readonly !== true,
@@ -443,9 +86,7 @@ export function canCreate(
   meta: Meta | null | undefined,
 ): boolean {
   if (entity.operations.commands?.create !== undefined) return true;
-  return (
-    entity.operations.edit !== undefined && (meta?.get_id || meta?.identity || "id") === "id"
-  );
+  return entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
 }
 
 /**
@@ -504,7 +145,7 @@ export function editedOf(
 function writableOf(definition: Meta | null | undefined, value: unknown): unknown {
   if (definition == null || value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((one) => writableOf(definition, one));
-  const identity = definition.identity || "id";
+  const identity = identityFieldOf(definition);
   const kept: AnyRecord = {};
   for (const [name, one] of Object.entries(value)) {
     const field = definition.fields[name];

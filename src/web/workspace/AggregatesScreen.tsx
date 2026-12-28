@@ -1,20 +1,21 @@
 "use client";
 
+import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, usePhone, useViewOrNull, type WorkspaceApi } from "@sincpro/web-composer";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import { AggregatesProvider } from "@sincpro/web-framework/react/aggregates";
+import { AggregatesProvider } from "@sincpro/web-framework/react/aggregates/context";
 import type {
+  AggregateReading,
   AggregateRecords,
-  Aggregates,
-} from "@sincpro/web-framework/react/useAggregates";
-import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
+} from "@sincpro/web-framework/react/aggregates/declaration";
+import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
+import { actionsOf, type DockedAction } from "@sincpro/web-framework/web/entity/dock";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import {
   dirtyOfAggregates,
   refusalOfAggregates,
 } from "@sincpro/web-framework/web/record/aggregates";
 import { useWindowPhone } from "@sincpro/web-framework/web/workspace/phone";
-import type { RecordTag } from "@sincpro/web-framework/web/workspace/record";
 import { Aggregate } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 import { BlockActions } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
 import {
@@ -31,6 +32,7 @@ import {
   type RelatedLink,
   useSmartLinks,
 } from "@sincpro/web-framework/web/workspace/recordScreen/links";
+import type { RecordTag } from "@sincpro/web-framework/web/workspace/recordScreen/options";
 import { Paper } from "@sincpro/web-framework/web/workspace/recordScreen/paper";
 import { Problems } from "@sincpro/web-framework/web/workspace/recordScreen/problems";
 import {
@@ -53,44 +55,9 @@ import {
   type SmartLink,
   useFormStyle,
 } from "@sincpro/web-ui";
-import { Fragment, type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
-/**
- * A screen about SEVERAL aggregates, and none of them its owner: a sale, its invoice and its
- * deliveries, followed as one.
- *
- *     function SaleFollowUp() {
- *       const aggregates = useAggregates({ sale: {…}, invoice: {…} });
- *       const { sale } = aggregates.records;
- *       return (
- *         <AggregatesScreen aggregates={aggregates} title={sale.record?.number}>
- *           <AggregatesScreen.Columns
- *             side={<AggregatesScreen.Summary entity={sales} facts={["customer", "total"]} />}
- *           >
- *             <AggregatesScreen.Aggregate entity={invoices} absent={<NotInvoicedYet />}>
- *               <AggregatesScreen.Actions><CollectInvoice /></AggregatesScreen.Actions>
- *               <InvoiceForm />
- *             </AggregatesScreen.Aggregate>
- *           </AggregatesScreen.Columns>
- *         </AggregatesScreen>
- *       );
- *     }
- *
- * It is to `useAggregates` what `RecordScreen` is to `useRecord`, and its blocks are the SAME
- * ones: an `Aggregate` written once is drawn on the invoice's own screen and here.
- *
- *   - **One save for all**, in the bar: what it stores, in which order, and what it left undone.
- *   - **One place for the workflow**: every aggregate's actions in the dock, each saying whose it
- *     is, after the screen's own (`actions`) — with one call to action.
- *   - **No aggregate is waited for by another's block**: each one reads, fails and is tried again
- *     in its place.
- *
- * Without children it draws a block per aggregate, in the order they were declared. Children are
- * what the paper holds; with a `Rail` or a `Paper` written, they are the whole tree.
- *
- * In a view of the workspace it names its tab and guards what is unsaved. Outside one — a portal, a
- * page of the application's — it is the same screen, with no crumbs.
- */
+/** What an `<AggregatesScreen>` takes: the records, what it is called, and what it offers. */
 export type AggregatesScreenProps<Records extends AggregateRecords> = {
   /** What `useAggregates` answered. */
   aggregates: Aggregates<Records>;
@@ -181,8 +148,7 @@ function Screen<Records extends AggregateRecords>({
       "AggregatesScreen.Actions draws the dock: the actions of an aggregate are written in its " +
         "AggregatesScreen.Aggregate, and the screen's own are its `actions`.",
     );
-  const given = filled(actions);
-  const own = given.map((one) => (isDocked(one) ? one.action : one));
+  const own = actionsOf(actions);
   const dirty = dirtyOfAggregates(aggregates);
   const state: ScreenState = {
     screen: {
@@ -195,9 +161,9 @@ function Screen<Records extends AggregateRecords>({
       history: undefined,
     },
     reading: null,
-    paper: Object.entries(aggregates.records).map(([name, { entity }]) => (
-      <Aggregate key={name} entity={entity} name={name} />
-    )),
+    paper: Object.entries<AggregateReading<AnyRecord>>(aggregates.records).map(
+      ([name, { entity }]) => <Aggregate key={name} entity={entity} name={name} />,
+    ),
     fields: [],
     sections: [],
     pages: [],
@@ -210,7 +176,7 @@ function Screen<Records extends AggregateRecords>({
     settings: formStyle === "settings",
     sectioned: formStyle === "sections",
     hidden: false,
-    docked: [...own, ...besideTheScreens(own, offered)],
+    docked: [...own.dock, ...besideTheScreens(own.dock, offered)],
     drawn: null,
     autoReload: undefined,
     addedDrawn,
@@ -246,9 +212,7 @@ function Screen<Records extends AggregateRecords>({
         >
           {resolveParts(tree, state)}
         </Record>
-        {given.filter(isDocked).map((one) => (
-          <Fragment key={one.action.id}>{one.dialog}</Fragment>
-        ))}
+        {own.dialogs}
       </RecordScreenContext.Provider>
     </AggregatesProvider>
   );
@@ -257,7 +221,40 @@ function Screen<Records extends AggregateRecords>({
 const hasChildren = ({ children }: { children?: ReactNode }) => children !== undefined;
 
 /**
- * A screen about several aggregates, by parts. See the top of this file.
+ * A screen about SEVERAL aggregates, and none of them its owner: a sale, its invoice and its
+ * deliveries, followed as one.
+ *
+ *     function SaleFollowUp() {
+ *       const aggregates = useAggregates({ sale: {…}, invoice: {…} });
+ *       const { sale } = aggregates.records;
+ *       return (
+ *         <AggregatesScreen aggregates={aggregates} title={sale.record?.number}>
+ *           <AggregatesScreen.Columns
+ *             side={<AggregatesScreen.Summary entity={sales} facts={["customer", "total"]} />}
+ *           >
+ *             <AggregatesScreen.Aggregate entity={invoices} absent={<NotInvoicedYet />}>
+ *               <AggregatesScreen.Actions><CollectInvoice /></AggregatesScreen.Actions>
+ *               <InvoiceForm />
+ *             </AggregatesScreen.Aggregate>
+ *           </AggregatesScreen.Columns>
+ *         </AggregatesScreen>
+ *       );
+ *     }
+ *
+ * It is to `useAggregates` what `RecordScreen` is to `useRecord`, and its blocks are the SAME
+ * ones: an `Aggregate` written once is drawn on the invoice's own screen and here.
+ *
+ *   - **One save for all**, in the bar: what it stores, in which order, and what it left undone.
+ *   - **One place for the workflow**: every aggregate's actions in the dock, each saying whose it
+ *     is, after the screen's own (`actions`) — with one call to action.
+ *   - **No aggregate is waited for by another's block**: each one reads, fails and is tried again
+ *     in its place.
+ *
+ * Without children it draws a block per aggregate, in the order they were declared. Children are
+ * what the paper holds; with a `Rail` or a `Paper` written, they are the whole tree.
+ *
+ * In a view of the workspace it names its tab and guards what is unsaved. Outside one — a portal, a
+ * page of the application's — it is the same screen, with no crumbs.
  */
 export const AggregatesScreen = Object.assign(AggregatesScreenRoot, {
   Rail,

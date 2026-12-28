@@ -1,7 +1,9 @@
 import type { SummaryFields, SummaryPart } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { renditionUrl, storedFileOf } from "@sincpro/web-framework/core/files";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { recordNameOf, textOf } from "@sincpro/web-framework/core/present";
 
 /**
  * What is known about ANY record, the same for every entity: its name and, when it has them,
@@ -64,6 +66,14 @@ export function summaryFieldsOf(
   return found;
 }
 
+/** Where a picture a record holds is seen: the link it is, or the small rendition of a stored one
+ *  (`Widget.IMAGE`). `null` when it holds none. */
+export function pictureOf(value: unknown): string | null {
+  const stored = storedFileOf(value);
+  const link = stored === null ? value : renditionUrl(stored, "thumb");
+  return typeof link === "string" && link !== "" ? link : null;
+}
+
 /**
  *     summaryOf(meta, invoice, { locale: "es" })
  *       -> { name: "F-2026-0004", state: "Pagada", created: { at: "4 ene 2026, 14:13", … } }
@@ -77,26 +87,17 @@ export function summaryOf(
   const parts = summaryFieldsOf(meta, record, fields);
   const text = (part: SummaryPart): string | null => {
     const name = parts[part];
-    return name === undefined ? null : textOf(meta, name, record[name], locale);
+    return name === undefined
+      ? null
+      : textOf(meta, name, valueAt(meta, record, name), locale);
   };
-  const key = meta?.get_id || meta?.identity || "id";
-  const id = String(record[key] ?? record["id"] ?? "");
-  const display = meta?.display || undefined;
-  const shown =
-    display === undefined
-      ? (record["display_name"] ?? record["name"])
-      : textOf(meta, display, record[display], locale);
-  const held = parts.image === undefined ? null : record[parts.image];
-  // A photo is a link, or a stored picture (`Widget.IMAGE`) seen by its small rendition.
-  const stored = storedFileOf(held);
-  const image = stored === null ? held : renditionUrl(stored, "thumb");
   return {
-    id,
-    name: shown === undefined || shown === null || shown === "" ? id : String(shown),
+    id: recordKeyOf(meta, record),
+    name: recordNameOf(meta, record, locale),
     description: text("description"),
     state: text("state"),
     type: text("type"),
-    image: typeof image === "string" && image !== "" ? image : null,
+    image: parts.image === undefined ? null : pictureOf(valueAt(meta, record, parts.image)),
     person: fields.person ?? false,
     created: { at: text("createdAt"), by: text("createdBy") },
     updated: { at: text("updatedAt"), by: text("updatedBy") },

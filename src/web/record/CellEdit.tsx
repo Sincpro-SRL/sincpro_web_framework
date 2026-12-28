@@ -2,12 +2,14 @@
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { isPlaceOf } from "@sincpro/web-framework/core/relation";
 import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
-import { RecordField } from "@sincpro/web-framework/web/record/edit";
+import { EditNotices, UnsaidNotices } from "@sincpro/web-framework/web/record/EditNotices";
+import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { Refused } from "@sincpro/web-framework/web/Refused";
-import { Button, Callout, Skeleton } from "@sincpro/web-ui";
+import { Button, Skeleton } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 /** Where the focus goes, the best first: a field's label may carry a button (web-ui's «Copy»),
@@ -50,7 +52,10 @@ export function CellEdit<T extends AnyRecord>({
   const { edit } = reading;
   const copy = frameworkCopy().record;
   const [asked, setAsked] = useState<readonly string[]>([]);
-  const newlyMissing = edit.missing.filter((one) => one !== name && !asked.includes(one));
+  const shown = [name, ...asked];
+  const newlyMissing = edit.missing.filter(
+    (place) => !shown.some((one) => isPlaceOf(reading.meta, one, place)),
+  );
   if (newlyMissing.length > 0) setAsked([...asked, ...newlyMissing]);
   const box = useRef<HTMLFormElement>(null);
   const ready = reading.record !== null;
@@ -88,21 +93,8 @@ export function CellEdit<T extends AnyRecord>({
         });
       }}
     >
-      {edit.restored ? (
-        <Callout tone="info" title={copy.restored}>
-          <Button size="sm" role="secondary" onClick={edit.discard}>
-            {copy.discardAggregate}
-          </Button>
-        </Callout>
-      ) : null}
-      {edit.conflict ? (
-        <Callout tone="bad" title={copy.conflict}>
-          <Button size="sm" role="secondary" onClick={reading.reload}>
-            {copy.reload}
-          </Button>
-        </Callout>
-      ) : null}
-      {edit.failure == null ? null : <Refused error={edit.failure} />}
+      <EditNotices reading={reading} />
+      <UnsaidNotices reading={reading} drawn={shown} />
       <OwnChooser>
         <RecordField record={reading} name={name} as={as} />
         {asked.map((one) => (

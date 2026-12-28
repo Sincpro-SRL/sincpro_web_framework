@@ -8,7 +8,6 @@ import {
 } from "@sincpro/client-framework";
 import {
   type AnyRecord,
-  choicesOf,
   type Criteria,
   type Expression,
   matching,
@@ -16,9 +15,16 @@ import {
   searchOver,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
-import { regionNow, viewOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { RelationField } from "@sincpro/web-framework/core/relation";
+import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
+import {
+  currencyNow,
+  namesOfCurrency,
+  regionNow,
+} from "@sincpro/web-framework/core/valueText";
 import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
 
 /**
@@ -35,7 +41,8 @@ import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
  * a blank row its line.
  *
  * The titles, when they were copied too, say which column is which: a supplier's come in another
- * order than the screen's, and a price read as a quantity is a wrong order nobody notices.
+ * order than the screen's, and a price read as a quantity is a wrong order nobody notices. So is a
+ * price in dollars read as one in bolivianos: a text that says another currency is not read.
  */
 
 /** A record found for the text of a cell, or `null`: none, or more than one. */
@@ -47,6 +54,10 @@ export type ReadLine = { kind: "change" | "add"; line: AnyRecord; changes: AnyRe
 /** A cell that was not written: the field's label — none, past the last column — and what it
  *  said. */
 export type Unread = { label: string; text: string };
+
+/** A pasted range, read: what it writes, the cells that say nothing their field can hold, and the
+ *  titles that name no column here. */
+export type PastedLines = { lines: ReadLine[]; unread: Unread[]; strange: string[] };
 
 /**
  * The field each column of the range names, when its first row is the titles; `null` when it is a
@@ -93,13 +104,17 @@ export function valuePasted(
   held?: unknown,
 ): unknown {
   const said = text.trim();
-  const type = viewOf(definition, field, locale).type;
-  const choices = choicesOf(definition, field, locale);
+  const model = valueModelOf(definition, field, locale);
+  const { type, choices } = model;
   if (choices.length > 0 && !type.endsWith("[]"))
     return choices.find(
       (one) =>
         folded(one.label) === folded(said) || folded(String(one.value)) === folded(said),
     )?.value;
+  // Numbers are written in the region, words in the language: read as they are drawn.
+  const region = regionNow() ?? locale;
+  if (model.widget === "money" || Money.isMoney(held))
+    return moneyPasted(said, model, held, region);
   switch (type) {
     case "boolean": {
       const words = frameworkCopy().value;
@@ -109,24 +124,61 @@ export function valuePasted(
       return undefined;
     }
     case "integer":
-    case "number": {
-      // Numbers are written in the region, words in the language: read as they are drawn.
-      const number = readNumber(said, regionNow() ?? locale);
-      if (number === null || (type === "integer" && !Number.isInteger(number)))
-        return undefined;
-      if (Money.isMoney(held)) return { amount: String(number), currency: held.currency };
-      // As its control writes it: a decimal travels as text.
-      return definition?.fields[field]?.exact === true ? String(number) : number;
-    }
+    case "number":
+      return numberPasted(said, model, region);
     case "date":
       return readDate(said, locale) ?? undefined;
     case "datetime":
       return instantSaid(said, locale);
     case "text":
-      return text.trim();
+      return said;
     default:
       return undefined;
   }
+}
+
+/** The dash of a price without cents — «Bs.- 20», «20.-» —, which is no minus. */
+const DASH_OF_PRICE = /(?<=\p{L}\.|\d[.,])[-−–—]/u;
+
+/** A number as its control writes it: a decimal travels as text. */
+function numberPasted(
+  said: string,
+  { type, isExact }: ValueModel,
+  region: string,
+): number | string | undefined {
+  // web-ui reads it since 3.2; before, as a negative amount: left for the person to type.
+  if (DASH_OF_PRICE.test(said)) return undefined;
+  const number = readNumber(said, region);
+  if (number === null || (type === "integer" && !Number.isInteger(number))) return undefined;
+  return isExact ? String(number) : number;
+}
+
+/** An amount in the currency its field is in; none when the text says another one: «US$ 20» over
+ *  a price in bolivianos is not twenty bolivianos. */
+function moneyPasted(
+  said: string,
+  model: ValueModel,
+  held: unknown,
+  region: string,
+): unknown {
+  const own = Money.isMoney(held) ? held.currency : model.currency;
+  const amount = numberPasted(said, model, region);
+  if (amount === undefined || saysAnotherCurrency(said, own ?? currencyNow(), region))
+    return undefined;
+  return own === undefined ? amount : { amount: String(amount), currency: own };
+}
+
+/** Whether a text names a currency that is not `currency`, by its code or by its symbol. */
+function saysAnotherCurrency(
+  text: string,
+  currency: string | undefined,
+  region: string,
+): boolean {
+  const unit = folded(text.replace(/[\d\s.,'’()%+−–—-]/gu, ""));
+  if (unit === "" || !currency) return false;
+  return !namesOfCurrency(currency, region).some((name) =>
+    unit.includes(folded(name).replaceAll(".", "")),
+  );
 }
 
 /** «24/12/2026 14:30», «24/12/2026, 2:30 p. m.»: the day as the language writes it, then the hour
@@ -234,59 +286,38 @@ export async function recordNamed(
   }
 }
 
-export async function readPastedLines(
+/** A cell of a pasted range: the field its column is — none, past the last one —, and its text. */
+type PastedCell = readonly [field: string | undefined, text: string];
+
+/** The cells of each row, under the titles the range came with or where web-ui saw them fall. */
+function rowsOf(
   pasted: readonly PastedLine<AnyRecord>[],
-  {
-    definition,
-    columns,
-    locale,
-    writable,
-    relationOf,
-    find,
-    headers = {},
-  }: {
-    definition: Meta | null;
-    /** The fields on screen, one per column: what a title may name. */
-    columns: readonly string[];
-    locale: string;
-    /** Whether a person may write `field` on that line: the model's word and the server's. */
-    writable: (line: AnyRecord, field: string) => boolean;
-    relationOf: (field: string) => RelationField | undefined;
-    /** The record a text names in the entity of `relation`. */
-    find: (relation: RelationField, text: string) => Promise<Found | null>;
-    /** What the columns that are no field are called (`LinesLook extra`): nothing is written
-     *  under one, and it is said. */
-    headers?: Readonly<Record<string, string>>;
-  },
-): Promise<{ lines: ReadLine[]; unread: Unread[]; strange: string[] }> {
-  const labelOf = (field: string) => viewOf(definition, field, locale).label;
-  const known = (field: string) => definition?.fields[field] !== undefined;
-  const titles = titlesOf(pasted[0], columns, labelOf);
-  /** The titles of the range that name no column here. */
-  const strange = (pasted[0]?.texts ?? []).filter(
-    (text, at) => titles !== null && titles[at] === undefined && text !== "",
-  );
-  const rows = (titles === null ? pasted : pasted.slice(1)).map(
-    ({ cells, texts }): readonly (readonly [string | undefined, string])[] => {
-      if (titles !== null)
-        return texts.flatMap((text, at) =>
-          titles[at] === undefined ? [] : [[titles[at], text] as const],
-        );
+  titles: ReturnType<typeof titlesOf>,
+): (readonly PastedCell[])[] {
+  if (titles === null)
+    return pasted.map(({ cells, texts }) => {
       const own = Object.entries(cells);
       return [...own, ...texts.slice(own.length).map((text) => [undefined, text] as const)];
-    },
-  );
+    });
+  return pasted
+    .slice(1)
+    .map(({ texts }) =>
+      texts.flatMap((text, at) =>
+        titles[at] === undefined ? [] : [[titles[at], text] as const],
+      ),
+    );
+}
 
-  // Each different name is asked once, a few at a time.
-  const asked = new Map<string, { relation: RelationField; text: string }>();
-  const keyOf = (field: string, text: string) => `${field}\u0000${folded(text)}`;
-  for (const cells of rows)
-    for (const [field, text] of cells) {
-      if (field === undefined || !known(field) || text.trim() === "") continue;
-      const relation = relationOf(field);
-      if (relation !== undefined && !relation.many)
-        asked.set(keyOf(field, text), { relation, text: text.trim() });
-    }
+/** What each different text of a relation names, asked once and a few at a time. */
+async function foundOf(
+  cells: Iterable<{ relation: RelationField; text: string }>,
+  find: (relation: RelationField, text: string) => Promise<Found | null>,
+): Promise<(relation: RelationField, text: string) => Found | null> {
+  const keyOf = (relation: RelationField, text: string) =>
+    `${relation.key}\u0000${folded(text)}`;
+  const asked = new Map(
+    [...cells].map((one) => [keyOf(one.relation, one.text), one] as const),
+  );
   const found = new Map<string, Found | null>();
   const waiting = [...asked].slice(0, MOST_ASKED);
   for (let at = 0; at < waiting.length; at += AT_ONCE)
@@ -295,53 +326,89 @@ export async function readPastedLines(
         found.set(key, await find(relation, text));
       }),
     );
+  return (relation, text) => found.get(keyOf(relation, text)) ?? null;
+}
+
+/** What a pasted range is read with. */
+type PasteReading = {
+  definition: Meta | null;
+  /** The fields on screen, one per column: what a title may name — a part of a value the line
+   *  embeds, by its path. */
+  columns: readonly string[];
+  locale: string;
+  /** Whether a person may write `field` on that line: the model's word and the server's. */
+  writable: (line: AnyRecord, field: string) => boolean;
+  relationOf: (field: string) => RelationField | undefined;
+  /** The record a text names in the entity of `relation`. */
+  find: (relation: RelationField, text: string) => Promise<Found | null>;
+  /** What the columns that are no field are called (`LinesLook extra`): nothing is written
+   *  under one, and it is said. */
+  headers?: Readonly<Record<string, string>>;
+};
+
+/** Reads a pasted range as what it writes on each line, and what it could not say. */
+export async function readPastedLines(
+  pasted: readonly PastedLine<AnyRecord>[],
+  { definition, columns, locale, writable, relationOf, find, headers = {} }: PasteReading,
+): Promise<PastedLines> {
+  const labelOf = (field: string) => fieldLabelOf(definition, field, locale);
+  const isKnown = (field: string) => fieldMetaOf(definition, field) !== undefined;
+  const titles = titlesOf(pasted[0], columns, labelOf);
+  const strange = (pasted[0]?.texts ?? []).filter(
+    (text, at) => titles !== null && titles[at] === undefined && text !== "",
+  );
+  const rows = rowsOf(pasted, titles).map((cells) =>
+    cells
+      .map(([field, text]) => [field, text.trim()] as const)
+      .filter(([, text]) => text !== ""),
+  );
+  const named = rows.flat().flatMap(([field, text]) => {
+    const relation = field === undefined ? undefined : relationOf(field);
+    return relation === undefined || relation.many ? [] : [{ relation, text }];
+  });
+  const foundBy = await foundOf(named, find);
+
+  /** What a text writes on `line`, or `undefined` when it says nothing `field` can hold. */
+  const changesOf = (line: AnyRecord, field: string, text: string): AnyRecord | undefined => {
+    if (!isKnown(field) || !writable(line, field)) return undefined;
+    const relation = relationOf(field);
+    if (relation === undefined) {
+      const held = valueAt(definition, line, field);
+      const value = valuePasted(definition, field, text, locale, held);
+      return value === undefined ? undefined : { [field]: value };
+    }
+    // Several records do not fit the text of one cell.
+    const record = relation.many ? null : foundBy(relation, text);
+    if (record === null) return undefined;
+    // A key alone is only its key (`EntityID`): the record never goes INTO it.
+    return relation.held
+      ? { [relation.key]: record.id, [relation.relation]: record.record }
+      : { [relation.key]: record.id };
+  };
 
   const lines: ReadLine[] = [];
   const unread: Unread[] = [];
-  // With the titles in the range, each row falls one line higher than web-ui counted: the first
-  // line keeps what it had and the rest would be off by one, so they are shifted back.
-  const places = pasted.slice(0, rows.length);
   rows.forEach((cells, index) => {
-    const place = places[index]!;
-    const changes: AnyRecord = {};
+    // With the titles in the range, each row falls one line higher than web-ui counted: the first
+    // line keeps what it had and the rest would be off by one, so they are shifted back.
+    const place = pasted[index];
+    const written: AnyRecord = {};
     for (const [field, text] of cells) {
-      if (text.trim() === "") continue;
-      if (field === undefined) {
-        unread.push({ label: "", text: text.trim() });
-        continue;
-      }
-      const refuse = () =>
-        unread.push({
-          label: known(field) ? labelOf(field) : (headers[field] ?? field),
-          text: text.trim(),
-        });
-      // Several records do not fit the text of one cell.
-      const relation = relationOf(field);
-      if (
-        place.kind === "refused" ||
-        !known(field) ||
-        relation?.many === true ||
-        !writable(place.line, field)
-      ) {
-        refuse();
-        continue;
-      }
-      if (relation !== undefined) {
-        const record = found.get(keyOf(field, text)) ?? null;
-        if (record === null) refuse();
-        else {
-          changes[relation.key] = record.id;
-          // A key alone is only its key (`EntityID`): the record never goes INTO it.
-          if (relation.held) changes[relation.relation] = record.record;
-        }
-        continue;
-      }
-      const value = valuePasted(definition, field, text, locale, place.line[field]);
-      if (value === undefined) refuse();
-      else changes[field] = value;
+      const changes =
+        field === undefined || place === undefined || place.kind === "refused"
+          ? undefined
+          : changesOf(place.line, field, text);
+      if (changes !== undefined) Object.assign(written, changes);
+      else unread.push({ label: headOf(field), text });
     }
-    if (place.kind !== "refused" && Object.keys(changes).length > 0)
-      lines.push({ kind: place.kind, line: place.line, changes });
+    if (place !== undefined && place.kind !== "refused" && Object.keys(written).length > 0)
+      lines.push({ kind: place.kind, line: place.line, changes: written });
   });
   return { lines, unread, strange };
+
+  /** What a column is called: its field's label, or what the screen heads it with. */
+  function headOf(field: string | undefined): string {
+    if (field === undefined) return "";
+    return isKnown(field) ? labelOf(field) : (headers[field] ?? field);
+  }
 }

@@ -1,0 +1,30 @@
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { placeLabelsOf } from "@sincpro/web-framework/core/present";
+import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
+import type { DirtyState } from "@sincpro/web-ui";
+
+/**
+ * The record's «save / discard», for `<Record dirty={…}>`: present only while something changed,
+ * off while saving, and off with the reason while a required field is empty.
+ */
+export function dirtyOf<T extends Record<string, unknown>>(
+  record: RecordReading<T>,
+): DirtyState | undefined {
+  const { edit, meta, locale } = record;
+  if (!edit.dirty) return undefined;
+  const missing = placeLabelsOf(meta, edit.missing, edit.values, locale);
+  // How many fields changed: the floating pill writes «3 cambios sin guardar» — the marks of
+  // the fields themselves may be far up the form, out of sight.
+  const changes = Object.keys(edit.changed).length;
+  return {
+    onSave: () => {
+      handInTyped();
+      void edit.save();
+    },
+    onDiscard: edit.discard,
+    saving: edit.saving,
+    ...(changes === 0 ? {} : { changes }),
+    ...(missing.length === 0 ? {} : { blocked: frameworkCopy().record.missing(missing) }),
+  };
+}

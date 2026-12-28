@@ -36,6 +36,7 @@ export type ChatEntity = Pick<
   "model" | "operations"
 >;
 
+/** Between two people, among some, or open to whoever joins. */
 export type ChatKind = "direct" | "group" | "channel";
 
 /** How much a member is told: every post, what names them, nothing. */

@@ -16,7 +16,7 @@ import { test } from "vitest";
 import { servidorVentas } from "../stories/support/servidor";
 import { clientes, facturas } from "../stories/support/ventas";
 
-function counted() {
+function counted(options: CacheOptions = {}) {
   const servidor = servidorVentas();
   let reads = 0;
   const inner = restOperations(
@@ -26,7 +26,7 @@ function counted() {
     }),
   );
   let clock = 0;
-  const operations = cachedOperations(inner, { ttl: 1000, now: () => clock });
+  const operations = cachedOperations(inner, { ttl: 1000, now: () => clock, ...options });
   return { operations, reads: () => reads, tick: (ms: number) => void (clock += ms) };
 }
 
@@ -47,6 +47,26 @@ test("an answer older than its ttl is asked again", async () => {
   tick(1001);
   await readPage(operations, facturas, {});
   assert.equal(reads(), 2);
+});
+
+test("no more answers than its capacity are kept: the last ones read", async () => {
+  const { operations, reads, tick } = counted({ capacity: 2 });
+  const ask = (limit: number) => readPage(operations, facturas, { pagination: { limit } });
+  await ask(1);
+  await ask(2);
+  await ask(3);
+  assert.equal(reads(), 3);
+  await ask(3);
+  await ask(2);
+  assert.equal(reads(), 3, "the last two are in hand");
+  await ask(1);
+  assert.equal(reads(), 4, "the first one had been dropped");
+  // Asked again once it is over, an answer is the last one read, not the first.
+  tick(1001);
+  await ask(3);
+  await ask(1);
+  await ask(3);
+  assert.equal(reads(), 6);
 });
 
 test("a write forgets what was read of that entity, and only of it", async () => {

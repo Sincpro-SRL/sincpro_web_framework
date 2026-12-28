@@ -169,10 +169,10 @@ export function withOlder(
  * event (cauor's `MensajeEscrito`), the history reads it too: drawn as an event beside the
  * message, every word showed twice.
  */
-export function withoutEchoes<E extends { id: string }>(
-  events: readonly E[] | undefined,
+export function withoutEchoes<Entry extends { id: string }>(
+  events: readonly Entry[] | undefined,
   messages: readonly { id: string }[] | undefined,
-): E[] | undefined {
+): Entry[] | undefined {
   if (events === undefined) return undefined;
   if (messages === undefined || messages.length === 0) return [...events];
   const said = new Set(messages.map((one) => one.id));

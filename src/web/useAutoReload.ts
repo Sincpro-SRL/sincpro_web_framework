@@ -7,6 +7,7 @@ import {
   useOwnReadings,
   useReadingOf,
 } from "@sincpro/web-framework/react/readings";
+import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
@@ -26,6 +27,10 @@ export type AutoReload =
       onReturn?: boolean | undefined;
     };
 
+/**
+ * Reading by itself, as the control beside a list draws it: every how many seconds, and how to
+ * change it.
+ */
 export type AutoReloadState = {
   /** Every how many seconds it is read; `null` = only by hand. */
   seconds: number | null;
@@ -83,8 +88,7 @@ export function useAutoReload(
   const [seconds, setSeconds] = useState<number | null>(
     options === undefined || options === true ? null : (options.seconds ?? null),
   );
-  const held = useRef(paused);
-  held.current = paused;
+  const held = useLatest(paused);
   /** Something should have been read and could not be. */
   const due = useRef(false);
 
@@ -122,7 +126,7 @@ export function useAutoReload(
       globalThis.removeEventListener("online", moved);
       globalThis.removeEventListener("offline", moved);
     };
-  }, [on, onReturn, seconds, reload]);
+  }, [on, onReturn, seconds, reload, held]);
 
   // What a pause held is read when it ends: without an interval no tick would come for it.
   useEffect(() => {

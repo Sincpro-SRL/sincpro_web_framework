@@ -1,16 +1,19 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { type AnyRecord, choicesOf, type Meta } from "@sincpro/criteria";
-import { isEmptyValue } from "@sincpro/web-framework/core/edit";
-import { fieldMetaOf, viewOf } from "@sincpro/web-framework/core/present";
-import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import {
-  controlFor,
-  type FieldControl,
-  RelationPicker,
-} from "@sincpro/web-framework/web/entity/control";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
+import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { knownModelOf } from "@sincpro/web-framework/core/models";
+import { viewOf } from "@sincpro/web-framework/core/present";
+import { entityFor, relationFieldOf } from "@sincpro/web-framework/core/relation";
+import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
+import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
+import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
+import { ValueControl } from "@sincpro/web-framework/web/entity/ValueControl";
 import { Field } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
@@ -84,8 +87,88 @@ export type AskForm = {
 };
 
 /** Whether a field's control names itself: a checkbox and a list of checks carry their label. */
-function labels(type: string, choices: readonly unknown[]): boolean {
+function labels({
+  type,
+  choices = [],
+}: Pick<ValueModel, "type"> & Partial<ValueModel>): boolean {
   return type === "boolean" || (type.endsWith("[]") && choices.length > 0);
+}
+
+/** A field as the action says it: only its name, when it says no more. */
+type SaidField = Exclude<AskField, string>;
+
+/** What the fields are read with: the entity's model, the record they start from. */
+export type AskContext = {
+  meta: Meta | null | undefined;
+  locale?: string | undefined;
+  record?: AnyRecord | undefined;
+  /** The declared entity a relation points at, to choose it with its picker. */
+  entityFor?: ((target: string) => Entity | undefined) | undefined;
+};
+
+/** A many2one is chosen by its key, with the picker of the entity it points at — unless the action
+ *  says how it is written: then it writes the name it gave. */
+function chosenBy(
+  { name, type, choices }: SaidField,
+  { meta, entityFor }: AskContext,
+): { key: string; target: Entity } | undefined {
+  const relation = relationFieldOf(meta, name);
+  if (relation === undefined || relation.many || type !== undefined || choices !== undefined)
+    return undefined;
+  const target = entityFor?.(relation.target);
+  return target && { key: relation.key, target };
+}
+
+/**
+ * One asked field, ready to draw: what the action says of it goes over what the model does. Drawn
+ * by the application's own control (`as`), by the picker of the entity it points at, or by what
+ * edits a value of its type.
+ */
+function askedFieldOf(said: SaidField, context: AskContext): AskedField {
+  const { meta, locale } = context;
+  const { name, as: draw } = said;
+  const field = fieldMetaOf(meta, name);
+  const view = field === undefined ? undefined : viewOf(meta, name, locale);
+  const words = {
+    label: said.label ?? view?.label ?? name,
+    hint: said.hint ?? view?.help,
+    // The model's fixed `required` only: a `required_when` speaks of the record's form.
+    required: said.required ?? field?.required === true,
+  };
+  if (draw !== undefined) return { ...words, name, labelled: false, draw };
+  const chosen = chosenBy(said, context);
+  if (chosen !== undefined)
+    return {
+      ...words,
+      name: chosen.key,
+      labelled: false,
+      draw: ({ value, set, label }) => (
+        <RelationPicker
+          target={chosen.target}
+          value={value === null || value === undefined ? null : String(value)}
+          onChange={set}
+          label={label}
+          clearable
+        />
+      ),
+    };
+  const known: Pick<ValueModel, "type"> & Partial<ValueModel> =
+    field === undefined ? { type: "text" } : valueModelOf(meta, name, locale);
+  const model = {
+    ...known,
+    // Asked as a type of its own, it is answered in that type: not as the money the model holds.
+    ...(said.type === undefined
+      ? {}
+      : { type: said.type, widget: field?.widget, currency: undefined }),
+    ...(said.widget === undefined ? {} : { widget: said.widget }),
+    choices: said.choices ?? known.choices,
+  };
+  return {
+    ...words,
+    name,
+    labelled: labels(model),
+    draw: (control) => <ValueControl control={control} {...model} />,
+  };
 }
 
 /**
@@ -93,77 +176,48 @@ function labels(type: string, choices: readonly unknown[]): boolean {
  * start with: the record's own values, else the field's `initial`. Its key is never asked by
  * name — the action already knows whose record it is.
  */
-export function askFormOf(
-  fields: readonly AskField[],
-  options: {
-    meta: Meta | null | undefined;
-    locale?: string | undefined;
-    record?: AnyRecord | undefined;
-    /** The declared entity a relation points at, to choose it with its picker. */
-    entityFor?: (target: string) => Entity | undefined;
-  },
-): AskForm {
-  const { meta, locale, record } = options;
-  const key = meta?.get_id || meta?.identity || "id";
+export function askFormOf(fields: readonly AskField[], context: AskContext): AskForm {
+  const { meta, record } = context;
+  const key = keyFieldOf(meta);
   const asked: AskedField[] = [];
   const initial: Record<string, unknown> = {};
   for (const one of fields) {
-    if (typeof one === "string" && (one === key || one === "id")) continue;
+    if (one === key || one === "id") continue;
     const said = typeof one === "string" ? { name: one } : one;
-    const field = fieldMetaOf(meta, said.name);
-    // A field of the entity is read from the model; one it lacks only as the action says.
-    const view = field === undefined ? undefined : viewOf(meta, said.name, locale);
-    const relation = field === undefined ? undefined : relationFieldOf(meta, said.name);
-    // A many2one is chosen by its key, with the picker of the entity it points at — unless the
-    // action says how it is written: then it writes the name it gave.
-    const target =
-      relation === undefined ||
-      relation.many ||
-      said.as !== undefined ||
-      said.type !== undefined ||
-      said.choices !== undefined
-        ? undefined
-        : options.entityFor?.(relation.target);
-    const name = target === undefined || relation === undefined ? said.name : relation.key;
-    const type = said.type ?? view?.type ?? "text";
-    const choices =
-      said.choices ?? (field === undefined ? [] : choicesOf(meta, said.name, locale));
-    const widget = said.widget ?? field?.widget;
-    const label = said.label ?? view?.label ?? said.name;
-    const hint = said.hint ?? view?.help;
-    // The model's fixed `required` only: a `required_when` speaks of the record's form.
-    const required = said.required ?? field?.required === true;
-    asked.push({
-      name,
-      label,
-      hint,
-      required,
-      labelled: said.as === undefined && target === undefined && labels(type, [...choices]),
-      draw:
-        said.as ??
-        (target === undefined
-          ? (control) =>
-              controlFor(control, type, field?.exact === true, [...choices], widget)
-          : (control) => (
-              <RelationPicker
-                target={target}
-                value={
-                  control.value === null || control.value === undefined
-                    ? null
-                    : String(control.value)
-                }
-                onChange={(id) => control.set(id)}
-                label={control.label}
-                clearable
-              />
-            )),
-    });
+    const field = askedFieldOf(said, context);
+    asked.push(field);
     // What the record holds wins; a field it leaves empty starts at what the action says.
-    const held = record?.[name];
-    const start = held === undefined || held === null ? (said.initial ?? held) : held;
-    if (start !== undefined) initial[name] = start;
+    const held = valueAt(meta, record, field.name);
+    const start = held ?? said.initial ?? held;
+    if (start !== undefined) initial[field.name] = start;
   }
   return { fields: asked, initial };
+}
+
+/**
+ * `askFormOf` with what the screens around know — the models, the language, the declared entities a
+ * relation is chosen among. Outside a provider the fields are drawn by what the action says.
+ */
+export function useAskFormOf(): (
+  fields: readonly AskField[],
+  about: {
+    /** Whose fields they are: its model, or the entity it is read from. */
+    meta?: Meta | null | undefined;
+    entity?: Entity | undefined;
+    record?: AnyRecord | undefined;
+  },
+) => AskForm {
+  const framework = useFrameworkIfAny();
+  return (fields, { entity, record, ...given }) => {
+    if (framework === null) return askFormOf(fields, { meta: given.meta, record });
+    const { metas, entities, locale } = framework;
+    return askFormOf(fields, {
+      meta: given.meta ?? (entity && knownModelOf(metas, entity)),
+      locale,
+      record,
+      entityFor: (target) => entityFor(entities, target, metas.get),
+    });
+  };
 }
 
 /**
@@ -227,14 +281,16 @@ export function AskFields({
 }
 
 /** The name an asked field answers under. */
-type NameOf<F> = F extends string
-  ? F
-  : F extends { name: infer N extends string }
-    ? N
+type NameOf<Field> = Field extends string
+  ? Field
+  : Field extends { name: infer Name extends string }
+    ? Name
     : never;
 
 /** The values a field's `choices` offer. */
-type ChoiceOf<F> = F extends { choices: readonly { value: infer V }[] } ? V : never;
+type ChoiceOf<Field> = Field extends { choices: readonly { value: infer Value }[] }
+  ? Value
+  : never;
 
 /**
  * What one asked field answers with: a choice, its values; a `text[]`, a list (of its choices'
@@ -242,29 +298,29 @@ type ChoiceOf<F> = F extends { choices: readonly { value: infer V }[] } ? V : ne
  * type on the subject. What the field cannot say — the application's own control (`as`), a type
  * written as a plain `string` — answers `unknown`.
  */
-type AnswerOf<F, S> = F extends string
-  ? F extends keyof S
-    ? S[F]
+type AnswerOf<Field, Subject> = Field extends string
+  ? Field extends keyof Subject
+    ? Subject[Field]
     : unknown
-  : F extends { as: unknown }
+  : Field extends { as: unknown }
     ? unknown
-    : F extends { type: infer T extends string }
+    : Field extends { type: infer T extends string }
       ? string extends T
         ? unknown
         : T extends `${string}[]`
-          ? [ChoiceOf<F>] extends [never]
+          ? [ChoiceOf<Field>] extends [never]
             ? string[]
-            : ChoiceOf<F>[]
+            : ChoiceOf<Field>[]
           : T extends "number"
             ? number
             : T extends "boolean"
               ? boolean
-              : [ChoiceOf<F>] extends [never]
+              : [ChoiceOf<Field>] extends [never]
                 ? string
-                : ChoiceOf<F>
-      : [ChoiceOf<F>] extends [never]
+                : ChoiceOf<Field>
+      : [ChoiceOf<Field>] extends [never]
         ? string
-        : ChoiceOf<F>;
+        : ChoiceOf<Field>;
 
 /**
  * What an action's `run` receives, read from what it asks: each field under its name, typed as
@@ -280,20 +336,20 @@ type AnswerOf<F, S> = F extends string
  * them in `String(…)` or cast them back to the type its own `choices` already said. A list of
  * fields that is not written out (`readonly AskField[]`) still answers `Asked`, as before.
  */
-export type AnswersOf<F extends readonly AskField[], S = AnyRecord> =
-  string extends NameOf<F[number]>
+export type AnswersOf<Fields extends readonly AskField[], Subject = AnyRecord> =
+  string extends NameOf<Fields[number]>
     ? Readonly<Record<string, unknown>>
     : {
-        readonly [Field in F[number] as NameOf<Field>]: Field extends { required: true }
-          ? AnswerOf<Field, S>
-          : AnswerOf<Field, S> | undefined;
+        readonly [Field in Fields[number] as NameOf<Field>]: Field extends { required: true }
+          ? AnswerOf<Field, Subject>
+          : AnswerOf<Field, Subject> | undefined;
       };
 
 /** What a form of `ask` filled, read as what `ask` says it answers — the one place it is. */
-export function answersOf<F extends readonly AskField[], S = AnyRecord>(
+export function answersOf<Fields extends readonly AskField[], Subject = AnyRecord>(
   asked: Readonly<Record<string, unknown>>,
-): AnswersOf<F, S> {
+): AnswersOf<Fields, Subject> {
   // The form draws exactly the fields `ask` names, with their controls and choices, and a
   // required one is given before it runs: what it filled IS what `ask` answers.
-  return asked as AnswersOf<F, S>;
+  return asked as AnswersOf<Fields, Subject>;
 }
