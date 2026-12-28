@@ -86,7 +86,7 @@ export {
   type FieldState,
   fieldStateOf,
   type FieldStates,
-  isEmptyValue,
+  isEmptyField,
   linePlacesOf,
   lineStatesOf,
   missingOf,
@@ -95,6 +95,7 @@ export {
   pathOf,
   type ServerFieldState,
 } from "@sincpro/web-framework/core/edit";
+export { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 export {
   type ConversationRoles,
   type ConversedEntity,
@@ -213,6 +214,7 @@ export {
   dateStyleNow,
   dayTextOf,
   defaultFields,
+  fieldLabelOf,
   type FieldView,
   installCurrency,
   installDateStyle,
@@ -221,6 +223,7 @@ export {
   moneyTextOf,
   numberTextOf,
   placeLabelOf,
+  placeLabelsOf,
   recordNameOf,
   regionNow,
   shortTextOf,
@@ -243,6 +246,8 @@ export { type Related, relatedOf } from "@sincpro/web-framework/core/related";
 export {
   backReference,
   entityFor,
+  fieldAliasesOf,
+  isPlaceOf,
   relatedScope,
   type RelationField,
   relationFieldOf,

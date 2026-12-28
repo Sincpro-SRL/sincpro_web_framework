@@ -2,7 +2,7 @@
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy, windowTitle } from "@sincpro/web-framework/core/copy";
-import { isEmptyValue } from "@sincpro/web-framework/core/edit";
+import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useBatchEdit } from "@sincpro/web-framework/react/useBatchEdit";

@@ -8,6 +8,7 @@ import {
 } from "@sincpro/web-framework/react/aggregates";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import { EditNotices } from "@sincpro/web-framework/web/record/EditNotices";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,
@@ -25,14 +26,7 @@ import {
   useBlocksState,
   useScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import {
-  Button,
-  Callout,
-  type DockAction,
-  FormGroup,
-  FormSection,
-  Skeleton,
-} from "@sincpro/web-ui";
+import { Button, type DockAction, FormGroup, FormSection, Skeleton } from "@sincpro/web-ui";
 import {
   type ComponentProps,
   type ReactNode,
@@ -367,13 +361,7 @@ function AggregateBlock<T extends AnyRecord>({
               {blockActions.scope.host(beside)}
               {blockActions.scope.window}
             </RecordScreenContext.Provider>
-            {edit.conflict ? (
-              <Callout tone="bad" title={copy.conflict}>
-                <Button size="sm" role="secondary" onClick={reading.reload}>
-                  {copy.reload}
-                </Button>
-              </Callout>
-            ) : null}
+            <EditNotices reading={reading} />
             {edit.failure == null || state.tellsRefusals ? null : (
               <Refused error={edit.failure} />
             )}

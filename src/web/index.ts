@@ -148,6 +148,7 @@ export {
   useConversationActivity,
 } from "@sincpro/web-framework/web/record/conversation";
 export { dirtyOf } from "@sincpro/web-framework/web/record/dirty";
+export { EditNotices, UnsaidNotices } from "@sincpro/web-framework/web/record/EditNotices";
 export { FileControl, type FileLook } from "@sincpro/web-framework/web/record/fileControl";
 export { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 export { RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";

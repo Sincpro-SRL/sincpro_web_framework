@@ -17,7 +17,7 @@ import {
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
-import { currencyNow, regionNow, viewOf } from "@sincpro/web-framework/core/present";
+import { currencyNow, fieldLabelOf, regionNow } from "@sincpro/web-framework/core/present";
 import type { RelationField } from "@sincpro/web-framework/core/relation";
 import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
 import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
@@ -345,7 +345,7 @@ export async function readPastedLines(
   pasted: readonly PastedLine<AnyRecord>[],
   { definition, columns, locale, writable, relationOf, find, headers = {} }: PasteReading,
 ): Promise<PastedLines> {
-  const labelOf = (field: string) => viewOf(definition, field, locale).label;
+  const labelOf = (field: string) => fieldLabelOf(definition, field, locale);
   const isKnown = (field: string) => fieldMetaOf(definition, field) !== undefined;
   const titles = titlesOf(pasted[0], columns, labelOf);
   const strange = (pasted[0]?.texts ?? []).filter(

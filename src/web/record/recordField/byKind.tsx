@@ -1,6 +1,6 @@
 import type { FieldKind } from "@sincpro/web-framework/core/fieldKind";
 import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { viewOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf, viewOf } from "@sincpro/web-framework/core/present";
 import { ShownFiles } from "@sincpro/web-framework/web/record/recordField/files";
 import type { FieldPiece } from "@sincpro/web-framework/web/record/recordField/place";
 import type { FieldsHolder } from "@sincpro/web-framework/web/record/recordField/reading";
@@ -43,7 +43,7 @@ export function fieldByKind(
         return <Fragment key={part}>{partOf(path)}</Fragment>;
       });
       if (bare) return <>{parts}</>;
-      return <FormSection title={viewOf(meta, name, locale).label}>{parts}</FormSection>;
+      return <FormSection title={fieldLabelOf(meta, name, locale)}>{parts}</FormSection>;
     }
     case "relation": {
       const { key, relation, held } = model.relation;
@@ -56,7 +56,6 @@ export function fieldByKind(
           held={valueAt(meta, holder.values, relation)}
           isHeld={held}
           keepsChosen={holder.keepsChosen}
-          isKeyRequired={holder.state(key).required}
           keyName={key}
         />
       );

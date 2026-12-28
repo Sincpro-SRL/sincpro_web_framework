@@ -183,6 +183,30 @@ const summarize = useSummaryOf(customers);
 />;
 ```
 
+### A field's name, and a record's key
+
+One language names a field everywhere — a column, a fact, a form's field, a step, a state read by
+hand —, and every function that takes a name takes all of it:
+
+| Written          | Is                                                                     |
+| ---------------- | ---------------------------------------------------------------------- |
+| `due_date`       | a field of the record                                                  |
+| `receipt.number` | a part of a value the record embeds, at any depth                      |
+| `customer`       | a relation to one, and its key `customer_id`: **one field, two names** |
+
+The model asks for `customer_id`, the screen draws `customer`, the server refuses either: it is the
+same field. What is said of one name — required, read only, refused, missing — holds for the other
+(`fieldAliasesOf`), and a key the model gives no word reads as its relation («Customer»).
+
+| Ask                                              | Answers                                                          |
+| ------------------------------------------------ | ---------------------------------------------------------------- |
+| `fieldLabelOf(meta, name, locale)`               | the word a screen shows for it                                   |
+| `placeLabelOf(meta, place, values, locale)`      | the same from where it is: «Receipt · Number», «Lines 3 · Price» |
+| `isEmptyField(meta, name, values)`               | whether it says nothing, by what it is: a money by its amount    |
+| `isPlaceOf(meta, name, place)`                   | whether what the server points at is that field, or inside it    |
+| `recordKeyOf(meta, record)` / `keyFieldOf(meta)` | what a record is asked for by, and the field that holds it       |
+| `recordNameOf(meta, record, locale)`             | what a person calls it                                           |
+
 ### A model by hand: `defineMeta`
 
 A bounded context with no sincpro_framework behind it declares its model by hand and is drawn the same

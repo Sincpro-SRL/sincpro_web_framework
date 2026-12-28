@@ -4,7 +4,8 @@
  * A wizard: ONE record filled in steps. Each step names its fields; «Next» stays off while one of
  * them lacks something — the reason beside it, in the model's words —; the last step names what
  * finishing does, and finishing saves the record. What the server refuses then takes the person
- * back to the step that holds the field, its message on it.
+ * back to the step that holds the field, its message on it; what no step asks — a rule about the
+ * whole record, the server down — is said over the step they are on.
  *
  *     <Wizard entity={invoices} resource={invoices.newRef()} onDone={(invoice) => …}>
  *       <Wizard.Step id="customer" title="Cliente" fields={["customer_id", "invoice_date"]} />
@@ -24,13 +25,17 @@
  */
 
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
-import { type AnyRecord, labelOf } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { errorAt } from "@sincpro/web-framework/core/edit";
+import { placeLabelsOf } from "@sincpro/web-framework/core/present";
+import { fieldAliasesOf, isPlaceOf } from "@sincpro/web-framework/core/relation";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import { type Part, part, resolveParts } from "@sincpro/web-framework/web/parts";
+import { EditNotices, UnsaidNotices } from "@sincpro/web-framework/web/record/EditNotices";
 import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
-import { FormSection, StepFlow } from "@sincpro/web-ui";
+import { Refused } from "@sincpro/web-framework/web/Refused";
+import { FormSection, Skeleton, StepFlow } from "@sincpro/web-ui";
 import {
   Children,
   createContext,
@@ -58,6 +63,8 @@ export type WizardStepProps = {
 
 type WizardState = {
   reading: RecordReading<AnyRecord>;
+  /** The fields of every step: what is refused of one of them takes the person to it. */
+  asked: readonly string[];
   blockedOf: (fields: readonly string[]) => string | undefined;
 };
 
@@ -72,7 +79,10 @@ export function useWizardRecord<T extends AnyRecord = AnyRecord>(): RecordReadin
 
 const Step: Part<WizardStepProps, WizardState> = part(
   "Wizard.Step",
-  ({ id, title, description, fields = [], nextLabel, children }, { reading, blockedOf }) => {
+  (
+    { id, title, description, fields = [], nextLabel, children },
+    { reading, asked, blockedOf },
+  ) => {
     const blocked = blockedOf(fields);
     return (
       <StepFlow.Step
@@ -83,6 +93,8 @@ const Step: Part<WizardStepProps, WizardState> = part(
         blocked={blocked}
         nextLabel={nextLabel}
       >
+        <EditNotices reading={reading} />
+        <UnsaidNotices reading={reading} drawn={asked} />
         {fields.length === 0 ? null : (
           <FormSection>
             {fields.map((name) => (
@@ -140,15 +152,10 @@ export function Wizard<T extends AnyRecord>({
   const reported = useRef(false);
   const steps = stepsIn(children);
 
-  // Refused: back to the first step that holds a field the server named.
-  // The server can name a cell (lines/1/quantity) while a step owns lines.
-  const refusalOf = (fields: readonly string[]) => {
-    for (const name of fields) {
-      const message = errorAt(edit.errors, name);
-      if (message !== undefined) return message;
-    }
-    return undefined;
-  };
+  // Refused: back to the first step that holds a field the server named — by its other name
+  // (`customer_id` of `customer`), or by a cell of it (`lines/1/quantity`).
+  const refusalOf = (fields: readonly string[]) =>
+    errorAt(edit.errors, ...fields.flatMap((name) => fieldAliasesOf(meta, name)));
   const failing = steps.find((one) => refusalOf(one.fields ?? []) !== undefined)?.id;
   useEffect(() => {
     if (!finishing.current || failing === undefined) return;
@@ -170,16 +177,21 @@ export function Wizard<T extends AnyRecord>({
     }
   }, [finished, reading.isNew, reading.status, reading.record, edit.created, onDone]);
 
-  if (reading.status !== "ready") return null;
-
   const copy = frameworkCopy().record;
+  if (reading.status === "failed")
+    return <Refused error={reading.error} onRetry={reading.reload} />;
+  if (reading.status === "loading") return <Skeleton rows={4} label={copy.loading} />;
+
+  const asked = steps.flatMap(({ fields = [] }) => fields);
   const blockedOf = (fields: readonly string[]): string | undefined => {
     const refusal = refusalOf(fields);
     if (refusal !== undefined) return refusal;
-    const missing = fields.filter((name) => edit.missing.includes(name));
+    const missing = edit.missing.filter((place) =>
+      fields.some((name) => isPlaceOf(meta, name, place)),
+    );
     return missing.length === 0
       ? undefined
-      : copy.missing(missing.map((name) => labelOf(meta, name, locale ?? "en")));
+      : copy.missing(placeLabelsOf(meta, missing, edit.values, locale));
   };
   const finish = async () => {
     finishing.current = true;
@@ -199,7 +211,7 @@ export function Wizard<T extends AnyRecord>({
         onCancel={onCancel}
         busy={edit.saving}
       >
-        {resolveParts<WizardState>(children, { reading, blockedOf })}
+        {resolveParts<WizardState>(children, { reading, asked, blockedOf })}
       </StepFlow>
     </Held.Provider>
   );

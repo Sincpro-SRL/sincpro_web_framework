@@ -2,6 +2,7 @@
 
 import { type Entity, type ResourceRef, WITH_PARAM } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { isPlaceOf } from "@sincpro/web-framework/core/relation";
 import {
   type AbsentRecord,
   type ReadyRecord,
@@ -218,7 +219,8 @@ function withPointers(
   { values }: Pointers,
 ): ReadyRecord<AnyRecord> {
   const { edit } = reading;
-  const isTaken = (field: string) => field in values;
+  const isTaken = (place: string) =>
+    Object.keys(values).some((name) => isPlaceOf(reading.meta, name, place));
   return {
     ...reading,
     edit: {

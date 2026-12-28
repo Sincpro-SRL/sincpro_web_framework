@@ -1,7 +1,11 @@
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldErrorsOf, refusalOf } from "@sincpro/web-framework/core/explain";
-import { displayedNameOf, viewOf } from "@sincpro/web-framework/core/present";
+import {
+  displayedNameOf,
+  placeLabelOf,
+  placeLabelsOf,
+} from "@sincpro/web-framework/core/present";
 import type {
   AggregateRecords,
   Aggregates,
@@ -25,12 +29,10 @@ export function dirtyOfAggregates<Records extends AggregateRecords>(
   if (pending.length === 0) return undefined;
   const copy = frameworkCopy().record;
   const isSeveral = pending.length > 1;
-  const lacking = missing.flatMap(({ reading, fields }) =>
-    fields.map((field) => {
-      const { label } = viewOf(reading.meta, field, reading.locale);
-      return isSeveral ? `${label} (${aggregateName(reading)})` : label;
-    }),
-  );
+  const lacking = missing.flatMap(({ reading, fields }) => {
+    const labels = placeLabelsOf(reading.meta, fields, reading.edit.values, reading.locale);
+    return isSeveral ? labels.map((one) => `${one} (${aggregateName(reading)})`) : labels;
+  });
   return {
     onSave: () => {
       handInTyped();
@@ -73,7 +75,10 @@ export function refusalOfAggregates<Records extends AggregateRecords>({
 function reasonOf({ edit, meta, locale }: RecordReading<AnyRecord>): string {
   if (Object.keys(fieldErrorsOf(edit.failure)).length === 0) return refusalOf(edit.failure);
   return Object.entries(edit.errors)
-    .map(([at, message]) => `${viewOf(meta, at.split("/")[0]!, locale).label}: ${message}`)
+    .map(([place, message]) => {
+      const label = placeLabelOf(meta, place, edit.values, locale);
+      return label === undefined ? message : `${label}: ${message}`;
+    })
     .join(" ");
 }
 

@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
-import { entityFor, relationFieldOf } from "@sincpro/web-framework";
+import {
+  entityFor,
+  errorAt,
+  fieldAliasesOf,
+  isPlaceOf,
+  placeLabelOf,
+  relationFieldOf,
+  viewOf,
+} from "@sincpro/web-framework";
+import { fieldLabelOf, placeLabelsOf } from "@sincpro/web-framework/core/present";
 import { test } from "vitest";
 
 import { personaMeta, personas } from "../stories/support/contactos";
@@ -105,4 +114,88 @@ test("a key's entity is found by the model it names, in another context or in it
   // A context named by its own name, where the application keys it by alias: the only tenant.
   assert.equal(entityFor(all, "sincpro-forge-auth.Tenant"), tenants);
   assert.equal(entityFor(all, "billing.Invoice"), undefined);
+});
+
+const cityMeta = defineMeta({
+  aggregate: "City",
+  identity: "id",
+  fields: {
+    id: field.text(),
+    country_code: field.text(),
+    country: field.many2one("Country", { identifiedBy: "country_code" }, { label: "País" }),
+    mayor_id: field.text({ label: "Alcalde" }),
+    mayor: field.many2one(
+      "Person",
+      { identifiedBy: "mayor_id" },
+      { label: "Quién la gobierna" },
+    ),
+    streets: field.one2many("Street", { identifiedBy: "city_id" }),
+  },
+});
+const officeMeta = defineMeta({
+  aggregate: "Office",
+  identity: "id",
+  fields: {
+    id: field.text(),
+    city: field.embedded(cityMeta, { label: "Ciudad" }),
+    notes: field.text(),
+  },
+});
+
+test("a relation to one and its key are one field, by either name", () => {
+  assert.deepEqual(fieldAliasesOf(cityMeta, "country"), ["country", "country_code"]);
+  assert.deepEqual(fieldAliasesOf(cityMeta, "country_code"), ["country_code", "country"]);
+  // What identifies several is their key: no field of this record is another's name.
+  assert.deepEqual(fieldAliasesOf(cityMeta, "streets"), ["streets"]);
+  assert.deepEqual(fieldAliasesOf(cityMeta, "id"), ["id"]);
+  assert.deepEqual(fieldAliasesOf(undefined, "country"), ["country"]);
+  // Of a value the record embeds, its names are paths.
+  assert.deepEqual(fieldAliasesOf(officeMeta, "city.country"), [
+    "city.country",
+    "city.country_code",
+  ]);
+});
+
+test("a place is of the field a screen names: itself, a part of it, or its other name", () => {
+  const isOf = (name: string, place: string) => isPlaceOf(officeMeta, name, place);
+  assert.equal(isOf("city", "city"), true);
+  assert.equal(isOf("city", "city.country_code"), true);
+  assert.equal(isOf("city", "city/country_code"), true);
+  assert.equal(isOf("city.country", "city/country_code"), true);
+  assert.equal(isOf("city.country", "city"), false);
+  assert.equal(isOf("city.country", "city/mayor_id"), false);
+  assert.equal(isOf("notes", "notes_besides"), false);
+  assert.equal(isPlaceOf(cityMeta, "streets", "streets/3/name"), true);
+});
+
+test("the word of a field is its own, and of a key with none, its relation's", () => {
+  assert.equal(fieldLabelOf(cityMeta, "country_code"), "País");
+  assert.equal(fieldLabelOf(cityMeta, "mayor_id"), "Alcalde");
+  assert.equal(fieldLabelOf(cityMeta, "mayor"), "Quién la gobierna");
+  assert.equal(fieldLabelOf(officeMeta, "city.country_code"), "País");
+  assert.equal(fieldLabelOf(cityMeta, "id"), "id");
+  assert.equal(viewOf(cityMeta, "country_code").label, "País");
+});
+
+test("a refusal is found by either name, the one asked for first", () => {
+  const errors = { country_code: "It is not there.", "streets/1/name": "Too long." };
+  assert.equal(errorAt(errors, ...fieldAliasesOf(cityMeta, "country")), "It is not there.");
+  assert.equal(errorAt(errors, "country"), undefined);
+  assert.equal(errorAt(errors, "country", "streets"), "Too long.");
+  assert.equal(
+    errorAt({ ...errors, country: "Pick one." }, "country", "country_code"),
+    "Pick one.",
+  );
+  assert.equal(errorAt({}, "constructor"), undefined);
+});
+
+test("a place in words, by name or by path, as deep as it goes", () => {
+  const values = { city: { country_code: "BO" }, notes: "" };
+  assert.equal(placeLabelOf(officeMeta, "city.country_code", values), "Ciudad · País");
+  assert.equal(placeLabelOf(officeMeta, "city/mayor_id", values), "Ciudad · Alcalde");
+  assert.equal(placeLabelOf(officeMeta, "city/unknown", values), "Ciudad");
+  assert.deepEqual(placeLabelsOf(officeMeta, ["city", "unknown", "notes"], values), [
+    "Ciudad",
+    "notes",
+  ]);
 });

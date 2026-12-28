@@ -2,7 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { isEmptyValue } from "@sincpro/web-framework/core/edit";
+import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { viewOf } from "@sincpro/web-framework/core/present";

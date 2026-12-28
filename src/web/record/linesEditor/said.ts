@@ -1,6 +1,7 @@
 import type { AnyRecord } from "@sincpro/criteria";
 import { adviceAt, errorAt, linePlacesOf, pathOf } from "@sincpro/web-framework/core/edit";
-import { fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
+import { fieldPathOf, isWithin } from "@sincpro/web-framework/core/fieldPlace";
+import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import type { Editing } from "@sincpro/web-framework/react/useRecord";
 import type { LinesModel } from "@sincpro/web-framework/web/record/linesEditor/model";
 import type { LineItemsProps } from "@sincpro/web-ui";
@@ -13,17 +14,19 @@ type LineFlag = ReturnType<NonNullable<LineItemsOfRecords["flag"]>>;
 const placesOf = ({ name, identity, indexOf }: LinesModel, line: AnyRecord): string[] =>
   linePlacesOf(name, line, indexOf(line), identity);
 
-/** What the server refused of a field of a line, by either name it gives the line. */
-export function cellRefusalOf(
+/** Where the server points at a field of a line: by each name of the line and each of the field. */
+const cellPlacesOf = (model: LinesModel, line: AnyRecord, field: string): string[] => {
+  const names = fieldAliasesOf(model.definition, field).map(fieldPathOf);
+  return placesOf(model, line).flatMap((place) => names.map((name) => `${place}/${name}`));
+};
+
+/** What the server refused of a field of a line. */
+export const cellRefusalOf = (
   model: LinesModel,
   { errors }: Editing,
   line: AnyRecord,
   field: string,
-): string | undefined {
-  return placesOf(model, line)
-    .map((place) => errorAt(errors, `${place}/${fieldPathOf(field)}`))
-    .find((one) => one !== undefined);
-}
+): string | undefined => errorAt(errors, ...cellPlacesOf(model, line, field));
 
 /**
  * What a cell says of itself (web-ui's `cellState`): the line model's hints over the line, refined
@@ -37,9 +40,7 @@ export function cellStateOf(
 ): CellState {
   const { visible, readonly, required } = edit.cell(model.name, model.indexOf(line), field);
   const error = cellRefusalOf(model, edit, line, field);
-  const [warned] = placesOf(model, line).flatMap((place) =>
-    adviceAt(edit.advice, `${place}/${fieldPathOf(field)}`),
-  );
+  const [warned] = adviceAt(edit.advice, ...cellPlacesOf(model, line, field));
   return {
     readonly,
     required,
@@ -58,14 +59,10 @@ export function cellStateOf(
  */
 export function lineFlagOf(model: LinesModel, edit: Editing, line: AnyRecord): LineFlag {
   const places = placesOf(model, line);
-  const drawn = model.shown.map(fieldPathOf);
+  const drawn = model.shown.flatMap((field) => cellPlacesOf(model, line, field));
   const isOnLine = (path: string) =>
-    places.some((place) => {
-      if (path === place) return true;
-      if (!path.startsWith(`${place}/`)) return false;
-      const inside = path.slice(place.length + 1);
-      return !drawn.some((field) => inside === field || inside.startsWith(`${field}/`));
-    });
+    places.some((place) => isWithin(path, place)) &&
+    !drawn.some((cell) => isWithin(path, cell));
   const error = Object.entries(edit.errors).find(([path]) => isOnLine(path))?.[1];
   if (error !== undefined) return { tone: "bad", label: error };
   const warned = edit.advice.find((one) => isOnLine(pathOf(one.path ?? [one.field ?? ""])));

@@ -7,10 +7,16 @@ import {
   type Meta,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldAt, fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import {
+  fieldAt,
+  fieldMetaOf,
+  fieldPathOf,
+  valueAt,
+} from "@sincpro/web-framework/core/fieldPlace";
 import { holdsFile, storedFileOf, storedFilesOf } from "@sincpro/web-framework/core/files";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { relatedOf } from "@sincpro/web-framework/core/related";
+import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import { holdsRichText, richTextPlainOf } from "@sincpro/web-framework/core/richText";
 
 /**
@@ -55,16 +61,34 @@ function helpOf(field: FieldMeta, locale: string | undefined): string | undefine
   return (locale ? help[locale] : undefined) ?? help["default"];
 }
 
+/**
+ * The word a screen shows for a field, by its name or by its path (`receipt.number`): the one its
+ * model gives it. A key the model gives none reads as the relation it is — `customer_id` is
+ * «Customer» —, and what the model says nothing of, as its name.
+ */
+export function fieldLabelOf(
+  meta: Meta | null | undefined,
+  name: string,
+  locale?: string,
+): string {
+  const place = fieldAt(meta, name);
+  const label = labelOf(place.meta, place.name, locale);
+  if (label !== place.name) return label;
+  const [, other] = fieldAliasesOf(place.meta, place.name);
+  if (other === undefined) return label;
+  const besides = labelOf(place.meta, other, locale);
+  return besides === other ? label : besides;
+}
+
 export function viewOf(
   meta: Meta | null | undefined,
   name: string,
   locale?: string,
 ): FieldView {
   const field = fieldOf(meta, name);
-  const place = fieldAt(meta, name);
   return {
     name,
-    label: labelOf(place.meta, place.name, locale),
+    label: fieldLabelOf(meta, name, locale),
     help: helpOf(field, locale),
     type: field.type,
     kind: field.kind,
@@ -444,7 +468,7 @@ function embeddedText(
   const parts = Object.keys(definition.fields)
     .map((name) => {
       const text = textOf(definition, name, (value as AnyRecord)[name], locale);
-      return text === null ? null : `${labelOf(definition, name, locale)}: ${text}`;
+      return text === null ? null : `${fieldLabelOf(definition, name, locale)}: ${text}`;
     })
     .filter((part): part is string => part !== null);
   return parts.length === 0 ? null : parts.join(" · ");
@@ -602,32 +626,50 @@ export function sortKeyOf(
 }
 
 /**
- * How a person calls the place a path points at: «Email», «Lines 34 · Quantity», «Receipt ·
- * Number». A line is counted from one, found by its identity or its position (`linePlacesOf`).
- * `undefined` for a place the model does not have: a name of the server's is nobody's label.
+ * How a person calls a place inside a record, named as the server points at it (`lines/33/qty`) or
+ * as a screen writes it (`receipt.number`): «Email», «Lines 34 · Quantity», «Receipt · Number». A
+ * line is counted from one, found by its identity or its position (`linePlacesOf`). `undefined` for
+ * a place the model does not have: a name of the server's is nobody's label.
  */
 export function placeLabelOf(
   meta: Meta | null | undefined,
-  path: string,
+  place: string,
   values: AnyRecord,
   locale?: string,
 ): string | undefined {
-  const [head = path, at, ...inner] = path.split("/");
+  const [head = "", ...rest] = fieldPathOf(place).split("/");
   const field = meta?.fields[head];
   if (field === undefined) return undefined;
-  const label = viewOf(meta, head, locale).label;
-  const { definition } = field;
-  if (at === undefined || definition == null) return label;
-  const inside = (name: string | undefined) =>
-    name === undefined || definition.fields[name] === undefined
-      ? ""
-      : ` · ${viewOf(definition, name, locale).label}`;
+  const label = fieldLabelOf(meta, head, locale);
   const held = values[head];
-  const lines = Array.isArray(held) || isCollection(held) ? relatedOf<AnyRecord>(held) : null;
-  if (lines === null) return `${label}${inside(at)}`;
-  const identity = definition.identity || "id";
-  const found = lines.items.findIndex((line) => String(line[identity]) === at);
-  const index = found === -1 ? Number(at) : found;
-  const line = Number.isInteger(index) ? `${label} ${String(index + 1)}` : label;
-  return `${line}${inside(inner[0])}`;
+  const inside = (path: readonly string[], within: unknown): string => {
+    const part =
+      path.length === 0
+        ? undefined
+        : placeLabelOf(field.definition, path.join("/"), recordIn(within), locale);
+    return part === undefined ? "" : ` · ${part}`;
+  };
+  if (!Array.isArray(held) && !isCollection(held)) return `${label}${inside(rest, held)}`;
+  const [at = "", ...inLine] = rest;
+  const { items } = relatedOf<AnyRecord>(held);
+  const identity = field.definition?.identity || "id";
+  const found = items.findIndex((line) => String(line[identity]) === at);
+  const index = found === -1 && at !== "" ? Number(at) : found;
+  const line = index >= 0 ? `${label} ${String(index + 1)}` : label;
+  return `${line}${inside(inLine, items[index])}`;
 }
+
+/** Several places by the words a person knows them by — what a record lacks (`missingOf`) —, without
+ *  the ones its model does not have. */
+export function placeLabelsOf(
+  meta: Meta | null | undefined,
+  places: readonly string[],
+  values: AnyRecord,
+  locale?: string,
+): string[] {
+  return places.flatMap((place) => placeLabelOf(meta, place, values, locale) ?? []);
+}
+
+/** What a value holds by name: nothing, when it is not one of several fields. */
+const recordIn = (value: unknown): AnyRecord =>
+  typeof value === "object" && value !== null ? (value as AnyRecord) : {};

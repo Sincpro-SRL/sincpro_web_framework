@@ -1,7 +1,7 @@
 "use client";
 
 import { type Entity, type EntityOperations, readRecord } from "@sincpro/client-framework";
-import { type AnyRecord, labelOf } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import {
   changesOf,
@@ -11,6 +11,7 @@ import {
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
+import { placeLabelsOf } from "@sincpro/web-framework/core/present";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import {
   type BatchOptions,
@@ -54,7 +55,7 @@ export function useBatchEdit<
       const refused = notChangeableOf(meta, record, changed);
       if (refused !== null) {
         const labels = (names: readonly string[]) =>
-          names.map((name) => labelOf(meta, name, locale));
+          placeLabelsOf(meta, names, record, locale);
         throw new NotChangeable(
           refused.readonly.length > 0
             ? copy.batch.readonlyThere(labels(refused.readonly))

@@ -1,4 +1,5 @@
-import { choiceLabelOf, isRelational, labelOf, type Meta } from "@sincpro/criteria";
+import { choiceLabelOf, isRelational, type Meta } from "@sincpro/criteria";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { ModelDefinition, SearchFacet } from "@sincpro/web-ui";
 
 /**
@@ -79,7 +80,7 @@ export function modelOf(
         default: meta.name?.[locale ?? ""] ?? meta.name?.["default"] ?? meta.aggregate,
       },
       labels: Object.fromEntries(
-        names.map((name) => [name, { default: labelOf(meta, name, locale) }]),
+        names.map((name) => [name, { default: fieldLabelOf(meta, name, locale) }]),
       ),
       choices: Object.fromEntries(
         names
@@ -131,5 +132,5 @@ export function facetsOf(
   const searched = [...new Set(searchedFields(meta))];
   const fields =
     named ?? (searched.length > 0 ? searched : meta.display ? [meta.display] : []);
-  return fields.map((name) => ({ id: name, label: labelOf(meta, name, locale) }));
+  return fields.map((name) => ({ id: name, label: fieldLabelOf(meta, name, locale) }));
 }

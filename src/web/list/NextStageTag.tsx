@@ -1,9 +1,10 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { type AnyRecord, labelOf } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 import { stagesCopy } from "@sincpro/web-framework/core/copy";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import { stagesAhead } from "@sincpro/web-framework/core/stages";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
@@ -36,7 +37,7 @@ export function NextStageTag<T extends AnyRecord>({
     <Tag tone="good">{copy.ready(next.label)}</Tag>
   ) : (
     <Tag tone="warn">
-      {copy.missing(next.missing.map((name) => labelOf(meta, name, locale)))}
+      {copy.missing(next.missing.map((name) => fieldLabelOf(meta, name, locale)))}
     </Tag>
   );
 }

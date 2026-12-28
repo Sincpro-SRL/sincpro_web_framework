@@ -1,4 +1,5 @@
 import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
+import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 
 /**
  * Where a field's name lives: in the record, or — written `receipt.number` — in a value the record
@@ -10,7 +11,10 @@ import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
  * | `fieldMetaOf` | what the model says of it                                             |
  * | `valueAt`     | what a record holds in it                                             |
  * | `changeAt`    | what writing it changes of the record: the embedded value, whole      |
- * | `fieldPathOf`     | where the server points at it: `receipt/number`                       |
+ * | `fieldPathOf` | where the server points at it: `receipt/number`                       |
+ *
+ * A relation to one and its key are the same field: `fieldAliasesOf` (`core/relation`) answers both
+ * names, and `isPlaceOf` whether what the model or the server names is the field a screen wrote.
  *
  * Context: a part of an embedded value was read by its path and written by hand — the form put the
  * value back together, the state and the refusal of a part were looked for under the wrong name —,
@@ -72,6 +76,9 @@ export function valueAt(
  *
  *     changeAt(meta, sale, "note", "Fragile")          -> { note: "Fragile" }
  *     changeAt(meta, sale, "receipt.number", "0042")   -> { receipt: { …sale.receipt, number: "0042" } }
+ *
+ * One the record may do without, left with nothing in it, is `null`: a number typed by mistake and
+ * erased is no receipt, and not one that lacks its number.
  */
 export function changeAt(
   meta: Meta | null | undefined,
@@ -83,9 +90,19 @@ export function changeAt(
   const { holder, part } = stepOf(name);
   const held = record[holder];
   const whole = isRecord(held) ? held : {};
-  const change = changeAt(meta?.fields[holder]?.definition, whole, part, next);
-  return { [holder]: { ...whole, ...change } };
+  const field = meta?.fields[holder];
+  const written = { ...whole, ...changeAt(field?.definition, whole, part, next) };
+  const isNone = field?.nullable === true && Object.values(written).every(isEmptyValue);
+  return { [holder]: isNone ? null : written };
 }
 
 /** Where the server points at a field (`pathOf`): `receipt.number` is `receipt/number`. */
 export const fieldPathOf = (name: string): string => name.replaceAll(".", "/");
+
+/** The name a screen gives the place the server points at: `receipt/number` is `receipt.number`. */
+export const fieldNameOf = (path: string): string => path.replaceAll("/", ".");
+
+/** Whether a place the server points at is `holder`, or is inside it: `lines/1/qty` is in
+ *  `lines`. */
+export const isWithin = (place: string, holder: string): boolean =>
+  place === holder || place.startsWith(`${holder}/`);

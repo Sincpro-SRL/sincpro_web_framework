@@ -1,9 +1,10 @@
 import { Money, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
-import { labelOf, type Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import {
   defaultFields,
+  fieldLabelOf,
   isMoneyDefinition,
   textOf,
 } from "@sincpro/web-framework/core/present";
@@ -52,14 +53,14 @@ export function exportColumnsOf(
 ): ExportColumn[] {
   return defaultFields(meta).flatMap((field): ExportColumn[] => {
     const model = fieldMetaOf(meta, field);
-    const label = labelOf(meta, field, locale);
+    const label = fieldLabelOf(meta, field, locale);
     const definition = model?.definition;
     if (isMoneyDefinition(definition))
       return [
         { field: `${field}.amount`, label, textOf: numberIn },
         {
           field: `${field}.currency`,
-          label: `${label} · ${labelOf(definition, "currency", locale)}`,
+          label: `${label} · ${fieldLabelOf(definition, "currency", locale)}`,
         },
       ];
     if (model?.type === "number" || model?.type === "integer")

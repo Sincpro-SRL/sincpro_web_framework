@@ -14,8 +14,6 @@ type RelationFieldProps = FieldPiece &
   Pointed & {
     /** The field it is written by: `customer_id`. */
     keyName: string;
-    /** That field's own state: a screen may name either. */
-    isKeyRequired: boolean;
     /** The record chosen stays beside its key (`FieldsHolder`). */
     keepsChosen: boolean;
   };
@@ -37,7 +35,7 @@ function choose(
  */
 export const RelationField = memo(function RelationField(field: RelationFieldProps) {
   const drawn = useDrawnField(field);
-  const { target, id, isReadonly, isRequired, isKeyRequired } = field;
+  const { target, id, isReadonly, isRequired } = field;
   return (
     <FieldPlace field={field} drawn={drawn}>
       {isReadonly ? (
@@ -48,7 +46,7 @@ export const RelationField = memo(function RelationField(field: RelationFieldPro
           value={id === "" ? null : id}
           onChange={(next, chosen) => choose(field, next, chosen)}
           label={drawn.view.label}
-          clearable={!isRequired && !isKeyRequired}
+          clearable={!isRequired}
         />
       )}
     </FieldPlace>

@@ -1,6 +1,6 @@
-import { type AnyRecord, labelOf, type Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
 
 /**
  * A record's history as people read it — its business events, newest first.
@@ -141,7 +141,7 @@ function editOf(
     const [before, after] = Array.isArray(pair) ? pair : [undefined, pair];
     return {
       // The word it had THEN, else the record's model's, else its name.
-      field: wordOf(labels[field], locale) ?? labelOf(record, field, locale),
+      field: wordOf(labels[field], locale) ?? fieldLabelOf(record, field, locale),
       from: sideOf(record, field, before, locale),
       to: sideOf(record, field, after, locale),
     };
@@ -181,7 +181,7 @@ export function historyOf(
       .filter(([key]) => !ENVELOPE.has(key))
       .map(([key, value]) => [key, said(value)] as const)
       .filter(([, value]) => value !== null && value !== row["entity_id"])
-      .map(([key, value]) => `${labelOf(own, key, locale)}: ${value}`);
+      .map(([key, value]) => `${fieldLabelOf(own, key, locale)}: ${value}`);
     const changes = editOf(row, options.record, locale);
     const actor = said(row["actor"]);
     const tone = toneOfFact(row["name"], tones);

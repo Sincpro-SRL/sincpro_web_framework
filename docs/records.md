@@ -417,6 +417,27 @@ A screen of its own asks `useRecordScreen(expenses, { saveAndNew })` and gives i
 `record.edit.saveAndNew(next?)` answers what was stored (`StoredRecord`), or `null` when it did not
 go on. Story 125.
 
+### What is missing before it can be saved
+
+`edit.missing` names each field the model asks for and nobody wrote, once — a relation by its key —,
+and «Save» waits for them, saying which. A value the record embeds is read by its parts: half a
+receipt lacks «Receipt · Number», a receipt the record may do without lacks nothing while it is
+empty, and one typed by mistake and erased is none again (`null`). A list nobody read — a stored
+record that came without its lines — is not missing: the screen cannot know. `isEmptyField` is the
+rule; a screen of its own puts the names in words with `placeLabelsOf(meta, edit.missing, …)`.
+
+### In steps: `Wizard`
+
+`Wizard` fills ONE record in steps: «Next» waits for what is missing of the step's own fields, by any
+of their names, and finishing is the record's save. What the server refuses takes the person to the
+step that asks for it; what no step asks — the cash box is closed, a field of another screen — is said
+over the step they are on. Story 91.
+
+An edit of the application's own with no record's frame around — a popover, a card with two fields —
+says the same with the pieces the wizard uses: `<EditNotices reading={…} />`, a kept draft that came
+back and a conflict; `<UnsaidNotices reading={…} drawn={["payment"]} />`, what was refused or warned
+about that none of those fields says by itself.
+
 ### What a refused save has to correct, together
 
 A long record refused for its date, its line 34 and a field in another tab is marked in three places

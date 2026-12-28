@@ -7,9 +7,23 @@ import {
   type Meta,
   valueOf,
 } from "@sincpro/criteria";
-import { fieldAt, fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
+import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
+import {
+  fieldAt,
+  fieldMetaOf,
+  fieldPathOf,
+  isWithin,
+  valueAt,
+} from "@sincpro/web-framework/core/fieldPlace";
+import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { isReference } from "@sincpro/web-framework/core/lines";
+import { isMoneyDefinition } from "@sincpro/web-framework/core/present";
+import {
+  fieldAliasesOf,
+  relationFieldOf,
+  writtenFieldsOf,
+} from "@sincpro/web-framework/core/relation";
 
 /**
  * What an edit is, as plain functions: the state of each field and what changed.
@@ -162,11 +176,34 @@ function holds(values: AnyRecord, condition: unknown, meta: Meta): boolean {
   return matches(values, condition as Expression, meta);
 }
 
+/**
+ * What a form does with a field over the values on screen: the model's hints, refined by the
+ * server's word (`fromServer`). A relation to one and its key are one field, so what is said of
+ * either holds for both: asked for as `customer`, `customer_id` is asked for too.
+ */
 export function fieldStateOf(
   meta: Meta | null | undefined,
   name: string,
   values: AnyRecord,
   fromServer?: FieldStates,
+): FieldState {
+  const [own, other] = fieldAliasesOf(meta, name);
+  const state = saidStateOf(meta, own, values, fromServer);
+  if (other === undefined) return state;
+  const besides = saidStateOf(meta, other, values, fromServer);
+  return {
+    readonly: state.readonly || besides.readonly,
+    required: state.required || besides.required,
+    visible: state.visible && besides.visible,
+  };
+}
+
+/** What is said of a field by this name. */
+function saidStateOf(
+  meta: Meta | null | undefined,
+  name: string,
+  values: AnyRecord,
+  fromServer: FieldStates | undefined,
 ): FieldState {
   const place = fieldAt(meta, name);
   if (place.meta !== meta) {
@@ -245,28 +282,86 @@ export function changesOf(record: AnyRecord, values: AnyRecord): AnyRecord {
   return changed;
 }
 
-/** Whether a value says nothing: `null`, nothing at all, an empty text or an empty list. What a
- *  required field may not be — in a record's save and in what an action asks. */
-export function isEmptyValue(value: unknown): boolean {
-  return (
-    value === null ||
-    value === undefined ||
-    value === "" ||
-    (Array.isArray(value) && value.length === 0)
-  );
+/**
+ * Whether a record says nothing in a field — by its name or by its path (`receipt.number`) —, read
+ * by what the field is: a relation to one is its key, for the record beside it comes only when the
+ * read expands it; one to several, its records; a money, its amount; any other value the record
+ * embeds says nothing when none of its parts does.
+ *
+ *     isEmptyField(saleMeta, "customer", { customer_id: "C-1" })                   -> false
+ *     isEmptyField(saleMeta, "total", { total: { amount: null, currency: "BOB" } }) -> true
+ */
+export function isEmptyField(
+  meta: Meta | null | undefined,
+  name: string,
+  values: AnyRecord,
+): boolean {
+  const relation = relationFieldOf(meta, name);
+  const isKeyed = relation?.many === false && fieldMetaOf(meta, relation.key) !== undefined;
+  const held = valueAt(meta, values, isKeyed ? relation.key : name);
+  if (isCollection(held)) return totalOf(held).value === 0;
+  const definition = fieldMetaOf(meta, name)?.definition;
+  if (isKeyed || definition == null || typeof held !== "object" || held === null)
+    return isEmptyValue(held);
+  if (Array.isArray(held)) return held.length === 0;
+  const parts = held as AnyRecord;
+  return isMoneyDefinition(definition)
+    ? isEmptyValue(parts["amount"])
+    : Object.keys(parts).every((part) => isEmptyField(definition, part, parts));
 }
 
-/** What is missing before it can be saved: a required, visible, editable field left empty. */
+/**
+ * What is missing before it can be saved: each required, visible, editable field left empty, once —
+ * a relation to one by its key, the name it is written by.
+ *
+ * Of a value the record embeds, its own parts by their path, when it is asked for or something of
+ * it is written: half a receipt lacks `receipt.number`, and none at all lacks nothing.
+ */
 export function missingOf(
   meta: Meta | null | undefined,
   values: AnyRecord,
   fromServer?: FieldStates,
 ): string[] {
-  if (!meta) return [];
-  return Object.keys(meta.fields).filter((name) => {
-    const state = fieldStateOf(meta, name, values, fromServer);
-    return state.required && state.visible && !state.readonly && isEmptyValue(values[name]);
-  });
+  return writtenFieldsOf(meta).flatMap((name) => missingAt(meta, name, values, fromServer));
+}
+
+/** What a record lacks at `name`: nothing while nobody can write it, or nobody asks for it. */
+function missingAt(
+  meta: Meta | null | undefined,
+  name: string,
+  values: AnyRecord,
+  fromServer: FieldStates | undefined,
+): string[] {
+  const { readonly, required, visible } = fieldStateOf(meta, name, values, fromServer);
+  if (!visible || readonly) return [];
+  return required || !isEmptyField(meta, name, values)
+    ? unwrittenOf(meta, name, values, fromServer)
+    : [];
+}
+
+/** What is left to write of a field that has to be there: itself, or the parts it lacks. */
+function unwrittenOf(
+  meta: Meta | null | undefined,
+  name: string,
+  values: AnyRecord,
+  fromServer?: FieldStates,
+): string[] {
+  const kind = fieldKindOf(meta, name);
+  const parts =
+    kind.kind === "embedded" ? writtenFieldsOf(fieldMetaOf(meta, name)?.definition) : [];
+  const lacking = parts.flatMap((part) =>
+    missingAt(meta, `${name}.${part}`, values, fromServer),
+  );
+  if (lacking.length > 0) return lacking;
+  return isEmptyField(meta, name, values) && !isUnread(meta, name, values) ? [name] : [];
+}
+
+/** Whether a stored record was read without its related ones: it may hold some, and nobody could
+ *  add what the screen does not have. */
+function isUnread(meta: Meta | null | undefined, name: string, values: AnyRecord): boolean {
+  const isRelated =
+    meta?.fields[name]?.kind === "relation" && meta.fields[name].many === true;
+  return isRelated && values[name] === undefined && recordKeyOf(meta, values) !== "";
 }
 
 /** Why a change was not even sent for one record: it is that record's failure, in the copy's words. */
@@ -324,18 +419,13 @@ export function needsToReach(
   values: AnyRecord,
   change: AnyRecord,
 ): StageNeed[] {
-  if (!meta) return [];
   const there = { ...values, ...change };
-  return Object.keys(meta.fields).flatMap((name) => {
+  return writtenFieldsOf(meta).flatMap((name) => {
     if (name in change) return [];
     const now = fieldStateOf(meta, name, values);
     const next = fieldStateOf(meta, name, there);
-    const asked = next.required && next.visible && now.visible && !now.required;
-    if (!asked) return [];
-    const held = values[name];
-    // A relation comes as a page of itself (`{ items, count }`): empty, it says nothing either.
-    const isEmpty = isCollection(held) ? totalOf(held).value === 0 : isEmptyValue(held);
-    return [{ name, done: !isEmpty }];
+    const isAsked = next.required && next.visible && now.visible && !now.required;
+    return isAsked ? [{ name, done: unwrittenOf(meta, name, values).length === 0 }] : [];
   });
 }
 
@@ -372,28 +462,29 @@ export function errorsByField(
   return found;
 }
 
-/** Whether the place `key` is `at`, or is under it: `lines/1/qty` is under `lines`. */
-const isAt = (key: string, at: string): boolean => key === at || key.startsWith(`${at}/`);
-
 /**
  * What is refused of a field — by its name, `receipt.number` too — or of anything under it
- * (`lines` finds `lines/1/qty`): what marks it invalid.
+ * (`lines` finds `lines/1/qty`): what marks it invalid. Of one that goes by several names
+ * (`fieldAliasesOf`), hand them all: what is said of the first of them that has something.
  */
 export function errorAt(
   errors: Readonly<Record<string, string>>,
-  at: string,
+  ...names: readonly string[]
 ): string | undefined {
-  const place = fieldPathOf(at);
-  if (errors[place] !== undefined) return errors[place];
-  const under = Object.keys(errors).find((key) => isAt(key, place));
-  return under === undefined ? undefined : errors[under];
+  const refused = Object.keys(errors);
+  for (const place of names.map(fieldPathOf)) {
+    const found =
+      refused.find((one) => one === place) ?? refused.find((one) => isWithin(one, place));
+    if (found !== undefined) return errors[found];
+  }
+  return undefined;
 }
 
 /** The warnings of a field or of anything under it — a line's (`lines/1`) finds its cells'. One
- *  with no path is placed by its field. */
-export function adviceAt(advice: readonly Advice[], at: string): Advice[] {
-  const place = fieldPathOf(at);
-  return advice.filter((one) => isAt(pathOfAdvice(one), place));
+ *  with no path is placed by its field. Of one that goes by several names, hand them all. */
+export function adviceAt(advice: readonly Advice[], ...names: readonly string[]): Advice[] {
+  const places = names.map(fieldPathOf);
+  return advice.filter((one) => places.some((place) => isWithin(pathOfAdvice(one), place)));
 }
 
 /** Where a warning points: its path, else its field. */
@@ -410,7 +501,7 @@ export function errorsLeft(
   written: ReadonlySet<string>,
 ): Record<string, string> {
   const isWritten = (at: string) =>
-    [...written].some((place) => isAt(at, place) || isAt(place, at));
+    [...written].some((place) => isWithin(at, place) || isWithin(place, at));
   return Object.fromEntries(Object.entries(errors).filter(([at]) => !isWritten(at)));
 }
 

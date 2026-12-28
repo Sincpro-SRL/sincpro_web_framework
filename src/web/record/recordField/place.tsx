@@ -1,7 +1,7 @@
 "use client";
 
 import type { UploadAbout } from "@sincpro/web-framework/core/files";
-import { type FieldView, viewOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf, type FieldView, viewOf } from "@sincpro/web-framework/core/present";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import type { FieldReading } from "@sincpro/web-framework/web/record/recordField/reading";
@@ -135,5 +135,5 @@ export function FieldBlock({
     </div>
   );
   if (bare) return block;
-  return <FormSection title={viewOf(meta, name, locale).label}>{block}</FormSection>;
+  return <FormSection title={fieldLabelOf(meta, name, locale)}>{block}</FormSection>;
 }

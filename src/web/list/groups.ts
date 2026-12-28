@@ -1,14 +1,8 @@
-import {
-  type AnyRecord,
-  type Bucket,
-  type FieldMeta,
-  labelOf,
-  type Meta,
-} from "@sincpro/criteria";
+import type { AnyRecord, Bucket, FieldMeta, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { detailOf } from "@sincpro/web-framework/core/measure";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import type { GroupLevel, Groups } from "@sincpro/web-framework/react/useGroups";
 import {
@@ -58,8 +52,8 @@ function offered(
     if (field === undefined || !splits(field, name, meta.identity)) return undefined;
     const grains = grainsOf(field);
     return grains === undefined
-      ? { field: name, label: labelOf(meta, name, locale) }
-      : { field: name, label: labelOf(meta, name, locale), ...grains };
+      ? { field: name, label: fieldLabelOf(meta, name, locale) }
+      : { field: name, label: fieldLabelOf(meta, name, locale), ...grains };
   }
   const head = name.slice(0, dot);
   const child = name.slice(dot + 1);
@@ -71,7 +65,7 @@ function offered(
   const nested = definition.fields[child];
   if (nested === undefined || !splits(nested, child, definition.identity)) return undefined;
   const grains = grainsOf(nested);
-  const label = `${labelOf(meta, head, locale)} › ${labelOf(definition, child, locale)}`;
+  const label = `${fieldLabelOf(meta, head, locale)} › ${fieldLabelOf(definition, child, locale)}`;
   return grains === undefined ? { field: name, label } : { field: name, label, ...grains };
 }
 

@@ -1,5 +1,5 @@
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { viewOf } from "@sincpro/web-framework/core/present";
+import { placeLabelsOf } from "@sincpro/web-framework/core/present";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import type { DirtyState } from "@sincpro/web-ui";
@@ -13,7 +13,7 @@ export function dirtyOf<T extends Record<string, unknown>>(
 ): DirtyState | undefined {
   const { edit, meta, locale } = record;
   if (!edit.dirty) return undefined;
-  const missing = edit.missing.map((name) => viewOf(meta, name, locale).label);
+  const missing = placeLabelsOf(meta, edit.missing, edit.values, locale);
   // How many fields changed: the floating pill writes «3 cambios sin guardar» — the marks of
   // the fields themselves may be far up the form, out of sight.
   const changes = Object.keys(edit.changed).length;

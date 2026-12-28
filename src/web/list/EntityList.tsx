@@ -1,18 +1,12 @@
 "use client";
 
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
-import {
-  type AnyRecord,
-  type Criteria,
-  type Expression,
-  labelOf,
-  merge,
-} from "@sincpro/criteria";
+import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { detailOf } from "@sincpro/web-framework/core/measure";
-import { textOf } from "@sincpro/web-framework/core/present";
+import { fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useListing } from "@sincpro/web-framework/react/useListing";
@@ -665,7 +659,7 @@ function Stages({
   if (way === undefined) return null;
   const pinned = JSON.stringify(listing.pinned);
   return (
-    <MetricsRow ordered label={labelOf(meta, way.field, listing.locale)}>
+    <MetricsRow ordered label={fieldLabelOf(meta, way.field, listing.locale)}>
       {stages.map(({ id, value, label, count, measures }) => {
         const where = { field: way.field, operator: "=", value } as Expression;
         const active = pinned === JSON.stringify(where);

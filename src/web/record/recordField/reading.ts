@@ -2,6 +2,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { errorAt, type FieldState } from "@sincpro/web-framework/core/edit";
 import { fieldPathOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import type { Editing, RecordReading } from "@sincpro/web-framework/react/useRecord";
 
 /**
@@ -17,7 +18,8 @@ export type FieldsHolder = {
   /** As on screen. */
   values: AnyRecord;
   state: (name: string) => FieldState;
-  /** What the server refused of a field, or of anything under it. */
+  /** What the server refused of a field — by either name of a relation —, or of anything under
+   *  it. */
   refusalOf: (name: string) => string | undefined;
   /** Where the server points at a field: `receipt/number`, `lines/2/qty`. */
   pathOf: (name: string) => string;
@@ -45,7 +47,7 @@ export function fieldsOfRecord({
     locale,
     values: edit.values,
     state: edit.state,
-    refusalOf: (name) => errorAt(edit.errors, name),
+    refusalOf: (name) => errorAt(edit.errors, ...fieldAliasesOf(meta, name)),
     pathOf: fieldPathOf,
     set: edit.set,
     keepsChosen: false,

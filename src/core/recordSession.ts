@@ -31,6 +31,7 @@ import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { linesAnswered } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
+import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import {
   filesTyped,
@@ -502,7 +503,10 @@ export class RecordSession<T extends AnyRecord> {
     const next = { ...typed, ...change };
     this.put({
       typed: next,
-      rewritten: failure === null ? rewritten : new Set(rewritten).add(fieldPathOf(name)),
+      rewritten:
+        failure === null
+          ? rewritten
+          : new Set([...rewritten, ...fieldAliasesOf(this.meta, name).map(fieldPathOf)]),
     });
     this.ask(next, Object.keys(change));
   };

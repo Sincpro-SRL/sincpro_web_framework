@@ -207,6 +207,16 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   `warnings` (sincpro_framework 3.28.2 — `fields`/`advice` before). The fake server in
   `stories/support/servidor.ts` must speak the REAL contract: when it spoke its own (`text`,
   `expected`), the stories passed while the real backend drew empty warnings and refused drafts.
+- **A relation to one and its key are ONE field with two names** (`fieldAliasesOf`): the model asks
+  for `customer_id`, a screen writes `customer`, the server refuses either. Never compare names with
+  `===` or `includes`: `isPlaceOf(meta, name, place)` answers it, for a part of an embedded value and
+  a line's cell too; hand every name to `errorAt` / `adviceAt`. A wizard that compared them held
+  «Next» for a customer already chosen. A field's word is `fieldLabelOf`, never criteria's `labelOf`
+  (it knows no paths, and a key with no label is its own name).
+- **An edit outside a record's frame says what happened to it with `EditNotices`** (a kept draft, a
+  conflict), and what no field on it says with `UnsaidNotices drawn={…}`: a refusal of the whole
+  record or of a field nobody draws there. A cell, a wizard or a block that says only its fields'
+  refusals looks saved when it is not.
 - **Lines travel whole and in order; a new line has NO id** (`core/lines`). Its key lives apart
   (`lineKey`, carried with `sameLine`, matched by position with `linesAnswered`). Never invent a
   per-line command: add, remove, undo and reorder are the screen's. A page of lines is never

@@ -2,6 +2,7 @@
 
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { isPlaceOf } from "@sincpro/web-framework/core/relation";
 import { Fields } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {
   aboutOne,
@@ -140,13 +141,8 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
   useEffect(() => {
     if (recalled(kept)) setOpen(true);
   }, [kept]);
-  const calls = (field: string) =>
-    (names ?? []).some((name) => {
-      // An embedded field is written `receipt.number`, and refused at `receipt/number`.
-      const at = name.replaceAll(".", "/");
-      const said = field.replaceAll(".", "/");
-      return said === at || said.startsWith(`${at}/`);
-    });
+  const calls = (place: string) =>
+    (names ?? []).some((name) => isPlaceOf(reading?.meta, name, place));
   const needed =
     reading !== null &&
     (Object.keys(reading.edit.errors).some(calls) ||

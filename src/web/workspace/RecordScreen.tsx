@@ -6,6 +6,7 @@ import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { formOf } from "@sincpro/web-framework/core/form";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
+import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
@@ -413,7 +414,8 @@ function RecordScreenRoot<T extends AnyRecord>({
   const besides = besideTheScreens(mine, others);
   const byItsWay =
     asksNext === undefined ? undefined : askedFields(stillAskedOf(reading, asksNext));
-  const notByItsWay = (name: string) => byItsWay?.has(name) !== true;
+  const notByItsWay = (name: string) =>
+    !fieldAliasesOf(reading.meta, name).some((one) => byItsWay?.has(one));
   // Chosen fields are the whole form: the embedded sections come only with the model's.
   const sections = fields === undefined ? layout.sections.filter(notByItsWay) : [];
   const state: RecordScreenState = {

@@ -16,6 +16,7 @@ import { fieldAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   defaultFields,
+  fieldLabelOf,
   numberTextOf,
   recordNameOf,
   textOf,
@@ -270,7 +271,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
           titleOf,
           fields: (row) =>
             reviewNames.map((name) => ({
-              label: viewOf(meta, name, locale).label,
+              label: fieldLabelOf(meta, name, locale),
               value:
                 cells?.[name]?.(row) ??
                 textOf(meta, name, valueAt(meta, row, name), locale) ??
@@ -318,7 +319,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             calendarDateOf(valueAt(meta, row, ganttAsked.end)) ??
             calendarDateOf(valueAt(meta, row, ganttAsked.start)) ??
             MISSING_DATE,
-          nameHeader: viewOf(meta, meta?.display || meta?.identity || "id", locale).label,
+          nameHeader: fieldLabelOf(meta, meta?.display || keyFieldOf(meta), locale),
           // The task name can be a button. A table cell can itself be a link or button.
           detailOf:
             detail === undefined

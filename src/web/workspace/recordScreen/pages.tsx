@@ -1,8 +1,9 @@
 "use client";
 
-import { labelOf, type Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
 import { holdsFile } from "@sincpro/web-framework/core/files";
+import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import { topOf } from "@sincpro/web-framework/web/parts";
 import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import {
@@ -39,7 +40,7 @@ export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNod
             <Record.Page
               key={name}
               id={name}
-              label={labelOf(reading.meta, name, reading.locale)}
+              label={fieldLabelOf(reading.meta, name, reading.locale)}
             >
               <RecordField record={reading} name={name} bare />
             </Record.Page>
