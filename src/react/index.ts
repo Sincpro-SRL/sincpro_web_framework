@@ -74,7 +74,6 @@ export {
   type Listing,
   type ListingOptions,
   type ListingTree,
-  type Paging,
   useListing,
 } from "@sincpro/web-framework/react/useListing";
 export { excluding, type Lookup, useLookup } from "@sincpro/web-framework/react/useLookup";

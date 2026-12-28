@@ -215,9 +215,15 @@ session it was asked by.
 that may arrive late, a save that waits for a file, a draft, a discard in between —, refs and effects
 that must agree with each other are a state machine nobody can read. It is written as a class of
 `core/` with no React: one immutable `snapshot`, `subscribe`, and a method per gesture; the hook
-makes one per subject and draws it with `useSyncExternalStore`. `RecordSession` is `useRecord`'s, and
-`tests/recordSession.test.ts` drives it in plain Node. What only follows one value, or one request,
-stays a hook.
+makes one per subject and draws it with `useSyncExternalStore`. `RecordSession` is `useRecord`'s,
+`ListingSession` is `useListing`'s and `GroupsSession` is `useGroups`'; their tests
+(`tests/recordSession.test.ts` and its two siblings) drive them in plain Node. What only follows one
+value, or one request, stays a hook.
+
+What changes under a session that stays — the operations, a size, the question a list hands its groups —
+is `given` to it in a layout effect; what makes it another subject is another session, made while
+rendering. What the screen calls does not change with either: a gesture starts from what the session
+holds now, never from the render its callback was made in.
 
 **Never pass a hook as data** (`{ useLinks: () => … }` in an options object): a hook is called by
 a component. A factory that needs one is a component with parts.
