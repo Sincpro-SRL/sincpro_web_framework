@@ -46,6 +46,7 @@ const accountMeta = defineMeta({
       label: { default: "Language", es: "Idioma" },
       labels: { es: "Español", en: "Inglés" },
     }),
+    active: field.boolean({ label: { default: "Active", es: "Activa" } }),
   },
 });
 
@@ -54,7 +55,9 @@ const accounts = restEntity("mail:account", {
   edit: "PUT /accounts/{id}",
 });
 
-const ACCOUNTS = [{ id: "a1", kind: "user", user: "info", name: "", locale: null }];
+const ACCOUNTS = [
+  { id: "a1", kind: "user", user: "info", name: "", locale: null, active: true },
+];
 
 function Account() {
   const account = useRecord(accounts, "a1");
@@ -67,6 +70,7 @@ function Account() {
           <RecordField record={account} name="user" />
           <RecordField record={account} name="name" />
           <RecordField record={account} name="locale" />
+          <RecordField record={account} name="active" />
         </FormSection>
       </Record.Paper>
     </Record>
@@ -102,6 +106,12 @@ export const CadaCampoDiceQuePide: Story = {
     await expect(canvas.getByRole("radio", { name: "Grupo" })).toBeVisible();
     // One that may stay empty is still a list: a segmented control cannot be emptied.
     await expect(canvas.queryByRole("radio", { name: "Español" })).toBeNull();
+    // A check names itself, and is a row of the card as the others: its room, and its line.
+    const rowOf = (path: string) =>
+      getComputedStyle(canvasElement.querySelector(`[data-field-name="${path}"]`)!);
+    await expect(canvas.getByRole("checkbox", { name: "Activa" })).toBeChecked();
+    await expect(rowOf("active").display).toBe("flex");
+    await expect(rowOf("active").paddingTop).toBe("14px");
   },
 };
 

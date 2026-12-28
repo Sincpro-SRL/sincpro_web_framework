@@ -134,6 +134,26 @@ export const SeEscribeComoSeLee: Story = {
   },
 };
 
+export const VaciadoSigueEnSuMoneda: Story = {
+  render: SeEscribeComoSeLee.render!,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const anticipo = await canvas.findByRole("textbox", { name: "Anticipo" });
+    await userEvent.clear(anticipo);
+    await userEvent.tab();
+    await expect(await canvas.findByText("anticipo: null")).toBeVisible();
+    // Typed again later, twenty-five are the dollars they were — never the business's currency.
+    await userEvent.type(anticipo, "25");
+    await userEvent.tab();
+    await expect(
+      await canvas.findByText(
+        `anticipo: ${JSON.stringify({ amount: "25", currency: "USD" })}`,
+      ),
+    ).toBeVisible();
+    await expect((anticipo as HTMLInputElement).value).toMatch(/(US\$|USD)\s?25,00/);
+  },
+};
+
 export const UnTotalYUnEstadoFueraDeUnaLista: Story = {
   render: () => (
     <Escenario tables={TABLES} entities={[cobros]} currency="BOB" region="es-BO">

@@ -68,7 +68,11 @@ export const Sheet = listPart<NoProps>(
       // does, instead of web-ui's fixed box — which suits a sheet of thousands, not a page.
       height="auto"
       columns={face.sheetColumns}
-      cell={(row, column) => textOf(meta, column.id, valueAt(meta, row, column.id), locale)}
+      // Missing is what holds nothing; a note left empty was written so, and reads as a blank.
+      cell={(row, column) => {
+        const value = valueAt(meta, row, column.id);
+        return value == null ? null : (textOf(meta, column.id, value, locale) ?? "");
+      }}
       // The tones the application gave its choices (`presented(entity, { tones })`): the same
       // colour a state has in the table, the record and its tag.
       tone={(row, column) => {

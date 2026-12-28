@@ -174,6 +174,40 @@ test("an amount in another currency is not read as one in ours", () => {
   assert.equal(said("price", "Bs 20", dollars), undefined);
 });
 
+test("the dash of a price is never read as a minus", () => {
+  installCurrency("BOB");
+  for (const text of ["Bs.- 20", "Bs.- 1.250,50", "20.-", "20,-"]) {
+    assert.equal(valuePasted(priced, "price", text, "es-BO"), undefined, text);
+    assert.equal(read("price", text), undefined, text);
+  }
+  assert.equal(read("price", "Bs. -20"), -20);
+});
+
+test("a price in a code no country uses is pasted as any other", async () => {
+  installCurrency("BOB");
+  const held = { amount: "1", currency: "PUNTOS" };
+  const range = ["12", "Bs 12", "13"].map((text, at) => ({
+    kind: "change" as const,
+    line: { id: String(at), price: held },
+    cells: { price: text },
+    texts: [text],
+  }));
+  // «Bs 12» says another one: it is said, and the lines around it are written.
+  const { lines, unread } = await readPastedLines(range, {
+    ...options,
+    definition: priced,
+    columns: ["price"],
+  });
+  assert.deepEqual(
+    lines.map((one) => one.changes["price"]),
+    [
+      { amount: "12", currency: "PUNTOS" },
+      { amount: "13", currency: "PUNTOS" },
+    ],
+  );
+  assert.deepEqual(unread, [{ label: "Precio", text: "Bs 12" }]);
+});
+
 test("a column of a value the line embeds is pasted as any other", async () => {
   const row = { kind: "change", line: { id: "1" }, texts: ["10", "x"] } as const;
   const { lines, unread } = await readPastedLines(

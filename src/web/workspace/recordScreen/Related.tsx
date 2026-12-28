@@ -4,7 +4,7 @@ import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { displayedNameOf } from "@sincpro/web-framework/core/present";
+import { nameHeldBy } from "@sincpro/web-framework/core/present";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import {
@@ -121,7 +121,7 @@ function RelatedCard<T extends AnyRecord>({
   const own = useBlockActions(reading);
   const named = title ?? nameOf(listing.meta, listing.locale);
   // Whose they are, for the list opened from here.
-  const ownName = displayedNameOf(reading.meta, reading.record, reading.locale) ?? undefined;
+  const ownName = nameHeldBy(reading.meta, reading.record, reading.locale) ?? undefined;
   const total = listing.count?.value;
   const place = opening?.targets[0] ?? "page";
   const opens = opening !== null && opening.holds?.(entity.ref("")) !== false;

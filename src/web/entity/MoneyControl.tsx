@@ -1,25 +1,10 @@
 "use client";
 
 import { Money } from "@sincpro/client-framework";
-import { currencyNow } from "@sincpro/web-framework/core/valueText";
+import { currencyNow, isCurrency } from "@sincpro/web-framework/core/valueText";
 import { type FieldControl, ownWordsOf } from "@sincpro/web-framework/web/entity/control";
 import { NumberInput } from "@sincpro/web-ui";
-
-/** Whether `Intl` writes `code` as a currency — an ISO 4217 code —, asked once per code. */
-const knownCurrencies = new Map<string, boolean>();
-function isCurrency(code: string): boolean {
-  let known = knownCurrencies.get(code);
-  if (known === undefined) {
-    try {
-      new Intl.NumberFormat(undefined, { style: "currency", currency: code });
-      known = true;
-    } catch {
-      known = false;
-    }
-    knownCurrencies.set(code, known);
-  }
-  return known;
-}
+import { useState } from "react";
 
 /** How an amount of a currency is typed: grouped, with its decimals; a code `Intl` does not know is
  *  said as a unit instead. */
@@ -53,6 +38,9 @@ function amountOf(value: unknown): number | null {
  * shape it came: a money whole, its amount as text; a bare exact amount as text — no digit passes
  * through a float on its way to the server.
  *
+ * Emptied, it still is in the currency it had: twenty dollars erased and typed again as twenty-five
+ * are dollars, not the business's bolivianos.
+ *
  * Context: a money field was edited with a plain number input — no currency, no grouping —,
  * while the same value read beside it as «Bs 1.150,50». web-ui's `NumberInput` types a currency
  * through `format`; a code `Intl` does not know (a loyalty point) is its unit instead.
@@ -71,7 +59,8 @@ export function MoneyControl({
 }) {
   const { value, set } = control;
   const money = Money.isMoney(value) ? value : null;
-  const own = money?.currency ?? currency;
+  const [emptied, setEmptied] = useState<string>();
+  const own = money?.currency ?? emptied ?? currency;
   const { format, unit } = writingOf(own ?? currencyNow());
   return (
     <NumberInput
@@ -79,8 +68,10 @@ export function MoneyControl({
       format={format}
       unit={unit}
       onChange={(next) => {
-        if (next === null) set(null);
-        else if (own !== undefined) set({ amount: String(next), currency: own });
+        if (next === null) {
+          if (money !== null) setEmptied(money.currency);
+          set(null);
+        } else if (own !== undefined) set({ amount: String(next), currency: own });
         else set(isExact ? String(next) : next);
       }}
       {...ownWordsOf(control)}

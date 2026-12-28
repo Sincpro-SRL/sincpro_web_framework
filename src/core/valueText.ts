@@ -129,33 +129,58 @@ function numberFormat(
   return format;
 }
 
-/** The currency codes `Intl` refused, by locale: asked once, not on every cell. */
-const unknownCurrencies = new Set<string>();
+const knownCurrencies = new Map<string, boolean>();
+
+/** Whether `Intl` writes `code` as a currency — an ISO 4217 code —, asked once and not on every
+ *  cell. Any other — a token, a loyalty point — is a unit: «120 PUNTOS». */
+export function isCurrency(code: string): boolean {
+  let isKnown = knownCurrencies.get(code);
+  if (isKnown === undefined) {
+    try {
+      new Intl.NumberFormat(undefined, { style: "currency", currency: code });
+      isKnown = true;
+    } catch {
+      isKnown = false;
+    }
+    knownCurrencies.set(code, isKnown);
+  }
+  return isKnown;
+}
 
 function currencyFormat(
   given: string | undefined,
   currency: string,
 ): Intl.NumberFormat | null {
+  if (!isCurrency(currency)) return null;
   const locale = region ?? given;
   const key = `c|${locale ?? ""}|${currency}`;
-  if (unknownCurrencies.has(key)) return null;
   let format = formatters.get(key) as Intl.NumberFormat | undefined;
   if (format === undefined) {
-    try {
-      format = new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency,
-        minimumFractionDigits: Money.decimalsOf(currency),
-        maximumFractionDigits: Money.decimalsOf(currency),
-      });
-    } catch {
-      // Not an ISO 4217 code Intl knows (a token, a loyalty point): drawn as «amount CODE».
-      unknownCurrencies.add(key);
-      return null;
-    }
+    format = new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: Money.decimalsOf(currency),
+      maximumFractionDigits: Money.decimalsOf(currency),
+    });
     formatters.set(key, format);
   }
   return format;
+}
+
+/** Every way a currency is written — its code, its symbol, the short one: «USD», «US$», «$» —; one
+ *  that is a unit, only its code. */
+export function namesOfCurrency(currency: string, locale?: string): string[] {
+  if (!isCurrency(currency)) return [currency];
+  return (["code", "symbol", "narrowSymbol"] as const).map(
+    (currencyDisplay) =>
+      new Intl.NumberFormat(region ?? locale, {
+        style: "currency",
+        currency,
+        currencyDisplay,
+      })
+        .formatToParts(0)
+        .find((part) => part.type === "currency")?.value ?? currency,
+  );
 }
 
 /**
@@ -269,24 +294,21 @@ export function amountTextOf(value: unknown, locale?: string): string | null {
   return Money.isMoney(value) ? moneyText(value, locale) : amountText(value, locale);
 }
 
+/** `null` in a currency that is a unit: the long text says it whole. */
 function compactFormat(
   given: string | undefined,
   currency: string | undefined,
 ): Intl.NumberFormat | null {
+  if (currency !== undefined && !isCurrency(currency)) return null;
   const locale = region ?? given;
   const key = `k|${locale ?? ""}|${currency ?? ""}`;
   let format = formatters.get(key) as Intl.NumberFormat | undefined;
   if (format === undefined) {
-    try {
-      format = new Intl.NumberFormat(locale, {
-        notation: "compact",
-        maximumFractionDigits: 1,
-        ...(currency === undefined ? {} : { style: "currency", currency }),
-      });
-    } catch {
-      // A currency `Intl` does not know: the long text says it whole.
-      return null;
-    }
+    format = new Intl.NumberFormat(locale, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+      ...(currency === undefined ? {} : { style: "currency", currency }),
+    });
     formatters.set(key, format);
   }
   return format;

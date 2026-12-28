@@ -1,11 +1,7 @@
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldErrorsOf, refusalOf } from "@sincpro/web-framework/core/explain";
-import {
-  displayedNameOf,
-  placeLabelOf,
-  placeLabelsOf,
-} from "@sincpro/web-framework/core/present";
+import { nameHeldBy, placeLabelOf, placeLabelsOf } from "@sincpro/web-framework/core/present";
 import type { AggregateRecords } from "@sincpro/web-framework/react/aggregates/declaration";
 import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
@@ -83,7 +79,7 @@ function reasonOf({ edit, meta, locale }: RecordReading<AnyRecord>): string {
 /** An aggregate in a sentence about several: «Invoice F-118», or «Invoice» while it is new. */
 function aggregateName({ meta, record, isNew, locale }: RecordReading<AnyRecord>): string {
   const model = nameOf(meta, locale);
-  const name = isNew || record === null ? "" : (displayedNameOf(meta, record, locale) ?? "");
+  const name = isNew || record === null ? "" : (nameHeldBy(meta, record, locale) ?? "");
   if (name === "") return model;
   return name.toLowerCase().startsWith(model.toLowerCase()) ? name : `${model} ${name}`;
 }

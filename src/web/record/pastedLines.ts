@@ -20,7 +20,11 @@ import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { RelationField } from "@sincpro/web-framework/core/relation";
 import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
-import { currencyNow, regionNow } from "@sincpro/web-framework/core/valueText";
+import {
+  currencyNow,
+  namesOfCurrency,
+  regionNow,
+} from "@sincpro/web-framework/core/valueText";
 import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
 
 /**
@@ -133,12 +137,17 @@ export function valuePasted(
   }
 }
 
+/** The dash of a price without cents — «Bs.- 20», «20.-» —, which is no minus. */
+const DASH_OF_PRICE = /(?<=\p{L}\.|\d[.,])[-−–—]/u;
+
 /** A number as its control writes it: a decimal travels as text. */
 function numberPasted(
   said: string,
   { type, isExact }: ValueModel,
   region: string,
 ): number | string | undefined {
+  // web-ui reads it since 3.2; before, as a negative amount: left for the person to type.
+  if (DASH_OF_PRICE.test(said)) return undefined;
   const number = readNumber(said, region);
   if (number === null || (type === "integer" && !Number.isInteger(number))) return undefined;
   return isExact ? String(number) : number;
@@ -165,15 +174,11 @@ function saysAnotherCurrency(
   currency: string | undefined,
   region: string,
 ): boolean {
-  const unit = folded(text.replace(/[\d\s.,'’()%+−-]/gu, ""));
+  const unit = folded(text.replace(/[\d\s.,'’()%+−–—-]/gu, ""));
   if (unit === "" || !currency) return false;
-  const names = (["code", "symbol", "narrowSymbol"] as const).map(
-    (currencyDisplay) =>
-      new Intl.NumberFormat(region, { style: "currency", currency, currencyDisplay })
-        .formatToParts(0)
-        .find((part) => part.type === "currency")?.value ?? currency,
+  return !namesOfCurrency(currency, region).some((name) =>
+    unit.includes(folded(name).replaceAll(".", "")),
   );
-  return !names.some((name) => unit.includes(folded(name).replaceAll(".", "")));
 }
 
 /** «24/12/2026 14:30», «24/12/2026, 2:30 p. m.»: the day as the language writes it, then the hour

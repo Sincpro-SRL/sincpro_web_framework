@@ -95,7 +95,8 @@ export function FieldPlace({
 
 /**
  * The place of a control that says its own name — a checkbox, a list of checks —: inside a `Field`
- * it would read twice. What was refused of it is said under it, as under any other.
+ * it would read twice. What was refused of it is said under it, as under any other. A box, never
+ * `contents`: web-ui's «settings» card gives each of its children the room and the line of a row.
  */
 export function SelfNamedPlace({
   field: { path, error },
@@ -107,10 +108,7 @@ export function SelfNamedPlace({
   children: ReactNode;
 }) {
   return (
-    <div
-      data-field-name={path}
-      className={error === undefined ? "contents" : "flex min-w-0 flex-col gap-1"}
-    >
+    <div data-field-name={path} className="flex min-w-0 flex-col gap-1">
       {children}
       <Refusal id={refusalId}>{error}</Refusal>
     </div>

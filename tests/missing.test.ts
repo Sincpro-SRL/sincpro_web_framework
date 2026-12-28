@@ -169,6 +169,12 @@ test("several records are missing when there are none, however they travel", () 
   assert.deepEqual(lackOf(asked, { id: "P-1" }), []);
 });
 
+test("a new record lacks its related ones, though a person already typed its key", () => {
+  const meta = paymentMeta({ lines: required });
+  assert.deepEqual(missingOf(meta, { id: "1.1.01" }, undefined, { isNew: true }), ["lines"]);
+  assert.deepEqual(missingOf(meta, { id: "1.1.01" }, undefined, { isNew: false }), []);
+});
+
 test("what the next stage asks for counts by the same rule", () => {
   const whenSent = {
     required_when: { field: "state", operator: "=", value: "sent" },

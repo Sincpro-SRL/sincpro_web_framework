@@ -156,8 +156,11 @@ function askedFieldOf(said: SaidField, context: AskContext): AskedField {
     field === undefined ? { type: "text" } : valueModelOf(meta, name, locale);
   const model = {
     ...known,
-    type: said.type ?? known.type,
-    widget: said.widget ?? known.widget,
+    // Asked as a type of its own, it is answered in that type: not as the money the model holds.
+    ...(said.type === undefined
+      ? {}
+      : { type: said.type, widget: field?.widget, currency: undefined }),
+    ...(said.widget === undefined ? {} : { widget: said.widget }),
     choices: said.choices ?? known.choices,
   };
   return {

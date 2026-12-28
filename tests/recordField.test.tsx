@@ -139,6 +139,17 @@ test("what no control writes is read: typing over it would replace the records w
   assert.match(html, /\{&quot;width&quot;:3\}/);
 });
 
+test("a check is a row of its card as any other field: a box, never what is inside it", async () => {
+  const html = await formOf(
+    { urgent: field.boolean({ label: "Urgent" }) },
+    { urgent: true },
+    ["urgent"],
+  );
+  const place = /<div data-field-name="urgent" class="([^"]*)"/.exec(html);
+  assert.ok(place);
+  assert.doesNotMatch(place[1]!, /\bcontents\b/);
+});
+
 test("a control with no label around it says its own name", async () => {
   const html = await formOf(
     {

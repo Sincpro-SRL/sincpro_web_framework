@@ -41,58 +41,61 @@ export function isEmptyField(
     : Object.keys(parts).every((part) => isEmptyField(definition, part, parts));
 }
 
+/** A record as it is looked at for what it lacks. */
+type LookedAt = {
+  meta: Meta | null | undefined;
+  values: AnyRecord;
+  /** What the server said of its fields, over the model's hints. */
+  fromServer?: FieldStates | undefined;
+  /** It does not exist yet: what it does not hold, nobody holds. */
+  isNew: boolean;
+};
+
 /**
  * What is missing before it can be saved: each required, visible, editable field left empty, once —
  * a relation to one by its key, the name it is written by.
  *
  * Of a value the record embeds, its own parts by their path, when it is asked for or something of
  * it is written: half a receipt lacks `receipt.number`, and none at all lacks nothing.
+ *
+ * A stored record may have been read without its related ones, which are then not missing. One that
+ * holds its key is taken as stored; `isNew` says otherwise, for a key the person types.
  */
 export function missingOf(
   meta: Meta | null | undefined,
   values: AnyRecord,
   fromServer?: FieldStates,
+  { isNew = recordKeyOf(meta, values) === "" }: { isNew?: boolean | undefined } = {},
 ): string[] {
-  return writtenFieldsOf(meta).flatMap((name) => missingAt(meta, name, values, fromServer));
+  const record: LookedAt = { meta, values, fromServer, isNew };
+  return writtenFieldsOf(meta).flatMap((name) => missingAt(record, name));
 }
 
 /** What a record lacks at `name`: nothing while nobody can write it, or nobody asks for it. */
-function missingAt(
-  meta: Meta | null | undefined,
-  name: string,
-  values: AnyRecord,
-  fromServer: FieldStates | undefined,
-): string[] {
+function missingAt(record: LookedAt, name: string): string[] {
+  const { meta, values, fromServer } = record;
   const { readonly, required, visible } = fieldStateOf(meta, name, values, fromServer);
   if (!visible || readonly) return [];
-  return required || !isEmptyField(meta, name, values)
-    ? unwrittenOf(meta, name, values, fromServer)
-    : [];
+  return required || !isEmptyField(meta, name, values) ? unwrittenOf(record, name) : [];
 }
 
 /** What is left to write of a field that has to be there: itself, or the parts it lacks. */
-function unwrittenOf(
-  meta: Meta | null | undefined,
-  name: string,
-  values: AnyRecord,
-  fromServer?: FieldStates,
-): string[] {
+function unwrittenOf(record: LookedAt, name: string): string[] {
+  const { meta, values } = record;
   const kind = fieldKindOf(meta, name);
   const parts =
     kind.kind === "embedded" ? writtenFieldsOf(fieldMetaOf(meta, name)?.definition) : [];
-  const lacking = parts.flatMap((part) =>
-    missingAt(meta, `${name}.${part}`, values, fromServer),
-  );
+  const lacking = parts.flatMap((part) => missingAt(record, `${name}.${part}`));
   if (lacking.length > 0) return lacking;
-  return isEmptyField(meta, name, values) && !isUnread(meta, name, values) ? [name] : [];
+  return isEmptyField(meta, name, values) && !isUnread(record, name) ? [name] : [];
 }
 
 /** Whether a stored record was read without its related ones: it may hold some, and nobody could
  *  add what the screen does not have. */
-function isUnread(meta: Meta | null | undefined, name: string, values: AnyRecord): boolean {
-  const isRelated =
-    meta?.fields[name]?.kind === "relation" && meta.fields[name].many === true;
-  return isRelated && values[name] === undefined && recordKeyOf(meta, values) !== "";
+function isUnread({ meta, values, isNew }: LookedAt, name: string): boolean {
+  const field = meta?.fields[name];
+  const isRelated = field?.kind === "relation" && field.many === true;
+  return !isNew && isRelated && values[name] === undefined;
 }
 
 /** Why a change was not even sent for one record: it is that record's failure, in the copy's words. */
@@ -151,11 +154,12 @@ export function needsToReach(
   change: AnyRecord,
 ): StageNeed[] {
   const there = { ...values, ...change };
+  const record: LookedAt = { meta, values, isNew: recordKeyOf(meta, values) === "" };
   return writtenFieldsOf(meta).flatMap((name) => {
     if (name in change) return [];
     const now = fieldStateOf(meta, name, values);
     const next = fieldStateOf(meta, name, there);
     const isAsked = next.required && next.visible && now.visible && !now.required;
-    return isAsked ? [{ name, done: unwrittenOf(meta, name, values).length === 0 }] : [];
+    return isAsked ? [{ name, done: unwrittenOf(record, name).length === 0 }] : [];
   });
 }

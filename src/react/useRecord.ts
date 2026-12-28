@@ -184,7 +184,7 @@ function editingOf<T extends AnyRecord>(
     },
     errors: errorsLeft(fieldErrorsOf(failure), rewritten),
     advice: now.advice,
-    missing: missingOf(meta, values, states),
+    missing: missingOf(meta, values, states, { isNew }),
     saving: now.saving,
     failure,
     conflict: now.conflict,

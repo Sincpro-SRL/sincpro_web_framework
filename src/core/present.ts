@@ -151,20 +151,28 @@ export const STAMPS: ReadonlySet<string> = new Set([
   "archived_at",
 ]);
 
-/** What a record's model displays of it, as text; `null` when it displays nothing, or this record
- *  holds nothing there. Where a key would say nothing: a heading, a sentence about several. */
-export function displayedNameOf(
+/**
+ * The name a record holds: the field its model displays, as text; else the one it came with under a
+ * conventional name (`display_name`, `name`). `null` when it holds none — a draft with no number
+ * yet —, for where its key would say nothing: a tab, a heading, a sentence about several.
+ */
+export function nameHeldBy(
   meta: Meta | null | undefined,
   record: AnyRecord,
   locale?: string,
 ): string | null {
   const display = meta?.display;
-  return display ? textOf(meta, display, valueAt(meta, record, display), locale) : null;
+  const displayed = display
+    ? textOf(meta, display, valueAt(meta, record, display), locale)
+    : null;
+  if (displayed !== null) return displayed;
+  const conventional = record["display_name"] ?? record["name"];
+  return typeof conventional === "string" && conventional !== "" ? conventional : null;
 }
 
 /**
- * The name a record is read by: the field its model displays, as text; else the one it came with
- * under a conventional name (`display_name`, `name`); else its key. `""` when it holds none.
+ * The name a record is read by: the one it holds (`nameHeldBy`), else its key. `""` when it has
+ * neither.
  *
  *     recordNameOf(invoiceMeta, invoice, "es")            -> "F-2026-0004"
  *     recordNameOf(null, { id: "BO", name: "Bolivia" })   -> "Bolivia"
@@ -179,12 +187,7 @@ export function recordNameOf(
   record: AnyRecord,
   locale?: string,
 ): string {
-  const displayed = displayedNameOf(meta, record, locale);
-  if (displayed !== null) return displayed;
-  const conventional = record["display_name"] ?? record["name"];
-  return typeof conventional === "string" && conventional !== ""
-    ? conventional
-    : recordKeyOf(meta, record);
+  return nameHeldBy(meta, record, locale) ?? recordKeyOf(meta, record);
 }
 
 /** A definition of exactly an amount and a currency: a money, whatever the entity calls it. */
