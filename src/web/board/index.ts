@@ -3,6 +3,8 @@ export {
   type BoardReadingOptions,
   boardStateOf,
   Dashboard,
+  type DashboardChartProps,
+  type DashboardCountProps,
   type DashboardProps,
   periodCut,
   useBoardListing,

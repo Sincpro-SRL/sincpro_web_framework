@@ -52,6 +52,9 @@ export const Metrics = listPart<{ children?: ReactNode }>(
   CONTRIBUTION,
 );
 
+/** What an `<EntityList.Column>` takes: the field its column is of, and what draws its cells. */
+export type ListColumnProps<T> = { name: string; cell: ComponentType<{ row: T }> };
+
 /**
  * A cell of a column drawn by a COMPONENT — over the model's text, and over `cells` —, handed its
  * row. A component written once at module level: no memo, and hooks inside it.
@@ -59,13 +62,12 @@ export const Metrics = listPart<{ children?: ReactNode }>(
  *     function CeldaPersona({ row }: { row: Colegiado }) { … }
  *     <EntityList.Column name="nombre_completo" cell={CeldaPersona} />
  */
-export const ColumnPart = listPart<{ name: string; cell: ComponentType<{ row: never }> }>(
+export const ColumnPart = listPart<ListColumnProps<never>>(
   "Column",
   () => null,
   CONTRIBUTION,
 );
 /** Typed by its component: `row` is what the cell written asks for. */
-export const Column = ColumnPart as (<T>(props: {
-  name: string;
-  cell: ComponentType<{ row: T }>;
-}) => null) & { displayName: string };
+export const Column = ColumnPart as (<T>(props: ListColumnProps<T>) => null) & {
+  displayName: string;
+};

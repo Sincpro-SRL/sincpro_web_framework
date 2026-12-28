@@ -46,7 +46,7 @@ import type { ReactNode } from "react";
  *
  * When facts do not say it — a chart, a map, a photograph —, what is written in it is its body.
  */
-export function Summary<T extends AnyRecord>(props: SummaryProps<T>): ReactNode {
+export function Summary<T extends AnyRecord>(props: RecordSummaryProps<T>): ReactNode {
   const which = useBlockRecord("Summary", props);
   const { absent = null, id: _id, name: _name, ...card } = props;
   // One that is not stored yet has nothing to sum up.
@@ -60,7 +60,8 @@ export function Summary<T extends AnyRecord>(props: SummaryProps<T>): ReactNode 
   return <ReadSummary key={which.id} {...card} id={which.id} />;
 }
 
-type SummaryProps<T extends AnyRecord> = BlockRecord<T> &
+/** What a `<RecordScreen.Summary>` takes: which record it is, and what is said of it. */
+export type RecordSummaryProps<T extends AnyRecord> = BlockRecord<T> &
   CardProps<T> & {
     /** What is drawn when there is none; without it, nothing. */
     absent?: ReactNode;

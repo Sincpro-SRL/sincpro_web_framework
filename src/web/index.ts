@@ -102,6 +102,7 @@ export {
   columnsOf,
 } from "@sincpro/web-framework/web/list/columns";
 export { EntityList } from "@sincpro/web-framework/web/list/EntityList";
+export type { ListColumnProps } from "@sincpro/web-framework/web/list/entityList/contributions";
 export type { ListMetricProps } from "@sincpro/web-framework/web/list/entityList/figures";
 export type {
   EditableColumns,
@@ -275,18 +276,24 @@ export {
   type RecordAddition,
   recordPoint,
 } from "@sincpro/web-framework/web/workspace/recordScreen/added";
+export type { RecordAggregateProps } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 export type { RecordAudit } from "@sincpro/web-framework/web/workspace/recordScreen/authorship";
 export type { FieldDrawn } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 export type { RecordHeading } from "@sincpro/web-framework/web/workspace/recordScreen/heading";
+export type { RecordDisclosureProps } from "@sincpro/web-framework/web/workspace/recordScreen/layout";
 export type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";
 export type { RecordPager } from "@sincpro/web-framework/web/workspace/recordScreen/neighbours";
-export { useRecordNotices } from "@sincpro/web-framework/web/workspace/recordScreen/notices";
+export {
+  type RecordNoticeProps,
+  useRecordNotices,
+} from "@sincpro/web-framework/web/workspace/recordScreen/notices";
 export type {
   RecordScreenOptions,
   RecordTag,
   Stamp,
 } from "@sincpro/web-framework/web/workspace/recordScreen/options";
 export {
+  type RecordRelatedProps,
   type RelatedRecords,
   useRelatedRecords,
 } from "@sincpro/web-framework/web/workspace/recordScreen/Related";
@@ -294,6 +301,7 @@ export {
   useScreenColumns,
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
+export type { RecordSummaryProps } from "@sincpro/web-framework/web/workspace/recordScreen/Summary";
 export { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 export {
   SincproApp,

@@ -65,13 +65,14 @@ export function useRelatedRecords<T extends AnyRecord>(
  *     }
  *     <RecordScreen.Related entity={dues} where={…} latest={12}><DuesByMonth /></RecordScreen.Related>
  */
-export function Related<T extends AnyRecord>(props: RelatedProps<T>) {
+export function Related<T extends AnyRecord>(props: RecordRelatedProps<T>) {
   const { reading } = useScreenState("Related");
   // A record that does not exist yet has none, and no key to ask by.
   return reading.isNew ? null : <RelatedCard {...props} />;
 }
 
-type RelatedProps<T extends AnyRecord> = {
+/** What a `<RecordScreen.Related>` takes: which records, and how each one reads here. */
+export type RecordRelatedProps<T extends AnyRecord> = {
   entity: Entity<T>;
   /** Which ones: read off the screen's record. */
   where: Expression | ((record: never) => Expression);
@@ -96,7 +97,7 @@ function RelatedCard<T extends AnyRecord>({
   row,
   empty,
   children,
-}: RelatedProps<T>) {
+}: RecordRelatedProps<T>) {
   const { reading } = useScreenState("Related");
   const selection = typeof where === "function" ? where(reading.record as never) : where;
   const asked = JSON.stringify(selection);

@@ -41,7 +41,8 @@ import {
 
 /** The words, the state and the ways in of a record that is not the screen's: what the screen's
  *  own says in its heading. The screen's own entity is the screen's record: nothing read again. */
-type AggregateProps<T extends AnyRecord> = BlockRecord<T> & {
+/** What a `<RecordScreen.Aggregate>` takes: which record it is, and how its block is headed. */
+export type RecordAggregateProps<T extends AnyRecord> = BlockRecord<T> & {
   /** What heads its block. Without it, its model's name. */
   title?: string | undefined;
   hint?: string | undefined;
@@ -103,7 +104,7 @@ type AggregateProps<T extends AnyRecord> = BlockRecord<T> & {
  * Context: two aggregates that a person reads as one — a member and the account they sign in
  * with — were two screens joined by a smart button, each with half of the answer.
  */
-export function Aggregate<T extends AnyRecord>(props: AggregateProps<T>): ReactNode {
+export function Aggregate<T extends AnyRecord>(props: RecordAggregateProps<T>): ReactNode {
   const { reading } = useBlocksState("Aggregate");
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const which = useBlockRecord("Aggregate", props);
@@ -146,7 +147,7 @@ function OwnAggregate<T extends AnyRecord>({
   hint,
   grouped,
   children,
-}: AggregateProps<T>) {
+}: RecordAggregateProps<T>) {
   const state = useScreenState("Aggregate");
   const { actions, beside, blocks } = aggregateParts(children);
   const { scope, buttons } = useBlockActions(state.reading);
@@ -192,7 +193,7 @@ function drawnAlike(before: readonly DockAction[], now: readonly DockAction[]): 
   );
 }
 
-type ReadAggregateProps<T extends AnyRecord> = AggregateProps<T> & {
+type ReadAggregateProps<T extends AnyRecord> = RecordAggregateProps<T> & {
   id: string;
   /** This record holds what was typed (its key), or no longer does (`null`). */
   onTyped: (id: string | null) => void;
@@ -269,7 +270,7 @@ function AggregateBlock<T extends AnyRecord>({
   reading,
   isBeingTyped,
   editControls = null,
-}: Omit<AggregateProps<T>, "id" | "name" | "absent"> & {
+}: Omit<RecordAggregateProps<T>, "id" | "name" | "absent"> & {
   reading: RecordReading<T>;
   /** Its save comes first: its actions wait. */
   isBeingTyped: boolean;

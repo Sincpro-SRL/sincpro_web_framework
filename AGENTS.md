@@ -110,8 +110,9 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   (`sincpro/undefined-is-absent`, in `eslint.config.js`) and `--fix` writes it.
 - **A piece explains itself where an editor shows it**: on the function or the component, not on the
   first type of its file, and each prop says what it is. The props of a generic component have a
-  name exported beside it (`EntityPickerProps`), as `ComponentProps<typeof EntityPicker>` loses the
-  record's type: `tests/publicProps.test.ts` keeps it.
+  name exported beside it (`EntityPickerProps`), and those of a generic part too
+  (`RecordRelatedProps`), as `ComponentProps<typeof EntityPicker>` loses the record's type:
+  `tests/publicProps.test.ts` keeps it.
 - **A root that mounts another hands on whole what it does not read itself**: `SincproAppProps` is the
   provider's and its own. Listed one by one, two of the provider's never reached an application
   (`savedViews`, `notices`).

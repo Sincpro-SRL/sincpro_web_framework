@@ -92,6 +92,20 @@ function useOwnWidth(): [RefObject<HTMLDivElement | null>, number] {
   return [place, width];
 }
 
+/** What a `<RecordScreen.Disclosure>` takes: its name, and what is in it. */
+export type RecordDisclosureProps<T extends AnyRecord = AnyRecord> = {
+  /** Its name in this browser's memory: the same on every record of the entity. */
+  id: string;
+  title: string;
+  /** Its fields. */
+  names?: readonly string[] | undefined;
+  /** What it says closed: a count, a date, «Nothing yet». A function reads the record it is about:
+   *  on a screen about several, inside one of their blocks. */
+  detail?: ReactNode | ((record: T) => ReactNode);
+  /** Its blocks, drawn when it is first opened. */
+  children?: ReactNode;
+};
+
 /**
  * What a record has and few people need every day: a section folded to its name.
  *
@@ -120,18 +134,7 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
   names,
   detail,
   children,
-}: {
-  /** Its name in this browser's memory: the same on every record of the entity. */
-  id: string;
-  title: string;
-  /** Its fields. */
-  names?: readonly string[] | undefined;
-  /** What it says closed: a count, a date, «Nothing yet». A function reads the record it is about:
-   *  on a screen about several, inside one of their blocks. */
-  detail?: ReactNode | ((record: T) => ReactNode);
-  /** Its blocks, drawn when it is first opened. */
-  children?: ReactNode;
-}) {
+}: RecordDisclosureProps<T>) {
   const state = useBlocksState("Disclosure");
   const { reading } = state;
   const kept = `sincpro/record/${reading?.entity.key ?? "several"}/${id}`;

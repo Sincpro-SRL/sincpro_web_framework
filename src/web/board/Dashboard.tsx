@@ -235,6 +235,17 @@ export function Dashboard({
 
 type TileLook = { icon?: LucideIcon; hint?: ReactNode };
 
+/** What a `<Dashboard.Count>` takes: what is counted, and how the figure reads. */
+export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
+  TileLook & {
+    entity: Entity<T>;
+    label: string;
+    /** The one figure the board leads with. */
+    hero?: boolean;
+    /** The state the figure means — say why in `hint`. */
+    tone?: Tone;
+  };
+
 /** A headline figure: how many records of `entity` the period holds, counted by the server. */
 function Count<T extends AnyRecord>({
   entity,
@@ -245,15 +256,7 @@ function Count<T extends AnyRecord>({
   hint,
   hero,
   tone,
-}: BoardReadingOptions<T> &
-  TileLook & {
-    entity: Entity<T>;
-    label: string;
-    /** The one figure the board leads with. */
-    hero?: boolean;
-    /** The state the figure means — say why in `hint`. */
-    tone?: Tone;
-  }) {
+}: DashboardCountProps<T>) {
   const listing = useBoardListing(entity, {
     over,
     criteria,
@@ -276,6 +279,20 @@ function Count<T extends AnyRecord>({
   );
 }
 
+/** What a `<Dashboard.Chart>` takes: what is crossed by what, and how it is drawn. */
+export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
+  TileLook & {
+    entity: Entity<T>;
+    title: string;
+    description?: ReactNode;
+    rows: GroupLevel;
+    columns: GroupLevel;
+    /** The field added up in each crossing; the count without it. */
+    measure?: string;
+    kind?: ChartKind;
+    span?: 1 | 2 | "full";
+  };
+
 /**
  * A tile that crosses `entity` by two fields — the rows below, the columns as series — counted,
  * or added up by `measure`, by the server over the board's period.
@@ -293,18 +310,7 @@ function ChartTile<T extends AnyRecord>({
   measure,
   kind,
   span,
-}: BoardReadingOptions<T> &
-  TileLook & {
-    entity: Entity<T>;
-    title: string;
-    description?: ReactNode;
-    rows: GroupLevel;
-    columns: GroupLevel;
-    /** The field added up in each crossing; the count without it. */
-    measure?: string;
-    kind?: ChartKind;
-    span?: 1 | 2 | "full";
-  }) {
+}: DashboardChartProps<T>) {
   const listing = useBoardListing(entity, {
     over,
     criteria,
