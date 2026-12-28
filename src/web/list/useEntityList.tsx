@@ -23,6 +23,7 @@ import {
 } from "@sincpro/web-framework/web/list/entityList/choosing";
 import { useListColumns } from "@sincpro/web-framework/web/list/entityList/columns";
 import {
+  type DrawnSelection,
   selectionInGroups,
   useListGrouping,
 } from "@sincpro/web-framework/web/list/entityList/grouping";
@@ -294,7 +295,7 @@ export function useEntityList<
   useEffect(() => {
     tree?.show(showsTree);
   });
-  const selection =
+  const selection: DrawnSelection<T> | undefined =
     chosen.selection === undefined || !grouping.grouped
       ? chosen.selection
       : selectionInGroups(chosen.selection, chosen.chosen, grouping);

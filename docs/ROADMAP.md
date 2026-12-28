@@ -3198,8 +3198,10 @@ version asks for.
 - **A natural key in a relation.** A many2one holds the identity of the record it points at, and a record is
   fetched by its key (`keyFieldOf`). Where the two differ, `useLookup`, the pickers, the name book and a
   related list still read one as the other. No application declares such an entity today.
-- **With web-ui 3.2 as the minimum:** `sortingMode="server"` on a list's table, and the development
-  dependency on `@tanstack/react-table`, a peer of web-ui up to 3.1, goes.
+- **With web-ui 3.2 as the minimum:** `sortingMode="server"` on a list's table, web-ui's own
+  `lazyComponent`, and what goes: the guard over a price with a dash («20.-», `pastedLines`), which web-ui
+  reads from then on; `DrawnSelection`, which its list's type says; and the development dependency on
+  `@tanstack/react-table`, a peer of web-ui up to 3.1.
 - **For the next major:** the deprecated `capped` and `groupsCapped`; `stats` of a `Dashboard`, and `w` and
   `h` of a plan, by their whole names.
 - An export of a relation writes its key unless the page brought the record.

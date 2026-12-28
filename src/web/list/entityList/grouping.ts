@@ -17,7 +17,13 @@ import {
   namedPiles,
   pilesOf,
 } from "@sincpro/web-framework/web/list/groups";
-import { type DataColumn, pathKey, type Pile } from "@sincpro/web-ui";
+import {
+  type DataColumn,
+  type ListProps,
+  pathKey,
+  type Pile,
+  type PileChoice,
+} from "@sincpro/web-ui";
 
 /** Where each group and each row in hand sits in the tree — what choosing a group whole asks. */
 function placesOf<T>(
@@ -37,19 +43,25 @@ function placesOf<T>(
   return { groups, rows };
 }
 
+/** web-ui `List`'s `selection`, the groups included: the list reads them, and its own type says so
+ *  from web-ui 3.2 on. */
+export type DrawnSelection<T extends AnyRecord> = NonNullable<ListProps<T>["selection"]> & {
+  groups?: PileChoice;
+};
+
 /**
- * web-ui `List`'s `selection` over a grouped list: a group is chosen whole from its band, and a row
+ * The list's selection over a grouped list: a group is chosen whole from its band, and a row
  * answers by the group it is drawn in — one of a group chosen whole is chosen without its key ever
  * being ticked.
  */
-export function selectionInGroups<T extends AnyRecord, Drawn extends object>(
-  drawn: Drawn,
+export function selectionInGroups<T extends AnyRecord>(
+  drawn: DrawnSelection<T>,
   chosen: ListSelection<T>,
   {
     pathOfRow,
     chosenGroupOf,
   }: Pick<ReturnType<typeof useListGrouping>, "pathOfRow" | "chosenGroupOf">,
-) {
+): DrawnSelection<T> {
   return {
     ...drawn,
     has: (id: string) => chosen.isChosen(id, pathOfRow(id)),
