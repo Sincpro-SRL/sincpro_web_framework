@@ -42,9 +42,7 @@ export function AggregatesProvider<Records extends AggregateRecords>({
   children?: ReactNode;
 }) {
   return (
-    <AggregatesContext.Provider value={aggregates as unknown as Aggregates}>
-      {children}
-    </AggregatesContext.Provider>
+    <AggregatesContext.Provider value={aggregates}>{children}</AggregatesContext.Provider>
   );
 }
 
@@ -95,7 +93,7 @@ export function aggregateIn<T extends AnyRecord>(
       `Several aggregates of "${entity.key}": say which one — ` +
         `${found.map(([one]) => `"${one}"`).join(" or ")}.`,
     );
-  return found[0]?.[1] as unknown as AggregateReading<T> | undefined;
+  return found[0]?.[1] as AggregateReading<T> | undefined;
 }
 
 /**
@@ -107,6 +105,6 @@ export function useJoinedAggregate<T extends AnyRecord>(reading: RecordReading<T
   const block = useId();
   const { join, leave } = aggregates ?? {};
   // On every drawing: what a save reads is what is on screen.
-  useLayoutEffect(() => join?.(block, reading as unknown as RecordReading<AnyRecord>));
+  useLayoutEffect(() => join?.(block, reading));
   useEffect(() => () => leave?.(block), [leave, block]);
 }

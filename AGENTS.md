@@ -45,6 +45,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `src/core/`            | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                                                            | `@sincpro/criteria`, `@sincpro/client-framework`                                           |
 | `src/react/`           | hooks and the provider — state, no drawing                                                                                                                              | `core/`, React, `@sincpro/criteria-react`                                                  |
+| `src/web/entity/`      | what a list and a record both need of an entity: its presentation, its actions, its controls and pickers, its records to choose                                         | everything above, web-ui — NOT composer                                                    |
 | `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model                                                                                                    | everything above, web-ui, composer                                                         |
 | `src/web/record/`      | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                    |
 | `src/web/interaction/` | a process of the server, shared: `InteractionScreen` and its parts                                                                                                      | everything above, web-ui — NOT composer                                                    |
@@ -62,6 +63,13 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **Levels do not climb** (`make doctor`): `core/` imports no React, no DOM, no UI and touches
   no `window`/`document`; `react/` imports no `react-dom` and no `@sincpro/web-ui`; `web/record/`, `web/board/` and `web/interaction/` import no composer (a form, a board and a process work outside a workspace). Nothing in `src/` imports `node:`,
   and @sincpro/client-framework is imported by its public entry only, never a path inside it.
+- **Nor do the folders of `web/`, and nothing goes round in a circle** (`tests/architecture.test.ts`,
+  types included): `entity`, `list`, `record`, `board`, `interaction`, `workspace`, each importing only
+  the ones before it. What two of them need goes DOWN, to `web/entity/`. A piece that opens one from
+  further on — a picker's chooser is a whole list — loads it when it opens (`lazyComponent`).
+- **An assertion never silences the compiler** (eslint, in `src/`): no `as unknown as` — type what is
+  built, or say in an `eslint-disable` why it cannot be. A type is imported and re-exported as one
+  (`import type {…}`): with `verbatimModuleSyntax`, `import { type X }` still loads the module.
 - **Built for millions.** Never filter, order, count or group on the page; never grow a page
   without a ceiling (`pages` is the default paging); never fetch a whole table to search it.
   A new collection piece proves it on story 15's 200 000 rows.
@@ -165,7 +173,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   asks for is read over what is typed; which stage it is and what comes later, over the STORED
   record — else a field leaves «Further on» under the hand that types it.
 - **How a record LOOKS is declared with `presented(entity, { option, row, card })`**
-  (`web/list/presentation.ts`), not in `entity()`: `core/` cannot name a React node. Each size
+  (`web/entity/presentation.ts`), not in `entity()`: `core/` cannot name a React node. Each size
   answers web-ui's PROPS for it, merged over the default (`over`) — a place that draws a record
   of an entity reads `presentationOf(entity)` and applies it, or it is not «everywhere».
 - **A part's look is its record's** (`presented(issues, { parts: { runs: { tones, columns } } })`):
@@ -423,6 +431,10 @@ RECORD_SEQUENCES=1`.
   zone puts it back (`afterEach(() => installTimeZone(undefined))`).
 - **A custom record view passes `resource` to `useRecord`, not `resource.id`**: a new record
   opened with `newRef(values)` («Agregar» on a one2many) starts with those values only that way.
+- **A record's editing is `RecordSession`** (`core/recordSession.ts`), and `useRecord` only draws it:
+  what a reading, a save, a draft or a discard does to the record is written THERE, and tested without
+  React. Another record is another session. A save that waits — for a file, for a preview — or travels
+  is the ONE save there is: asking again answers it, never a second one from the same version.
 - **`useHistory`, not `useActivity`**: web-ui already exports `useActivity` (the panel's open
   state). Do not shadow a name of the stack.
 - **No screen names a route.** A screen calls an entity's operation (`entity.operations.edit`,

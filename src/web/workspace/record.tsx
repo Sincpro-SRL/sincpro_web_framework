@@ -14,7 +14,7 @@ import { useHistory } from "@sincpro/web-framework/react/useHistory";
 import { usePeopleOf } from "@sincpro/web-framework/react/usePeopleOf";
 import { useRecord } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { dirtyOf } from "@sincpro/web-framework/web/record/edit";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import { placementIn, useViewOf } from "@sincpro/web-framework/web/workspace/view";
@@ -106,7 +106,7 @@ export function useRecordScreen<T extends AnyRecord>(
 ) {
   // `(entity, options)` reads the view; `(entity, { api, resource }, options)` is given it.
   const given = "api" in viewOrOptions || "resource" in viewOrOptions;
-  const view = given ? (viewOrOptions as Partial<ScreenView>) : {};
+  const view = given ? viewOrOptions : {};
   const options = given ? givenOptions : (viewOrOptions as RecordScreenOptions<T>);
   const { api, resource } = useViewOf("useRecordScreen", view.api, view.resource);
   const reading = useRecord(entity, resource, { initial: options.initial });
@@ -145,7 +145,7 @@ export function useRecordScreen<T extends AnyRecord>(
   const tone =
     stateField === undefined || !ready
       ? undefined
-      : look.tones?.[stateField as keyof T & string]?.[String(reading.record[stateField])];
+      : look.tones?.[stateField]?.[String(reading.record[stateField])];
   // How many were stored from this form, each leaving the next in its place.
   const [stored, setStored] = useState(0);
   const toast = useToastIfAny();
@@ -173,7 +173,7 @@ export function useRecordScreen<T extends AnyRecord>(
     if (one === null) return;
     setStored((now) => now + 1);
     const { id } = one;
-    const { name } = summarize(one.values as T, meta);
+    const { name } = summarize(one.values, meta);
     // The screen's own title reads the record as it is READ: what a write answers may lack what
     // it reads — a customer expanded —, and the name is said all the same.
     const titled = (): string | null | undefined => {

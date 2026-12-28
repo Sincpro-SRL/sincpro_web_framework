@@ -59,7 +59,7 @@ export function useRecordLifecycle<T extends AnyRecord>(
   const restoral = useOperationCommand<null>(entity, restore);
   const stored = !record.isNew && record.status === "ready";
   if (!stored) return {};
-  const held = record.record as AnyRecord;
+  const held = record.record;
   const version = held["version"];
   const checked: AnyRecord = typeof version === "number" ? { origin_version: version } : {};
   const archived = held["archived_at"] !== null && held["archived_at"] !== undefined;

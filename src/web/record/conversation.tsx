@@ -62,8 +62,8 @@ export type ConversationActivity = {
 
 /* web-ui's `Message` is the same shape (`core/conversation`): its blocks are typed there. */
 const asMessages = (messages: ConversationMessage[] | undefined) =>
-  messages as unknown as Message[] | undefined;
-const asEntry = (message: Message) => message as unknown as ConversationMessage;
+  messages as Message[] | undefined;
+const asEntry = (message: Message) => message;
 
 /**
  * A conversation as `Record.Activity`'s props — the messages, the box under them, and each

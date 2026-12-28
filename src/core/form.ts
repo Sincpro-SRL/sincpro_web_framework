@@ -1,4 +1,4 @@
-import { type SummaryFields } from "@sincpro/client-framework";
+import type { SummaryFields } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
 import { holdsFile } from "@sincpro/web-framework/core/files";
 import { BOOKKEEPING, isMoneyDefinition, STAMPS } from "@sincpro/web-framework/core/present";

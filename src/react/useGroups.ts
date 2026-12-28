@@ -432,7 +432,7 @@ export function useGroups<T extends AnyRecord>(
             );
             return;
           }
-          const arriving = page.rows as readonly Bucket<T>[];
+          const arriving = page.rows;
           setBelow((map) => {
             const before = mode === "more" ? (map.get(key)?.buckets ?? []) : [];
             return new Map(map).set(key, {
@@ -550,7 +550,7 @@ export function useGroups<T extends AnyRecord>(
           });
           return;
         }
-        const buckets = page.rows as readonly Bucket<T>[];
+        const buckets = page.rows;
         setRoot({
           status: "ready",
           buckets,
@@ -605,7 +605,7 @@ export function useGroups<T extends AnyRecord>(
           setRoot((was) => ({ ...was, status: "failed", error: new NotGrouped(entityKey) }));
           return;
         }
-        const arriving = page.rows as readonly Bucket<T>[];
+        const arriving = page.rows;
         setRoot((was) => ({
           ...was,
           status: "ready",

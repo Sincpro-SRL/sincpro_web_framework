@@ -117,10 +117,7 @@ export function useInteraction<G extends InteractionGroup, S = StateOf<G>>(
       throw new TypeError(
         `this interaction has a member named ${kept.join(", ")}: the screen's snapshot keeps it`,
       );
-    const members = session as unknown as Record<
-      string,
-      (input?: AnyRecord) => Promise<unknown>
-    >;
+    const members = session as Record<string, (input?: AnyRecord) => Promise<unknown>>;
     const call = async (member: string, input?: AnyRecord) => {
       const { version } = session.snapshot();
       try {
@@ -166,7 +163,7 @@ export function useInteraction<G extends InteractionGroup, S = StateOf<G>>(
   }, [group, session, run]);
 
   /* What a member of the session is called with, read by name: `read` is a generated member. */
-  const reading = session as unknown as {
+  const reading = session as {
     read?: (input?: AnyRecord) => Promise<unknown>;
   };
   const { id, client, activity, every = 5000 } = options;

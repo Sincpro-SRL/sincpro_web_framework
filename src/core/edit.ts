@@ -87,6 +87,34 @@ export function needsPreview(meta: Meta | null | undefined, name: string): boole
 }
 
 /**
+ * What a change of `names` reaches in a form that holds `values`: what is computed `here`, and the
+ * names the server has to be asked about (`reaching`). What the server wrote down is computed as it
+ * would be, so a change whose every reach has a formula needs it only for a rule that judges it;
+ * one that reaches nothing — no computation, no rule — has nothing to ask.
+ *
+ *     reachOf(saleMeta, { quantity: 3, price: "8" }, ["quantity"])
+ *       ->  { here: { subtotal: "24" }, reaching: [] }
+ */
+export function reachOf(
+  meta: Meta | null | undefined,
+  values: AnyRecord,
+  names: readonly string[],
+): { here: AnyRecord; reaching: string[] } {
+  const here: AnyRecord = {};
+  const reaching = names.filter((name) => {
+    const field = name.split(".")[0] ?? name;
+    // A list's own fields are computed line by line, on the server.
+    const local = Array.isArray(values[field])
+      ? undefined
+      : computedLocally(meta, { ...values, ...here }, field);
+    Object.assign(here, local);
+    const isJudged = (meta?.fields[field]?.judged_by?.length ?? 0) > 0;
+    return needsPreview(meta, field) && (local === undefined || isJudged);
+  });
+  return { here, reaching };
+}
+
+/**
  * What was computed for the form and a new answer about `names` does not speak of: a preview
  * answers what the fields asked reach, so what another field moved before still holds. A model
  * that does not say what its fields reach answers for the whole form.
@@ -478,7 +506,7 @@ function writableOf(definition: Meta | null | undefined, value: unknown): unknow
   if (Array.isArray(value)) return value.map((one) => writableOf(definition, one));
   const identity = definition.identity || "id";
   const kept: AnyRecord = {};
-  for (const [name, one] of Object.entries(value as AnyRecord)) {
+  for (const [name, one] of Object.entries(value)) {
     const field = definition.fields[name];
     if (name !== identity && field?.readonly === true) continue;
     kept[name] = writableOf(field?.definition, one);

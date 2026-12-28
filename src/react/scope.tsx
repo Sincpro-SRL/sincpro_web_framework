@@ -38,7 +38,7 @@ export function useListScope<T extends AnyRecord = AnyRecord>(
   const scope = useContext(Scope);
   if (scope === null || scope.key !== key) return undefined;
   return {
-    ...(scope.selection === undefined ? {} : { selection: scope.selection as Expression<T> }),
+    ...(scope.selection === undefined ? {} : { selection: scope.selection }),
     ...(scope.archived === undefined ? {} : { archived: scope.archived }),
   };
 }

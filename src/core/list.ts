@@ -177,7 +177,7 @@ export function branchQuestion<T extends AnyRecord>(
 ): Criteria<T> {
   const { pagination: _page, ...asked } = question;
   return {
-    ...merge<T>(asked as Criteria<T>, {
+    ...merge<T>(asked, {
       selection: { field: tree.parent, operator: "=", value: above } as Expression<T>,
     }),
     // How many hang from it is what says there are more: a list that counts nothing does here.
@@ -240,7 +240,7 @@ export function listChooserRef<T extends AnyRecord>(
 export function namedListOf<T extends AnyRecord>(
   given: Entity<T> | ListDefinition<T>,
 ): ListDefinition | undefined {
-  return isList(given) ? (given as unknown as ListDefinition) : undefined;
+  return isList(given) ? (given as ListDefinition) : undefined;
 }
 
 /** Whether what `useListing` was handed is a list definition rather than a bare entity. */

@@ -2,8 +2,8 @@
 
 import { type AnyRecord, labelOf } from "@sincpro/criteria";
 import { isEmptyValue } from "@sincpro/web-framework/core/edit";
-import { type ReadyRecord } from "@sincpro/web-framework/react/useRecord";
-import { type FieldControl } from "@sincpro/web-framework/web/record/control";
+import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { RecordField } from "@sincpro/web-framework/web/record/edit";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { FormSection, goToField } from "@sincpro/web-ui";

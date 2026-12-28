@@ -4,14 +4,14 @@ import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
-import { type ReadyRecord } from "@sincpro/web-framework/react/useRecord";
-import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
+import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
+import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import {
   presentationOf,
   presented,
   type RowLook,
-} from "@sincpro/web-framework/web/list/presentation";
-import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+} from "@sincpro/web-framework/web/entity/presentation";
+import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,
@@ -39,7 +39,7 @@ export function useRelatedRecords<T extends AnyRecord>(
   const related = useContext(RelatedContext);
   if (related === null)
     throw new Error("useRelatedRecords is read inside a RecordScreen.Related.");
-  return related as unknown as RelatedRecords<T>;
+  return related as RelatedRecords<T>;
 }
 
 /**
@@ -142,7 +142,7 @@ function RelatedCard<T extends AnyRecord>({
               size="sm"
               role="ghost"
               onClick={() =>
-                opening.open(entity.listRef(selection as never, nameOfRecord(reading)), place)
+                opening.open(entity.listRef(selection, nameOfRecord(reading)), place)
               }
             >
               {frameworkCopy().record.seeAll}
@@ -156,9 +156,7 @@ function RelatedCard<T extends AnyRecord>({
       {total === 0 ? (
         <p className="text-meta text-muted">{empty ?? frameworkCopy().record.noneRelated}</p>
       ) : (
-        <RelatedContext.Provider
-          value={{ listing, open } as unknown as RelatedRecords<AnyRecord>}
-        >
+        <RelatedContext.Provider value={{ listing, open } as RelatedRecords<AnyRecord>}>
           {blocks.length === 0 ? (
             <EntityList listing={listing} embedded search={false} onOpen={open}>
               <EntityList.Rows />

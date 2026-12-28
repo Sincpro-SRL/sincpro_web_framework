@@ -16,7 +16,7 @@ import { reportError } from "@sincpro/client-framework";
  * does nothing. Called again, it answers the same stop; nothing else is registered.
  */
 export function reportUncaught(): () => void {
-  const target = (globalThis as { window?: EventTarget }).window;
+  const target = globalThis.window;
   if (target === undefined) return () => undefined;
   return (listening ??= listen(target));
 }

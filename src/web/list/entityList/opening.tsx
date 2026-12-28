@@ -10,11 +10,11 @@ import { trailKeyOf } from "@sincpro/web-framework/core/trail";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
 import { useListExport } from "@sincpro/web-framework/web/list/export";
 import { OpenInMenu, openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
-import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/record/action";
-import { type DockedAction, isDocked } from "@sincpro/web-framework/web/record/dock";
 import type { DockAction, OpenTarget } from "@sincpro/web-ui";
 import { Plus } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
@@ -140,9 +140,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   // What the list starts, as data: «Nuevo» — the primary — and the screen's, drawn by the view
   // style (`List.Dock`). Actions drawn by hand stay in the bar, with «Nuevo» beside them.
   // An action that brings its own window: its action to the dock, its window to the root.
-  const given = Array.isArray(actions)
-    ? filled(actions as readonly (DockAction | DockedAction | Hole)[])
-    : null;
+  const given = Array.isArray(actions) ? filled(actions) : null;
   const docked = given === null ? [] : given.filter(isDocked);
   const started = actionsOf(
     given !== null

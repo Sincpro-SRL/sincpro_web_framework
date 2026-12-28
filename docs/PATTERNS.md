@@ -187,6 +187,14 @@ screenful, it is composed of hooks that each answer one question, in a folder be
 `useListPaging` and `useListRowActions` (`web/list/entityList/`). Each takes what it reads as
 named arguments and returns named values; the controller only puts them in order.
 
+**A hook that holds a conversation draws a session.** When what a hook keeps has an order — a read
+that may arrive late, a save that waits for a file, a draft, a discard in between —, refs and effects
+that must agree with each other are a state machine nobody can read. It is written as a class of
+`core/` with no React: one immutable `snapshot`, `subscribe`, and a method per gesture; the hook
+makes one per subject and draws it with `useSyncExternalStore`. `RecordSession` is `useRecord`'s, and
+`tests/recordSession.test.ts` drives it in plain Node. What only follows one value, or one request,
+stays a hook.
+
 **Never pass a hook as data** (`{ useLinks: () => … }` in an options object): a hook is called by
 a component. A factory that needs one is a component with parts.
 

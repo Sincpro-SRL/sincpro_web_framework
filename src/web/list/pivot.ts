@@ -89,11 +89,11 @@ export function pivotOf<T extends AnyRecord>({
 
   return {
     rows: {
-      levels: [{ ...rows, label: labelOf(meta, rows.field, locale) }] as never,
+      levels: [{ ...rows, label: labelOf(meta, rows.field, locale) }],
       keys: rowKeys,
     },
     columns: {
-      levels: [{ ...columns, label: labelOf(meta, columns.field, locale) }] as never,
+      levels: [{ ...columns, label: labelOf(meta, columns.field, locale) }],
       keys: columnKeys.map((key) => [key]),
     },
     measures: measures.map((name) => ({

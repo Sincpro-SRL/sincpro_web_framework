@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";

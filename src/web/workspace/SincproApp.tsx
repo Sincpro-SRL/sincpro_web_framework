@@ -43,7 +43,7 @@ import {
   useFrameworkIfAny,
 } from "@sincpro/web-framework/react/context";
 import { useSameList } from "@sincpro/web-framework/react/useSameList";
-import { useSearchRecords } from "@sincpro/web-framework/web/list/records";
+import { useSearchRecords } from "@sincpro/web-framework/web/entity/records";
 import {
   type BoundedContextScreens,
   joinedScreens,

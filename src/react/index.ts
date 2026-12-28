@@ -87,8 +87,6 @@ export {
   type Editing,
   type ReadyRecord,
   type RecordReading,
-  type RecordState,
-  type StoredRecord,
   useRecord,
 } from "@sincpro/web-framework/react/useRecord";
 export {

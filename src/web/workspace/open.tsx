@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { type ResourceRef, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";

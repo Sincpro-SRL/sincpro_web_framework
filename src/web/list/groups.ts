@@ -127,7 +127,7 @@ function namesARecord(meta: Meta | null | undefined, path: string): boolean {
   const [first = "", ...rest] = path.split(".");
   if (rest.length === 0) return relationFieldOf(meta, first) !== undefined;
   const definition = meta?.fields[first]?.definition;
-  return definition != null && namesARecord(definition as Meta, rest.join("."));
+  return definition != null && namesARecord(definition, rest.join("."));
 }
 
 /** What a group is called when it is not a period. A name the server sent (`display`) is

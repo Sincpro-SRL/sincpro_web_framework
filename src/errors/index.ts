@@ -65,9 +65,9 @@ export function glitchtipReporter(options: GlitchtipOptions): ErrorReporter {
         ...(options.environment ? { environment: options.environment } : {}),
         ...(options.sampling === undefined ? {} : { sampleRate: options.sampling }),
         beforeSend: (event) => {
-          const own = narrowed(event as unknown as SentEvent);
+          const own = narrowed({ ...event });
           const kept = options.beforeSend ? options.beforeSend(own) : own;
-          return kept as unknown as typeof event | null;
+          return kept as typeof event | null;
         },
       });
       client.init();

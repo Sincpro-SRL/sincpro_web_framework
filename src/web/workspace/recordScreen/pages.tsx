@@ -44,7 +44,7 @@ export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNod
               <RecordField record={reading} name={name} bare />
             </Record.Page>
           ))
-        : (topOf(children) as ReactElement<WrittenPage>[]);
+        : topOf(children);
     if (children === undefined && pages.length === 0) return null;
     // One this notebook does not draw is not opened: it would be left blank, with no tab chosen.
     const ids = pages.map(({ props }) => props.id);

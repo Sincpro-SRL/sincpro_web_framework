@@ -34,14 +34,14 @@ import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
-import { refusalNotice } from "@sincpro/web-framework/web/list/records";
 import {
   controlFor,
   type FieldControl,
   RelationPicker,
-} from "@sincpro/web-framework/web/record/control";
-import { OwnChooser, useRecordOpening } from "@sincpro/web-framework/web/record/opening";
+} from "@sincpro/web-framework/web/entity/control";
+import { OwnChooser, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
+import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import {
   type ReadLine,
   readPastedLines,
@@ -557,7 +557,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
     ...(look.extra ?? []).map((one) => ({
       id: one.id,
       header: one.header,
-      value: () => null as never,
+      value: () => null,
       cell: one.cell,
       ...(one.text === undefined ? {} : { text: one.text }),
       ...(one.numeric === undefined ? {} : { numeric: one.numeric }),

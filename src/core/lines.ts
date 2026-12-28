@@ -106,7 +106,7 @@ export function linesStored(
  * writes them.
  */
 export function isReference(field: FieldMeta | undefined): boolean {
-  return (field as { reference?: boolean } | undefined)?.reference === true;
+  return field?.reference === true;
 }
 
 /**
@@ -116,7 +116,7 @@ export function isReference(field: FieldMeta | undefined): boolean {
  */
 export function editableLines(value: unknown, field?: FieldMeta): AnyRecord[] | null {
   if (isReference(field)) return null;
-  if (Array.isArray(value)) return value as AnyRecord[];
+  if (Array.isArray(value)) return value;
   const related = relatedOf<AnyRecord>(value);
   return related.partial ? null : [...related.items];
 }

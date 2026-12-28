@@ -3,7 +3,7 @@
 import { resolveParts } from "@sincpro/web-framework/web/parts";
 import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Record } from "@sincpro/web-ui";
-import { type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 /** The paper: what the screen is about. Empty, it draws the screen's default content. */
 export const Paper = screenPart<{

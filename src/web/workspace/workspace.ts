@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import {
   type ResourceRef,
@@ -54,8 +54,7 @@ export function useRecordInWorkspace<T extends AnyRecord>(
   const display = record.meta?.display || record.meta?.identity || "";
   const standard =
     record.status === "ready" && display !== ""
-      ? (textOf(record.meta, display, (record.record as AnyRecord)[display], record.locale) ??
-        undefined)
+      ? (textOf(record.meta, display, record.record[display], record.locale) ?? undefined)
       : undefined;
   const named =
     record.status === "ready" && options.title !== undefined

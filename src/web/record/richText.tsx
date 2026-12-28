@@ -2,7 +2,7 @@
 
 import { sendFile, uploadRefusalOf } from "@sincpro/web-framework/core/files";
 import { useFramework, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
-import type { FieldControl } from "@sincpro/web-framework/web/record/control";
+import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { type RichTextImages, RichTextInput, RichTextValue } from "@sincpro/web-ui";
 import { useMemo } from "react";
 

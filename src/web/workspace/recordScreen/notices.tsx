@@ -1,9 +1,9 @@
 "use client";
 
-import { type AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { type RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { type NoProps } from "@sincpro/web-framework/web/parts";
+import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import type { NoProps } from "@sincpro/web-framework/web/parts";
 import { recordPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Button, Record } from "@sincpro/web-ui";
 import { type ComponentProps, type ReactNode, useState } from "react";
@@ -77,11 +77,12 @@ const NoticePart = recordPart<
   when === undefined || when(reading.record as never) ? <Record.Notice {...notice} /> : null,
 );
 
-export const Notice = NoticePart as unknown as (<T>(
+/** Typed by its `when`: the record is what the condition written asks for. */
+export const Notice: (<T>(
   props: ComponentProps<typeof Record.Notice> & {
     when?: ((record: T) => boolean) | undefined;
   },
-) => null) & { displayName: string };
+) => null) & { displayName: string } = NoticePart;
 
 /** The server's advice, as notices of the record (`adviceOf`). */
 export const Advice = recordPart<NoProps>("Advice", (_props, { reading }) =>
@@ -105,6 +106,6 @@ export function useRecordNotices<T extends AnyRecord>(
 ): ReactNode[] {
   const [restoredAway, setRestoredAway] = useState(false);
   if (reading.status !== "ready") return [];
-  const read = reading as unknown as RecordReading<AnyRecord>;
+  const read = reading;
   return [...noticesOf(read, restoredAway, () => setRestoredAway(true)), ...adviceOf(read)];
 }

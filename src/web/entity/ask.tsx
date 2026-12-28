@@ -9,8 +9,8 @@ import {
   controlFor,
   type FieldControl,
   RelationPicker,
-} from "@sincpro/web-framework/web/record/control";
-import { OwnChooser } from "@sincpro/web-framework/web/record/opening";
+} from "@sincpro/web-framework/web/entity/control";
+import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
 import { Field } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 

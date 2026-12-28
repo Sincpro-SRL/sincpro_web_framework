@@ -7,12 +7,12 @@ import type {
   AggregateRecords,
   Aggregates,
 } from "@sincpro/web-framework/react/useAggregates";
+import { type DockedAction, isDocked } from "@sincpro/web-framework/web/entity/dock";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import {
   dirtyOfAggregates,
   refusalOfAggregates,
 } from "@sincpro/web-framework/web/record/aggregates";
-import { type DockedAction, isDocked } from "@sincpro/web-framework/web/record/dock";
 import { useWindowPhone } from "@sincpro/web-framework/web/workspace/phone";
 import type { RecordTag } from "@sincpro/web-framework/web/workspace/record";
 import { Aggregate } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";

@@ -79,10 +79,10 @@ export function useStages<T extends AnyRecord, O extends EntityOperations = Enti
   const limit = known + 1 + RETIRED_VALUES;
   const measures = JSON.stringify(measuresOf(options.sums ?? [], meta));
   const read = useMemo(
-    () => readerOf(operations, listing as unknown as Listing<T>),
+    () => readerOf(operations, listing),
     // What it reads is its entity and input (`listingKeyOf`) under its definition.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [operations, listingKeyOf(listing as unknown as Listing<T>), meta],
+    [operations, listingKeyOf(listing), meta],
   );
 
   useEffect(() => {

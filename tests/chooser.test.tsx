@@ -11,7 +11,7 @@ import {
   trashOf,
 } from "@sincpro/web-framework";
 import { ListScopeProvider, useListScope } from "@sincpro/web-framework/react/scope";
-import { chooserScopeOf } from "@sincpro/web-framework/web/record/opening";
+import { chooserScopeOf } from "@sincpro/web-framework/web/entity/opening";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";

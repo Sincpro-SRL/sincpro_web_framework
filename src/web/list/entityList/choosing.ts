@@ -7,10 +7,10 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { choosesMany } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
+import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import type { AskField } from "@sincpro/web-framework/web/entity/ask";
 import { useChangeMany } from "@sincpro/web-framework/web/list/changeMany";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/list/dock";
-import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/record/action";
-import type { AskField } from "@sincpro/web-framework/web/record/ask";
 import { useEffect, useRef } from "react";
 
 /**

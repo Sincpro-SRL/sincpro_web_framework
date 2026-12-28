@@ -13,6 +13,8 @@ import {
   useChosenGroups,
 } from "@sincpro/web-framework/react/useSelection";
 import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
+import type { OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import {
   purposeOf,
   useListChoosing,
@@ -30,8 +32,6 @@ import {
   NO_COMMANDS,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { useListRowActions } from "@sincpro/web-framework/web/list/entityList/rowActions";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
-import type { OfferedAction } from "@sincpro/web-framework/web/record/action";
 import { useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type { ColumnLayout, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -116,12 +116,17 @@ function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
 }
 
 /** What `useCrumbs` reads when the list is not in a workspace: no trail, and nothing to follow. */
-const NO_TRAIL: readonly never[] = [];
-const NO_WORKSPACE = {
+const NO_TRAIL: ReturnType<WorkspaceApi["crumbs"]> = [];
+const NOTHING_TO_FOLLOW: {
+  crumbs: WorkspaceApi["crumbs"];
+  context: Pick<WorkspaceApi["context"], "subscribe">;
+  layout: Pick<WorkspaceApi["layout"], "phone" | "subscribe">;
+} = {
   crumbs: () => NO_TRAIL,
   context: { subscribe: () => () => undefined },
   layout: { phone: () => false, subscribe: () => () => undefined },
-} as unknown as WorkspaceApi;
+};
+const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
 
 /**
  * Everything an `EntityList` knows before it draws, as web-ui's PROPS for each region — the

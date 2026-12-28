@@ -136,7 +136,7 @@ function editOf(
   const labels = (row["field_labels"] ?? {}) as Readonly<
     Record<string, Readonly<Record<string, string>> | string>
   >;
-  return Object.entries(changes as Readonly<Record<string, unknown>>).map(([field, pair]) => {
+  return Object.entries(changes).map(([field, pair]) => {
     // `(before, after)` travels as a list; anything else is only what it is now.
     const [before, after] = Array.isArray(pair) ? pair : [undefined, pair];
     return {

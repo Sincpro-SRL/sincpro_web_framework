@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, choicesOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { errorAt } from "@sincpro/web-framework/core/edit";
@@ -19,27 +19,27 @@ import { holdsRichText } from "@sincpro/web-framework/core/richText";
 import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { attachmentOf } from "@sincpro/web-framework/web/files";
-import { FileShown } from "@sincpro/web-framework/web/FileShown";
-import type { EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
 import {
   controlFor,
   type FieldControl,
   RelationPicker,
-} from "@sincpro/web-framework/web/record/control";
+} from "@sincpro/web-framework/web/entity/control";
+import {
+  type RecordOpening,
+  useRecordOpening,
+} from "@sincpro/web-framework/web/entity/opening";
+import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
+import { attachmentOf } from "@sincpro/web-framework/web/files";
+import { FileShown } from "@sincpro/web-framework/web/FileShown";
+import type { EntityListProps } from "@sincpro/web-framework/web/list/EntityList";
 import { FileControl } from "@sincpro/web-framework/web/record/fileControl";
 import { FilesControl, type FilesLook } from "@sincpro/web-framework/web/record/filesControl";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import { type LinesLook, RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
-import {
-  type RecordOpening,
-  useRecordOpening,
-} from "@sincpro/web-framework/web/record/opening";
-import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/record/person";
 import { RecordLines } from "@sincpro/web-framework/web/record/record";
 import { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
 import { RichTextControl } from "@sincpro/web-framework/web/record/richText";
-export type { FieldControl } from "@sincpro/web-framework/web/record/control";
+export type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import {
   Checkbox,
   type DirtyState,

@@ -46,7 +46,7 @@ export function amountOf(value: unknown): number | null {
   }
   if (Money.isMoney(value)) return amountOf(value.amount);
   if (typeof value === "object" && value !== null && "amount" in value)
-    return amountOf((value as { amount: unknown }).amount);
+    return amountOf(value.amount);
   return null;
 }
 

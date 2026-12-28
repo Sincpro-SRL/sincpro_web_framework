@@ -1,4 +1,4 @@
-import { type Method } from "@sincpro/client-framework";
+import type { Method } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   dirtyOf,

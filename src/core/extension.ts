@@ -82,9 +82,7 @@ export function addedTo<T extends object>(
   point: Pick<ExtensionPoint<T>, "key">,
   additions: readonly Addition[],
 ): readonly Piece<T>[] {
-  const pieces = additions
-    .filter((one) => one.point === point.key)
-    .map((one) => one.piece as Piece<T>);
+  const pieces = additions.filter((one) => one.point === point.key).map((one) => one.piece);
   const known = new Set(pieces.map((one) => one.id));
   const beside = (one: Piece<T>) => {
     const other = one.before ?? one.after;

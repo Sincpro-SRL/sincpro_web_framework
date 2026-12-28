@@ -24,6 +24,7 @@ import {
 } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import type {
   EntityCalendar,
   EntityCompare,
@@ -35,7 +36,6 @@ import type {
   EntityTimeline,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { askedOf } from "@sincpro/web-framework/web/list/entityList/props";
-import { presentationOf } from "@sincpro/web-framework/web/list/presentation";
 import type {
   CompareField,
   ListCalendar,
@@ -124,7 +124,7 @@ function toneOfRecord<T extends AnyRecord>(
   const tones = presentationOf(listing.entity).tones;
   const state = summaryFieldsOf(listing.meta, {}, listing.entity.summary).state;
   if (tones === undefined || state === undefined) return undefined;
-  const ofState = tones[state as keyof T & string];
+  const ofState = tones[state];
   if (ofState === undefined) return undefined;
   return (row) => ofState[String(valueAt(listing.meta, row, state))] ?? "neutral";
 }
@@ -139,7 +139,7 @@ function compareFieldsOf<T extends AnyRecord>(
   const tones = presentationOf(listing.entity).tones;
   return names.map((name) => {
     const view = viewOf(meta, name, locale);
-    const fieldTones = tones?.[name as keyof T & string];
+    const fieldTones = tones?.[name];
     const cell = cells?.[name];
     const numeric = view.numeric || isMoneyDefinition(fieldMetaOf(meta, name)?.definition);
     const read = (item: T) => valueAt(meta, item, name);

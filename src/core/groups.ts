@@ -126,7 +126,7 @@ export function rowsQuestion<T extends AnyRecord>(
   limit: number,
 ): Criteria<T> {
   const { grouping: _grouping, pagination: _page, count: _count, ...own } = bucket.criteria;
-  return { ...own, count: "none", pagination: { limit } } as Criteria<T>;
+  return { ...own, count: "none", pagination: { limit } };
 }
 
 /**

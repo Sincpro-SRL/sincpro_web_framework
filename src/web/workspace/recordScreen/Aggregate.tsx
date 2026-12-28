@@ -6,12 +6,8 @@ import {
   AggregatesContext,
   useJoinedAggregate,
 } from "@sincpro/web-framework/react/aggregates";
-import {
-  type ReadyRecord,
-  type RecordReading,
-  useRecord,
-} from "@sincpro/web-framework/react/useRecord";
-import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/record/action";
+import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
+import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
   aggregateParts,
@@ -337,56 +333,55 @@ function AggregateBlock<T extends AnyRecord>({
     },
     [offerInDock, block],
   );
-  if (reading.status === "loading")
-    return (
-      <FormSection title={named} hint={hint} columns={1}>
-        <Skeleton rows={3} label={copy.loading} />
-      </FormSection>
-    );
-  if (reading.status === "failed")
-    return (
-      <FormSection title={named} hint={hint} columns={1}>
-        <Refused error={reading.error} onRetry={reading.reload} />
-      </FormSection>
-    );
   const { actions, beside, blocks } = aggregateParts(children);
-  const inside = stateWithin(state, reading as ReadyRecord<T>);
+  const inside = reading.status === "ready" ? stateWithin(state, reading) : null;
   return (
     // Its fields are its own: the screen's record may have some of the same name (`Problems`).
     <div ref={place} data-record-aggregate={entity.key} className="contents">
+      {/* One frame whatever it holds: its heading stays where it is while the record comes. */}
       <AggregateFrame
         grouped={grouped}
         title={named}
         hint={hint}
         status={status}
         actions={
-          <>
-            {isBeingTyped && editControls !== null ? null : blockActions.buttons}
-            {offerInDock === null ? buttonsOf(workflow, reading, "workflow") : null}
-            {editControls}
-          </>
+          inside === null ? undefined : (
+            <>
+              {isBeingTyped && editControls !== null ? null : blockActions.buttons}
+              {offerInDock === null ? buttonsOf(workflow, reading, "workflow") : null}
+              {editControls}
+            </>
+          )
         }
       >
-        {/* Under its own record: an action's component reads it as its blocks do. */}
-        <RecordScreenContext.Provider value={inside}>
-          {scope.host(actions)}
-          {scope.window}
-          {blockActions.scope.host(beside)}
-          {blockActions.scope.window}
-        </RecordScreenContext.Provider>
-        {edit.conflict ? (
-          <Callout tone="bad" title={copy.conflict}>
-            <Button size="sm" role="secondary" onClick={reading.reload}>
-              {copy.reload}
-            </Button>
-          </Callout>
-        ) : null}
-        {edit.failure == null || state.tellsRefusals ? null : (
-          <Refused error={edit.failure} />
+        {reading.status === "loading" ? (
+          <Skeleton rows={3} label={copy.loading} />
+        ) : inside === null ? (
+          <Refused error={reading.error} onRetry={reading.reload} />
+        ) : (
+          <>
+            {/* Under its own record: an action's component reads it as its blocks do. */}
+            <RecordScreenContext.Provider value={inside}>
+              {scope.host(actions)}
+              {scope.window}
+              {blockActions.scope.host(beside)}
+              {blockActions.scope.window}
+            </RecordScreenContext.Provider>
+            {edit.conflict ? (
+              <Callout tone="bad" title={copy.conflict}>
+                <Button size="sm" role="secondary" onClick={reading.reload}>
+                  {copy.reload}
+                </Button>
+              </Callout>
+            ) : null}
+            {edit.failure == null || state.tellsRefusals ? null : (
+              <Refused error={edit.failure} />
+            )}
+            <RecordScreenContext.Provider value={inside}>
+              {blocks.length === 0 ? <Fields /> : blocks}
+            </RecordScreenContext.Provider>
+          </>
         )}
-        <RecordScreenContext.Provider value={inside}>
-          {blocks.length === 0 ? <Fields /> : blocks}
-        </RecordScreenContext.Provider>
       </AggregateFrame>
     </div>
   );

@@ -6,13 +6,13 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { type OfferedAction, rowActionOf } from "@sincpro/web-framework/web/entity/action";
 import { useReorder } from "@sincpro/web-framework/web/list/reorder";
 import {
   RESTORE,
   type RowCommand,
   useRowCommands,
 } from "@sincpro/web-framework/web/list/rowCommands";
-import { type OfferedAction, rowActionOf } from "@sincpro/web-framework/web/record/action";
 import type { RowAction } from "@sincpro/web-ui";
 import { RotateCcw } from "lucide-react";
 import { useMemo } from "react";
@@ -56,7 +56,7 @@ export function useListRowActions<T extends AnyRecord, O extends EntityOperation
               command: RESTORE,
               label: frameworkCopy().record.restore,
               icon: RotateCcw,
-            } as unknown as RowCommand<T, O>,
+            },
           ]
         : commands,
     [restoring, commands],

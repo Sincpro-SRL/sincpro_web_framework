@@ -195,14 +195,13 @@ async function started(
         import("@sentry/core/server"),
         import("@sincpro/client-framework/sentry"),
       ]);
-    const runtime = (globalThis as { process?: { version?: string } }).process?.version;
+    const runtime = globalThis.process?.version;
     // An edge runtime has no `node:module`: its frames stay as they are.
     // A bundler may hand a builtin over as its `default` (webpack does).
     const findSourceMap = await import("node:module").then(
       (module) =>
-        (module.findSourceMap ??
-          (module as { default?: { findSourceMap?: FindSourceMap } }).default
-            ?.findSourceMap) as FindSourceMap | undefined,
+        module.findSourceMap ??
+        (module as { default?: { findSourceMap?: FindSourceMap } }).default?.findSourceMap,
       () => undefined,
     );
     const client = new ServerRuntimeClient({
@@ -216,9 +215,9 @@ async function started(
       ...(options.environment ? { environment: options.environment } : {}),
       ...(options.sampling === undefined ? {} : { sampleRate: options.sampling }),
       beforeSend: (event) => {
-        const own = narrowed(readable(event as unknown as SentEvent, findSourceMap));
+        const own = narrowed(readable({ ...event }, findSourceMap));
         const kept = options.beforeSend ? options.beforeSend(own) : own;
-        return kept as unknown as typeof event | null;
+        return kept as typeof event | null;
       },
     });
     client.init();

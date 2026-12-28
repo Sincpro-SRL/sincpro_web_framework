@@ -2,10 +2,11 @@
 
 import type { AnyRecord } from "@sincpro/criteria";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
 import { mapAtOf } from "@sincpro/web-framework/web/list/entityList/looks";
 import type { EntityMap as EntityMapAsked } from "@sincpro/web-framework/web/list/entityList/props";
-import type { ListSet, RecordMap as RecordMapView, Tone } from "@sincpro/web-ui";
-import { lazy, Suspense } from "react";
+import type { ListSet, Tone } from "@sincpro/web-ui";
+import { Suspense } from "react";
 
 /**
  * The default drawing of `EntityList.Map`: web-ui's `RecordMap`, loaded when the face is
@@ -15,9 +16,9 @@ import { lazy, Suspense } from "react";
  * framework follows the same rule: this module is reached only from the Map part.
  */
 
-const RecordMap = lazy(() =>
-  import("@sincpro/web-ui").then((module) => ({ default: module.RecordMap })),
-) as unknown as typeof RecordMapView;
+const RecordMap = lazyComponent(() =>
+  import("@sincpro/web-ui").then((module) => module.RecordMap),
+);
 
 export function EntityMap<T extends AnyRecord>({
   set,

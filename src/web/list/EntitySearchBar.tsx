@@ -6,16 +6,15 @@ import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
 import type { SavedFilter, SavedLook } from "@sincpro/web-framework/core/savedViews";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { groupableOf } from "@sincpro/web-framework/web/list/groups";
 import {
   useLoadModel,
   useRecordsBrowser,
   useSearchRecords,
-} from "@sincpro/web-framework/web/list/records";
+} from "@sincpro/web-framework/web/entity/records";
+import { facetsOf, modelOf } from "@sincpro/web-framework/web/entity/search";
+import { groupableOf } from "@sincpro/web-framework/web/list/groups";
 import { useSavedViews } from "@sincpro/web-framework/web/list/savedViews";
-import { facetsOf, modelOf } from "@sincpro/web-framework/web/list/search";
 import {
-  type BuiltFilter,
   CriteriaBuilder,
   describeFilter,
   Dialog,
@@ -184,7 +183,7 @@ export function EntitySearchBar<T extends AnyRecord>({
   useEffect(() => {
     if (seeded.current || seed === undefined || seed === "" || meta?.search == null) return;
     seeded.current = true;
-    const literal = matching(meta, seed).selection as BuiltFilter | undefined;
+    const literal = matching(meta, seed).selection;
     if (literal === undefined) return;
     const chip = filterCriteria(literal, fillCopy(ui.search.literalChip, { text: seed }));
     setPut([chip]);
@@ -227,7 +226,7 @@ export function EntitySearchBar<T extends AnyRecord>({
       ...(saved?.look ?? { face: "table" }),
     }),
     apply: (view) => {
-      place(view.filters as unknown as SearchCriteria[]);
+      place(view.filters as SearchCriteria[]);
       listing.orderBy(view.order);
       if (groups !== undefined && !sameLevels(view.levels, levels)) groups.group(view.levels);
       saved?.onLook({ face: view.face, columns: view.columns, layout: view.layout });
@@ -266,7 +265,7 @@ export function EntitySearchBar<T extends AnyRecord>({
                       {
                         id: named.id,
                         label: named.label,
-                        selection: named.selection as BuiltFilter,
+                        selection: named.selection,
                         ...(named.group === undefined ? {} : { group: named.group }),
                       },
                       { or: ui.search.or },
@@ -286,8 +285,7 @@ export function EntitySearchBar<T extends AnyRecord>({
         literal={
           meta?.search == null
             ? undefined
-            : (text: string) =>
-                (matching(meta, text).selection as BuiltFilter | undefined) ?? null
+            : (text: string) => matching(meta, text).selection ?? null
         }
       />
       {views.windows}
@@ -342,7 +340,7 @@ export function EntitySearchBar<T extends AnyRecord>({
                 (built?.order ?? []).map((one) => ({
                   field: one.field,
                   ...(one.descending === true ? { descending: true } : {}),
-                })) as never,
+                })),
               );
               // The levels the builder ends with ARE the list's grouping — none ungroups it.
               if (groups !== undefined) {

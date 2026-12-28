@@ -40,18 +40,18 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { ListScopeProvider } from "@sincpro/web-framework/react/scope";
 import { useListing } from "@sincpro/web-framework/react/useListing";
-import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
+import {
+  type RecordOpening,
+  RecordOpeningProvider,
+} from "@sincpro/web-framework/web/entity/opening";
 import {
   findChoices,
   recordsBrowser,
   RecordsBrowserProvider,
   refusalNotice,
   useSearchRecords,
-} from "@sincpro/web-framework/web/list/records";
-import {
-  type RecordOpening,
-  RecordOpeningProvider,
-} from "@sincpro/web-framework/web/record/opening";
+} from "@sincpro/web-framework/web/entity/records";
+import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
 import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/workspace/open";
 import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
 import { ShortcutScope, useToastIfAny } from "@sincpro/web-ui";

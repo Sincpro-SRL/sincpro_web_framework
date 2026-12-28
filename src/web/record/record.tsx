@@ -13,16 +13,16 @@ import {
 import { holdsRichText } from "@sincpro/web-framework/core/richText";
 import { useEntityFor, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import { columnsOf } from "@sincpro/web-framework/web/list/columns";
+import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
 import {
   type ChoiceTones,
   type PartLook,
   partLookOf,
   presentationOf,
   tonesOver,
-} from "@sincpro/web-framework/web/list/presentation";
-import { useRecordOpening } from "@sincpro/web-framework/web/record/opening";
-import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/record/person";
+} from "@sincpro/web-framework/web/entity/presentation";
+import { columnsOf } from "@sincpro/web-framework/web/list/columns";
 import { RichTextFact } from "@sincpro/web-framework/web/record/richText";
 import {
   type DockAction,
@@ -179,13 +179,9 @@ export function usePartLook<T extends AnyRecord>(
   const related = relation?.many === true ? find(relation.target) : undefined;
   const itself = related === undefined ? {} : presentationOf(related);
   const columns = own.columns ?? declared.columns ?? itself.columns;
-  const tones = tonesOver<T>(
-    itself.tones as ChoiceTones<T> | undefined,
-    declared.tones as ChoiceTones<T> | undefined,
-    own.tones,
-  );
+  const tones = tonesOver<T>(itself.tones, declared.tones, own.tones);
   return {
-    ...(columns === undefined ? {} : { columns: columns as readonly (keyof T & string)[] }),
+    ...(columns === undefined ? {} : { columns: columns }),
     ...(tones === undefined ? {} : { tones }),
   };
 }

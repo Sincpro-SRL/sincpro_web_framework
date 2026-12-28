@@ -15,9 +15,9 @@ import {
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { useEntityFor } from "@sincpro/web-framework/react/context";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
+import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
 import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
 import { FileShown } from "@sincpro/web-framework/web/FileShown";
-import type { ChoiceTones } from "@sincpro/web-framework/web/list/presentation";
 import {
   type Aggregate,
   type AttachmentFile,
@@ -98,7 +98,7 @@ function columnOf<T extends AnyRecord>(
   // A code, a date, an amount is read whole: «F-2026-0060» in three lines is three values.
   const money = field?.widget === "money";
   const whole = view.name === meta?.identity || view.numeric || money || DATES.has(view.type);
-  const tones = options.tones?.[name as keyof T & string];
+  const tones = options.tones?.[name];
   const choice = (field?.choices?.length ?? 0) > 0;
   const boolean = view.type === "boolean";
   // A file — a photo, a scan — is ONE value: its thumbnail and the name it was sent with.

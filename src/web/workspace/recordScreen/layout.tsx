@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { Fields } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {

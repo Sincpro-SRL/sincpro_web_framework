@@ -1,7 +1,7 @@
 "use client";
 
 import { type Entity, reportError } from "@sincpro/client-framework";
-import { type AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord } from "@sincpro/criteria";
 import {
   type ExtensionPoint,
   extensionPoint,
@@ -12,7 +12,7 @@ import { useAdded } from "@sincpro/web-framework/react/additions";
 import { Isolated } from "@sincpro/web-framework/web/Isolated";
 import type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import { type SmartLink } from "@sincpro/web-ui";
+import type { SmartLink } from "@sincpro/web-ui";
 import { type ComponentType, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 /** What another bounded context adds to a record's screen: any of the three. */
