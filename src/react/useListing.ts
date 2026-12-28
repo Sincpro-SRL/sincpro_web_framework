@@ -6,37 +6,36 @@ import {
   type OperationTransport,
   readPage,
 } from "@sincpro/client-framework";
-import {
-  type AnyRecord,
-  type Count,
-  type Criteria,
-  type Dropped,
-  type Expression,
-  merge,
-  type Meta,
-  pack,
-  type Page,
-  plain,
-  type ReadingStatus,
-  resource,
-  resumingFrom,
-  searchOver,
-  type Sort,
+import type {
+  AnyRecord,
+  Count,
+  Criteria,
+  Dropped,
+  Expression,
+  Meta,
+  Page,
+  ReadingStatus,
+  Sort,
 } from "@sincpro/criteria";
-import { useReading } from "@sincpro/criteria-react";
 import {
-  firstLevelOf,
   isList,
   type ListDefinition,
   listingAsk,
   type ListTree,
   treeOf,
 } from "@sincpro/web-framework/core/list";
+import {
+  type ListingMeans,
+  type ListingScope,
+  ListingSession,
+  type PagePlace,
+  type Paging,
+} from "@sincpro/web-framework/core/listingSession";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListScope } from "@sincpro/web-framework/react/scope";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 /** The records of an entity as a list has them now, and the gestures that ask for others. */
 export type Listing<T, O extends EntityOperations = EntityOperations> = {
@@ -80,18 +79,7 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
   /** How the set is walked: a page at a time, or «load more» up to a ceiling. */
   paging: Paging;
   /** Where the page on screen is — `pages` mode. `from`/`to` count from 1. */
-  page: {
-    index: number;
-    size: number;
-    from: number;
-    to: number;
-    hasPrev: boolean;
-    hasNext: boolean;
-    /** The server's cursors that start each page up to this one (`null` is the first) — and
-     *  the one that starts the next: what a record opened from here walks on (`trailOf`). */
-    cursors: readonly (string | null)[];
-    after: string | null;
-  };
+  page: PagePlace;
   next: () => void;
   prev: () => void;
   /** Rows per page from now on — the page's range, touched and typed. Another size is another
@@ -148,15 +136,6 @@ export type ListingTree = ListTree & {
   show: (on: boolean) => void;
 };
 
-/**
- * - `pages`: one page on screen at a time, walked by the server's own cursor (keyset — no
- *   `offset`, so page 4 000 costs what page 1 costs). The DOM holds one page: a set of millions
- *   never freezes the screen. The default.
- * - `more`: «load more» appends — natural for short sets, a feed — up to `maxRows`; past it the
- *   list asks to narrow the search instead of growing the page until it freezes.
- */
-export type Paging = "pages" | "more";
-
 /** What a list always asks, how it is paged, and what it starts with. */
 export type ListingOptions<T> = {
   /** The route's own parameters: `{ tenant_id: "acme" }` → `/projects?tenant_id=acme`. */
@@ -185,67 +164,24 @@ export type ListingOptions<T> = {
   page?: Page<T>;
 };
 
-/** How long typing has to pause before the search goes out. */
-const TYPING_PAUSE = 200;
-
-type Narrowing<T> = {
-  /** What is searched for: what was typed, once the typing paused. */
-  text: string;
-  selection: Expression<T> | undefined;
-  order: readonly Sort[];
-  /** Rows per page asked from the range; `undefined` is the listing's own. */
-  size?: number;
-  /** A cut pinned under the search (`pin`). */
-  pinned?: Expression<T> | undefined;
-  viewport?: Expression<T>;
-  /** Another shape reads a tree's whole set (`ListingTree.show`). */
-  flat?: boolean;
-};
-
-/** Whether the rows are a tree's first level: nothing looks for something in it. */
-function showsTree<T>(by: Narrowing<T>): boolean {
-  return (
-    by.flat !== true &&
-    by.text === "" &&
-    by.selection === undefined &&
-    by.pinned === undefined &&
-    by.viewport === undefined
-  );
-}
-
-const NOTHING_NARROWED = { text: "", selection: undefined, order: [] };
-const FIRST_PAGE: (string | null)[] = [null];
-
-/** What a listing is of, and the question and the page its reading was opened with. */
-type Opening<T> = {
-  entity: string;
-  inputKey: string;
-  baseKey: string;
-  treeKey: string;
-  start: Criteria<T>;
-  page: Page<T> | undefined;
-};
-
-/** The scope of a listing under what a person narrows it by. */
-function questionUnder<T extends AnyRecord>(
-  base: Criteria<T>,
-  by: Narrowing<T>,
-  meta: Meta | null,
-  tree: ListTree | undefined,
-): Criteria<T> {
-  let criteria =
-    tree !== undefined && showsTree(by) ? firstLevelOf<T & AnyRecord>(base, tree) : base;
-  for (const selection of [
-    searchOver<T>(meta, by.text),
-    by.selection,
-    by.viewport,
-    by.pinned,
-  ])
-    if (selection !== undefined) criteria = merge<T>(criteria, { selection });
-  if (by.order.length > 0) criteria = merge<T>(criteria, { order: [...by.order] });
-  if (by.size !== undefined)
-    criteria = { ...criteria, pagination: { ...criteria.pagination, limit: by.size } };
-  return criteria;
+/** What a person does with a list: the same functions for as long as it is drawn, over whatever
+ *  it is of by then. */
+function gesturesOf<T extends AnyRecord>(onScreen: () => ListingSession<T>) {
+  return {
+    // Written out: a button hands `reload` its event.
+    reload: () => onScreen().reload(),
+    more: () => onScreen().more(),
+    next: () => onScreen().next(),
+    prev: () => onScreen().prev(),
+    resize: (size: number) => onScreen().resize(size),
+    search: (text: string, options?: { now?: boolean }) => onScreen().search(text, options),
+    filter: (selection: Expression<T> | undefined) => onScreen().filter(selection),
+    orderBy: (order: Sort | readonly Sort[] | null) => onScreen().orderBy(order),
+    pin: (cut: Expression<T> | undefined) => onScreen().pin(cut),
+    setViewport: (selection: Expression<T> | undefined) => onScreen().setViewport(selection),
+    hold: (on: boolean, counted?: Count | null) => onScreen().hold(on, counted),
+    showTree: (on: boolean) => onScreen().showTree(on),
+  };
 }
 
 /**
@@ -278,320 +214,64 @@ export function useListing<
   // The first page's question — the list's scope, the cut, the caller's criteria, the page
   // size —: the same `readListing` asks on a server, so a page read there is this one.
   const { input, criteria: base } = listingAsk(given, own, cut);
-  const paging = own.paging ?? "pages";
-  const size = base.pagination?.limit ?? 50;
-  const maxRows = own.maxRows ?? 500;
-  // `tree`, `input` and `base` are the caller's literals: their content is what counts.
-  const hanging = cut === undefined ? (own.tree ?? definition?.tree ?? false) : false;
-  const treeKey = JSON.stringify(hanging);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const tree = useMemo(() => treeOf(hanging), [treeKey]);
-  const inputKey = JSON.stringify(input);
-  const baseKey = pack(plain(base));
+  const tree = cut === undefined ? treeOf(own.tree ?? definition?.tree) : undefined;
+  const scope: ListingScope<T> = { entity, input, base, tree };
+  const { paging = "pages", maxRows = 500, page } = own;
+  const means: ListingMeans<T> = { operations, paging, maxRows, page };
+  const isFlat = (definition?.groupBy ?? []).length > 0;
 
-  // A definition already known — the contract's, a face's — draws the columns before the first
-  // page arrives. Kept across refinements: one in flight must not blank the columns.
-  const known = useRef<Meta | null>(null);
-  // A named list that opens grouped is read flat from the start: its groups hold every level.
-  const [untouched] = useState<Narrowing<T>>(() =>
-    (definition?.groupBy ?? []).length === 0
-      ? NOTHING_NARROWED
-      : { ...NOTHING_NARROWED, flat: true },
+  const [held, setSession] = useState(
+    () => new ListingSession<T>({ scope, means, metas, isFlat }),
   );
-  const [narrowing, setNarrowing] = useState<Narrowing<T>>(untouched);
-  // What is in the search box: asked once the typing pauses (`narrowing.text`).
-  const [typed, setTyped] = useState("");
-  // `pages` mode: the cursor that opens each page walked so far — page 0 opens with none.
-  const [cursors, setCursors] = useState<(string | null)[]>(FIRST_PAGE);
-
-  /* What this listing is of: its entity, its input and its scope. Another one — the next
-     customer, another record's payments — is another set: read from its first page, UNDER what
-     the person narrows by, which is still in the bar. It used to start from the scope alone, and
-     the bar said a filter the rows did not have. */
-  const [opening, setOpening] = useState<Opening<T>>(() => ({
-    entity: entity.key,
-    inputKey,
-    baseKey,
-    treeKey,
-    start: questionUnder(base, untouched, null, tree),
-    page: own.page,
-  }));
-  const isOther = opening.entity !== entity.key;
-  if (
-    isOther ||
-    opening.inputKey !== inputKey ||
-    opening.baseKey !== baseKey ||
-    opening.treeKey !== treeKey
-  ) {
-    // Another entity has other fields: nothing asked of the one before means anything here.
-    if (isOther) known.current = null;
-    const kept: Narrowing<T> = isOther ? untouched : narrowing;
-    const start = questionUnder(
-      base,
-      kept,
-      known.current ?? knownModelOf(metas, entity) ?? null,
-      tree,
-    );
-    const first = questionUnder(base, untouched, null, tree);
-    setOpening({
-      entity: entity.key,
-      inputKey,
-      baseKey,
-      treeKey,
-      start,
-      // A page read for another scope is not this one's.
-      page:
-        own.page !== opening.page && pack(plain(start)) === pack(plain(first))
-          ? own.page
-          : undefined,
-    });
-    if (isOther) {
-      setNarrowing(untouched);
-      setTyped("");
-    }
-    setCursors(FIRST_PAGE);
+  // While rendering, as React asks for a state that follows a prop: an effect would draw the rows
+  // of the one before under the new scope first.
+  let session = held;
+  if (!held.isOf(scope)) {
+    session = new ListingSession<T>({ scope, means, metas, isFlat, after: held });
+    setSession(session);
   }
-  known.current ??= knownModelOf(metas, entity) ?? null;
+  const now = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
+  const onScreen = useRef(session);
+  const [gestures] = useState(() => gesturesOf(() => onScreen.current));
+  const known = knownModelOf(metas, entity);
+  useLayoutEffect(() => {
+    onScreen.current = session;
+    session.given({ operations, paging, maxRows, page });
+    if (known !== undefined) session.learn(known);
+  }, [session, operations, paging, maxRows, page, known]);
+  useEffect(() => session.attend(), [session]);
 
-  // The operations of now: other ones — a session renewed — are the same reading, asked again.
-  const latestOperations = useRef(operations);
-  latestOperations.current = operations;
-  // «Load more» read again: as many rows as were on screen, never back to the first page.
-  const rowsAgain = useRef(0);
-  const source = useMemo(
-    () =>
-      resource<T>((criteria, signal) => {
-        const again = rowsAgain.current;
-        rowsAgain.current = 0;
-        const limit = Math.max(criteria.pagination?.limit ?? 0, again);
-        const question =
-          again === 0
-            ? criteria
-            : { ...criteria, pagination: { ...criteria.pagination, limit } };
-        return readPage<T>(latestOperations.current, entity, question, {
-          signal,
-          input,
-          // Read when asked: a definition a face brought later (`ModelDefinitions`) counts.
-          meta: knownModelOf(metas, entity) ?? null,
-        });
-      }),
-    // The entity, the input and the scope are what `opening` says.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [metas, opening],
-  );
-  const reading = useReading(
-    source,
-    opening.start,
-    opening.page === undefined ? {} : { page: opening.page },
-  );
-
-  if (reading.meta && reading.meta !== known.current) {
-    known.current = reading.meta;
-    metas.set(entity.key, reading.meta);
-  }
-  const meta = reading.meta ?? known.current;
-
-  const readAgain = (adding = 0) => {
-    if (paging === "more")
-      rowsAgain.current = Math.min(maxRows, reading.rows.length + adding);
-    void reading.reload();
-  };
-  const latestReadAgain = useRef(readAgain);
-  latestReadAgain.current = readAgain;
-
-  const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (typing.current && clearTimeout(typing.current)), []);
   // Another company (the process's context changed), a session renewed (other operations), or a
   // write to what it lists — anyone's: a save, a use case, a panel beside —: the same question
   // read again, its filter, order and page kept, never a reading started over.
   const writes = useWrites(entity);
   const askedFor = useRef({ context, writes, operations });
-  // Held while another reading answers for the set (`hold`): what would have been asked is only
-  // marked, and asked once when the hold ends.
-  const held = useRef(false);
-  const [countedApart, setCountedApart] = useState<Count | null | undefined>(undefined);
-  const stale = useRef(false);
   useEffect(() => {
     const last = askedFor.current;
     if (last.context === context && last.writes === writes && last.operations === operations)
       return;
     askedFor.current = { context, writes, operations };
-    if (held.current) stale.current = true;
-    else latestReadAgain.current();
+    onScreen.current.refresh();
   }, [context, writes, operations]);
 
-  const narrowed = (next: Narrowing<T>) => questionUnder(base, next, meta, tree);
-
-  // Whether the rows on screen are the first level: what was last asked says it once it answers.
-  const asksFirstLevel = useRef(showsTree(narrowing));
-  const holdsFirstLevel = useRef(true);
-  if (reading.status === "idle") asksFirstLevel.current = showsTree(narrowing);
-  if (reading.status === "ready") holdsFirstLevel.current = asksFirstLevel.current;
-
-  const refine = useCallback(
-    (next: Narrowing<T>) => {
-      // Another question starts on its first page: a cursor belongs to one order and one filter.
-      setCursors(FIRST_PAGE);
-      if (held.current) {
-        stale.current = true;
-        return;
-      }
-      asksFirstLevel.current = showsTree(next);
-      void reading.refine(narrowed(next));
-    },
-    // `base` is the caller's literal: its identity changes every render, its content does not.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reading.refine, meta],
-  );
-
-  const latest = useRef(refine);
-  latest.current = refine;
-
-  // Typed before the definition arrived: the text had no template to fill, so it asked nothing.
-  // The moment the definition is known, the question on screen is asked again — what a person
-  // typed is never lost to a slow first answer.
-  const typedBeforeModel = useRef(false);
-  if (meta === null && narrowing.text !== "") typedBeforeModel.current = true;
-  useEffect(() => {
-    if (meta === null || !typedBeforeModel.current) return;
-    typedBeforeModel.current = false;
-    refine(narrowing);
-    // Only the arrival of the definition re-asks; `narrowing` is read as it is then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta]);
-
-  const index = cursors.length - 1;
-  const pageSize = narrowing.size ?? size;
-  const turn = (to: (string | null)[]) => {
-    setCursors(to);
-    void reading.refine(resumingFrom(narrowed(narrowing), to[to.length - 1] ?? null));
-  };
-  const capped = paging === "more" && reading.rows.length >= maxRows;
-
-  // Two changes in one gesture — the builder applies a filter AND an order — must both stand:
-  // each starts from the latest, never from the render that made the callback (the second one
-  // used to undo the first).
-  const now = useRef({ narrowing, typed });
-  now.current = { narrowing, typed };
-  const narrow = (change: Partial<Narrowing<T>>) => {
-    // What was typed goes with whatever is asked first: it does not wait for its pause.
-    const next = { ...now.current.narrowing, text: now.current.typed, ...change };
-    now.current = { narrowing: next, typed: next.text };
-    setNarrowing(next);
-    if (typing.current) clearTimeout(typing.current);
-    // The refine of NOW, not of the render of the keystroke: a model that arrived meanwhile
-    // fills the search, instead of a stale refine asking unfiltered (CI found it).
-    latest.current(next);
-  };
-  const latestNarrow = useRef(narrow);
-  latestNarrow.current = narrow;
-  /* The question changes when the typing pauses, and with it everything that asks it: the rows,
-     the groups, the stages. Changed at every key, each letter was a count over the whole set. */
-  const search = (text: string, options?: { now?: boolean }) => {
-    now.current = { ...now.current, typed: text };
-    setTyped(text);
-    if (options?.now === true) return narrow({});
-    if (typing.current) clearTimeout(typing.current);
-    typing.current = setTimeout(() => latestNarrow.current({}), TYPING_PAUSE);
-  };
-
-  // The page on screen emptied — its last records were archived, or moved to another stage —:
-  // the one before it, never «nothing here» over a set that has records.
-  const isPastEnd =
-    paging === "pages" &&
-    index > 0 &&
-    reading.status === "ready" &&
-    reading.rows.length === 0;
-  const stepBack = useRef(() => {});
-  stepBack.current = () => turn(cursors.slice(0, -1));
-  useEffect(() => {
-    if (isPastEnd) stepBack.current();
-  }, [isPastEnd]);
-
-  // Stable: a screen holds it from an effect, and reads only refs.
-  const hold = useCallback((on: boolean, counted: Count | null = null) => {
-    setCountedApart(on ? counted : undefined);
-    if (held.current === on) return;
-    held.current = on;
-    if (on || !stale.current) return;
-    stale.current = false;
-    latest.current(now.current.narrowing);
-  }, []);
-
+  const { narrowing, text, isFirstLevel, ...drawn } = now;
+  const { showTree, ...driven } = gestures;
   return {
     entity,
     definition,
     input,
-    question: narrowed(narrowing),
-    searched: narrowed({ ...narrowing, pinned: undefined, flat: true }),
-    ...(tree === undefined
-      ? {}
-      : {
-          tree: {
-            ...tree,
-            isShown: showsTree(narrowing) && holdsFirstLevel.current,
-            show: (on: boolean) => {
-              if ((now.current.narrowing.flat !== true) !== on) narrow({ flat: !on });
-            },
-          },
-        }),
+    locale,
+    paging,
+    ...drawn,
+    text,
+    selection: narrowing.selection,
+    order: narrowing.order,
     pinned: narrowing.pinned,
     viewport: narrowing.viewport,
-    setViewport: (viewport) => {
-      if (JSON.stringify(viewport) !== JSON.stringify(now.current.narrowing.viewport))
-        narrow({ viewport });
-    },
-    pin: (cut) => narrow({ pinned: cut }),
-    rows: reading.rows,
-    meta,
-    count: countedApart === undefined ? reading.count : countedApart,
-    dropped: reading.dropped,
-    status: isPastEnd ? "loading" : reading.status,
-    error: reading.error,
-    hasMore: paging === "more" && reading.hasMore && !capped,
-    locale,
-    more: () => {
-      if (paging !== "more" || capped) return;
-      // The rows on screen could not be read again: a page added under them would say `ready`
-      // over rows that may be gone. They are read with it.
-      if (reading.status === "failed") return readAgain(pageSize);
-      void reading.more();
-    },
-    // Written out: a button hands `reload` its event.
-    reload: () => readAgain(),
-    text: typed,
-    search,
-    selection: narrowing.selection,
-    filter: (selection) => narrow({ selection }),
-    order: narrowing.order,
-    orderBy: (order) =>
-      narrow({
-        order: order === null ? [] : Array.isArray(order) ? order : [order],
-      }),
-    paging,
-    page: {
-      index,
-      size: pageSize,
-      from: reading.rows.length === 0 ? 0 : index * pageSize + 1,
-      to: index * pageSize + reading.rows.length,
-      hasPrev: paging === "pages" && index > 0,
-      hasNext: paging === "pages" && reading.cursor !== null,
-      cursors,
-      after: reading.cursor,
-    },
-    next: () => {
-      if (paging === "pages" && reading.cursor !== null) turn([...cursors, reading.cursor]);
-    },
-    prev: () => {
-      if (paging === "pages" && index > 0) turn(cursors.slice(0, -1));
-    },
-    resize: (next) => {
-      const rows = Math.min(maxRows, Math.max(1, Math.floor(next)));
-      if (!Number.isFinite(rows) || rows === pageSize) return;
-      narrow({ size: rows });
-    },
-    capped,
-    hold,
+    ...(tree === undefined
+      ? {}
+      : { tree: { ...tree, isShown: isFirstLevel, show: showTree } }),
+    ...driven,
   };
 }
 
