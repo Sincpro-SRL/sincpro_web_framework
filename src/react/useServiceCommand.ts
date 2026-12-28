@@ -15,12 +15,12 @@ import { useCallback } from "react";
  * itself `void` — or «done» and «failed» look the same to the screen
  * (Sincpro-SRL/sincpro_client_framework#51).
  */
-export type ServiceCommand<C, R> = {
-  execute: (command: C) => Promise<R | undefined>;
+export type ServiceCommand<CommandType, Answer> = {
+  execute: (command: CommandType) => Promise<Answer | undefined>;
   /** One is on its way. */
   busy: boolean;
   /** The last one's Response, until another starts or `reset`. */
-  response: R | undefined;
+  response: Answer | undefined;
   error: unknown;
   reset: () => void;
 };
@@ -45,19 +45,19 @@ export type ServiceCommand<C, R> = {
  * first click never overwrites the second. None is aborted — the server may have done it — but
  * its Response does not land on a screen that left.
  */
-export function useServiceCommand<C extends Command<unknown>>(
+export function useServiceCommand<CommandType extends Command<unknown>>(
   boundedContext: QueryBoundedContext,
-  command: abstract new (...args: never[]) => C,
-): ServiceCommand<C, ResponseOf<C>> {
-  const running = useRunning(async (given: C): Promise<ResponseOf<C>> => {
+  command: abstract new (...given: never[]) => CommandType,
+): ServiceCommand<CommandType, ResponseOf<CommandType>> {
+  const running = useRunning(async (given: CommandType): Promise<ResponseOf<CommandType>> => {
     if (!(given instanceof command))
       throw new TypeError(
         `This screen executes ${command.name}; it was handed another Command`,
       );
-    return (await boundedContext.execute(given)) as ResponseOf<C>;
+    return (await boundedContext.execute(given)) as ResponseOf<CommandType>;
   });
   const { run } = running;
-  const execute = useCallback((given: C) => run(given), [run]);
+  const execute = useCallback((given: CommandType) => run(given), [run]);
   return {
     execute,
     busy: running.busy,

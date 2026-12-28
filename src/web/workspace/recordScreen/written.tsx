@@ -98,8 +98,8 @@ export function readRecordScreen(children: ReactNode): WrittenScreen {
       <>
         {top
           .filter((one) => one.type === Notice)
-          .map((one, i) => (
-            <Fragment key={i}>{one}</Fragment>
+          .map((one, index) => (
+            <Fragment key={index}>{one}</Fragment>
           ))}
         {DEFAULT_SCREEN}
       </>

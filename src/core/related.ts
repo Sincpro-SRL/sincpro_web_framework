@@ -6,6 +6,15 @@ import {
 } from "@sincpro/client-framework";
 import type { Count } from "@sincpro/criteria";
 
+/** The records a relation holds inside its parent, and how many there are in all. */
+export type Related<T> = {
+  items: T[];
+  count: Count;
+  cursor: string | null;
+  /** There are more than `items` holds: the record brought one page of them. */
+  partial: boolean;
+};
+
 /**
  * The records a relation holds inside its parent, however the server sent them.
  *
@@ -23,14 +32,6 @@ import type { Count } from "@sincpro/criteria";
  *       -> { items: [a, b], count: { value: 1000, exact: true }, cursor: "x", partial: true }
  *     relatedOf([a, b])  -> { items: [a, b], count: { value: 2, exact: true }, cursor: null, partial: false }
  */
-export type Related<T> = {
-  items: T[];
-  count: Count;
-  cursor: string | null;
-  /** There are more than `items` holds: the record brought one page of them. */
-  partial: boolean;
-};
-
 export function relatedOf<T>(value: unknown): Related<T> {
   // The shapes, and what «partial» means, are @sincpro/client-framework's — the same rule as the
   // backend's `is_partial` on every platform. Read without copying: a table reads this for every

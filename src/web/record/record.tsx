@@ -49,6 +49,11 @@ import { type ReactNode, useState } from "react";
 
 const EMPTY = "—";
 
+/**
+ * A record's fields as `Record.Facts` takes them: each one's word and its value as text, a link
+ * when it points at a record. The props of a slot, never a component around it: web-ui finds
+ * its slots by type.
+ */
 export function factsOf<T extends AnyRecord>(
   record: T,
   meta: Meta | null | undefined,
@@ -80,7 +85,7 @@ export function factsOf<T extends AnyRecord>(
         // A field of an embedded value is named by its path: `recibo.numero`.
         (textOf(meta, name, valueAt(meta, record, name), options.locale) ?? EMPTY)
       ),
-      ...(view.help === undefined ? {} : { hint: view.help }),
+      hint: view.help,
       ...(name === meta?.identity ? { mono: true } : {}),
     };
   });
@@ -159,8 +164,8 @@ export function usePartLook<T extends AnyRecord>(
   const columns = own.columns ?? declared.columns ?? itself.columns;
   const tones = tonesOver<T>(itself.tones, declared.tones, own.tones);
   return {
-    ...(columns === undefined ? {} : { columns: columns }),
-    ...(tones === undefined ? {} : { tones }),
+    columns,
+    tones,
   };
 }
 
@@ -275,7 +280,7 @@ export function RecordLines<T extends AnyRecord>({
           columns={columnsOf<T>(definition, look.columns, {
             locale,
             ...(cells ? { cells } : {}),
-            ...(look.tones === undefined ? {} : { tones: look.tones }),
+            tones: look.tones,
           })}
           rowActions={rowActions}
         />

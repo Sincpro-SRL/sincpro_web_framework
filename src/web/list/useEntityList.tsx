@@ -14,7 +14,7 @@ import {
   useChosenGroups,
 } from "@sincpro/web-framework/react/useSelection";
 import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
-import type { OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/catalogLooks";
 import {
@@ -112,7 +112,7 @@ const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
  */
 export function useEntityList<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
+  Operations extends EntityOperations = EntityOperations,
 >(
   {
     listing,
@@ -159,7 +159,7 @@ export function useEntityList<
     timeline,
     map,
     plan,
-  }: EntityListProps<T, O>,
+  }: EntityListProps<T, Operations>,
   /** The faces the screen's tree writes, when it writes one (`EntityList.Table`…). */
   writtenViews?: readonly string[],
   /** What the tree wrote besides — actions, columns (`EntityList.tsx` collects them). */

@@ -9,6 +9,37 @@ import {
 } from "@sincpro/client-framework";
 import { touchesOperation } from "@sincpro/web-framework/core/changes";
 
+/** What `cachedOperations` answers: the operations it wraps, and how to make them forget. */
+export type CachedOperations = OperationTransport & {
+  /** Forget every answer of an operation of these entities; every answer, with none. */
+  invalidate: (entities?: readonly string[]) => void;
+  /** A write made elsewhere: forget what it touched, as a write through here does. */
+  changed: (change: Change) => void;
+};
+
+/** For how long answers are served from memory, and how many are held. */
+export type CacheOptions = {
+  /** How long an answer is served from memory, in milliseconds: 30 seconds. */
+  ttl?: number;
+  /** How many answers are kept at most, the last ones read: 500. */
+  capacity?: number;
+  /** The clock — for tests. */
+  now?: () => number;
+};
+
+type Entry = { at: number; answer: unknown; operation: RemoteOperation };
+
+/** One request every reader of the same question waits for. */
+type Flight = {
+  answer: Promise<unknown>;
+  aborter: AbortController;
+  /** Readers still waiting; at none, the request is cancelled. */
+  waiting: number;
+  /** A write landed while it flew: its answer is handed over, never kept. */
+  stale: boolean;
+  operation: RemoteOperation;
+};
+
 /**
  * Operations that remember what they read, for a while, and forget it when something writes.
  *
@@ -44,35 +75,6 @@ import { touchesOperation } from "@sincpro/web-framework/core/changes";
  *     processChanges.follow((change) => operations.changed(change));
  *     operations.invalidate(["Factura"]);   // forget an entity by hand
  */
-export type CachedOperations = OperationTransport & {
-  /** Forget every answer of an operation of these entities; every answer, with none. */
-  invalidate: (entities?: readonly string[]) => void;
-  /** A write made elsewhere: forget what it touched, as a write through here does. */
-  changed: (change: Change) => void;
-};
-
-export type CacheOptions = {
-  /** How long an answer is served from memory, in milliseconds: 30 seconds. */
-  ttl?: number;
-  /** How many answers are kept at most, the last ones read: 500. */
-  capacity?: number;
-  /** The clock — for tests. */
-  now?: () => number;
-};
-
-type Entry = { at: number; answer: unknown; operation: RemoteOperation };
-
-/** One request every reader of the same question waits for. */
-type Flight = {
-  answer: Promise<unknown>;
-  aborter: AbortController;
-  /** Readers still waiting; at none, the request is cancelled. */
-  waiting: number;
-  /** A write landed while it flew: its answer is handed over, never kept. */
-  stale: boolean;
-  operation: RemoteOperation;
-};
-
 export function cachedOperations(
   transport: OperationTransport,
   { ttl = 30_000, capacity = 500, now = Date.now }: CacheOptions = {},
@@ -82,16 +84,21 @@ export function cachedOperations(
   const flights = new Map<string, Flight>();
 
   /** The answer to `key`: kept while fresh; else the request already flying for it; else a new one. */
-  function remembered<A>(
+  function remembered<Answer>(
     key: string,
     operation: RemoteOperation,
-    read: (signal: AbortSignal) => Promise<A>,
+    read: (signal: AbortSignal) => Promise<Answer>,
     signal?: AbortSignal,
-  ): Promise<A> {
+  ): Promise<Answer> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const kept = entries.get(key);
-    if (kept !== undefined && now() - kept.at < ttl) return Promise.resolve(kept.answer as A);
-    return awaited(key, flights.get(key) ?? fly(key, operation, read), signal) as Promise<A>;
+    if (kept !== undefined && now() - kept.at < ttl)
+      return Promise.resolve(kept.answer as Answer);
+    return awaited(
+      key,
+      flights.get(key) ?? fly(key, operation, read),
+      signal,
+    ) as Promise<Answer>;
   }
 
   /** Keeps an answer, and drops with it what is over and the oldest ones beyond the ceiling. */

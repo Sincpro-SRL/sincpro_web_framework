@@ -19,15 +19,7 @@ import { relatedOf } from "@sincpro/web-framework/core/related";
 import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import { holdsRichText, richTextPlainOf } from "@sincpro/web-framework/core/richText";
 
-/**
- * How a field is SHOWN, decided once from the model and nowhere else.
- *
- * Context: this is the part of "render from the metadata" that is the same in every
- * piece. A table column, a fact of a record and a search chip all need the word for the field, whether it is a
- * number, whether it orders, and the text a value reads as («Pagada», «12/03/2026», «sí»,
- * «3 elementos»). What they draw it WITH is theirs; what it SAYS is decided here, so they
- * cannot disagree.
- */
+/** A field as every piece shows it: its word, its help, and what kind of value it holds. */
 export type FieldView = {
   name: string;
   label: string;
@@ -80,6 +72,15 @@ export function fieldLabelOf(
   return besides === other ? label : besides;
 }
 
+/**
+ * How a field is SHOWN, decided once from the model and nowhere else.
+ *
+ * Context: this is the part of "render from the metadata" that is the same in every
+ * piece. A table column, a fact of a record and a search chip all need the word for the field, whether it is a
+ * number, whether it orders, and the text a value reads as («Pagada», «12/03/2026», «sí»,
+ * «3 elementos»). What they draw it WITH is theirs; what it SAYS is decided here, so they
+ * cannot disagree.
+ */
 export function viewOf(
   meta: Meta | null | undefined,
   name: string,

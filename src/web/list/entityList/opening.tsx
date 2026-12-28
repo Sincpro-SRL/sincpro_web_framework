@@ -11,7 +11,10 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
-import { dockActionOf, type OfferedAction } from "@sincpro/web-framework/web/entity/action";
+import {
+  dockActionOf,
+  type OfferedAction,
+} from "@sincpro/web-framework/web/entity/action/offer";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import { RowOpenIn, rowRefOf } from "@sincpro/web-framework/web/list/entityList/RowLink";
 import { useListExport } from "@sincpro/web-framework/web/list/export";
@@ -31,8 +34,8 @@ const TRAILS = 50;
  * the record it opened replaced it and still walks on it — so the oldest go past a ceiling
  * instead: one per list ever shown, fifty at most.
  */
-export function useListTrail<T extends AnyRecord, O extends EntityOperations>(
-  listing: Listing<T, O>,
+export function useListTrail<T extends AnyRecord, Operations extends EntityOperations>(
+  listing: Listing<T, Operations>,
   api: WorkspaceApi | undefined,
   idOf: (row: T) => string,
 ): string {
@@ -79,7 +82,7 @@ export function useListTrail<T extends AnyRecord, O extends EntityOperations>(
  * among the row's ways in, web-ui's (`openTargets` + `onOpenIn`): 👁 for a look, and «Abrir en…»
  * with the rest, in ONE place at the row's end. A chooser only chooses.
  */
-export function useListOpening<T extends AnyRecord, O extends EntityOperations>({
+export function useListOpening<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   api,
   idOf,
@@ -95,7 +98,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
   onOpenIn,
   contributed,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   api: WorkspaceApi | undefined;
   idOf: (row: T) => string;
   chosen: ListSelection<T>;
@@ -210,7 +213,7 @@ export function useListOpening<T extends AnyRecord, O extends EntityOperations>(
     },
     /** web-ui `List`'s props for what a row does. */
     ways: {
-      ...(opening === undefined ? {} : { onOpen: opening }),
+      onOpen: opening,
       ...(peeking === undefined ? {} : { onPeek: peeking, rowClick: "open" as const }),
       ...(elsewhere.length === 0 || openingIn === undefined
         ? {}

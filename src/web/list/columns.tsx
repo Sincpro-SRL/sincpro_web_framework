@@ -27,6 +27,10 @@ import type { ReactNode } from "react";
 /** The types whose value is one short thing, read whole. */
 const DATES = new Set(["date", "datetime", "time"]);
 
+/**
+ * How the columns are drawn over what the model says: the cells of the screen, their tones,
+ * what a key opens.
+ */
 export type ColumnOptions<T> = {
   locale?: string | undefined;
   /** The cells that are not plain text, by field name. */

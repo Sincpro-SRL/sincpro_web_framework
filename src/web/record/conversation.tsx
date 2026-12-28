@@ -136,6 +136,9 @@ export function useConversationActivity(
   };
 }
 
+/**
+ * What an `<EntityConversation>` takes: how it is read and written, and the record it is about.
+ */
 export type EntityConversationProps = ConversationSetup & {
   /** The record it is about. */
   id: string;

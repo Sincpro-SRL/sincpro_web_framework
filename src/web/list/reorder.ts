@@ -14,16 +14,8 @@ import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useEffect, useMemo, useState } from "react";
 
 /**
- * A listing's rows put in their order by hand: when they may be dragged (`reorderingOf`), the
- * rows as the screen shows them while a move travels, and the move itself — one `Edit` of the
- * record moved through its entity's `edit` operation, or one per row when its group is respaced.
- *
- *     const reorder = useReorder(listing, idOf);
- *     <List.Table onReorder={reorder.move} />   // absent: no grip
- *
- * Context: the rule is `core/reorder.ts`; this only sends it. The row moves on screen at once;
- * the list is read again when the writes are done — and also when one is refused (someone else
- * moved it: `StaleAggregate`), so the screen goes back to what is stored and says why.
+ * A list put in order by hand, as its table follows it: where rows may move, the move, and why
+ * it was refused.
  */
 export type Reorder<T> = {
   /** Where the rows may move — `undefined`: they may not, here and now. */
@@ -39,6 +31,18 @@ export type Reorder<T> = {
   dismiss: () => void;
 };
 
+/**
+ * A listing's rows put in their order by hand: when they may be dragged (`reorderingOf`), the
+ * rows as the screen shows them while a move travels, and the move itself — one `Edit` of the
+ * record moved through its entity's `edit` operation, or one per row when its group is respaced.
+ *
+ *     const reorder = useReorder(listing, idOf);
+ *     <List.Table onReorder={reorder.move} />   // absent: no grip
+ *
+ * Context: the rule is `core/reorder.ts`; this only sends it. The row moves on screen at once;
+ * the list is read again when the writes are done — and also when one is refused (someone else
+ * moved it: `StaleAggregate`), so the screen goes back to what is stored and says why.
+ */
 export function useReorder<T extends AnyRecord>(
   listing: Listing<T>,
   keyOf: (row: T) => string,
@@ -100,7 +104,7 @@ export function useReorder<T extends AnyRecord>(
   return {
     reordering,
     rows,
-    ...(move === undefined ? {} : { move }),
+    move,
     error,
     elsewhere,
     dismiss: () => {

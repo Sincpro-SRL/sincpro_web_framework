@@ -264,7 +264,7 @@ export function EntitySearchBar<T extends AnyRecord>({
                         id: named.id,
                         label: named.label,
                         selection: named.selection,
-                        ...(named.group === undefined ? {} : { group: named.group }),
+                        group: named.group,
                       },
                       { or: ui.search.or },
                     ),
@@ -301,7 +301,7 @@ export function EntitySearchBar<T extends AnyRecord>({
               current === undefined && listing.order.length === 0 && levels.length === 0
                 ? undefined
                 : {
-                    ...(current === undefined ? {} : { selection: current }),
+                    selection: current,
                     ...(levels.length === 0
                       ? {}
                       : {

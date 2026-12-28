@@ -12,6 +12,36 @@ import type { LucideIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 /**
+ * One Command offered on a row: its words, its look, when it is offered and what it is sent
+ * with.
+ */
+export type RowCommand<T, Operations extends EntityOperations = EntityOperations> = {
+  [Name in CommandName<Operations>]: {
+    /** A Command the entity declares (`entity({ commands })`); a typed entity, only its own. */
+    command: Name;
+    label: string;
+    icon: LucideIcon;
+    tone?: RowAction["tone"];
+    /** Offered only on rows that hold it — a hint, not protection: the server decides. */
+    when?: Expression<T>;
+    /** What the Command is sent with — checked against its operation's input. Without it, an
+     *  empty body: the row's key goes where the operation names it. */
+    body?: (row: T) => BodyOf<Operations, Name>;
+  };
+}[CommandName<Operations>];
+
+/** The row action of the trash (`trashOf`): the entity's `restore`, run from the row. */
+export const RESTORE = "restore";
+
+/** The actions of each row, for `EntityList rowActions`, and why the last one was refused. */
+export type RowCommands<T> = {
+  rowActions: (row: T) => readonly RowAction[];
+  /** The last refusal, until `dismiss`. */
+  error: unknown;
+  dismiss: () => void;
+};
+
+/**
  * An entity's Commands as the actions of a row: «Confirmar» on each invoice, without opening it.
  *
  * Context: web-ui draws a row's actions (`rowActions`) and knows nothing of what they do; the
@@ -30,35 +60,13 @@ import { useCallback, useState } from "react";
  *     ]);
  *     <EntityList listing={listing} rowActions={commands.rowActions} />
  */
-export type RowCommand<T, O extends EntityOperations = EntityOperations> = {
-  [N in CommandName<O>]: {
-    /** A Command the entity declares (`entity({ commands })`); a typed entity, only its own. */
-    command: N;
-    label: string;
-    icon: LucideIcon;
-    tone?: RowAction["tone"];
-    /** Offered only on rows that hold it — a hint, not protection: the server decides. */
-    when?: Expression<T>;
-    /** What the Command is sent with — checked against its operation's input. Without it, an
-     *  empty body: the row's key goes where the operation names it. */
-    body?: (row: T) => BodyOf<O, N>;
-  };
-}[CommandName<O>];
-
-/** The row action of the trash (`trashOf`): the entity's `restore`, run from the row. */
-export const RESTORE = "restore";
-
-export type RowCommands<T> = {
-  rowActions: (row: T) => readonly RowAction[];
-  /** The last refusal, until `dismiss`. */
-  error: unknown;
-  dismiss: () => void;
-};
-
 export function useRowCommands<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
->(listing: Listing<T, O>, commands: readonly RowCommand<T, O>[]): RowCommands<T> {
+  Operations extends EntityOperations = EntityOperations,
+>(
+  listing: Listing<T, Operations>,
+  commands: readonly RowCommand<T, Operations>[],
+): RowCommands<T> {
   const { operations } = useFramework();
   const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<unknown>(null);
@@ -115,7 +123,7 @@ export function useRowCommands<
         id: one.command,
         label: one.label,
         icon: one.icon,
-        ...(one.tone === undefined ? {} : { tone: one.tone }),
+        tone: one.tone,
         disabled: running.has(`${one.command}\u0000${recordKeyOf(meta, row)}`),
         onSelect: () => void run(one, row),
       }));

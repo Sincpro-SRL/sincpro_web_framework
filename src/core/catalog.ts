@@ -55,21 +55,22 @@ export function amountOf(value: unknown): number | null {
 }
 
 /** Whether two records hold the same datum — the raw value, never the formatted text. */
-export function sameValue(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (a === null || b === null || a === undefined || b === undefined) return false;
-  if (typeof a !== "object" || typeof b !== "object") return false;
-  if (a instanceof Date || b instanceof Date)
-    return a instanceof Date && b instanceof Date && +a === +b;
-  if (Array.isArray(a) || Array.isArray(b))
+export function sameValue(one: unknown, other: unknown): boolean {
+  if (Object.is(one, other)) return true;
+  if (one === null || other === null || one === undefined || other === undefined)
+    return false;
+  if (typeof one !== "object" || typeof other !== "object") return false;
+  if (one instanceof Date || other instanceof Date)
+    return one instanceof Date && other instanceof Date && +one === +other;
+  if (Array.isArray(one) || Array.isArray(other))
     return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((value, i) => sameValue(value, b[i]))
+      Array.isArray(one) &&
+      Array.isArray(other) &&
+      one.length === other.length &&
+      one.every((value, index) => sameValue(value, other[index]))
     );
-  const left = a as Record<string, unknown>,
-    right = b as Record<string, unknown>;
+  const left = one as Record<string, unknown>,
+    right = other as Record<string, unknown>;
   return (
     Object.keys(left).length === Object.keys(right).length &&
     Object.keys(left).every(
@@ -129,11 +130,6 @@ export function categoryOf(
   return keyTextOf(relatedKeyOf(meta, record, name) ?? valueAt(meta, record, name));
 }
 
-function coordOf(value: unknown): number | null {
-  const amount = amountOf(value);
-  return amount === null ? null : amount;
-}
-
 /** A coordinate from two fields. `null` when either is missing: the record is unplaced. */
 export function pointOf(
   meta: Meta | null | undefined,
@@ -141,8 +137,8 @@ export function pointOf(
   lat: string,
   lng: string,
 ): CatalogPoint | null {
-  const north = coordOf(valueAt(meta, record, lat));
-  const east = coordOf(valueAt(meta, record, lng));
+  const north = amountOf(valueAt(meta, record, lat));
+  const east = amountOf(valueAt(meta, record, lng));
   if (north === null || east === null || Math.abs(north) > 90 || Math.abs(east) > 180)
     return null;
   return { lat: north, lng: east };
@@ -154,17 +150,17 @@ export function boxOf(
   record: Readonly<Record<string, unknown>>,
   x: string,
   y: string,
-  w?: string,
-  h?: string,
+  width?: string,
+  height?: string,
 ): CatalogBox | null {
-  const left = coordOf(valueAt(meta, record, x));
-  const top = coordOf(valueAt(meta, record, y));
+  const left = amountOf(valueAt(meta, record, x));
+  const top = amountOf(valueAt(meta, record, y));
   if (left === null || top === null) return null;
   return {
     x: left,
     y: top,
-    w: (w === undefined ? null : coordOf(valueAt(meta, record, w))) ?? 10,
-    h: (h === undefined ? null : coordOf(valueAt(meta, record, h))) ?? 10,
+    w: (width === undefined ? null : amountOf(valueAt(meta, record, width))) ?? 10,
+    h: (height === undefined ? null : amountOf(valueAt(meta, record, height))) ?? 10,
   };
 }
 
@@ -194,7 +190,7 @@ export function periodOf(
   to: Date,
 ): Expression {
   const boundary = (field: string, date: Date) => {
-    const pad = (n: number) => String(n).padStart(2, "0");
+    const pad = (value: number) => String(value).padStart(2, "0");
     const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     return isDayField(meta, field) ? day : instantOf(day + "T00:00", timeZoneNow())!;
   };

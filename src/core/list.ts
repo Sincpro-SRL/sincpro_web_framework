@@ -37,26 +37,8 @@ export function choosesMany(question: unknown): boolean {
 }
 
 /**
- * A named way of looking at an entity: «Por cobrar», «Borradores», «Mis tickets».
- *
- * Context: an ERP rarely shows ONE list of invoices. It shows the invoices to collect, the
- * drafts, the overdue ones — the same entity under a fixed cut, each with its own columns,
- * its own named filters and maybe its own grouping (Odoo's window actions with a `domain`).
- * Written by hand, each of those is a screen repeating `useListing` options and `EntityList`
- * props. Declared once, it is data: `useListing(list)` reads it, `EntityList` draws it,
- * `listView(list)` opens it in the workspace with its own «Go to».
- *
- * The SCOPE is the cut: always asked, ANDed under whatever is searched, filtered or grouped,
- * and never in the search bar — a person cannot remove the «por cobrar» of «Por cobrar». It is
- * a convenience of the screen, not protection: the server answers whatever it allows.
- *
- *     export const porCobrar = defineList(facturas, {
- *       id: "por-cobrar",
- *       title: "Por cobrar",
- *       scope: { selection: { field: "state", operator: "=", value: "posted" } },
- *       columns: ["number", "customer", "due_date", "amount_total"],
- *       filters: [{ id: "vencidas", label: "Vencidas", selection: … }],
- *     });
+ * A named list, as `defineList` makes it: its entity under a fixed scope, with its own columns,
+ * filters, facets and views.
  */
 export type ListDefinition<T extends AnyRecord = AnyRecord> = {
   entity: Entity<T>;
@@ -189,8 +171,33 @@ export function branchQuestion<T extends AnyRecord>(
 /** One level of a grouping: by which field, and by which cut of time when it is a date. */
 export type GroupLevel = { field: string; grain?: Grain };
 
+/**
+ * What `defineList` is told of a list: everything but its entity and what is made from its id.
+ */
 export type ListSpec<T extends AnyRecord> = Omit<ListDefinition<T>, "entity" | "key" | "ref">;
 
+/**
+ * A named way of looking at an entity: «Por cobrar», «Borradores», «Mis tickets».
+ *
+ * Context: an ERP rarely shows ONE list of invoices. It shows the invoices to collect, the
+ * drafts, the overdue ones — the same entity under a fixed cut, each with its own columns,
+ * its own named filters and maybe its own grouping (Odoo's window actions with a `domain`).
+ * Written by hand, each of those is a screen repeating `useListing` options and `EntityList`
+ * props. Declared once, it is data: `useListing(list)` reads it, `EntityList` draws it,
+ * `listView(list)` opens it in the workspace with its own «Go to».
+ *
+ * The SCOPE is the cut: always asked, ANDed under whatever is searched, filtered or grouped,
+ * and never in the search bar — a person cannot remove the «por cobrar» of «Por cobrar». It is
+ * a convenience of the screen, not protection: the server answers whatever it allows.
+ *
+ *     export const porCobrar = defineList(facturas, {
+ *       id: "por-cobrar",
+ *       title: "Por cobrar",
+ *       scope: { selection: { field: "state", operator: "=", value: "posted" } },
+ *       columns: ["number", "customer", "due_date", "amount_total"],
+ *       filters: [{ id: "vencidas", label: "Vencidas", selection: … }],
+ *     });
+ */
 export function defineList<T extends AnyRecord>(
   entity: Entity<T>,
   spec: ListSpec<T>,
@@ -333,7 +340,7 @@ export function readListing<T extends AnyRecord>(
   return readPage<T>(screensOperations(transport), entity, asked, {
     input,
     meta: options.meta ?? null,
-    ...(options.signal === undefined ? {} : { signal: options.signal }),
+    signal: options.signal,
   });
 }
 

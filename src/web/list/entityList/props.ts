@@ -45,9 +45,9 @@ export type EditableColumns =
  */
 export type EntityListProps<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
+  Operations extends EntityOperations = EntityOperations,
 > = {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   /**
    * The workspace this list is a view of. With it, a row opens its record as a page, the
    * identity column is the composer's `RecordLink` (peek, side panel, window on hover) and the
@@ -221,7 +221,7 @@ export type EntityListProps<
    * The entity's Commands offered on each row («Confirmar»), sent with their idempotency key;
    * the list is read again when one is done (`useRowCommands`).
    */
-  commands?: readonly RowCommand<T, O>[] | undefined;
+  commands?: readonly RowCommand<T, Operations>[] | undefined;
   /** Any other action of a row — or the commands built by hand with `useRowCommands`. */
   rowActions?: ((row: T) => readonly (RowAction | Hole)[]) | undefined;
   /**
@@ -279,7 +279,7 @@ export type EntityQueue<T extends AnyRecord = AnyRecord> = {
   options?: Omit<ListQueue<T>, "titleOf" | "categoryOf" | "numbered">;
   /** The field that names the lane. Without it, the groups of a grouped list, else one lane. */
   category?: string;
-  /** Says each one's place in its lane: 1, 2, 3. */
+  /** Each one's place in its lane — 1, 2, 3 —, said unless this is `false`. */
   numbered?: boolean;
 };
 

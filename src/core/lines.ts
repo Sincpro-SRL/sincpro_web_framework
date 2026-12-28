@@ -77,7 +77,9 @@ export function linesAnswered(
   sent: readonly AnyRecord[],
   answered: readonly AnyRecord[],
 ): AnyRecord[] {
-  return answered.map((line, i) => (sent[i] === undefined ? line : sameLine(sent[i], line)));
+  return answered.map((line, index) =>
+    sent[index] === undefined ? line : sameLine(sent[index], line),
+  );
 }
 
 /**
@@ -100,19 +102,21 @@ export function linesStored(
   };
   const isSameList =
     sent.length === answered.length &&
-    sent.every((line, i) => isNew(line) || line[identity] === answered[i]?.[identity]);
+    sent.every(
+      (line, index) => isNew(line) || line[identity] === answered[index]?.[identity],
+    );
   if (!isSameList) return null;
-  const places = new Map(sent.map((line, i) => [lineKey(line, identity), i]));
+  const places = new Map(sent.map((line, index) => [lineKey(line, identity), index]));
   // The places of the lines that say which one they are: none of them is another line's.
   const claimed = new Set(
     typed
       .filter((line) => !isNew(line) || keys.has(line))
       .map((line) => places.get(lineKey(line, identity))),
   );
-  return typed.map((line, i) => {
+  return typed.map((line, index) => {
     const isByHand =
-      isNew(line) && !keys.has(line) && typed.length === sent.length && !claimed.has(i);
-    const place = isByHand ? i : places.get(lineKey(line, identity));
+      isNew(line) && !keys.has(line) && typed.length === sent.length && !claimed.has(index);
+    const place = isByHand ? index : places.get(lineKey(line, identity));
     const before = place === undefined ? undefined : sent[place];
     const stored = place === undefined ? undefined : answered[place];
     if (before === undefined || stored === undefined) return line;

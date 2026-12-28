@@ -94,7 +94,7 @@ export function useRecordScreen<T extends AnyRecord>(
       // the form under the field being typed in. A modal is already a card.
       placement: placementIn(api),
       identity: headingOf(reading, summary, options),
-      ...(dirty === undefined ? {} : { dirty }),
+      dirty,
       // The refusal in words; its heading when the server said nothing more (no detail).
       ...(edit.failure == null ? {} : { error: refusalOf(edit.failure) }),
     },

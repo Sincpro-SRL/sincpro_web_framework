@@ -9,19 +9,8 @@ import {
 import { identityFieldOf } from "@sincpro/web-framework/core/identity";
 
 /**
- * Which record a field of a form is about, read from the model — so a form draws a many2one
- * as a picker of the right entity without being told.
- *
- * Context: sincpro_framework publishes a many2one twice: the RELATION (`customer`, expanded as
- * the record it points at, read-only) and its scalar KEY (`customer_id`, what is written),
- * joined by `identified_by`. A form may name either; both mean «the customer». A relation
- * names the other side by its AGGREGATE («Cliente»), which says nothing about where it is read
- * — that is the entity the application declared (`entityFor`).
- *
- * A key may also stand alone: `tenant_id: EntityID[Tenant]` on the server is a scalar that says
- * whose record it names (`relation: "auth.Tenant"`) with no relation field beside it. It is a
- * many2one all the same — chosen with the picker of that entity — but only its key is in hand
- * (`held: false`): nothing else is written beside it, and its name is asked for by key.
+ * A field that points at another record: its relation, the key it is written by, and what it
+ * points at.
  */
 export type RelationField = {
   /** The relation field: `customer`. */
@@ -37,6 +26,21 @@ export type RelationField = {
   held: boolean;
 };
 
+/**
+ * Which record a field of a form is about, read from the model — so a form draws a many2one
+ * as a picker of the right entity without being told.
+ *
+ * Context: sincpro_framework publishes a many2one twice: the RELATION (`customer`, expanded as
+ * the record it points at, read-only) and its scalar KEY (`customer_id`, what is written),
+ * joined by `identified_by`. A form may name either; both mean «the customer». A relation
+ * names the other side by its AGGREGATE («Cliente»), which says nothing about where it is read
+ * — that is the entity the application declared (`entityFor`).
+ *
+ * A key may also stand alone: `tenant_id: EntityID[Tenant]` on the server is a scalar that says
+ * whose record it names (`relation: "auth.Tenant"`) with no relation field beside it. It is a
+ * many2one all the same — chosen with the picker of that entity — but only its key is in hand
+ * (`held: false`): nothing else is written beside it, and its name is asked for by key.
+ */
 export function relationFieldOf(
   meta: Meta | null | undefined,
   name: string,

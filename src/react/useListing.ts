@@ -38,22 +38,7 @@ import { useListScope } from "@sincpro/web-framework/react/scope";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-/**
- * N records of an entity, live: what a list draws and the gestures that drive it.
- *
- * Context: `useReading` from `@sincpro/criteria-react` already owns the hard rules — the
- * definition asked for once, the stale answer dropped, the cursor never seen. What a screen
- * still wrote by hand around it (forge's `listState`, `More`, the search box, the order) is
- * the same on every list, so it lives here. Three things narrow the reading, and they AND:
- *
- *     search(text)   the entity's own search template (`meta.search`), as the server fills it
- *     filter(where)  what a search bar or a criteria builder put — any depth of all/any/negate
- *     orderBy(sort)  the order — one field or several —, asked of the SERVER: a page sorted
- *                    locally lies about page two
- *
- * All three refine the same reading instead of starting another. It holds state and draws
- * nothing: `EntityList` draws it, and a screen that needs another shape draws it itself.
- */
+/** The records of an entity as a list has them now, and the gestures that ask for others. */
 export type Listing<T, O extends EntityOperations = EntityOperations> = {
   /** Its entity, with the Commands its operations type: what `useRowCommands` checks. */
   entity: Entity<T & AnyRecord, O>;
@@ -172,6 +157,7 @@ export type ListingTree = ListTree & {
  */
 export type Paging = "pages" | "more";
 
+/** What a list always asks, how it is paged, and what it starts with. */
 export type ListingOptions<T> = {
   /** The route's own parameters: `{ tenant_id: "acme" }` → `/projects?tenant_id=acme`. */
   params?: Readonly<Record<string, string>>;
@@ -262,6 +248,22 @@ function questionUnder<T extends AnyRecord>(
   return criteria;
 }
 
+/**
+ * N records of an entity, live: what a list draws and the gestures that drive it.
+ *
+ * Context: `useReading` from `@sincpro/criteria-react` already owns the hard rules — the
+ * definition asked for once, the stale answer dropped, the cursor never seen. What a screen
+ * still wrote by hand around it (forge's `listState`, `More`, the search box, the order) is
+ * the same on every list, so it lives here. Three things narrow the reading, and they AND:
+ *
+ *     search(text)   the entity's own search template (`meta.search`), as the server fills it
+ *     filter(where)  what a search bar or a criteria builder put — any depth of all/any/negate
+ *     orderBy(sort)  the order — one field or several —, asked of the SERVER: a page sorted
+ *                    locally lies about page two
+ *
+ * All three refine the same reading instead of starting another. It holds state and draws
+ * nothing: `EntityList` draws it, and a screen that needs another shape draws it itself.
+ */
 export function useListing<
   T extends AnyRecord,
   O extends EntityOperations = EntityOperations,
@@ -518,7 +520,7 @@ export function useListing<
 
   return {
     entity,
-    ...(definition === undefined ? {} : { definition }),
+    definition,
     input,
     question: narrowed(narrowing),
     searched: narrowed({ ...narrowing, pinned: undefined, flat: true }),
@@ -605,7 +607,7 @@ export function readerOf<T extends AnyRecord>(
     readPage(operations, listing.entity, criteria as never, {
       input: listing.input,
       meta: listing.meta,
-      ...(signal === undefined ? {} : { signal }),
+      signal,
     }) as Promise<Page<R>>;
 }
 

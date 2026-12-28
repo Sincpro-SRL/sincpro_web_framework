@@ -11,23 +11,7 @@ import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 
-/**
- * The names of records by their keys — what a cell, a fact or a chip that holds only a key shows
- * — asked in ONE request per entity, however many of them ask at once.
- *
- * Context: a page of 50 rows naming 50 tenants asked 50 requests, one per cell, so screens showed
- * the key instead of the name (ROADMAP: «asking for a name per row does not scale»). Here every
- * key asked in the same tick waits together, and one page answers them all — the entity's own
- * list, narrowed to those keys (`in`), in slices of `SLICE` so no page is asked without a
- * ceiling. A name is kept for the book's life, shared by every place that shows it, and forgotten
- * when a write touches its entity (`changed`: a rename). Unnamed is no error — the place shows the
- * key —; a request that fails is not kept, so the next place asks again. An entity searched only
- * under another record (its `search` names a record of another model) has no list to ask by key:
- * it stays unnamed.
- *
- *     const names = nameBook(operations, metas);
- *     await names.nameOf(tenants, "acme")   ->  "ACME S.R.L."
- */
+/** The names of records by their keys, each asked once. */
 export type NameBook = {
   /** The name of record `id` of `entity`; `undefined` when it has none to read or it failed. */
   nameOf(entity: Entity, id: string): Promise<string | undefined>;
@@ -49,6 +33,23 @@ export function searchedAlone(entity: Entity): boolean {
   );
 }
 
+/**
+ * The names of records by their keys — what a cell, a fact or a chip that holds only a key shows
+ * — asked in ONE request per entity, however many of them ask at once.
+ *
+ * Context: a page of 50 rows naming 50 tenants asked 50 requests, one per cell, so screens showed
+ * the key instead of the name (ROADMAP: «asking for a name per row does not scale»). Here every
+ * key asked in the same tick waits together, and one page answers them all — the entity's own
+ * list, narrowed to those keys (`in`), in slices of `SLICE` so no page is asked without a
+ * ceiling. A name is kept for the book's life, shared by every place that shows it, and forgotten
+ * when a write touches its entity (`changed`: a rename). Unnamed is no error — the place shows the
+ * key —; a request that fails is not kept, so the next place asks again. An entity searched only
+ * under another record (its `search` names a record of another model) has no list to ask by key:
+ * it stays unnamed.
+ *
+ *     const names = nameBook(operations, metas);
+ *     await names.nameOf(tenants, "acme")   ->  "ACME S.R.L."
+ */
 export function nameBook(transport: OperationTransport, metas: MetaStore): NameBook {
   /** By entity key: its model, and by record key the name, asked or answered. */
   const known = new Map<string, Shelf>();

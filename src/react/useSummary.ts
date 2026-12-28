@@ -26,7 +26,7 @@ export function useSummaryOf<T extends AnyRecord>(
     (record, meta) =>
       summaryOf(meta ?? knownModelOf(metas, entity) ?? null, record, {
         fields: entity.summary,
-        ...(locale === undefined ? {} : { locale }),
+        locale,
       }),
     [metas, entity, locale],
   );

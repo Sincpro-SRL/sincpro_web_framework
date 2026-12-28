@@ -5,29 +5,7 @@ import {
   type Tracer,
 } from "@sincpro/client-framework";
 
-/**
- * A `Tracer` for the browser, built from the application's own settings: OpenTelemetry's SDK
- * exporting OTLP/HTTP to the endpoint the application names.
- *
- *     // the application — domains/common/infrastructure/telemetry.ts
- *     import { browserTracer } from "@sincpro/web-framework/telemetry";
- *     const release = "forge-web:1.4.0";                   // the backend's APP_RELEASE
- *     const tracer = browserTracer({ endpoint: settings.otlp, release, recordExceptions: false });
- *     configureProcess({ identity: { release }, tracer, reporter });   // entrypoints/main.tsx
- *
- * Context: optional on every count. It is an entry of its own that nothing else in this package
- * imports, and its SDK (`@opentelemetry/sdk-trace`, `@opentelemetry/exporter-trace-otlp-http`,
- * `@opentelemetry/resources`, `@opentelemetry/api`) is an optional peer: an application that
- * does not import it installs nothing and ships nothing. It is also only a convenience — an
- * application that wants its own provider builds it and wraps its tracer with
- * `openTelemetryTracer` (`@sincpro/client-framework/opentelemetry`), or hands any object that
- * fulfils the `Tracer` port.
- *
- * Like sincpro_framework's optional extras, it never breaks what it serves: the SDK loads after
- * the first render (`import()`), and until it is there — or if it is not installed, or fails —
- * use cases run untraced and send no `traceparent`; a failure to load is said once on the
- * console. Nothing is registered globally: the provider is this tracer's own.
- */
+/** Who sends a browser's traces, to which endpoint, and how many of them. */
 export type BrowserTracerOptions = {
   /** The application's OTLP/HTTP traces endpoint (`https://collector.example.com/v1/traces`). */
   endpoint: string;
@@ -102,6 +80,7 @@ export function serverTraceOf(
   };
 }
 
+/** A browser's tracer, with how to send now what it still holds. */
 export type BrowserTracer = Tracer & {
   /** Sends what is buffered now. Called by itself when the page is hidden or left. */
   flush: () => Promise<void>;
@@ -131,6 +110,29 @@ export function tracerResource(options: BrowserTracerOptions): Attributes {
   };
 }
 
+/**
+ * A `Tracer` for the browser, built from the application's own settings: OpenTelemetry's SDK
+ * exporting OTLP/HTTP to the endpoint the application names.
+ *
+ *     // the application — domains/common/infrastructure/telemetry.ts
+ *     import { browserTracer } from "@sincpro/web-framework/telemetry";
+ *     const release = "forge-web:1.4.0";                   // the backend's APP_RELEASE
+ *     const tracer = browserTracer({ endpoint: settings.otlp, release, recordExceptions: false });
+ *     configureProcess({ identity: { release }, tracer, reporter });   // entrypoints/main.tsx
+ *
+ * Context: optional on every count. It is an entry of its own that nothing else in this package
+ * imports, and its SDK (`@opentelemetry/sdk-trace`, `@opentelemetry/exporter-trace-otlp-http`,
+ * `@opentelemetry/resources`, `@opentelemetry/api`) is an optional peer: an application that
+ * does not import it installs nothing and ships nothing. It is also only a convenience — an
+ * application that wants its own provider builds it and wraps its tracer with
+ * `openTelemetryTracer` (`@sincpro/client-framework/opentelemetry`), or hands any object that
+ * fulfils the `Tracer` port.
+ *
+ * Like sincpro_framework's optional extras, it never breaks what it serves: the SDK loads after
+ * the first render (`import()`), and until it is there — or if it is not installed, or fails —
+ * use cases run untraced and send no `traceparent`; a failure to load is said once on the
+ * console. Nothing is registered globally: the provider is this tracer's own.
+ */
 export function browserTracer(options: BrowserTracerOptions): BrowserTracer {
   let ready: Tracer | null = null;
   let flush: () => Promise<void> = () => Promise.resolve();

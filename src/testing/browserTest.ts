@@ -18,10 +18,14 @@ export type BackendEnvironment<Report extends BackendReport = BackendReport> = {
   readonly clock?: BackendClock;
 };
 
+/**
+ * How an application's browser tests reach its system: its test environment, its web, its
+ * person.
+ */
 export type BrowserTestOptions<
   Environment extends BackendEnvironment,
   Report extends BackendReport = BackendReport,
-  P extends Person = Person,
+  PersonType extends Person = Person,
 > = {
   /** The backend's test environment, once for each test:
    *  `(system) => new ShopTestEnvironment({ address: system.testEnvironment("shop") })`. */
@@ -36,16 +40,17 @@ export type BrowserTestOptions<
   /** The words of the buttons the stack draws; English by default, `SPANISH_SCREEN_WORDS`. */
   words?: ScreenWords;
   /** The application's own person, who knows how to sign in. */
-  person?: new (name: string, page: Person["page"], settings: PersonSettings) => P;
+  person?: new (name: string, page: Person["page"], settings: PersonSettings) => PersonType;
 };
 
-export type BrowserTestFixtures<Environment, P> = {
+/** What each browser test is handed. */
+export type BrowserTestFixtures<Environment, PersonType> = {
   /** The backend, from zero: its data prepared, a dependency made to fail, what it did. */
   environment: Environment;
   /** What time it is, for the backend and for every browser: `await clock.travelTo(moment)`. */
   clock: TestClock;
   /** A person at a browser of their own, part of the test run: `await openBrowser("the treasurer")`. */
-  openBrowser: (name: string) => Promise<P>;
+  openBrowser: (name: string) => Promise<PersonType>;
 };
 
 const attachJson = (testInfo: TestInfo, name: string, value: unknown) =>
@@ -85,8 +90,8 @@ const attachJson = (testInfo: TestInfo, name: string, value: unknown) =>
 export function browserTest<
   Environment extends BackendEnvironment,
   Report extends BackendReport = BackendReport,
-  P extends Person = Person,
->(options: BrowserTestOptions<Environment, Report, P>) {
+  PersonType extends Person = Person,
+>(options: BrowserTestOptions<Environment, Report, PersonType>) {
   const settings: PersonSettings = {
     workspacePath: options.workspacePath ?? "/",
     words: options.words ?? ENGLISH_SCREEN_WORDS,
@@ -95,7 +100,7 @@ export function browserTest<
     typeof options.person
   >;
 
-  return base.extend<BrowserTestFixtures<Environment, P>>({
+  return base.extend<BrowserTestFixtures<Environment, PersonType>>({
     baseURL: async ({ baseURL }, provide) => {
       await provide(options.web === undefined ? baseURL : testSystem().address(options.web));
     },
@@ -123,7 +128,7 @@ export function browserTest<
     },
 
     openBrowser: async ({ browser, baseURL, clock, environment }, provide, testInfo) => {
-      const opened: { person: P; context: BrowserContext }[] = [];
+      const opened: { person: PersonType; context: BrowserContext }[] = [];
       await provide(async (name) => {
         const context = await browser.newContext();
         await clock.join(context);

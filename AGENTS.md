@@ -106,7 +106,8 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   `mergeProps` keeps the other value when one is `undefined`. A spread also hides a prop the
   component does not take — two were found that way (a `title` on React Aria's `Tag`, and a
   `loadModel` the criteria builder dropped). A conditional spread is right only after a
-  `{...rest}` that can carry the same key, and in a DATA object read with `in`.
+  `{...rest}` that can carry the same key, and in a DATA object read by its keys. Lint keeps it
+  (`sincpro/undefined-is-absent`, in `eslint.config.js`) and `--fix` writes it.
 
 ## Known traps
 

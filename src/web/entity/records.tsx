@@ -73,13 +73,13 @@ export async function findChoices<T extends AnyRecord>(
         ? undefined
         : summaryOf(meta, one.record, {
             fields: entity.summary ?? {},
-            ...(locale === undefined ? {} : { locale }),
+            locale,
           });
     const detail = own.meta ?? summary?.description ?? summary?.type ?? undefined;
     return {
       id: one.id,
       name: own.name ?? one.label,
-      ...(detail === undefined ? {} : { detail }),
+      detail,
     };
   });
 }
@@ -127,7 +127,7 @@ export function recordsSearch(
     return choices.map((one): RecordOption => ({
       id: one.id,
       name: one.name,
-      ...(one.detail === undefined ? {} : { meta: one.detail }),
+      meta: one.detail,
     }));
   };
 }
@@ -203,9 +203,9 @@ export function useLoadModel(root: Meta | null | undefined): LoadModel | undefin
  * its columns, filters, facets and the screen written for it choose; a chooser of the
  * application's own reads it to decide what opens. `entity` is always the list's entity.
  */
-export type Chooser<A> = (
+export type Chooser<Answer> = (
   entity: Entity,
-  answer: (value: A) => void,
+  answer: (value: Answer) => void,
   query: string,
   scope?: Expression,
   archived?: Archived,

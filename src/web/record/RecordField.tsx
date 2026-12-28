@@ -25,6 +25,9 @@ import { OwnField } from "@sincpro/web-framework/web/record/recordField/values";
 import { RelatedList } from "@sincpro/web-framework/web/record/RelatedList";
 import type { ReactNode } from "react";
 
+/**
+ * What a `<RecordField>` takes: the record, the field by its name, and what replaces a default.
+ */
 export type RecordFieldProps<T extends Record<string, unknown>> = {
   record: RecordReading<T>;
   name: string;

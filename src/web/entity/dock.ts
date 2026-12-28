@@ -1,5 +1,4 @@
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import type { ActionGesture } from "@sincpro/web-framework/web/entity/ActionButton";
 import type { DockAction } from "@sincpro/web-ui";
 import {
   createElement,
@@ -32,31 +31,6 @@ export type ActionLook = Pick<
   DockAction,
   "icon" | "primary" | "danger" | "tucked" | "shortcut" | "hint"
 > & { id?: string };
-
-/** A look as a hook receives it: a field the screen left out is `undefined`. */
-type LookGiven = { [K in keyof ActionLook]?: ActionLook[K] | undefined };
-
-/** The dock's action started by a gesture: off while it runs. */
-export function dockedOf(
-  gesture: ActionGesture,
-  label: string,
-  look: LookGiven,
-  disabled = false,
-): DockedAction {
-  const { id, ...drawn } = Object.fromEntries(
-    Object.entries(look).filter(([, value]) => value !== undefined),
-  ) as ActionLook;
-  return {
-    action: {
-      ...drawn,
-      id: id ?? label,
-      label,
-      disabled: disabled || gesture.busy,
-      onSelect: gesture.start,
-    },
-    dialog: gesture.dialog,
-  };
-}
 
 /**
  * A screen's actions: as DATA — web-ui's `DockAction`s, which the application's view style

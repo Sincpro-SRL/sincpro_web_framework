@@ -56,10 +56,13 @@ import type { ReactNode } from "react";
  * The root reads what is written (`readEntityList`), asks `useEntityList` for the rest and hands
  * web-ui's `List` the tree its parts resolve to: it decides nothing by itself.
  */
-function EntityListRoot<T extends AnyRecord, O extends EntityOperations = EntityOperations>({
+function EntityListRoot<
+  T extends AnyRecord,
+  Operations extends EntityOperations = EntityOperations,
+>({
   children,
   ...props
-}: EntityListProps<T, O> & {
+}: EntityListProps<T, Operations> & {
   /** The list's tree. Without it, the default: the bar, the faces of `views`, the notices. */
   children?: ReactNode;
 }) {

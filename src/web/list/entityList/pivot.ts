@@ -15,9 +15,9 @@ const levelOf = (asked: string | GroupLevel): GroupLevel =>
 
 /** The set crossed by the two fields a list names. It is asked only while the pivot is the face on
  *  screen: `pivot` is `null` meanwhile. */
-export function useListPivot<T extends AnyRecord, O extends EntityOperations>(
-  listing: Listing<T, O>,
-  asked: EntityListProps<T, O>["pivot"],
+export function useListPivot<T extends AnyRecord, Operations extends EntityOperations>(
+  listing: Listing<T, Operations>,
+  asked: EntityListProps<T, Operations>["pivot"],
   isShown: boolean,
 ): FoldedPivotReading {
   return useFoldedPivot(

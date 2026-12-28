@@ -23,6 +23,7 @@ import {
   useState,
 } from "react";
 
+/** What a step of a wizard takes: who it is, what it is called, and the fields it asks for. */
 export type WizardStepProps = {
   /** Who the step is: what `step` and `onStepChange` speak. */
   id: string;
@@ -84,6 +85,10 @@ const Step: Part<WizardStepProps, WizardState> = part(
   },
 );
 
+/**
+ * What a `<Wizard>` takes: the entity, the record it fills in, its steps, and what is done at
+ * the end.
+ */
 export type WizardProps<T extends AnyRecord> = {
   entity: Entity<T>;
   /** The record it fills: `entity.newRef()` to create one, its id or reference to go on one. */

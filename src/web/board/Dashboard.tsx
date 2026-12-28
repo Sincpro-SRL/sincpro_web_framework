@@ -83,6 +83,7 @@ export function periodCut<T extends AnyRecord>(
   return { field: over, operator: "between", value: period.range } as Expression<T>;
 }
 
+/** What a tile reads: its own cut, and the date the board's period cuts it on. */
 export type BoardReadingOptions<T> = {
   /** The date the board's period cuts this reading on. Without it, the period does not. */
   over?: string;
@@ -96,8 +97,11 @@ export type BoardReadingOptions<T> = {
  */
 export function useBoardListing<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
->(entity: Entity<T, O>, { over, criteria }: BoardReadingOptions<T> = {}): Listing<T, O> {
+  Operations extends EntityOperations = EntityOperations,
+>(
+  entity: Entity<T, Operations>,
+  { over, criteria }: BoardReadingOptions<T> = {},
+): Listing<T, Operations> {
   const period = useBoardPeriod();
   const cut: Criteria<T> | undefined =
     period === null || over === undefined
@@ -107,7 +111,7 @@ export function useBoardListing<
     cut === undefined ? criteria : criteria === undefined ? cut : merge<T>(criteria, cut);
   return useListing(entity, {
     pageSize: 1,
-    ...(asked === undefined ? {} : { criteria: asked }),
+    criteria: asked,
   });
 }
 
@@ -124,7 +128,7 @@ export function boardStateOf(
     return {
       status: "failed",
       sentence: said.sentence || said.heading,
-      ...(retry === undefined ? {} : { onRetry: retry }),
+      onRetry: retry,
     };
   }
   return reading.status === "ready" ? { status: "ready" } : { status: "loading" };
@@ -142,6 +146,10 @@ function useReadingAgain(status: string, question: unknown): boolean {
   return status === "loading" && answered === asked;
 }
 
+/**
+ * What a `<Dashboard>` takes: what it is called, the periods it offers, its figures and its
+ * tiles.
+ */
 export type DashboardProps = {
   title: string;
   description?: ReactNode;
@@ -244,8 +252,8 @@ function Count<T extends AnyRecord>({
     tone?: Tone;
   }) {
   const listing = useBoardListing(entity, {
-    ...(over === undefined ? {} : { over }),
-    ...(criteria === undefined ? {} : { criteria }),
+    over,
+    criteria,
   });
   const again = useReadingAgain(listing.status, listing.question);
   const state = boardStateOf(
@@ -295,8 +303,8 @@ function ChartTile<T extends AnyRecord>({
     span?: 1 | 2 | "full";
   }) {
   const listing = useBoardListing(entity, {
-    ...(over === undefined ? {} : { over }),
-    ...(criteria === undefined ? {} : { criteria }),
+    over,
+    criteria,
   });
   const { status, error, reload, pivot } = useFoldedPivot(listing, {
     rows,

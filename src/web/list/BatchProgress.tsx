@@ -19,7 +19,7 @@ import type { ReactNode } from "react";
  * by name, with the server's reason —, not a count. web-ui draws (`ProgressBar`, `Callout`); the
  * words are the framework's copy, the reasons the server's (`explain`).
  */
-export function BatchProgress<R>({
+export function BatchProgress<Answer>({
   batch,
   labelOf,
   onOpen,
@@ -29,7 +29,7 @@ export function BatchProgress<R>({
   /** The host decides where a failed record opens. The result remains available. */
   onOpen?: (key: string) => void;
   batch: Pick<
-    BatchCommandState<R>,
+    BatchCommandState<Answer>,
     "running" | "progress" | "result" | "error" | "retry" | "stop" | "reset"
   >;
 }) {

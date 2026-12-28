@@ -32,7 +32,7 @@ function mediaOf(
     return {
       person: true,
       alt: summary.name,
-      ...(summary.image === null ? {} : { src: summary.image }),
+      src: summary.image ?? undefined,
     };
   return summary.image === null ? undefined : { src: summary.image, alt: summary.name };
 }
@@ -43,13 +43,12 @@ export function cardOf(summary: RecordSummary): CardProps {
   const media = mediaOf(summary);
   return {
     title: summary.name,
-    ...(summary.type === null ? {} : { subtitle: summary.type }),
-    ...(summary.state === null ? {} : { tags: <Tag tone="neutral">{summary.state}</Tag> }),
-    ...(summary.description === null ? {} : { meta: summary.description }),
-    ...(media === undefined ? {} : { media }),
-    ...(footer === null
-      ? {}
-      : { footer: <span className="text-micro text-muted">{footer}</span> }),
+    subtitle: summary.type ?? undefined,
+    tags: summary.state === null ? undefined : <Tag tone="neutral">{summary.state}</Tag>,
+    meta: summary.description ?? undefined,
+    media,
+    footer:
+      footer === null ? undefined : <span className="text-micro text-muted">{footer}</span>,
   };
 }
 
@@ -67,16 +66,16 @@ export function relationOf(summary: RecordSummary): RelationProps {
       ? []
       : [{ label: copy.updated, value: copy.when(summary.updated.at, summary.updated.by) }]),
   ];
-  const media = mediaOf(summary);
-  const secondary = summary.type ?? (summary.id === summary.name ? null : summary.id);
-  const card = {
-    ...(summary.state === null ? {} : { tag: { label: summary.state } }),
-    ...(facts.length === 0 ? {} : { facts }),
-  };
+  const empty = summary.state === null && facts.length === 0;
   return {
     name: summary.name,
-    ...(secondary === null ? {} : { secondary }),
-    ...(media === undefined ? {} : { media }),
-    ...(Object.keys(card).length === 0 ? {} : { summary: card }),
+    secondary: summary.type ?? (summary.id === summary.name ? undefined : summary.id),
+    media: mediaOf(summary),
+    summary: empty
+      ? undefined
+      : {
+          tag: summary.state === null ? undefined : { label: summary.state },
+          facts: facts.length === 0 ? undefined : facts,
+        },
   };
 }

@@ -33,6 +33,7 @@ export const HANDLE_WIDGET = "handle";
 /** The room left between two positions: a thousand moves between them before a respacing. */
 export const GAP = 1000;
 
+/** What a list ordered by hand is ordered by, and among which rows a row may move. */
 export type Reordering = {
   /** The position field. */
   handle: string;

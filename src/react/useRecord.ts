@@ -39,6 +39,10 @@ import {
   useSyncExternalStore,
 } from "react";
 
+/**
+ * What is typed over a record: its values on screen, what each field lets a person do, what was
+ * refused, and how to save it, keep it or let it go.
+ */
 export type Editing = {
   /** The record as on screen: what was read, what the server computed, what was typed. */
   values: AnyRecord;
@@ -118,6 +122,7 @@ export type RecordHandle<T> = {
   edit: Editing;
 };
 
+/** One record as `useRecord` answers it: how its reading stands, the record, and its edit. */
 export type RecordReading<T> = RecordState<T> & RecordHandle<T>;
 
 /** A record that is on screen: read, never loading or failed. */
@@ -258,6 +263,9 @@ export function useRecord<T extends AnyRecord>(
   opened: string | ResourceRef,
   options?: RecordOptions<T>,
 ): RecordReading<T>;
+/**
+ * The same for a record that may not be there: a key that is `null` answers an `absent` one.
+ */
 export function useRecord<T extends AnyRecord>(
   entity: Entity<T>,
   opened: string | ResourceRef | null,

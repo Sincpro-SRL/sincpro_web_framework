@@ -137,9 +137,9 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
   const { metas } = useFramework();
   const opening = useRecordOpening();
   const lookup = useLookup(entity, {
-    ...(criteria === undefined ? {} : { criteria }),
+    criteria,
     ...(value === undefined || value === null ? {} : { value }),
-    ...(exclude === undefined ? {} : { exclude }),
+    exclude,
   });
   // The chooser opens after the picker read the definition: it excludes from its first page.
   const scope = excluding(criteria, exclude, knownModelOf(metas, base));
@@ -275,7 +275,7 @@ function Chooser<T extends AnyRecord>({
 }) {
   const listing = useListing(entity, {
     pageSize: 20,
-    ...(criteria === undefined ? {} : { criteria }),
+    criteria,
   });
   return (
     <Dialog

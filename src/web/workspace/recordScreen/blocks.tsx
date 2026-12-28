@@ -4,12 +4,16 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { formOf } from "@sincpro/web-framework/core/form";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
-import { aggregateIn, AggregatesContext } from "@sincpro/web-framework/react/aggregates";
-import type { AggregateReading } from "@sincpro/web-framework/react/useAggregates";
+import {
+  aggregateIn,
+  AggregatesContext,
+} from "@sincpro/web-framework/react/aggregates/context";
+import type { AggregateReading } from "@sincpro/web-framework/react/aggregates/declaration";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import type { ReadyRecord, RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
-import { type OfferedAction, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
+import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
 import { stateToneOf } from "@sincpro/web-framework/web/entity/presentation";
 import { part, topOf } from "@sincpro/web-framework/web/parts";
 import { Actions } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
@@ -62,8 +66,8 @@ export function aggregateParts(children: ReactNode): {
     const found = top.filter((one) => one.type === kind);
     return found.length === 0
       ? null
-      : found.map((one, i) => (
-          <Fragment key={i}>{(one.props as { children?: ReactNode }).children}</Fragment>
+      : found.map((one, index) => (
+          <Fragment key={index}>{(one.props as { children?: ReactNode }).children}</Fragment>
         ));
   };
   return {
@@ -71,7 +75,7 @@ export function aggregateParts(children: ReactNode): {
     beside: inside(BlockActions),
     blocks: top
       .filter((one) => one.type !== Actions && one.type !== BlockActions)
-      .map((one, i) => <Fragment key={one.key ?? i}>{one}</Fragment>),
+      .map((one, index) => <Fragment key={one.key ?? index}>{one}</Fragment>),
   };
 }
 

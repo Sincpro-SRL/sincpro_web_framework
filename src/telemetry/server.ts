@@ -148,7 +148,7 @@ function tracerOver(
     const { adoptActiveSpan, recordExceptions } = held();
     return overOpenTelemetry(trace.getTracer(name), {
       adoptActiveSpan: adoptActiveSpan === true,
-      ...(recordExceptions === undefined ? {} : { recordExceptions }),
+      recordExceptions,
     });
   };
 }

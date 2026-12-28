@@ -199,6 +199,7 @@ export function historyOf(
       ...(actor === null ? {} : { by: actor }),
       ...(parts.length === 0 ? {} : { detail: parts.join(" · ") }),
       ...(changes.length === 0 ? {} : { changes }),
+      // eslint-disable-next-line sincpro/undefined-is-absent -- a fact is data: it has what it says
       ...(tone === undefined ? {} : { tone }),
     };
   });

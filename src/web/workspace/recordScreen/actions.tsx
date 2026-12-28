@@ -3,7 +3,8 @@
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import type { Piece } from "@sincpro/web-framework/core/extension";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import { dockActionOf } from "@sincpro/web-framework/web/entity/action/offer";
+import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import {
   LifecycleButtons,

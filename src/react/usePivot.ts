@@ -13,20 +13,7 @@ import {
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-/**
- * A list's set crossed by two fields — state by month, customer by payment — counted and added
- * up by the SERVER over every row that matches, never the page.
- *
- * Context: web-ui draws a pivot two ways: `spec` folds the rows IN HAND, `folded` draws one
- * already folded. Folding the page would answer «12 paid» for a set of 187 — the rule of
- * grouping (`AGENTS.md`). So the listing's question (scope, search, filter) goes to the server
- * twice: grouped by both axes (each crossing, and each row's total in the outer group), and by
- * the columns alone (each column's total). No cell is added up here.
- *
- *     const pivot = usePivot(listing, { rows: { field: "state" }, columns: { field: "payment" } });
- *     pivot.crossed   // [{ value: "paid", count: 187, measures, groups: [{ value: "cash", … }] }]
- *     pivot.columns   // [{ value: "cash", count: 340, measures }, …]
- */
+/** The two fields a set is crossed by, and what is added up in each crossing. */
 export type PivotAxes = {
   rows: GroupLevel;
   columns: GroupLevel;
@@ -34,6 +21,10 @@ export type PivotAxes = {
   measures?: readonly string[];
 };
 
+/**
+ * A crossing as the server answered it: each group of rows with its columns, and the columns'
+ * own totals.
+ */
 export type PivotReading<T> = {
   status: "idle" | "loading" | "ready" | "failed";
   /** Grouped by rows, then columns: a crossing is a row's group's group. */
@@ -49,6 +40,20 @@ export type PivotReading<T> = {
 /** The most groups an axis answers: a pivot of ten thousand rows is a list. */
 const MAX_KEYS = 100;
 
+/**
+ * A list's set crossed by two fields — state by month, customer by payment — counted and added
+ * up by the SERVER over every row that matches, never the page.
+ *
+ * Context: web-ui draws a pivot two ways: `spec` folds the rows IN HAND, `folded` draws one
+ * already folded. Folding the page would answer «12 paid» for a set of 187 — the rule of
+ * grouping (`AGENTS.md`). So the listing's question (scope, search, filter) goes to the server
+ * twice: grouped by both axes (each crossing, and each row's total in the outer group), and by
+ * the columns alone (each column's total). No cell is added up here.
+ *
+ *     const pivot = usePivot(listing, { rows: { field: "state" }, columns: { field: "payment" } });
+ *     pivot.crossed   // [{ value: "paid", count: 187, measures, groups: [{ value: "cash", … }] }]
+ *     pivot.columns   // [{ value: "cash", count: 340, measures }, …]
+ */
 export function usePivot<T extends AnyRecord>(
   listing: Listing<T>,
   axes: PivotAxes | null,

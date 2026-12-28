@@ -23,7 +23,7 @@ import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/lo
 import { usePartLook } from "@sincpro/web-framework/web/record/record";
 
 /** What a screen gives for each of some fields: a cell, a control, the colours of its values. */
-type ByField<P> = Readonly<Partial<Record<string, P>>>;
+type ByField<Piece> = Readonly<Partial<Record<string, Piece>>>;
 
 /** The lines of a record as every part of their editor reads them. */
 export type LinesModel = {
@@ -87,7 +87,7 @@ export function useLinesModel<T extends AnyRecord>(
     const relation = relationOf(one);
     return relation === undefined || relation.many ? one : relation.key;
   };
-  const byColumn = <P>(pieces: ByField<P> = {}): ByField<P> =>
+  const byColumn = <Piece>(pieces: ByField<Piece> = {}): ByField<Piece> =>
     Object.fromEntries(Object.entries(pieces).map(([one, piece]) => [columnOf(one), piece]));
 
   const shown =

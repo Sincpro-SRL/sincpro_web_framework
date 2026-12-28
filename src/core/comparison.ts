@@ -14,6 +14,10 @@ export function operandOf(value: unknown) {
   }
 }
 
+/**
+ * How far an amount is from another, in amount and as a share of it; `null` when either is no
+ * number or they are in two currencies.
+ */
 export function differenceOf(value: unknown, base: unknown) {
   const left = operandOf(value),
     right = operandOf(base);
@@ -30,6 +34,11 @@ export function differenceOf(value: unknown, base: unknown) {
   };
 }
 
+/**
+ * What several amounts say together — their total, their mean, their ends, whether they differ
+ * —, each a decimal of its own; the ones with no value are left out. `null` when one is no
+ * number or they are in two currencies.
+ */
 export function comparisonOf(values: readonly unknown[], decimals = 2) {
   const amounts: Decimal[] = [];
   let currency: string | undefined;
@@ -41,18 +50,18 @@ export function comparisonOf(values: readonly unknown[], decimals = 2) {
     amounts.push(next.amount);
   }
   if (!amounts.length) return null;
-  amounts.sort((a, b) => a.compare(b));
+  amounts.sort((one, other) => one.compare(other));
   const count = amounts.length;
   const min = amounts[0]!,
     max = amounts[count - 1]!;
-  const sum = amounts.reduce((a, b) => a.plus(b));
+  const sum = amounts.reduce((total, amount) => total.plus(amount));
   const middle = Math.floor(count / 2);
   const median =
     count % 2
       ? amounts[middle]!
       : amounts[middle - 1]!.plus(amounts[middle]!).dividedBy(2, decimals);
   const distinct = amounts.filter(
-    (value, i) => i === 0 || !value.equals(amounts[i - 1]!),
+    (value, index) => index === 0 || !value.equals(amounts[index - 1]!),
   ).length;
   return {
     currency,
@@ -69,12 +78,14 @@ export function comparisonOf(values: readonly unknown[], decimals = 2) {
       if (
         !target ||
         target.currency !== currency ||
-        !amounts.some((a) => a.equals(target.amount))
+        !amounts.some((amount) => amount.equals(target.amount))
       )
         return null;
       return (
         1 +
-        amounts.filter((a) => a.compare(target.amount) === (order === "min" ? -1 : 1)).length
+        amounts.filter(
+          (amount) => amount.compare(target.amount) === (order === "min" ? -1 : 1),
+        ).length
       );
     },
   };

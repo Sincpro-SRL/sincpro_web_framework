@@ -44,14 +44,14 @@ function placesOf<T>(
  * than it counts offers the next page of them. A table and a sheet say a group's sums under their
  * columns: beside the group's name, only what no column shown adds up.
  */
-export function useListGrouping<T extends AnyRecord, O extends EntityOperations>({
+export function useListGrouping<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   sums,
   columns,
   present,
   idOf,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   sums: readonly string[] | false | undefined;
   columns: readonly DataColumn<T>[];
   present: string;
@@ -146,7 +146,7 @@ export function useListGrouping<T extends AnyRecord, O extends EntityOperations>
             // «Ver N grupos más» after the last group of a level: the first level, or the one
             // under an open group — counted by the server (`groups_count`).
             ...(groups.groupsCount === null ? {} : { pilesCount: groups.groupsCount }),
-            ...(morePiles === undefined ? {} : { morePiles }),
+            morePiles,
             onMorePiles: (parent: Pile<T> | null) => {
               if (parent === null) return groups.moreGroups(null);
               const bucket = at(parent);

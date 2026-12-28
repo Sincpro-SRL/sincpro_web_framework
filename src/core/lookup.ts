@@ -5,6 +5,16 @@ import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { recordNameOf } from "@sincpro/web-framework/core/present";
 import { pictureOf, summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 
+/** A record as a choice: its key, the name it is read by, and what tells it from another. */
+export type LookupOption = {
+  id: string;
+  label: string;
+  detail?: string;
+  image?: string;
+  /** The row it was read from: what an entity's own presentation draws the choice with. */
+  record?: AnyRecord;
+};
+
 /**
  * A record as a choice: what a many2one select, a «share with» and ⌘K show for it.
  *
@@ -15,15 +25,6 @@ import { pictureOf, summaryFieldsOf } from "@sincpro/web-framework/core/summary"
  * («Globex Bolivia · C-004»), which is what tells two «Globex» apart. Its picture is the
  * record's summary image (`entity(…, { summary })`): a person is chosen by their face.
  */
-export type LookupOption = {
-  id: string;
-  label: string;
-  detail?: string;
-  image?: string;
-  /** The row it was read from: what an entity's own presentation draws the choice with. */
-  record?: AnyRecord;
-};
-
 export function lookupOf(
   meta: Meta | null | undefined,
   rows: readonly AnyRecord[],

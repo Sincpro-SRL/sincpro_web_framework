@@ -3,12 +3,12 @@
 import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, usePhone, useViewOrNull, type WorkspaceApi } from "@sincpro/web-composer";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import { AggregatesProvider } from "@sincpro/web-framework/react/aggregates";
+import { AggregatesProvider } from "@sincpro/web-framework/react/aggregates/context";
 import type {
   AggregateReading,
   AggregateRecords,
-  Aggregates,
-} from "@sincpro/web-framework/react/useAggregates";
+} from "@sincpro/web-framework/react/aggregates/declaration";
+import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
 import { actionsOf, type DockedAction } from "@sincpro/web-framework/web/entity/dock";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import {
@@ -57,42 +57,7 @@ import {
 } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useRef } from "react";
 
-/**
- * A screen about SEVERAL aggregates, and none of them its owner: a sale, its invoice and its
- * deliveries, followed as one.
- *
- *     function SaleFollowUp() {
- *       const aggregates = useAggregates({ sale: {…}, invoice: {…} });
- *       const { sale } = aggregates.records;
- *       return (
- *         <AggregatesScreen aggregates={aggregates} title={sale.record?.number}>
- *           <AggregatesScreen.Columns
- *             side={<AggregatesScreen.Summary entity={sales} facts={["customer", "total"]} />}
- *           >
- *             <AggregatesScreen.Aggregate entity={invoices} absent={<NotInvoicedYet />}>
- *               <AggregatesScreen.Actions><CollectInvoice /></AggregatesScreen.Actions>
- *               <InvoiceForm />
- *             </AggregatesScreen.Aggregate>
- *           </AggregatesScreen.Columns>
- *         </AggregatesScreen>
- *       );
- *     }
- *
- * It is to `useAggregates` what `RecordScreen` is to `useRecord`, and its blocks are the SAME
- * ones: an `Aggregate` written once is drawn on the invoice's own screen and here.
- *
- *   - **One save for all**, in the bar: what it stores, in which order, and what it left undone.
- *   - **One place for the workflow**: every aggregate's actions in the dock, each saying whose it
- *     is, after the screen's own (`actions`) — with one call to action.
- *   - **No aggregate is waited for by another's block**: each one reads, fails and is tried again
- *     in its place.
- *
- * Without children it draws a block per aggregate, in the order they were declared. Children are
- * what the paper holds; with a `Rail` or a `Paper` written, they are the whole tree.
- *
- * In a view of the workspace it names its tab and guards what is unsaved. Outside one — a portal, a
- * page of the application's — it is the same screen, with no crumbs.
- */
+/** What an `<AggregatesScreen>` takes: the records, what it is called, and what it offers. */
 export type AggregatesScreenProps<Records extends AggregateRecords> = {
   /** What `useAggregates` answered. */
   aggregates: Aggregates<Records>;
@@ -256,7 +221,40 @@ function Screen<Records extends AggregateRecords>({
 const hasChildren = ({ children }: { children?: ReactNode }) => children !== undefined;
 
 /**
- * A screen about several aggregates, by parts. See the top of this file.
+ * A screen about SEVERAL aggregates, and none of them its owner: a sale, its invoice and its
+ * deliveries, followed as one.
+ *
+ *     function SaleFollowUp() {
+ *       const aggregates = useAggregates({ sale: {…}, invoice: {…} });
+ *       const { sale } = aggregates.records;
+ *       return (
+ *         <AggregatesScreen aggregates={aggregates} title={sale.record?.number}>
+ *           <AggregatesScreen.Columns
+ *             side={<AggregatesScreen.Summary entity={sales} facts={["customer", "total"]} />}
+ *           >
+ *             <AggregatesScreen.Aggregate entity={invoices} absent={<NotInvoicedYet />}>
+ *               <AggregatesScreen.Actions><CollectInvoice /></AggregatesScreen.Actions>
+ *               <InvoiceForm />
+ *             </AggregatesScreen.Aggregate>
+ *           </AggregatesScreen.Columns>
+ *         </AggregatesScreen>
+ *       );
+ *     }
+ *
+ * It is to `useAggregates` what `RecordScreen` is to `useRecord`, and its blocks are the SAME
+ * ones: an `Aggregate` written once is drawn on the invoice's own screen and here.
+ *
+ *   - **One save for all**, in the bar: what it stores, in which order, and what it left undone.
+ *   - **One place for the workflow**: every aggregate's actions in the dock, each saying whose it
+ *     is, after the screen's own (`actions`) — with one call to action.
+ *   - **No aggregate is waited for by another's block**: each one reads, fails and is tried again
+ *     in its place.
+ *
+ * Without children it draws a block per aggregate, in the order they were declared. Children are
+ * what the paper holds; with a `Rail` or a `Paper` written, they are the whole tree.
+ *
+ * In a view of the workspace it names its tab and guards what is unsaved. Outside one — a portal, a
+ * page of the application's — it is the same screen, with no crumbs.
  */
 export const AggregatesScreen = Object.assign(AggregatesScreenRoot, {
   Rail,

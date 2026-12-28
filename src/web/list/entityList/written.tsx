@@ -123,10 +123,10 @@ function figuresOf(top: readonly ReactElement[]): ReactNode {
  * `<EntityList.Queue category="state" />` is the one asked with `queue={{ category: "state" }}`,
  * and the part wins where both speak.
  */
-export function askedByFaces<T extends AnyRecord, O extends EntityOperations>(
-  props: EntityListProps<T, O>,
+export function askedByFaces<T extends AnyRecord, Operations extends EntityOperations>(
+  props: EntityListProps<T, Operations>,
   children: ReactNode,
-): EntityListProps<T, O> {
+): EntityListProps<T, Operations> {
   return {
     ...props,
     queue: askedWith(props.queue, partsIn(children, Queue)[0]),

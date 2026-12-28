@@ -23,13 +23,13 @@ const FACTS = 3;
  * columns (`useListColumns`) — its name, the first fields beside it, its state as a tag —, never
  * from a second list of fields, and the entity's own look goes over that (`presented`).
  */
-export function rowLooksOf<T extends AnyRecord, O extends EntityOperations>({
+export function rowLooksOf<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   columns,
   naming,
   openInOf,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   columns: readonly DataColumn<T>[];
   /** The column that names a row in the table. */
   naming: string;

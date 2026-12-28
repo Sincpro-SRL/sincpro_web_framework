@@ -96,7 +96,7 @@ function cellEditOf<T extends AnyRecord>(
  * and that costs nothing: web-ui's table asks each cell what it draws and leaves alone the rows
  * that answer the same, so `cells`, `editable` and `yesNo` are written inline.
  */
-export function useListColumns<T extends AnyRecord, O extends EntityOperations>({
+export function useListColumns<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   api,
   columns,
@@ -108,12 +108,12 @@ export function useListColumns<T extends AnyRecord, O extends EntityOperations>(
   choosing,
   trailKey,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   api: WorkspaceApi | undefined;
   columns: readonly string[] | undefined;
-  cells: EntityListProps<T, O>["cells"];
-  yesNo: EntityListProps<T, O>["yesNo"];
-  editable: EntityListProps<T, O>["editable"];
+  cells: EntityListProps<T, Operations>["cells"];
+  yesNo: EntityListProps<T, Operations>["yesNo"];
+  editable: EntityListProps<T, Operations>["editable"];
   /** How the person left the columns: the sheet reads them as the table does. */
   columnsLeft: Pick<SavedLook, "columns" | "layout">;
   embedded: boolean;

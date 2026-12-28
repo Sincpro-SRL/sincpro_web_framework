@@ -11,6 +11,10 @@
 const JOINT =
   /^(?:[\s·:—–|/-]|de\b|del\b|of\b|for\b|para\b)+|(?:[\s·:—–|/-]|\bde|\bdel|\bof|\bfor|\bpara)+$/giu;
 
+/**
+ * A crumb's label without what its parent already says: «Pagos · María Apaza» under «María
+ * Apaza» is «Pagos».
+ */
 export function ownLabel(label: string, parent: string | undefined): string {
   const before = parent?.trim();
   if (before === undefined || before === "" || !label.includes(before)) return label;
@@ -18,7 +22,10 @@ export function ownLabel(label: string, parent: string | undefined): string {
   return own === "" ? label : own;
 }
 
-export function ownCrumbs<C extends { label: string }>(crumbs: readonly C[]): C[] {
+/** Every crumb with only what is its own, under the one before it. */
+export function ownCrumbs<Crumb extends { label: string }>(
+  crumbs: readonly Crumb[],
+): Crumb[] {
   return crumbs.map((crumb, at) => {
     const own = ownLabel(crumb.label, crumbs[at - 1]?.label);
     return own === crumb.label ? crumb : { ...crumb, label: own };

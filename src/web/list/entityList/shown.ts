@@ -21,12 +21,12 @@ export type ShownReading = {
  * Context: only the rows and the groups were looked at. A pivot the server refused was drawn as a
  * grid with nothing in it, which reads as «there is nothing», and one still being counted too.
  */
-export function shownReadingOf<T extends AnyRecord, O extends EntityOperations>({
+export function shownReadingOf<T extends AnyRecord, Operations extends EntityOperations>({
   listing,
   groups,
   crossing,
 }: {
-  listing: Listing<T, O>;
+  listing: Listing<T, Operations>;
   /** While the set is grouped. */
   groups: Groups<T> | null;
   /** While its pivot is the face on screen. */

@@ -27,6 +27,10 @@ export type AutoReload =
       onReturn?: boolean | undefined;
     };
 
+/**
+ * Reading by itself, as the control beside a list draws it: every how many seconds, and how to
+ * change it.
+ */
 export type AutoReloadState = {
   /** Every how many seconds it is read; `null` = only by hand. */
   seconds: number | null;

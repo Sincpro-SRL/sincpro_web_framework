@@ -3,41 +3,30 @@
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { BodyOf, CommandAnswer, CommandName } from "@sincpro/web-framework/core/command";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { entityFor } from "@sincpro/web-framework/core/relation";
-import { useFramework } from "@sincpro/web-framework/react/context";
 import { useCommand } from "@sincpro/web-framework/react/useCommand";
 import {
   ActionButton,
   type ActionDialog,
   type Asked,
-  type ButtonAction,
-  useActionGesture,
+  type OfferedGesture,
+  useDockedAction,
 } from "@sincpro/web-framework/web/entity/ActionButton";
-import {
-  type AskField,
-  type AskForm,
-  askFormOf,
-} from "@sincpro/web-framework/web/entity/ask";
-import {
-  type ActionLook,
-  type DockedAction,
-  dockedOf,
-} from "@sincpro/web-framework/web/entity/dock";
+import { type AskField, useAskFormOf } from "@sincpro/web-framework/web/entity/ask";
+import type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
 
 /** What a Command's button and dock action are given. */
 export type CommandActionProps<
   T extends AnyRecord,
-  R,
-  O extends EntityOperations,
-  N extends CommandName<O>,
+  Answer,
+  Operations extends EntityOperations,
+  Name extends CommandName<Operations>,
 > = {
-  entity: Entity<T, O>;
+  entity: Entity<T, Operations>;
   /** One the entity declares; a typed entity takes only its own names. */
-  command: N;
+  command: Name;
   id?: string;
-  /** What it is sent with — checked against a typed entity's `C[command]`. */
-  body?: BodyOf<O, N>;
+  /** What it is sent with — checked against what a typed entity's Command takes. */
+  body?: BodyOf<Operations, Name>;
   label: string;
   /** Asks the server what it would do before doing it. */
   destructive?: boolean;
@@ -49,7 +38,7 @@ export type CommandActionProps<
   record?: AnyRecord;
   /** What its window says — its title (the label without «…» by default), a sentence under it. */
   dialog?: ActionDialog;
-  onDone?: (answer: CommandAnswer<R, O, N>) => void;
+  onDone?: (answer: CommandAnswer<Answer, Operations, Name>) => void;
 };
 
 /**
@@ -66,25 +55,16 @@ export type CommandActionProps<
  */
 export function CommandButton<
   T extends AnyRecord,
-  R = unknown,
-  O extends EntityOperations = EntityOperations,
-  N extends CommandName<O> = CommandName<O>,
+  Answer = unknown,
+  Operations extends EntityOperations = EntityOperations,
+  Name extends CommandName<Operations> = CommandName<Operations>,
 >({
-  role = "secondary",
+  role,
   ...props
-}: CommandActionProps<T, R, O, N> & { role?: "primary" | "secondary" | "ghost" }) {
-  const { action, form } = useCommandBehind(props);
-  return (
-    <ActionButton
-      ask={form}
-      dialog={props.dialog}
-      action={action}
-      label={props.label}
-      role={role}
-      disabled={props.disabled ?? false}
-      onDone={props.onDone}
-    />
-  );
+}: CommandActionProps<T, Answer, Operations, Name> & {
+  role?: "primary" | "secondary" | "ghost";
+}) {
+  return <ActionButton {...useCommandGesture(props)} role={role} />;
 }
 
 /**
@@ -101,9 +81,9 @@ export function CommandButton<
  */
 export function useCommandAction<
   T extends AnyRecord,
-  R = unknown,
-  O extends EntityOperations = EntityOperations,
-  N extends CommandName<O> = CommandName<O>,
+  Answer = unknown,
+  Operations extends EntityOperations = EntityOperations,
+  Name extends CommandName<Operations> = CommandName<Operations>,
 >({
   icon,
   primary,
@@ -113,36 +93,28 @@ export function useCommandAction<
   hint,
   actionId,
   ...props
-}: CommandActionProps<T, R, O, N> &
+}: CommandActionProps<T, Answer, Operations, Name> &
   Omit<ActionLook, "id"> & {
     /** The dock's id for it — the record's is `id`. Defaults to the label. */
     actionId?: string;
   }): DockedAction {
-  const { action, form } = useCommandBehind(props);
-  const gesture = useActionGesture(action, {
-    label: props.label,
-    ...(form === undefined ? {} : { ask: form }),
-    ...(props.dialog === undefined ? {} : { dialog: props.dialog }),
-    ...(props.onDone === undefined ? {} : { onDone: props.onDone }),
-  });
-  const look = {
+  return useDockedAction(useCommandGesture(props), {
+    id: actionId,
     icon,
     primary,
     danger: danger ?? props.destructive,
     tucked,
     shortcut,
     hint,
-    id: actionId,
-  };
-  return dockedOf(gesture, props.label, look, props.disabled);
+  });
 }
 
-/** What runs behind a Command's button or dock action: sending it, its dry run, what it asks. */
-function useCommandBehind<
+/** A Command as an action to offer: sending it, its dry run, what it asks. */
+function useCommandGesture<
   T extends AnyRecord,
-  R,
-  O extends EntityOperations,
-  N extends CommandName<O>,
+  Answer,
+  Operations extends EntityOperations,
+  Name extends CommandName<Operations>,
 >({
   entity,
   command,
@@ -151,23 +123,18 @@ function useCommandBehind<
   destructive = false,
   ask,
   record,
-}: CommandActionProps<T, R, O, N>): {
-  action: ButtonAction<CommandAnswer<R, O, N>>;
-  form: AskForm | undefined;
-} {
-  const sending = useCommand<T, R, O, N>(entity, command);
-  const { metas, entities, locale } = useFramework();
-  const form =
-    ask === undefined
-      ? undefined
-      : askFormOf(ask, {
-          meta: knownModelOf(metas, entity),
-          locale,
-          record,
-          entityFor: (target) => entityFor(entities, target, metas.get),
-        });
+  label,
+  dialog,
+  disabled,
+  onDone,
+}: CommandActionProps<T, Answer, Operations, Name>): OfferedGesture<
+  CommandAnswer<Answer, Operations, Name>
+> {
+  const sending = useCommand<T, Answer, Operations, Name>(entity, command);
+  const askForm = useAskFormOf();
   const bodyWith = (asked?: Asked) =>
-    (asked === undefined ? body : { ...body, ...asked }) as BodyOf<O, N> | undefined;
+    (asked === undefined ? body : { ...body, ...asked }) as
+      BodyOf<Operations, Name> | undefined;
   return {
     action: {
       run: (asked) => sending.run(id, bodyWith(asked)),
@@ -177,6 +144,10 @@ function useCommandBehind<
       rehearsal: sending.rehearsal,
       reset: sending.reset,
     },
-    form,
+    ask: ask && askForm(ask, { entity, record }),
+    label,
+    dialog,
+    disabled,
+    onDone,
   };
 }

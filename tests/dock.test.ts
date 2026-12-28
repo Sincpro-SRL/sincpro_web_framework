@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 import { actionsOf, type DockedAction } from "@sincpro/web-framework";
-import { dockedOf } from "@sincpro/web-framework/web/entity/dock";
+import { dockedOf } from "@sincpro/web-framework/web/entity/ActionButton";
 import { createElement } from "react";
 import { test } from "vitest";
 
@@ -42,17 +42,15 @@ test("an action that brings its window goes to the dock, and its window to the s
 
 test("an action's gesture as a dock's action: its look as given, off while it runs", () => {
   const gesture = { start: () => {}, busy: false, dialog: null };
-  // What the screen left out is not written; its id is its label unless it says one.
-  const { action } = dockedOf(gesture, "Aprobar", { primary: true, icon: undefined });
-  assert.deepEqual(Object.keys(action).sort(), [
-    "disabled",
-    "id",
-    "label",
-    "onSelect",
-    "primary",
-  ]);
-  assert.equal(action.id, "Aprobar");
-  assert.equal(action.onSelect, gesture.start);
+  // Its id is its label unless the screen says one.
+  const { action } = dockedOf(gesture, "Aprobar", { primary: true, id: undefined });
+  assert.deepEqual(action, {
+    id: "Aprobar",
+    label: "Aprobar",
+    primary: true,
+    disabled: false,
+    onSelect: gesture.start,
+  });
   assert.equal(dockedOf(gesture, "Eliminar", { id: "delete" }).action.id, "delete");
   // Running, it is not offered again; the screen may turn it off too.
   assert.equal(dockedOf({ ...gesture, busy: true }, "Aprobar", {}).action.disabled, true);

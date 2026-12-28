@@ -25,8 +25,11 @@ const SHORT = 10;
  *  record's, and that it is inside something, which it always is. */
 type RelatedLook<T extends AnyRecord> = Omit<EntityListProps<T>, "listing" | "embedded">;
 
-export type RelatedListProps<P extends AnyRecord, T extends AnyRecord> = {
-  record: RecordReading<P>;
+/**
+ * What a `<RelatedList>` takes: the record, which of its relations, and how its rows are drawn.
+ */
+export type RelatedListProps<Parent extends AnyRecord, T extends AnyRecord> = {
+  record: RecordReading<Parent>;
   name: string;
   entity: Entity<T>;
   pageSize?: number;
@@ -181,13 +184,13 @@ const RelatedRecords = memo(DrawnRelatedList) as typeof DrawnRelatedList;
  * rules and preview. There is none while this record does not exist yet — there is nothing to
  * point back to — nor when the relation is read only or the entity cannot be created.
  */
-export function RelatedList<P extends AnyRecord, T extends AnyRecord>({
+export function RelatedList<Parent extends AnyRecord, T extends AnyRecord>({
   record,
   name,
   entity,
   pageSize,
   ...list
-}: RelatedListProps<P, T>) {
+}: RelatedListProps<Parent, T>) {
   return (
     <RelatedRecords
       {...list}

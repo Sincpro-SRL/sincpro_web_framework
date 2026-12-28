@@ -6,10 +6,8 @@ import {
   placeLabelOf,
   placeLabelsOf,
 } from "@sincpro/web-framework/core/present";
-import type {
-  AggregateRecords,
-  Aggregates,
-} from "@sincpro/web-framework/react/useAggregates";
+import type { AggregateRecords } from "@sincpro/web-framework/react/aggregates/declaration";
+import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import type { DirtyState } from "@sincpro/web-ui";

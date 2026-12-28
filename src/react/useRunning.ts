@@ -1,7 +1,7 @@
 "use client";
 
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 /**
  * @internal — what a screen keeps of running something on a gesture: `useServiceCommand`'s state,
@@ -14,51 +14,47 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * itself `void` — or «done» and «failed» look the same to the screen
  * (Sincpro-SRL/sincpro_client_framework#51).
  */
-export type Running<A extends unknown[], R> = {
-  run: (...args: A) => Promise<R | undefined>;
+export type Running<Given extends unknown[], Answer> = {
+  run: (...given: Given) => Promise<Answer | undefined>;
   /** A run is on its way. */
   busy: boolean;
   /** What the last run answered, until another one starts or `reset`. */
-  answer: R | undefined;
+  answer: Answer | undefined;
   error: unknown;
   reset: () => void;
 };
 
 /** What is run: a use case reached through its bounded context. */
-type Run<A extends unknown[], R> = (...args: A) => R | Promise<R>;
+type Run<Given extends unknown[], Answer> = (...given: Given) => Answer | Promise<Answer>;
 
 /**
  * @internal — runs `useCase` on a gesture and keeps its state: busy, the answer, the failure.
  *
  * Context: the span and the report are the use case's: this hook neither opens one nor reports.
  * The last run wins: an answer that arrives after a newer run started is dropped, so a slow first
- * click never overwrites the second. A run is never aborted — the server may have done it — but
- * its answer does not land on a screen that left.
+ * click never overwrites the second. A run is never aborted: the server may have done it. Its
+ * answer is kept even while the screen is hidden (`<Activity>`), so it is there on coming back;
+ * on one that left, React keeps nothing.
  */
-export function useRunning<A extends unknown[], R>(
-  useCase: Run<A, R>,
-): Running<A, Awaited<R>> {
+export function useRunning<Given extends unknown[], Answer>(
+  useCase: Run<Given, Answer>,
+): Running<Given, Awaited<Answer>> {
   const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState<Awaited<R> | undefined>(undefined);
+  const [answer, setAnswer] = useState<Awaited<Answer> | undefined>(undefined);
   const [error, setError] = useState<unknown>(null);
   // The use case as the latest render gave it: a run started from an old callback still runs
   // the one the screen holds now (`project.scoped(…)` changed, say).
   const latest = useLatest(useCase);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => void (mounted.current = false);
-  }, []);
   const runs = useRef(0);
 
   const run = useCallback(
-    async (...args: A): Promise<Awaited<R> | undefined> => {
+    async (...given: Given): Promise<Awaited<Answer> | undefined> => {
       const mine = ++runs.current;
-      const current = () => mounted.current && runs.current === mine;
+      const current = () => runs.current === mine;
       setBusy(true);
       setError(null);
       try {
-        const answered = await latest.current(...args);
+        const answered = await latest.current(...given);
         if (current()) setAnswer(answered);
         return answered;
       } catch (failure) {

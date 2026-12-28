@@ -37,6 +37,55 @@ const ONE_DOOR = {
     "Only an `index.ts` re-exports: export it where it is declared, and import it from there.",
 };
 
+/** An `undefined` prop is an absent prop: `icon: one.icon` says what
+ *  `...(one.icon === undefined ? {} : { icon: one.icon })` says, and the compiler reads it — a spread
+ *  hides a prop the component does not take. After a spread that can carry the same key they differ,
+ *  and in an object read by its keys: there it stays. */
+const UNDEFINED_IS_ABSENT = {
+  meta: {
+    type: "suggestion",
+    fixable: "code",
+    schema: [],
+    messages: { direct: "An `undefined` prop is an absent prop: write `{{ written }}`." },
+  },
+  create({ report, sourceCode }) {
+    const isNothing = (node) =>
+      node.type === "ObjectExpression" && node.properties.length === 0;
+    const isMaybeNothing = ({ type, consequent, alternate }) =>
+      type === "ConditionalExpression" && (isNothing(consequent) || isNothing(alternate));
+    const checkSpread = (spread) => {
+      const siblings = spread.parent.properties ?? spread.parent.attributes;
+      const { argument } = spread;
+      if (siblings === undefined || !isMaybeNothing(argument)) return;
+      const { test, consequent, alternate } = argument;
+      const isEqual = test.operator === "===" && isNothing(consequent);
+      const isUnequal = test.operator === "!==" && isNothing(alternate);
+      if (!(isEqual || isUnequal) || sourceCode.getText(test.right) !== "undefined") return;
+      const { properties = [] } = isEqual ? alternate : consequent;
+      const [only] = properties;
+      if (properties.length !== 1 || only.type !== "Property" || only.computed) return;
+      const value = sourceCode.getText(test.left);
+      const isAfterSpread = siblings
+        .slice(0, siblings.indexOf(spread))
+        .some(({ argument: other }) => other !== undefined && !isMaybeNothing(other));
+      if (sourceCode.getText(only.value) !== value || isAfterSpread) return;
+      const written =
+        spread.type === "JSXSpreadAttribute"
+          ? `${only.key.name ?? only.key.value}={${value}}`
+          : only.shorthand
+            ? value
+            : `${sourceCode.getText(only.key)}: ${value}`;
+      report({
+        node: spread,
+        messageId: "direct",
+        data: { written },
+        fix: (fixer) => fixer.replaceText(spread, written),
+      });
+    };
+    return { SpreadElement: checkSpread, JSXSpreadAttribute: checkSpread };
+  },
+};
+
 export default tseslint.config(
   {
     // stories/support/forge-contract/ holds forge's client contracts as they came and what the
@@ -79,7 +128,11 @@ export default tseslint.config(
   {
     // Tests and stories fake on purpose what they do not need: only the package is held to it.
     files: ["src/**/*.{ts,tsx}"],
-    rules: { "no-restricted-syntax": ["error", ...RESTRICTED] },
+    plugins: { sincpro: { rules: { "undefined-is-absent": UNDEFINED_IS_ABSENT } } },
+    rules: {
+      "no-restricted-syntax": ["error", ...RESTRICTED],
+      "sincpro/undefined-is-absent": "error",
+    },
   },
   {
     files: ["src/**/*.{ts,tsx}"],

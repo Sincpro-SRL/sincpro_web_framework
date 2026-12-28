@@ -14,41 +14,40 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { useRunning } from "@sincpro/web-framework/react/useRunning";
 import { useEffect, useMemo, useState } from "react";
 
-/** Each member of `G` as a gesture: what it takes, and its answer — `undefined` when it failed,
+/** Each member of the group as a gesture: what it takes, and its answer — `undefined` when it failed,
  *  the failure in `error`. */
-export type InteractionGestures<G extends InteractionGroup> = {
-  readonly [M in keyof G & string]: (
-    input?: Parameters<InteractionMembers<G>[M]>[0],
-  ) => Promise<MemberAnswer<G[M]> | undefined>;
+export type InteractionGestures<Group extends InteractionGroup> = {
+  readonly [Member in keyof Group & string]: (
+    input?: Parameters<InteractionMembers<Group>[Member]>[0],
+  ) => Promise<MemberAnswer<Group[Member]> | undefined>;
 };
 
 /** The state of an interaction, as its generated `read` answers it (its `start` when it has no
  *  `read`): no screen says it again. A group written by hand, with no types, is any record. */
-export type StateOf<G extends InteractionGroup> =
-  AnswerOf<G, "read"> extends {
-    state: infer S extends object;
-  }
-    ? S
-    : AnswerOf<G, "start"> extends { state: infer S extends object }
-      ? S
+export type StateOf<Group extends InteractionGroup> =
+  AnswerOf<Group, "read"> extends { state: infer State extends object }
+    ? State
+    : AnswerOf<Group, "start"> extends { state: infer Started extends object }
+      ? Started
       : AnyRecord;
 
-type AnswerOf<G extends InteractionGroup, M extends string> = M extends keyof G
-  ? MemberAnswer<G[M]>
-  : unknown;
+type AnswerOf<
+  Group extends InteractionGroup,
+  Member extends string,
+> = Member extends keyof Group ? MemberAnswer<Group[Member]> : unknown;
 
 /** What a screen keeps of an interaction: the snapshot, whether a gesture is on its way, why
  *  the last one failed, and each member. */
 export type Interaction<
-  G extends InteractionGroup,
-  S = StateOf<G>,
-> = InteractionSnapshot<S> & {
+  Group extends InteractionGroup,
+  State = StateOf<Group>,
+> = InteractionSnapshot<State> & {
   /** A gesture is on its way. */
   busy: boolean;
   /** Why the last gesture failed — a 409 means someone else wrote first: the state is already
    *  read again. */
   error: unknown;
-} & InteractionGestures<G>;
+} & InteractionGestures<Group>;
 
 /** What the snapshot and the gestures' state are called: no member may be named so. */
 const KEPT = new Set([
@@ -83,8 +82,8 @@ const KEPT = new Set([
  * Gestures go one at a time, in the order they were made: call the next without waiting for the
  * one before.
  */
-export function useInteraction<G extends InteractionGroup, S = StateOf<G>>(
-  group: G,
+export function useInteraction<Group extends InteractionGroup, State = StateOf<Group>>(
+  group: Group,
   options: {
     /** Read this one on mount. */
     id?: string | undefined;
@@ -95,9 +94,9 @@ export function useInteraction<G extends InteractionGroup, S = StateOf<G>>(
     /** How often it beats, in milliseconds — under the interaction's `presence_ttl`. */
     every?: number | undefined;
   } = {},
-): Interaction<G, S> {
+): Interaction<Group, State> {
   const { operations, notices } = useFramework();
-  const [snapshot, setSnapshot] = useState<InteractionSnapshot<S>>({
+  const [snapshot, setSnapshot] = useState<InteractionSnapshot<State>>({
     id: undefined,
     version: undefined,
     topic: undefined,
@@ -106,7 +105,7 @@ export function useInteraction<G extends InteractionGroup, S = StateOf<G>>(
     present: [],
   });
   const session = useMemo(
-    () => interactionSession<G, S>(operations, group, setSnapshot),
+    () => interactionSession<Group, State>(operations, group, setSnapshot),
     [operations, group],
   );
   const running = useRunning(<T>(gesture: () => Promise<T>) => gesture());
@@ -159,7 +158,7 @@ export function useInteraction<G extends InteractionGroup, S = StateOf<G>>(
         member,
         (input?: AnyRecord) => run(() => inTurn(member, input)),
       ]),
-    ) as InteractionGestures<G>;
+    ) as InteractionGestures<Group>;
   }, [group, session, run]);
 
   /* What a member of the session is called with, read by name: `read` is a generated member. */

@@ -18,6 +18,7 @@ export type ListScope = { key: string; selection?: Expression; archived?: Archiv
 
 const Scope = createContext<ListScope | null>(null);
 
+/** Puts every list of an entity under it beneath a cut of its own (`ListScope`). */
 export function ListScopeProvider({
   value,
   children,
@@ -38,7 +39,7 @@ export function useListScope<T extends AnyRecord = AnyRecord>(
   const scope = useContext(Scope);
   if (scope === null || scope.key !== key) return undefined;
   return {
-    ...(scope.selection === undefined ? {} : { selection: scope.selection }),
-    ...(scope.archived === undefined ? {} : { archived: scope.archived }),
+    selection: scope.selection,
+    archived: scope.archived,
   };
 }

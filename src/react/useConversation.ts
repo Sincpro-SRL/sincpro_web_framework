@@ -17,6 +17,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /** A message sent and not answered yet: what it showed, and what to send again. */
 type Sending = { message: ConversationMessage; post: ConversationPost; done: boolean };
 
+/**
+ * A record's conversation as web-ui's chatter and chat draw it: its messages, and each gesture
+ * its source answers.
+ */
 export type Conversation = {
   /** Oldest first, what is sending at the end. `undefined` while it is not read, without a
    *  source or a saved record, or when it cannot be read — never an empty one that lies. */
@@ -111,10 +115,10 @@ export function useConversation(
   const position = live?.position;
   useEffect(() => {
     if (notices === undefined || topic === undefined || position === undefined) return;
-    return notices.watch(topic, position, () => setAsked((n) => n + 1));
+    return notices.watch(topic, position, () => setAsked((count) => count + 1));
   }, [notices, topic, position]);
 
-  const reload = useCallback(() => setAsked((n) => n + 1), []);
+  const reload = useCallback(() => setAsked((count) => count + 1), []);
 
   const loadOlder = useCallback(() => {
     const { source: from, id: of } = latest.current;
@@ -153,7 +157,7 @@ export function useConversation(
         setSending((list) =>
           list.map((one) => (one.message.id === key ? { ...one, done: true } : one)),
         );
-        setAsked((n) => n + 1);
+        setAsked((count) => count + 1);
       } catch {
         setSending((list) =>
           list.map((one) =>
@@ -212,7 +216,7 @@ export function useConversation(
       try {
         await from.edit(of, message, body);
       } catch {
-        setAsked((n) => n + 1);
+        setAsked((count) => count + 1);
       }
     },
     [latest],
@@ -226,7 +230,7 @@ export function useConversation(
       try {
         await from.remove(of, message);
       } catch {
-        setAsked((n) => n + 1);
+        setAsked((count) => count + 1);
         return undefined;
       }
       const restore = from.restore;
@@ -234,8 +238,8 @@ export function useConversation(
       return () => {
         patch(message.id, { deleted: false });
         restore(of, message).then(
-          () => setAsked((n) => n + 1),
-          () => setAsked((n) => n + 1),
+          () => setAsked((count) => count + 1),
+          () => setAsked((count) => count + 1),
         );
       };
     },
@@ -247,7 +251,7 @@ export function useConversation(
       const { source: from, id: of } = latest.current;
       if (from?.pin === undefined) return;
       patch(message.id, { pinned });
-      from.pin(of, message, pinned).catch(() => setAsked((n) => n + 1));
+      from.pin(of, message, pinned).catch(() => setAsked((count) => count + 1));
     },
     [latest],
   );
@@ -257,7 +261,7 @@ export function useConversation(
       const { source: from, id: of } = latest.current;
       if (from?.react === undefined) return;
       patch(message.id, { reactions: reacted(message.reactions, emoji) });
-      from.react(of, message, emoji).catch(() => setAsked((n) => n + 1));
+      from.react(of, message, emoji).catch(() => setAsked((count) => count + 1));
     },
     [latest],
   );

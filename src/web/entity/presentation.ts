@@ -50,6 +50,10 @@ export type ChoiceTones<T> = Readonly<
   Partial<Record<keyof T & string, Readonly<Record<string, Tone>>>>
 >;
 
+/**
+ * How an entity's records look, by the place that draws them: what is not said stays as the
+ * model has it.
+ */
 export type Presentation<T> = {
   option?: (record: T) => OptionLook;
   row?: (record: T) => RowLook;
@@ -113,36 +117,37 @@ export type Presentation<T> = {
 };
 
 /** How a record's part looks: what `Presentation` says of an entity, for a row it holds. */
-export type PartLook<P> = Pick<Presentation<P>, "tones" | "columns">;
+export type PartLook<Part> = Pick<Presentation<Part>, "tones" | "columns">;
 
 /** The record a field holds many of — an `EntityCollection<Run>`, a `Run[]` — or `never`. */
-export type PartOf<V> = unknown extends V
+export type PartOf<Value> = unknown extends Value
   ? AnyRecord
-  : NonNullable<V> extends { readonly items: readonly (infer P)[] }
-    ? P
-    : NonNullable<V> extends readonly (infer P)[]
-      ? P
+  : NonNullable<Value> extends { readonly items: readonly (infer Part)[] }
+    ? Part
+    : NonNullable<Value> extends readonly (infer Held)[]
+      ? Held
       : never;
 
 /** A part's look by the name of the field that holds it — only fields that hold many. */
 export type PartLooks<T> = {
-  readonly [K in keyof T & string as [PartOf<T[K]>] extends [never] ? never : K]?: PartLook<
-    PartOf<T[K]>
-  >;
+  readonly [
+    Name in keyof T & string as [PartOf<T[Name]>] extends [never] ? never : Name
+  ]?: PartLook<PartOf<T[Name]>>;
 };
 
+/** An entity with how its records look. */
 export type Presented<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
-> = Entity<T, O> & {
+  Operations extends EntityOperations = EntityOperations,
+> = Entity<T, Operations> & {
   readonly presentation: Presentation<T>;
 };
 
 /** The entity with how its records look: pass it wherever an entity goes. */
-export function presented<T extends AnyRecord, O extends EntityOperations = EntityOperations>(
-  entity: Entity<T, O>,
-  presentation: Presentation<T>,
-): Presented<T, O> {
+export function presented<
+  T extends AnyRecord,
+  Operations extends EntityOperations = EntityOperations,
+>(entity: Entity<T, Operations>, presentation: Presentation<T>): Presented<T, Operations> {
   // Its typed Commands and answers go with it: a generated entity, presented, is still checked.
   return { ...entity, presentation };
 }
@@ -197,9 +202,12 @@ export function tonesOver<T>(
 }
 
 /** `look` over `base`, leaving out what `look` sets to `undefined`: «no tags» is not a hole. */
-export function over<B extends object, L extends object>(base: B, look: L | undefined): B {
+export function over<Base extends object, Look extends object>(
+  base: Base,
+  look: Look | undefined,
+): Base {
   if (look === undefined) return base;
   const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
   for (const [key, value] of Object.entries(look)) if (value !== undefined) out[key] = value;
-  return out as B;
+  return out as Base;
 }

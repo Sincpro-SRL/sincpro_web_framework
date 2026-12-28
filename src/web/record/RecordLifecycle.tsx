@@ -6,9 +6,9 @@ import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useRecordLifecycle } from "@sincpro/web-framework/react/useRecordLifecycle";
 import {
   type ButtonAction,
-  useActionGesture,
+  useDockedAction,
 } from "@sincpro/web-framework/web/entity/ActionButton";
-import { dockedOf } from "@sincpro/web-framework/web/entity/dock";
+import { actionsOf } from "@sincpro/web-framework/web/entity/dock";
 import { Button, type DockAction } from "@sincpro/web-ui";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -93,31 +93,34 @@ export function useRecordLifecycleActions<T extends AnyRecord>(
   const lifecycle = useRecordLifecycle(record);
   const copy = frameworkCopy().record;
   // Always the three, in this order: a hook is not skipped. One not declared is not offered.
-  const archive = useActionGesture(lifecycle.archive ?? NOT_DECLARED, {
-    label: copy.archive,
-    onDone: () => onDone?.("archive"),
-  });
-  const restore = useActionGesture(lifecycle.restore ?? NOT_DECLARED, {
-    label: copy.restore,
-    onDone: () => onDone?.("restore"),
-  });
-  const remove = useActionGesture(lifecycle.delete ?? NOT_DECLARED, {
-    label: copy.delete,
-    onDone: () => onDone?.("delete"),
-  });
-  const offered = [
-    lifecycle.archive === undefined
-      ? null
-      : dockedOf(archive, copy.archive, { id: "archive", icon: Archive }),
-    lifecycle.restore === undefined
-      ? null
-      : dockedOf(restore, copy.restore, { id: "restore", icon: RotateCcw }),
-    lifecycle.delete === undefined
-      ? null
-      : dockedOf(remove, copy.delete, { id: "delete", icon: Trash2, danger: true }),
-  ].filter((one) => one !== null);
-  return {
-    actions: offered.map((one) => one.action),
-    dialog: offered.map((one) => one.dialog),
-  };
+  const archive = useDockedAction(
+    {
+      action: lifecycle.archive ?? NOT_DECLARED,
+      label: copy.archive,
+      onDone: () => onDone?.("archive"),
+    },
+    { id: "archive", icon: Archive },
+  );
+  const restore = useDockedAction(
+    {
+      action: lifecycle.restore ?? NOT_DECLARED,
+      label: copy.restore,
+      onDone: () => onDone?.("restore"),
+    },
+    { id: "restore", icon: RotateCcw },
+  );
+  const remove = useDockedAction(
+    {
+      action: lifecycle.delete ?? NOT_DECLARED,
+      label: copy.delete,
+      onDone: () => onDone?.("delete"),
+    },
+    { id: "delete", icon: Trash2, danger: true },
+  );
+  const { dock, dialogs } = actionsOf([
+    lifecycle.archive && archive,
+    lifecycle.restore && restore,
+    lifecycle.delete && remove,
+  ]);
+  return { actions: dock, dialog: dialogs };
 }

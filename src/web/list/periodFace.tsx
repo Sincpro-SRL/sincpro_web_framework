@@ -13,6 +13,10 @@ import {
 import { CalendarRange } from "lucide-react";
 import type { ReactNode } from "react";
 
+/**
+ * What `periodFace` takes: web-ui's period grid, with the list's set where a press or a preview
+ * needs it.
+ */
 export type PeriodFaceOptions<T> = Omit<
   PeriodGridProps<T>,
   "keyOf" | "groups" | "onOpen" | "preview" | "onPress"

@@ -142,16 +142,17 @@ function compareFieldsOf<T extends AnyRecord>(
       label: view.label,
       value: (row) => textOf(meta, name, valueAt(meta, row, name), locale) ?? "",
       numeric,
-      same: (a, b) =>
+      same: (one, other) =>
         numeric
-          ? (differenceOf(read(a), read(b))?.change.isZero ?? sameValue(read(a), read(b)))
-          : sameValue(read(a), read(b)),
+          ? (differenceOf(read(one), read(other))?.change.isZero ??
+            sameValue(read(one), read(other)))
+          : sameValue(read(one), read(other)),
       ranked: numeric ? (item) => amount(item) !== null : undefined,
       compare:
         numeric && best
-          ? (a, b) => {
-              const left = amount(a),
-                right = amount(b);
+          ? (one, other) => {
+              const left = amount(one),
+                right = amount(other);
               // No candidate wins when the pool mixes currencies.
               if (!left || !right || left.currency !== right.currency) return Number.NaN;
               return left.amount.compare(right.amount) * (best === "min" ? 1 : -1);
@@ -193,6 +194,7 @@ function compareFieldsOf<T extends AnyRecord>(
   });
 }
 
+/** Each catalog face a list can draw, as web-ui's props; `undefined` for one it cannot. */
 export type CatalogLooks<T extends AnyRecord> = {
   titleOf: (row: T) => string;
   toneOf: ((row: T) => Tone) | undefined;

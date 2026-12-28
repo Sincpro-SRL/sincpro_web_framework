@@ -42,7 +42,7 @@ export function RichTextControl({ control }: { control: FieldControl }) {
                   );
                 return {
                   src: published.src,
-                  ...(published.alt === undefined ? {} : { alt: published.alt }),
+                  alt: published.alt,
                 };
               } catch (error) {
                 // web-ui shows the thrown message as the failure: the copy's words, by reason.

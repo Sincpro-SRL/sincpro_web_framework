@@ -3,14 +3,14 @@
  */
 export { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 export * from "@sincpro/web-framework/web/board";
+export { Action } from "@sincpro/web-framework/web/entity/action/Action";
+export type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
+export type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
+export { useActions } from "@sincpro/web-framework/web/entity/action/scope";
 export {
-  Action,
-  type ActionProps,
-  type OfferedAction,
-  useActions,
   useActionSubject,
   useActionWindow,
-} from "@sincpro/web-framework/web/entity/action";
+} from "@sincpro/web-framework/web/entity/action/window";
 export type { ActionDialog, Asked } from "@sincpro/web-framework/web/entity/ActionButton";
 export {
   type AnswersOf,

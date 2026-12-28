@@ -5,6 +5,10 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { Button, Failed, Skeleton } from "@sincpro/web-ui";
 import { Component, type ReactNode, Suspense } from "react";
 
+/**
+ * What an `<Isolated>` piece takes: its name, for whoever hears it broke, and what is drawn in
+ * its place.
+ */
 export type IsolatedProps = {
   /** The piece's name, for the report (`piece billing.dues`) and for whoever is told about it. */
   id: string;

@@ -5,7 +5,7 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
+import { AggregatesContext } from "@sincpro/web-framework/react/aggregates/context";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";

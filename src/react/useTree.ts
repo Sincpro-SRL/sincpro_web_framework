@@ -18,20 +18,8 @@ import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useEffect, useInsertionEffect, useMemo, useRef, useState } from "react";
 
 /**
- * What hangs from each record of a listing whose records hang from one another, read from the
- * SERVER as each one opens.
- *
- *     const cuentas = useListing(cuentasContables, { tree: "parent_id" });
- *     const arbol = useTree(cuentas);          // or { pageSize: 20, maxRows: 200 }
- *     arbol.toggle(fila)        // opens it: the first page of what hangs from it
- *     arbol.childrenOf(fila)    // those read so far
- *
- * Context: a chart of accounts, the places of a warehouse, the categories of a catalogue: a flat
- * page says nothing of where a record is, and reading the whole tree to draw it is the table of
- * fifty thousand rows this package exists to avoid. So the listing's own rows are the first
- * level (`ListingOptions.tree`) and each branch is one more question, in the list's order and
- * under its scope. What is open stays open, and is read again, when anyone writes, when the
- * order changes and when the company does.
+ * What hangs from each record of a list, as far as it was read, and how to open, close and read
+ * more of it.
  */
 export type TreeBranches<T> = {
   /** What hangs from a record, as far as it was read; `undefined` while nobody read it. */
@@ -65,6 +53,7 @@ type Branch<T> = { rows: readonly T[]; count: number | undefined };
 /** What the branches in hand were read by. */
 type Asked = { read: unknown; question: string; writes: number; context: unknown };
 
+/** How much of a branch is read at a time, and how far it grows. */
 export type TreeOptions = {
   /** How many records of a branch are read at a time. The listing's by default. */
   pageSize?: number;
@@ -73,6 +62,22 @@ export type TreeOptions = {
   maxRows?: number;
 };
 
+/**
+ * What hangs from each record of a listing whose records hang from one another, read from the
+ * SERVER as each one opens.
+ *
+ *     const cuentas = useListing(cuentasContables, { tree: "parent_id" });
+ *     const arbol = useTree(cuentas);          // or { pageSize: 20, maxRows: 200 }
+ *     arbol.toggle(fila)        // opens it: the first page of what hangs from it
+ *     arbol.childrenOf(fila)    // those read so far
+ *
+ * Context: a chart of accounts, the places of a warehouse, the categories of a catalogue: a flat
+ * page says nothing of where a record is, and reading the whole tree to draw it is the table of
+ * fifty thousand rows this package exists to avoid. So the listing's own rows are the first
+ * level (`ListingOptions.tree`) and each branch is one more question, in the list's order and
+ * under its scope. What is open stays open, and is read again, when anyone writes, when the
+ * order changes and when the company does.
+ */
 export function useTree<T extends AnyRecord>(
   listing: Listing<T>,
   options: TreeOptions = {},

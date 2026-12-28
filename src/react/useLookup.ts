@@ -10,24 +10,7 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/**
- * The records of an entity as choices — the literal search of a many2one.
- *
- * Context: it is a listing like any other — the entity's own search template fills with what
- * is typed, debounced, asked of the server — whose rows are read as choices (`lookupOf`). It
- * opens on the first TEN in the entity's own order (what Odoo's many2one shows, and what fits
- * a dropdown); typing asks the server, so the record 123 455 of 200 000 is found by its name
- * though it was never among the ten. Never the table.
- *
- * The chosen record usually is NOT on the page on screen — a search narrowed it, or it lies
- * past the first ten — so its name is kept: from the options it was seen among, or asked of
- * the server once by its key (`chosen`).
- *
- * `exclude` leaves keys out of the choices — the tenants a project is already shared with — and
- * the SERVER leaves them out (`not in` under `criteria`), so the ten are ten that may be chosen.
- * It needs the entity's key field: until its definition is known the first ten come
- * unexcluded, and the reading starts over when it arrives.
- */
+/** The records that may be chosen, as they are searched, and the chosen ones by name. */
 export type Lookup = {
   options: LookupOption[];
   text: string;
@@ -71,6 +54,24 @@ export function excluding<T extends AnyRecord>(
   return criteria === undefined ? out : merge<T>(criteria, out);
 }
 
+/**
+ * The records of an entity as choices — the literal search of a many2one.
+ *
+ * Context: it is a listing like any other — the entity's own search template fills with what
+ * is typed, debounced, asked of the server — whose rows are read as choices (`lookupOf`). It
+ * opens on the first TEN in the entity's own order (what Odoo's many2one shows, and what fits
+ * a dropdown); typing asks the server, so the record 123 455 of 200 000 is found by its name
+ * though it was never among the ten. Never the table.
+ *
+ * The chosen record usually is NOT on the page on screen — a search narrowed it, or it lies
+ * past the first ten — so its name is kept: from the options it was seen among, or asked of
+ * the server once by its key (`chosen`).
+ *
+ * `exclude` leaves keys out of the choices — the tenants a project is already shared with — and
+ * the SERVER leaves them out (`not in` under `criteria`), so the ten are ten that may be chosen.
+ * It needs the entity's key field: until its definition is known the first ten come
+ * unexcluded, and the reading starts over when it arrives.
+ */
 export function useLookup<T extends AnyRecord>(
   /** The entity, or a named list of it: «active customers» chooses only those. */
   entity: Entity<T> | ListDefinition<T>,
@@ -105,7 +106,7 @@ export function useLookup<T extends AnyRecord>(
     // What is chosen may hang from anywhere.
     tree: false,
     pageSize: options.pageSize ?? FIRST,
-    ...(scope === undefined ? {} : { criteria: scope }),
+    criteria: scope,
   });
   useEffect(() => {
     if (keyed === undefined && listing.meta !== null)
@@ -150,7 +151,7 @@ export function useLookup<T extends AnyRecord>(
     if (missingKey === "" || meta === null) return;
     const aborter = new AbortController();
     learn(missingKey.split("\u0000"), meta, aborter.signal)
-      .then(() => setNamed((n) => n + 1))
+      .then(() => setNamed((count) => count + 1))
       .catch(() => undefined); // unnamed is not an error: the field shows its key
     return () => aborter.abort();
   }, [learn, meta, missingKey, context]);

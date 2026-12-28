@@ -21,6 +21,10 @@ import {
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+/**
+ * A list split into groups: each level counted by the server, and each group's rows read when
+ * it opens.
+ */
 export type Groups<T> = {
   levels: readonly GroupLevel[];
   /** Split by these levels, outermost first; none is no grouping. */

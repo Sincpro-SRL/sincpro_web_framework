@@ -14,30 +14,38 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { useFramework } from "@sincpro/web-framework/react/context";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 /** The most records a batch runs on at once from a screen, unless the screen says otherwise. */
 export const BATCH_LIMIT = 200;
 
+/** How many records a batch takes at most, and how many it writes at a time. */
 export type BatchOptions = { limit?: number | undefined; concurrency?: number | undefined };
 
+/**
+ * One write per record of a selection, as a screen follows it: how far it is, how each one
+ * ended, and how to retry what did not.
+ */
 export type BatchState<
-  R,
-  B extends AnyRecord = AnyRecord,
+  Answer,
+  Body extends AnyRecord = AnyRecord,
   T extends AnyRecord = AnyRecord,
 > = {
   /** Runs once per chosen record. Without a body, an empty one. */
-  run: (selection: Selection<T>, body?: B) => Promise<BatchResult<string, R> | undefined>;
+  run: (
+    selection: Selection<T>,
+    body?: Body,
+  ) => Promise<BatchResult<string, Answer> | undefined>;
   /** Run failed and unstarted records — each with the key it went with, so a record
    *  the server did run after all is not run twice. */
-  retry: () => Promise<BatchResult<string, R> | undefined>;
+  retry: () => Promise<BatchResult<string, Answer> | undefined>;
   /** What has not started does not; what runs finishes — the server may be doing it. */
   stop: () => void;
   running: boolean;
   /** How far it is while it runs. */
   progress: { settled: number; total: number } | null;
   /** One outcome per record, once it ended. */
-  result: BatchResult<string, R> | null;
+  result: BatchResult<string, Answer> | null;
   /** Why it did not start: too many chosen (`SelectionTooLarge`), the keys could not be read. */
   error: unknown;
   reset: () => void;
@@ -49,26 +57,20 @@ export type BatchState<
  * record's key, the body and the idempotency key it keeps while it goes unanswered. Memoise it.
  */
 export function useBatch<
-  R,
-  B extends AnyRecord,
+  Answer,
+  Body extends AnyRecord,
   T extends AnyRecord,
-  O extends EntityOperations,
+  Operations extends EntityOperations,
 >(
-  entity: Entity<T, O>,
-  send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<R>,
+  entity: Entity<T, Operations>,
+  send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
   { limit = BATCH_LIMIT, concurrency = 1 }: BatchOptions = {},
-): BatchState<R, B, T> {
+): BatchState<Answer, Body, T> {
   const { operations, metas } = useFramework();
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<{ settled: number; total: number } | null>(null);
-  const [result, setResult] = useState<BatchResult<string, R> | null>(null);
+  const [result, setResult] = useState<BatchResult<string, Answer> | null>(null);
   const [error, setError] = useState<unknown>(null);
-  // The answers must not land on a screen that left; the Commands themselves go on.
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => void (mounted.current = false);
-  }, []);
   /** One gesture per record, kept across a retry: what went unanswered keeps its key. */
   const gestures = useRef(new Map<string, RetryKeys>());
   const last = useRef<{ body: AnyRecord } | null>(null);
@@ -100,15 +102,11 @@ export function useBatch<
           concurrency,
           // Never handed to the send: a Command sent is not taken back, only the next ones.
           signal: stopper.signal,
-          onOutcome: (_, now) => {
-            if (mounted.current) setProgress(now);
-          },
+          onOutcome: (_, now) => setProgress(now),
         },
       );
-      if (mounted.current) {
-        setResult(done);
-        setRunning(false);
-      }
+      setResult(done);
+      setRunning(false);
       return done;
     },
     [send, concurrency],
@@ -127,7 +125,7 @@ export function useBatch<
           limit,
         });
       } catch (failure) {
-        if (mounted.current) setError(failure);
+        setError(failure);
         return undefined;
       }
       return execute(keys, body ?? {});

@@ -26,8 +26,8 @@ import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
  *     const facturas = useRelated(cliente, "invoices", invoicesEntity);
  *     <EntityList listing={facturas} embedded />
  */
-export function useRelated<P extends AnyRecord, T extends AnyRecord>(
-  record: Pick<RecordReading<P>, "record" | "meta">,
+export function useRelated<Parent extends AnyRecord, T extends AnyRecord>(
+  record: Pick<RecordReading<Parent>, "record" | "meta">,
   name: string,
   related: Entity<T>,
   options: Omit<ListingOptions<T>, "criteria"> & { criteria?: Criteria<T> } = {},

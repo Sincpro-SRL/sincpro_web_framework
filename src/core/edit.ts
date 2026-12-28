@@ -52,6 +52,7 @@ export type FieldState = { readonly: boolean; required: boolean; visible: boolea
 export type ServerFieldState = Partial<FieldState> & {
   items?: Readonly<Record<string, Readonly<Record<string, ServerFieldState>>>>;
 };
+/** What a server preview said, by field. */
 export type FieldStates = Readonly<Record<string, ServerFieldState>>;
 
 /** What the server's preview warned about, pointing where it belongs (`path`: the field, or a

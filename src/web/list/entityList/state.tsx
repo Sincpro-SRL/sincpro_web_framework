@@ -7,6 +7,7 @@ import type { EntityListState } from "@sincpro/web-framework/web/list/useEntityL
 import { part } from "@sincpro/web-framework/web/parts";
 import { createContext, type ReactNode, useContext } from "react";
 
+/** What a list holds, for its parts and for the blocks an application writes in it. */
 export const ListContext = createContext<EntityListState | null>(null);
 
 /** The list around a piece written inside it, which says so where there is none. */
@@ -33,10 +34,10 @@ export function useScreenListing<T extends AnyRecord>(_entity?: Entity<T>): List
 export const CONTRIBUTION = "contribution";
 
 /** A part of the list, resolved against its state. */
-export function listPart<P>(
+export function listPart<Props>(
   name: string,
-  resolve: (props: P, state: EntityListState) => ReactNode,
+  resolve: (props: Props, state: EntityListState) => ReactNode,
   kind?: string,
 ) {
-  return part<P, EntityListState>(`EntityList.${name}`, resolve, kind);
+  return part<Props, EntityListState>(`EntityList.${name}`, resolve, kind);
 }

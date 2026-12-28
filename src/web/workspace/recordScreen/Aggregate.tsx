@@ -5,10 +5,11 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import {
   AggregatesContext,
   useJoinedAggregate,
-} from "@sincpro/web-framework/react/aggregates";
+} from "@sincpro/web-framework/react/aggregates/context";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
-import { dockActionOf, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import { dockActionOf } from "@sincpro/web-framework/web/entity/action/offer";
+import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
 import { EditNotices } from "@sincpro/web-framework/web/record/EditNotices";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import {
@@ -183,9 +184,9 @@ function drawnAlike(before: readonly DockAction[], now: readonly DockAction[]): 
   return (
     before.length === now.length &&
     now.every((one, at) => {
-      const [a, b] = [said(before[at]!), said(one)];
-      return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) =>
-        Object.is(a[key], b[key]),
+      const [left, right] = [said(before[at]!), said(one)];
+      return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) =>
+        Object.is(left[key], right[key]),
       );
     })
   );

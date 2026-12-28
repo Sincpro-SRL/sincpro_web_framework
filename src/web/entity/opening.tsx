@@ -54,6 +54,7 @@ export type RecordOpening = {
 
 const Opening = createContext<RecordOpening | null>(null);
 
+/** Says how the records shown under it open. */
 export function RecordOpeningProvider({
   value,
   children,
@@ -80,6 +81,7 @@ export function OwnChooser({ children }: { children: ReactNode }) {
   return <Opening.Provider value={own}>{children}</Opening.Provider>;
 }
 
+/** How a record opens from here; `null` when nobody said: then it is a value, not a door. */
 export function useRecordOpening(): RecordOpening | null {
   return useContext(Opening);
 }

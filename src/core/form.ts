@@ -5,6 +5,12 @@ import { BOOKKEEPING, isMoneyDefinition, STAMPS } from "@sincpro/web-framework/c
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 
 /**
+ * What a form shows: its fields, the relations that are a page each, and the embedded values
+ * that are a section each.
+ */
+export type FormLayout = { fields: string[]; pages: string[]; sections: string[] };
+
+/**
  * What a record's form shows when the screen names nothing: its fields, and the pages beside
  * them — read from the model, in the order it declares.
  *
@@ -22,8 +28,6 @@ import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
  *   so does a file or a picture (`widget: file` / `image`), drawn with its own control;
  * - a list of values and a many2many the backend cannot write yet are left to the screen.
  */
-export type FormLayout = { fields: string[]; pages: string[]; sections: string[] };
-
 export function formOf(
   meta: Meta | null | undefined,
   summary: SummaryFields = {},

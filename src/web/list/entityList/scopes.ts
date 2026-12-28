@@ -6,7 +6,10 @@ import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
-import { type ActionScope, useActionScope } from "@sincpro/web-framework/web/entity/action";
+import {
+  type ActionScope,
+  useActionScope,
+} from "@sincpro/web-framework/web/entity/action/scope";
 
 /** Where the `<Action>`s written in a list act from. */
 export type ListScopes<T extends AnyRecord> = {
@@ -19,8 +22,8 @@ export type ListScopes<T extends AnyRecord> = {
 };
 
 /** The scopes of a list's `<Action>`s: each reads the list again once it is done. */
-export function useListScopes<T extends AnyRecord, O extends EntityOperations>(
-  listing: Listing<T, O>,
+export function useListScopes<T extends AnyRecord, Operations extends EntityOperations>(
+  listing: Listing<T, Operations>,
   branches: TreeBranches<T>,
 ): ListScopes<T> {
   const { meta, entity, rows } = listing;

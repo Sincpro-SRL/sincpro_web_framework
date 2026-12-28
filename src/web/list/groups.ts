@@ -218,7 +218,7 @@ export function pilesOf<T extends AnyRecord>(
     const detail = refused ?? detailOf(meta, Object.fromEntries(inWords), locale);
     return {
       ...(Object.keys(totals).length === 0 ? {} : { totals }),
-      ...(detail === undefined ? {} : { detail }),
+      detail,
     };
   };
 

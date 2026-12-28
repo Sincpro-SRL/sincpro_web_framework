@@ -134,7 +134,7 @@ export function EntityTags<T extends AnyRecord>({
             );
           });
   const lookup = useLookup(entity, {
-    ...(criteria === undefined ? {} : { criteria }),
+    criteria,
     values: value,
   });
   const person = base.summary.person === true;
@@ -149,7 +149,7 @@ export function EntityTags<T extends AnyRecord>({
     return {
       value: one.id,
       label: own.name ?? one.label,
-      ...(avatar === undefined ? {} : { avatar }),
+      avatar,
       ...(meta === undefined || meta === "" ? {} : { meta }),
     };
   };

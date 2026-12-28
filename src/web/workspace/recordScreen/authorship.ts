@@ -46,8 +46,8 @@ export function useAuthorship<T extends AnyRecord>(
       created === undefined && updated === undefined
         ? undefined
         : {
-            ...(created === undefined ? {} : { created }),
-            ...(updated === undefined ? {} : { updated }),
+            created,
+            updated,
           },
   };
 }

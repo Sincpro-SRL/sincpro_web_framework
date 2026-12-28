@@ -60,14 +60,12 @@ export function modelOf(
             nullable: field.nullable,
             sortable: field.sortable,
             ops: identifying.has(name)
-              ? field.ops.filter((op) => !TYPED_TEXT.has(op))
+              ? field.ops.filter((operator) => !TYPED_TEXT.has(operator))
               : field.ops,
             kind: field.kind,
-            ...(field.many === undefined ? {} : { many: field.many }),
-            ...(field.relation === undefined ? {} : { relation: field.relation }),
-            ...(field.identified_by === undefined
-              ? {}
-              : { identifiedBy: field.identified_by }),
+            many: field.many,
+            relation: field.relation,
+            identifiedBy: field.identified_by,
             ...(field.choices && field.choices.length > 0 ? { choices: field.choices } : {}),
             ...(field.many === true && field.definition
               ? { relationKey: field.definition.get_id || field.definition.identity }

@@ -40,8 +40,11 @@ import { useCallback } from "react";
  */
 export function useBatchEdit<
   T extends AnyRecord,
-  O extends EntityOperations = EntityOperations,
->(entity: Entity<T, O>, options: BatchOptions = {}): BatchState<unknown, AnyRecord, T> {
+  Operations extends EntityOperations = EntityOperations,
+>(
+  entity: Entity<T, Operations>,
+  options: BatchOptions = {},
+): BatchState<unknown, AnyRecord, T> {
   const { operations, metas, locale } = useFramework();
   const send = useCallback(
     async (key: string, values: AnyRecord, idempotencyKey: string): Promise<unknown> => {

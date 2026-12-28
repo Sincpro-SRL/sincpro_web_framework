@@ -41,23 +41,7 @@ import {
   typedOver,
 } from "@sincpro/web-framework/core/typed";
 
-/**
- * One record opened in a screen: read, typed over, previewed, kept as a draft and stored.
- *
- * Context: this was the inside of `useRecord` — twenty pieces of state, half of them mirrored in
- * refs so that a save pressed in one render read what was typed in the next, and a list of
- * fourteen resets to go from one record to another. It is a machine of its own, so it is one: a
- * session holds ONE record from the moment it is opened, its state is one value replaced whole
- * (`snapshot`), and whoever draws it subscribes. Two things follow by construction:
- *
- *   - **another record is another session.** Nothing is reset: what the screen shows is the new
- *     session's, and what was asked for the old one finds it closed. A save that landed there
- *     used to leave the next record saving for ever; a refusal, to become its conflict.
- *   - **a write reads what is on the form when it leaves**, never what it held in the render its
- *     button was drawn in: a save may have waited for a file.
- *
- * No React here: `useRecord` opens it, says when to read, and draws it.
- */
+/** How the reading of a record stands: on its way, in hand, or refused. */
 export type RecordState<T> =
   | { status: "loading"; record: null; meta: Meta | null; error: null }
   | { status: "ready"; record: T; meta: Meta | null; error: null }
@@ -168,6 +152,23 @@ const newRecordOf = (
 export const isBornByEdit = (entity: Entity, meta: Meta | null): boolean =>
   entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
 
+/**
+ * One record opened in a screen: read, typed over, previewed, kept as a draft and stored.
+ *
+ * Context: this was the inside of `useRecord` — twenty pieces of state, half of them mirrored in
+ * refs so that a save pressed in one render read what was typed in the next, and a list of
+ * fourteen resets to go from one record to another. It is a machine of its own, so it is one: a
+ * session holds ONE record from the moment it is opened, its state is one value replaced whole
+ * (`snapshot`), and whoever draws it subscribes. Two things follow by construction:
+ *
+ *   - **another record is another session.** Nothing is reset: what the screen shows is the new
+ *     session's, and what was asked for the old one finds it closed. A save that landed there
+ *     used to leave the next record saving for ever; a refusal, to become its conflict.
+ *   - **a write reads what is on the form when it leaves**, never what it held in the render its
+ *     button was drawn in: a save may have waited for a file.
+ *
+ * No React here: `useRecord` opens it, says when to read, and draws it.
+ */
 export class RecordSession<T extends AnyRecord> {
   private now: RecordSnapshot<T>;
   private readonly listeners = new Set<() => void>();

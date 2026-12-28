@@ -12,6 +12,9 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { type DependencyList, useEffect, useState } from "react";
 
+/** The most events a history reads: the newest ones. */
+const SHOWN = 100;
+
 /**
  * A record's business events, newest first — what `Record.Activity` draws.
  *
@@ -20,7 +23,7 @@ import { type DependencyList, useEffect, useState } from "react";
  * contract — so it is read like any list, with the same transport, newest first. `undefined`
  * while it is not read, for a record not saved yet, or when it cannot be read: an empty history
  * says «nothing happened», which is a different claim from «you may not see it». Pass the
- * record among `deps` so a write that reloads it reads its new facts too.
+ * record among `dependencies` so a write that reloads it reads its new facts too.
  *
  * Each side of an edit is written by the record's own model when it is known (`metas`), and
  * each kind of fact takes the tone `tones` gives its `name` (`presented(entity, { facts })`).
@@ -28,12 +31,10 @@ import { type DependencyList, useEffect, useState } from "react";
  * Named after sincpro_framework's `history_of`; web-ui's `useActivity` is something else (the
  * panel's open state).
  */
-const SHOWN = 100;
-
 export function useHistory<T extends AnyRecord>(
   entity: Entity<T>,
   id: string,
-  deps: DependencyList = [],
+  dependencies: DependencyList = [],
   options: { tones?: Readonly<Record<string, FactTone>> | undefined } = {},
 ): HistoryEntry[] | undefined {
   const { operations, locale, context, metas, events, dateStyle, currency } = useFramework();
@@ -73,7 +74,7 @@ export function useHistory<T extends AnyRecord>(
     );
     return () => aborter.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller names what reloads it
-  }, [operations, history, id, locale, context, writes, written, ...deps]);
+  }, [operations, history, id, locale, context, writes, written, ...dependencies]);
 
   return entries;
 }

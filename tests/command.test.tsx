@@ -9,13 +9,18 @@ import {
 import {
   callFor,
   CommandButton,
+  type CommandState,
+  FrameworkProvider,
   useBatchCommand,
   useCommand,
   useListing,
   useRowCommands,
 } from "@sincpro/web-framework";
 import { Send } from "lucide-react";
+import { act, Activity } from "react";
 import { test } from "vitest";
+
+import { installDocument } from "./support/document";
 
 type Issue = { id: string; title: string };
 
@@ -132,4 +137,42 @@ test("a Command for one record names it where its operation says, with the gestu
   assert.deepEqual(sent, [
     [send, { message: "hola", issue_id: "i 7" }, { idempotencyKey: "k-1" }],
   ]);
+});
+
+test("an answer that comes while its screen is hidden is there on coming back", async () => {
+  const { container } = installDocument();
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(container());
+  let answer: (value: unknown) => void = () => undefined;
+  const operations: OperationTransport = {
+    call: () => new Promise((resolve) => (answer = resolve as typeof answer)),
+  };
+  let send!: CommandState<{ run_id: string }>;
+  function Screen() {
+    send = useCommand(issues, "send");
+    return null;
+  }
+  const see = (mode: "visible" | "hidden") =>
+    act(async () =>
+      root.render(
+        <FrameworkProvider operations={operations}>
+          <Activity mode={mode}>
+            <Screen />
+          </Activity>
+        </FrameworkProvider>,
+      ),
+    );
+
+  await see("visible");
+  let ran: Promise<unknown> = Promise.resolve();
+  await act(async () => void (ran = send.run("i 7")));
+  assert.equal(send.busy, true);
+  await see("hidden");
+  await act(async () => {
+    answer({ run_id: "r-1" });
+    await ran;
+  });
+  await see("visible");
+  assert.equal(send.busy, false);
+  await act(async () => root.unmount());
 });

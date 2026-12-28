@@ -30,6 +30,10 @@ export type OwnWords = {
   describedBy?: string | undefined;
 };
 
+/**
+ * What a control says of itself, from how it is drawn: nothing inside a `Field`, which already
+ * does.
+ */
 export function ownWordsOf({
   standalone,
   unlabelled,

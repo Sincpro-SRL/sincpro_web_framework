@@ -16,11 +16,12 @@ import {
 } from "@sincpro/web-framework/react/useBatch";
 import { useCallback } from "react";
 
+/** A Command run once per record of a selection, as a screen follows it. */
 export type BatchCommandState<
-  R,
-  B extends AnyRecord = AnyRecord,
+  Answer,
+  Body extends AnyRecord = AnyRecord,
   T extends AnyRecord = AnyRecord,
-> = BatchState<R, B, T>;
+> = BatchState<Answer, Body, T>;
 
 /**
  * One Command of an entity, run once per record of a selection — «Confirmar» on the invoices
@@ -45,22 +46,29 @@ export type BatchCommandState<
  */
 export function useBatchCommand<
   T extends AnyRecord,
-  R = unknown,
-  O extends EntityOperations = EntityOperations,
-  N extends CommandName<O> = CommandName<O>,
+  Answer = unknown,
+  Operations extends EntityOperations = EntityOperations,
+  Name extends CommandName<Operations> = CommandName<Operations>,
 >(
-  entity: Entity<T, O>,
-  name: N,
+  entity: Entity<T, Operations>,
+  name: Name,
   options: BatchOptions = {},
-): BatchCommandState<CommandAnswer<R, O, N>, BodyOf<O, N>, T> {
+): BatchCommandState<CommandAnswer<Answer, Operations, Name>, BodyOf<Operations, Name>, T> {
   const operation: Operation | undefined = entity.operations.commands?.[name];
   if (operation === undefined) throw new Error(`${entity.key} declares no command "${name}"`);
   const { operations } = useFramework();
   const send = useCallback(
     (key: string, body: AnyRecord, idempotencyKey: string) =>
-      callFor<CommandAnswer<R, O, N>>(operations, entity, operation, key, body, {
-        idempotencyKey,
-      }),
+      callFor<CommandAnswer<Answer, Operations, Name>>(
+        operations,
+        entity,
+        operation,
+        key,
+        body,
+        {
+          idempotencyKey,
+        },
+      ),
     [operations, entity, operation],
   );
   return useBatch(entity, send, options);

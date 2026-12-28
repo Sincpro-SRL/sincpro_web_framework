@@ -7,7 +7,8 @@ export type QueryBoundedContext = Pick<BoundedContext, "name" | "execute">;
 
 /** The Response a Command returns: `CommandReadShowcase extends Command<ResponseShowcase>` →
  *  `ResponseShowcase`. */
-export type ResponseOf<C> = C extends Command<infer R> ? R : never;
+export type ResponseOf<CommandType> =
+  CommandType extends Command<infer Answer> ? Answer : never;
 
 /** Responses prefetched on the server that renders a page, by query key — plain JSON, what
  *  crosses to the browser (`prefetchQueries`, `<HydrationBoundary>`). */
@@ -244,11 +245,11 @@ export class QueryCache {
  *     const state = await prefetchQueries([[coursesBoundedContext, new CommandReadCourse(id)]]);
  *     const course = getQueryData(state, coursesBoundedContext, new CommandReadCourse(id));
  */
-export function getQueryData<C extends Command<unknown>>(
+export function getQueryData<CommandType extends Command<unknown>>(
   state: DehydratedState,
   boundedContext: QueryBoundedContext,
-  command: C,
-): ResponseOf<C> | undefined {
+  command: CommandType,
+): ResponseOf<CommandType> | undefined {
   const key = queryKeyOf(boundedContext, command);
-  return Object.hasOwn(state, key) ? (state[key] as ResponseOf<C>) : undefined;
+  return Object.hasOwn(state, key) ? (state[key] as ResponseOf<CommandType>) : undefined;
 }

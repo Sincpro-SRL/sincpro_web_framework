@@ -11,6 +11,10 @@ export type Total = "sum" | "avg" | "min" | "max";
 
 const TOTALS: ReadonlySet<string> = new Set(["sum", "avg", "min", "max"]);
 
+/**
+ * How the model adds a field up; `undefined` when it says nothing, or a function no screen
+ * draws.
+ */
 export function totalOf(meta: Meta | null | undefined, name: string): Total | undefined {
   const total = fieldMetaOf(meta, name)?.total;
   if (typeof total !== "string") return undefined;

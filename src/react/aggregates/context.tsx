@@ -5,8 +5,8 @@ import type { AnyRecord } from "@sincpro/criteria";
 import type {
   AggregateReading,
   AggregateRecords,
-  Aggregates,
-} from "@sincpro/web-framework/react/useAggregates";
+} from "@sincpro/web-framework/react/aggregates/declaration";
+import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import {
   createContext,

@@ -2,7 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { AggregatesContext } from "@sincpro/web-framework/react/aggregates";
+import { AggregatesContext } from "@sincpro/web-framework/react/aggregates/context";
 import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import type { actionsOf } from "@sincpro/web-framework/web/entity/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
@@ -97,6 +97,7 @@ export function activityOf(
 /** A screen or a block about ONE record. */
 export type RecordScreenState = ScreenState & { reading: ReadyRecord<AnyRecord> };
 
+/** What a record's screen holds, for its parts. */
 export const RecordScreenContext = createContext<ScreenState | null>(null);
 
 /** Where a block is drawn with no screen around, only the aggregates (`AggregatesProvider` in a
@@ -157,6 +158,10 @@ export function aboutOne(part: string, state: ScreenState): RecordScreenState {
   return state as RecordScreenState;
 }
 
+/**
+ * What the screen around holds about its ONE record, for a part of it; an error outside one,
+ * naming the part.
+ */
 export function useScreenState(part: string): RecordScreenState {
   return aboutOne(part, useBlocksState(part));
 }
@@ -220,17 +225,17 @@ export function useScreenColumns(): 1 | 2 {
 }
 
 /** A part of the screen — its rail, its paper —, whether it is about one record or several. */
-export function screenPart<P>(
+export function screenPart<Props>(
   name: string,
-  resolve: (props: P, state: ScreenState) => ReactNode,
+  resolve: (props: Props, state: ScreenState) => ReactNode,
 ) {
-  return part<P, ScreenState>(`RecordScreen.${name}`, resolve);
+  return part<Props, ScreenState>(`RecordScreen.${name}`, resolve);
 }
 
 /** A part about the record of the screen: on one about several, it says where it goes. */
-export function recordPart<P>(
+export function recordPart<Props>(
   name: string,
-  resolve: (props: P, state: RecordScreenState) => ReactNode,
+  resolve: (props: Props, state: RecordScreenState) => ReactNode,
 ) {
-  return screenPart<P>(name, (props, state) => resolve(props, aboutOne(name, state)));
+  return screenPart<Props>(name, (props, state) => resolve(props, aboutOne(name, state)));
 }
