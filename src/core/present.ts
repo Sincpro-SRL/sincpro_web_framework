@@ -14,7 +14,7 @@ import {
   valueAt,
 } from "@sincpro/web-framework/core/fieldPlace";
 import { holdsFile, storedFileOf, storedFilesOf } from "@sincpro/web-framework/core/files";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { identityFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 import { holdsRichText, richTextPlainOf } from "@sincpro/web-framework/core/richText";
@@ -652,7 +652,7 @@ export function placeLabelOf(
   if (!Array.isArray(held) && !isCollection(held)) return `${label}${inside(rest, held)}`;
   const [at = "", ...inLine] = rest;
   const { items } = relatedOf<AnyRecord>(held);
-  const identity = field.definition?.identity || "id";
+  const identity = identityFieldOf(field.definition);
   const found = items.findIndex((line) => String(line[identity]) === at);
   const index = found === -1 && at !== "" ? Number(at) : found;
   const line = index >= 0 ? `${label} ${String(index + 1)}` : label;

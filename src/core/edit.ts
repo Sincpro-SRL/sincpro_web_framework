@@ -16,7 +16,11 @@ import {
   isWithin,
   valueAt,
 } from "@sincpro/web-framework/core/fieldPlace";
-import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
+import {
+  identityFieldOf,
+  keyFieldOf,
+  recordKeyOf,
+} from "@sincpro/web-framework/core/identity";
 import { isReference } from "@sincpro/web-framework/core/lines";
 import { isMoneyDefinition } from "@sincpro/web-framework/core/present";
 import {
@@ -634,7 +638,7 @@ export function editedOf(
 function writableOf(definition: Meta | null | undefined, value: unknown): unknown {
   if (definition == null || value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((one) => writableOf(definition, one));
-  const identity = definition.identity || "id";
+  const identity = identityFieldOf(definition);
   const kept: AnyRecord = {};
   for (const [name, one] of Object.entries(value)) {
     const field = definition.fields[name];

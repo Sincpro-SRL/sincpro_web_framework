@@ -1,6 +1,7 @@
 import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
 import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
 import { changeAt, fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
+import { identityFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   BOOKKEEPING,
   defaultFields,
@@ -68,7 +69,7 @@ export function lineIdentityOf(field: FieldMeta | undefined): string {
   const definition = field?.definition;
   return field?.type === "embedded"
     ? (definition?.identity ?? "")
-    : definition?.identity || "id";
+    : identityFieldOf(definition);
 }
 
 /** What the server answered about the list it was sent, each line keeping its key by position. */

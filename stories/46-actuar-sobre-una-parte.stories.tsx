@@ -148,3 +148,52 @@ export const VariasPartesALaVez: Story = {
     await expect(canvas.queryByRole("button", { name: /Quitar \d/ })).toBeNull();
   },
 };
+
+const canalMeta = defineMeta({
+  aggregate: "Canal",
+  identity: "",
+  fields: {
+    tipo: field.text({ label: "Tipo" }),
+    direccion: field.text({ label: "Dirección" }),
+  },
+});
+const contactoMeta = defineMeta({
+  aggregate: "Contacto",
+  identity: "id",
+  fields: { id: field.text(), canales: field.embedded(canalMeta, { many: true }) },
+});
+const CONTACTO = {
+  id: "ana",
+  canales: [
+    { tipo: "Correo", direccion: "ana@example.com" },
+    { tipo: "Correo", direccion: "ventas@example.com" },
+  ],
+};
+
+/** Values of the record: nothing in them says which one is which. */
+export const DosPartesSinIdentidad: Story = {
+  name: "Dos partes sin identidad son dos: se elige una, no las dos",
+  render: () => (
+    <div className="max-w-xl p-6">
+      <RecordLines
+        record={CONTACTO}
+        meta={contactoMeta}
+        name="canales"
+        locale="es"
+        selectionActions={(elegidas) => [
+          { id: "quitar", label: `Quitar ${elegidas.length}`, icon: X, onSelect: () => {} },
+        ]}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const casilla = (direccion: string) =>
+      within(canvas.getByText(direccion).closest("tr")!).getByRole("checkbox");
+    await canvas.findByText("ana@example.com");
+    await userEvent.click(casilla("ana@example.com"));
+    await canvas.findByRole("button", { name: /Quitar 1/ });
+    await expect(casilla("ana@example.com")).toBeChecked();
+    await expect(casilla("ventas@example.com")).not.toBeChecked();
+  },
+};

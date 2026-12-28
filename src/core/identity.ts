@@ -10,11 +10,23 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
  *
  * Context: the same expression was written in twenty places, and a list wrote another one — its
  * rows opened, and were chosen, by their identity —: a row of an entity with a natural key asked
- * the server for a record it finds by its code. It is NOT what another record points at it by:
- * a many2one holds the identity (`identified_by`), and a tree's parent too.
+ * the server for a record it finds by its code. It is NOT what another record points at it by
+ * (`identityFieldOf`).
  */
 export function keyFieldOf(meta: Meta | null | undefined): string {
   return meta?.get_id || meta?.identity || "id";
+}
+
+/** The field that says which record it is to the others: what a many2one holds (`identified_by`), a
+ *  tree's child of its parent, and what a line of a record is matched by when it is saved. */
+export function identityFieldOf(meta: Meta | null | undefined): string {
+  return meta?.identity || "id";
+}
+
+/** The field that names a record on a table, a row or a bar: the one its model displays, else its
+ *  key. As text, with every other fallback, it is `recordNameOf`. */
+export function nameFieldOf(meta: Meta | null | undefined): string {
+  return meta?.display || keyFieldOf(meta);
 }
 
 /** The key of one record, as text — of one that came without the field its model names, the `id`

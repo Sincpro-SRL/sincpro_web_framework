@@ -29,6 +29,9 @@ import { touchesOperation } from "@sincpro/web-framework/core/changes";
  * the request is cancelled only when every one of them did. A write while it flies makes its
  * answer old: it is handed to who waited, never kept, and the next reader asks again.
  *
+ * What is over is dropped as new answers come, and no more than `capacity` are ever held: a window
+ * open all day asks thousands of questions, and each answer is a page of records.
+ *
  * Who wrote does not matter. A write through here forgets at once; one made elsewhere — a use
  * case's generated client, another adapter — is told with `changed`, which is what the process's
  * change feed carries (`processChanges`, @sincpro/client-framework). A write touches every
@@ -49,8 +52,10 @@ export type CachedOperations = OperationTransport & {
 };
 
 export type CacheOptions = {
-  /** How long an answer is served from memory, in milliseconds. */
+  /** How long an answer is served from memory, in milliseconds: 30 seconds. */
   ttl?: number;
+  /** How many answers are kept at most, the last ones read: 500. */
+  capacity?: number;
   /** The clock — for tests. */
   now?: () => number;
 };
@@ -70,10 +75,9 @@ type Flight = {
 
 export function cachedOperations(
   transport: OperationTransport,
-  options: CacheOptions = {},
+  { ttl = 30_000, capacity = 500, now = Date.now }: CacheOptions = {},
 ): CachedOperations {
-  const ttl = options.ttl ?? 30_000;
-  const now = options.now ?? (() => Date.now());
+  /** In the order they were read: the first is the oldest. */
   const entries = new Map<string, Entry>();
   const flights = new Map<string, Flight>();
 
@@ -88,6 +92,16 @@ export function cachedOperations(
     const kept = entries.get(key);
     if (kept !== undefined && now() - kept.at < ttl) return Promise.resolve(kept.answer as A);
     return awaited(key, flights.get(key) ?? fly(key, operation, read), signal) as Promise<A>;
+  }
+
+  /** Keeps an answer, and drops with it what is over and the oldest ones beyond the ceiling. */
+  function keep(key: string, answer: unknown, operation: RemoteOperation) {
+    entries.delete(key);
+    entries.set(key, { at: now(), answer, operation });
+    for (const [oldest, { at }] of entries) {
+      if (entries.size <= capacity && now() - at < ttl) return;
+      entries.delete(oldest);
+    }
   }
 
   function fly(
@@ -105,7 +119,7 @@ export function cachedOperations(
     };
     flight.answer = read(aborter.signal)
       .then((answer) => {
-        if (!flight.stale) entries.set(key, { at: now(), answer, operation });
+        if (!flight.stale) keep(key, answer, operation);
         return answer;
       })
       .finally(() => {
@@ -147,9 +161,8 @@ export function cachedOperations(
   /** Forget every answer `touched` says, and leave behind the ones still flying for it — one
    *  walk over each, whatever their number. */
   const forget = (touched: (operation: RemoteOperation) => boolean) => {
-    for (const [key, entry] of [...entries])
-      if (touched(entry.operation)) entries.delete(key);
-    for (const [key, flight] of [...flights]) {
+    for (const [key, entry] of entries) if (touched(entry.operation)) entries.delete(key);
+    for (const [key, flight] of flights) {
       if (!touched(flight.operation)) continue;
       flight.stale = true;
       flights.delete(key);

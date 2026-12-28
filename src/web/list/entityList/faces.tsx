@@ -1,7 +1,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
+import { keyFieldOf, nameFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { recordNameOf, textOf } from "@sincpro/web-framework/core/present";
 import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -57,7 +57,7 @@ export function rowLooksOf<T extends AnyRecord, O extends EntityOperations>({
   };
 
   const key = keyFieldOf(meta);
-  const display = meta?.display || key;
+  const display = nameFieldOf(meta);
   const facts = columns
     .filter(
       ({ id, defaultHidden }) =>

@@ -4,6 +4,7 @@ import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { lineIdentityOf, lineKey } from "@sincpro/web-framework/core/lines";
 import { textOf, viewOf } from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
 import {
@@ -223,10 +224,12 @@ export function RecordLines<T extends AnyRecord>({
 }) {
   const look = usePartLook<T>(meta, name, { entity, columns, tones });
   const related = relatedOf<T>(valueAt(meta, record, name));
-  const definition = fieldMetaOf(meta, name)?.definition ?? describeRows(related.items);
-  const identity = definition.identity || "id";
+  const field = fieldMetaOf(meta, name);
+  const definition = field?.definition ?? describeRows(related.items);
   const copy = frameworkCopy();
-  const keyOf = (row: T) => String(row[identity]);
+  // A value of the record has no identity, and what `describeRows` takes for one is a guess: each
+  // row is told apart by its own, else by being that row.
+  const keyOf = (row: T) => lineKey(row, lineIdentityOf(field));
   // The choice is the screen's moment, not the record's: held here, by key, and dropped of the
   // keys no longer among the parts (a part the Command removed is not chosen any more).
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());

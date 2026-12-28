@@ -13,7 +13,7 @@ import {
 } from "@sincpro/web-framework/core/catalog";
 import { differenceOf, operandOf } from "@sincpro/web-framework/core/comparison";
 import { fieldAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
+import { nameFieldOf } from "@sincpro/web-framework/core/identity";
 import {
   defaultFields,
   fieldLabelOf,
@@ -92,8 +92,8 @@ function queueLookOf<T extends AnyRecord>(asked: {
           },
     categories: category === undefined ? undefined : categoriesOf(meta, category, locale),
     metaOf: (row: T) => {
-      const display = meta?.display || meta?.identity || "id";
-      const fact = shownOf(meta, columns, undefined).find((name) => name !== display);
+      const named = nameFieldOf(meta);
+      const fact = shownOf(meta, columns, undefined).find((name) => name !== named);
       if (fact === undefined) return "";
       return textOf(meta, fact, valueAt(meta, row, fact), locale) ?? "";
     },
@@ -243,7 +243,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
 
   // Both faces already name the record in the header. Keep explicit fields
   // and custom cells, even when the application also uses them as titles.
-  const display = meta?.display || keyFieldOf(meta);
+  const display = nameFieldOf(meta);
   const names = shownOf(meta, columns, undefined);
   const details = names.filter((name) => name !== display);
   const defaults = cells?.[display] || !details.length ? names : details;
@@ -319,7 +319,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             calendarDateOf(valueAt(meta, row, ganttAsked.end)) ??
             calendarDateOf(valueAt(meta, row, ganttAsked.start)) ??
             MISSING_DATE,
-          nameHeader: fieldLabelOf(meta, meta?.display || keyFieldOf(meta), locale),
+          nameHeader: fieldLabelOf(meta, nameFieldOf(meta), locale),
           // The task name can be a button. A table cell can itself be a link or button.
           detailOf:
             detail === undefined

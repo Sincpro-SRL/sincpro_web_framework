@@ -63,6 +63,10 @@ const LOADING: QueryState = {
   stale: false,
 };
 
+/** How many Responses nobody shows are kept: going back to one of the last screens draws it at
+ *  once, and a browser open for days does not hold every page it ever showed. */
+const UNSHOWN_KEPT = 100;
+
 /**
  * The cache of a provider's queries: one request for every screen that runs the same query at
  * once (deduplicated), its Response shared until it is invalidated.
@@ -70,11 +74,13 @@ const LOADING: QueryState = {
  * Context: an invalidated query keeps its Response on screen while it is fetched again — a
  * write, another company, `refetch()` invalidate it and the screens that show it fetch once
  * more —; a failure leaves no Response. A Response nobody shows stays cached, so coming back to
- * a screen draws it at once and fetches it again only when it is stale. What a query follows is
+ * a screen draws it at once and fetches it again only when it is stale; of those, the last
+ * `UNSHOWN_KEPT` left. What a query follows is
  * the cache's, not the screen's: a write to it while no screen shows it (the panel left for the
  * list where the order was approved) marks it stale all the same (`changed`).
  */
 export class QueryCache {
+  /** The ones nobody shows, in the order the last screen left them. */
   private readonly entries = new Map<string, Entry>();
 
   /** Where `key` stands, or nothing when no screen ran it yet. The same object until it changes,
@@ -108,7 +114,10 @@ export class QueryCache {
   subscribe(key: string, listener: () => void): () => void {
     const entry = this.entryOf(key);
     entry.listeners.add(listener);
-    return () => void entry.listeners.delete(listener);
+    return () => {
+      entry.listeners.delete(listener);
+      if (entry.listeners.size === 0) this.leave(key, entry);
+    };
   }
 
   /** Fetches `key` when it has no Response yet or it is stale — once, whoever else asks. */
@@ -182,6 +191,17 @@ export class QueryCache {
       if (entry.listeners.size === 0 && !entry.fetching) this.entries.delete(key);
       else this.settle(entry, { ...LOADING });
     }
+  }
+
+  /** No screen shows `key` any more: it is the last one left, and the first ones left long ago are
+   *  forgotten. */
+  private leave(key: string, entry: Entry): void {
+    this.entries.delete(key);
+    this.entries.set(key, entry);
+    const unshown = [...this.entries].filter(
+      ([, one]) => one.listeners.size === 0 && !one.fetching,
+    );
+    for (const [first] of unshown.slice(0, -UNSHOWN_KEPT)) this.entries.delete(first);
   }
 
   private invalidateEntry(entry: Entry): void {
