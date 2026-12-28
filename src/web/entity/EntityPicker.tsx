@@ -12,8 +12,14 @@ import { useListing } from "@sincpro/web-framework/react/useListing";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { over, presentationOf } from "@sincpro/web-framework/web/entity/presentation";
-import { lazyComponent } from "@sincpro/web-framework/web/lazyComponent";
-import { Dialog, IconButton, type OpenTarget, Picker, Skeleton } from "@sincpro/web-ui";
+import {
+  Dialog,
+  IconButton,
+  lazyComponent,
+  type OpenTarget,
+  Picker,
+  Skeleton,
+} from "@sincpro/web-ui";
 import { TextSearch } from "lucide-react";
 import { useRef, useState } from "react";
 

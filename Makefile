@@ -36,6 +36,7 @@ init: prepare-environment install
 
 typecheck:
 	@npx tsc --noEmit
+	@npx tsc -p tsconfig.build.json --noEmit
 
 format:
 	@echo "🔤 Sorting imports + auto-fix (eslint)..."

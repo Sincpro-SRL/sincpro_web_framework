@@ -3192,16 +3192,16 @@ would read as sessions; `RecordField` and `useEntityList` are the most branched 
 A release about how the package is made, and about what reading it whole turned up. Every public name
 stays, with its type; what is new is added.
 
-| Measured                                                             | Before  | Now                     |
-| -------------------------------------------------------------------- | ------- | ----------------------- |
-| One letter in a form of 24 fields                                    | 3.90 ms | 0.30 ms                 |
-| A list of 80 rows × 10 columns, when its screen draws again          | 17.3 ms | 2.8 ms                  |
-| The same, read again with the same answer                            | 29.6 ms | 4.8 ms                  |
-| Memory held by the cache after 3 000 different searches of 50 rows   | 50.0 MB | 0.2 MB                  |
-| A list opened in the workspace, from the press to its rows           | 367 ms  | 40 ms                   |
-| A workspace with a list and a record, downloaded (gzip, React aside) | 597 KB  | 559 KB, with web-ui 3.2 |
-| Exports that explain nothing to an editor                            | 103     | 0                       |
-| Blocks of 60 tokens written twice                                    | 5       | 0                       |
+| Measured                                                             | Before  | Now     |
+| -------------------------------------------------------------------- | ------- | ------- |
+| One letter in a form of 24 fields                                    | 3.90 ms | 0.30 ms |
+| A list of 80 rows × 10 columns, when its screen draws again          | 17.3 ms | 2.8 ms  |
+| The same, read again with the same answer                            | 29.6 ms | 4.8 ms  |
+| Memory held by the cache after 3 000 different searches of 50 rows   | 50.0 MB | 0.2 MB  |
+| A list opened in the workspace, from the press to its rows           | 367 ms  | 40 ms   |
+| A workspace with a list and a record, downloaded (gzip, React aside) | 597 KB  | 559 KB  |
+| Exports that explain nothing to an editor                            | 103     | 0       |
+| Blocks of 60 tokens written twice                                    | 5       | 0       |
 
 Times in Chrome, a production build, both versions over web-ui 3.2: the best of three rounds of medians.
 
@@ -3226,18 +3226,15 @@ Times in Chrome, a production build, both versions over web-ui 3.2: the best of 
 **Found on the way, fixed where it belongs:** the 300 ms were React's, which holds whatever appears after a
 `Suspense` fallback, and every view was a `lazy` of its own (web-composer 1.10.1); a relation and an
 embedded value dropped part of what `field` was told of them (`required`, `readonlyWhen`), and the zone
-was asked of the platform once per value written (client-framework 3.13.1). Both are the minimum this
-version asks for.
+was asked of the platform once per value written (client-framework 3.13.1). And with web-ui 3.2: a list
+inside a record put the server's page in another order, its blanks last (`sortingMode`), and a piece that
+loads when it is drawn is web-ui's own. The three are the minimum this version asks for.
 
 **Left:**
 
 - **A natural key in a relation.** A many2one holds the identity of the record it points at, and a record is
   fetched by its key (`keyFieldOf`). Where the two differ, `useLookup`, the pickers, the name book and a
   related list still read one as the other. No application declares such an entity today.
-- **With web-ui 3.2 as the minimum:** `sortingMode="server"` on a list's table, web-ui's own
-  `lazyComponent`, and what goes: the guard over a price with a dash («20.-», `pastedLines`), which web-ui
-  reads from then on; `DrawnSelection`, which its list's type says; and the development dependency on
-  `@tanstack/react-table`, a peer of web-ui up to 3.1.
 - **For the next major:** the deprecated `capped` and `groupsCapped`; `stats` of a `Dashboard`, and `w` and
   `h` of a plan, by their whole names.
 - An export of a relation writes its key unless the page brought the record.
