@@ -8,9 +8,10 @@ import { type AnyRecord, type Meta, valueOf } from "@sincpro/criteria";
 
 /**
  * What a change of `name` moves, computed here when every field it reaches says how
- * (`computes`, the formula the server published): each in the order the server runs them, a
- * computation of a computation reading the one before. `undefined` when one of them does not
- * say — the server's preview answers it — or the change reaches nothing.
+ * (`computes`, the formula the server published) and `values` hold all it reads: each in the
+ * order the server runs them, a computation of a computation reading the one before.
+ * `undefined` when one of them cannot be told here — it has no formula, or adds up lines the
+ * record did not bring —, and the server's preview answers it; or the change reaches nothing.
  *
  *     computedLocally(saleMeta, { subtotal: "25.30", discount: "1.5" }, "discount")
  *       ->  { total: "22.105" }
@@ -27,8 +28,10 @@ export function computedLocally(
   for (const one of reached) {
     const formula = meta.fields[one]?.computes;
     if (formula === undefined || formula === null) return undefined;
-    working[one] = valueOf(formula, working);
-    moved[one] = working[one];
+    const computed = valueOf(formula, working);
+    if (computed === undefined) return undefined;
+    working[one] = computed;
+    moved[one] = computed;
   }
   return moved;
 }

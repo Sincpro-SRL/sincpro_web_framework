@@ -14,11 +14,14 @@ import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
  * Nothing is added up here — a margin is read from the base, never summed from cells.
  *
  * A key is how its value READS («Pagada», «Efectivo»): the grid draws keys, and the server's
- * value («paid») is not a word for a person. A level cut by a grain is the exception: its key
- * is the period the server counted («2026-11»), which web-ui reads by the level's grain —
- * «Noviembre de 2026» in the grid, «nov» under a chart's tick — and which lets a chart fill the
- * months nothing fell in. Read as the field's value, a month was an instant: «31/10/2026 20:00»
- * in La Paz.
+ * value («paid») is not a word for a person. Two groups that read the same — two customers of
+ * one name, two records the caller may not read — are told apart by a number, «Juan Pérez» and
+ * «Juan Pérez (2)»: under one key, both would show the figures of the last.
+ *
+ * A level cut by a grain is the exception: its key is the period the server counted
+ * («2026-11»), which web-ui reads by the level's grain — «Noviembre de 2026» in the grid, «nov»
+ * under a chart's tick — and which lets a chart fill the months nothing fell in. Read as the
+ * field's value, a month was an instant: «31/10/2026 20:00» in La Paz.
  */
 export function pivotOf<T extends AnyRecord>({
   crossed,
@@ -41,13 +44,22 @@ export function pivotOf<T extends AnyRecord>({
 }): Pivot {
   const none = frameworkCopy().list.noValue;
   // A period without a date is web-ui's empty key: it says «sin fecha» and a chart keeps it last.
-  const keyFor =
-    (level: GroupLevel) =>
-    (bucket: Bucket<T>): string => {
+  const keyFor = (level: GroupLevel) => {
+    const said = new Map<string, string>();
+    const taken = new Set<string>();
+    return (bucket: Bucket<T>): string => {
       const key = groupKeyOf(bucket);
       if (level.grain !== undefined) return key;
-      return key === "" ? none : groupNameOf(bucket, meta, locale, key);
+      const known = said.get(key);
+      if (known !== undefined) return known;
+      const read = key === "" ? none : groupNameOf(bucket, meta, locale, key);
+      let own = read;
+      for (let nth = 2; taken.has(own); nth += 1) own = `${read} (${nth})`;
+      said.set(key, own);
+      taken.add(own);
+      return own;
     };
+  };
   const rowKeyOf = keyFor(rows);
   const columnKeyOf = keyFor(columns);
   const cellOf = (bucket: Bucket<T>): PivotCell => ({

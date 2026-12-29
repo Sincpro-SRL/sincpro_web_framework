@@ -36,8 +36,11 @@ requires another; a computed total is recomputed differently on screen than on t
 ## How Sincpro does it, and why
 
 - **The rule is the server's.** Hints are evaluated live to guide; a computed field the model
-  publishes as a formula is computed on screen, and anything it cannot answer asks the server's
-  `Preview`. The save is judged by the server, and its refusal lands on the field it names.
+  publishes as a formula is computed on screen, over what the form shows, and anything it cannot
+  answer asks the server's `Preview`: a field with no formula, or a total over lines the record did
+  not bring. The save is judged by the server, and its refusal lands on the field it names.
+- **«Today» in a hint is the day on the clock in use.** One that reads the server's context — who is
+  asking, for which company — does not hold on screen until the preview says so.
 - **Nothing is lost.** With `Edit` and drafts, what was typed is kept on the server per user and
   restored when the record opens again; «Save / Discard» show while something is unsaved.
 - **Nobody waits for a save.** What is typed while it travels, or while the record is read back,

@@ -1,8 +1,16 @@
-import { dirtyOf, RecordField, useRecord } from "@sincpro/web-framework";
+import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import {
+  dirtyOf,
+  EntityList,
+  type NamedFilter,
+  RecordField,
+  useListing,
+  useRecord,
+} from "@sincpro/web-framework";
 import { Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { A_LAS, CITA, citas, servidorAgenda } from "./support/agenda";
 import { Escenario } from "./support/escenario";
@@ -89,5 +97,60 @@ export const EnMadrid: Story = {
     await waitFor(() => expect(segmento(canvas, /^hora/)).toBe("3"));
     await expect(segmento(canvas, /^minuto/)).toBe("30");
     await expect(segmento(canvas, PERIODO)).toBe("p. m.");
+  },
+};
+
+const DESDE_LA_CITA: NamedFilter<AnyRecord>[] = [
+  {
+    id: "desde",
+    label: "Desde la cita",
+    selection: { field: "at", operator: ">=", value: A_LAS },
+  },
+];
+
+function Citas({ preguntas }: { preguntas: Criteria[] }) {
+  const servidor = useMemo(() => servidorAgenda(() => {}), []);
+  return (
+    <Escenario
+      tables={servidor.tables}
+      latency={20}
+      timeZone="America/La_Paz"
+      observe={(_route, criteria) => void preguntas.push(criteria)}
+    >
+      <ListaDeCitas />
+    </Escenario>
+  );
+}
+
+function ListaDeCitas() {
+  return <EntityList listing={useListing(citas)} filters={DESDE_LA_CITA} />;
+}
+
+/** A filter written by hand is on the same clock: the builder opens on 10:30, and what is asked
+ *  when it says eleven is the instant it is eleven in La Paz. */
+export const FiltrarDesdeUnaHora: Story = {
+  render: (_args, { parameters }) => (
+    <Citas preguntas={parameters["preguntas"] as Criteria[]} />
+  ),
+  parameters: { preguntas: [] as Criteria[] },
+  play: async ({ canvasElement, parameters }) => {
+    const preguntas = parameters["preguntas"] as Criteria[];
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const preguntado = () => JSON.stringify(preguntas.at(-1)?.selection);
+    await canvas.findByText("Revisión del contrato");
+    await userEvent.click(await canvas.findByRole("button", { name: /Filtrar/ }));
+    await userEvent.click(await page.findByRole("button", { name: "Desde la cita" }));
+    await waitFor(() => expect(preguntado()).toContain(A_LAS));
+
+    await userEvent.click(await page.findByRole("button", { name: /Búsqueda avanzada/ }));
+    const dialog = await page.findByRole("dialog", { name: "Constructor de criteria" });
+    await waitFor(() => expect(dialog).toBeVisible());
+    const hora = within(dialog).getByLabelText<HTMLInputElement>("Valor");
+    await expect(hora.value).toBe("2026-03-12T10:30");
+
+    fireEvent.change(hora, { target: { value: "2026-03-12T11:00" } });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(preguntado()).toContain("2026-03-12T15:00:00Z"));
   },
 };

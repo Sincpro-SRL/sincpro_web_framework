@@ -2,6 +2,7 @@
 
 import { type AnyRecord, type Expression, matching } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { filterInInstants, filterInWallTime } from "@sincpro/web-framework/core/filterClock";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
 import type { SavedFilter, SavedLook } from "@sincpro/web-framework/core/savedViews";
 import type { Groups } from "@sincpro/web-framework/react/useGroups";
@@ -130,7 +131,8 @@ export type EntitySearchBarProps<T extends AnyRecord> = {
  *   - the builder walks relations — «Cliente › País» — through the models along the path
  *     (`useLoadModel`), and picks the related records themselves;
  *   - a named filter is one click; the ones of one `group` add up in one chip («Pedidos o
- *     Trabajando»), as Odoo's; the builder writes what nobody foresaw (all/any/not);
+ *     Trabajando»), as Odoo's; the builder writes what nobody foresaw (all/any/not), a date and
+ *     time on the clock in use (`core/filterClock`);
  *   - everything put becomes ONE `selection` the SERVER answers (`listing.filter`) — web-ui
  *     writes it in criteria's own shape, a filter through a relation included;
  *   - with `groups`, «Group by» offers the fields the model says may split the set, and the
@@ -239,8 +241,10 @@ export function EntitySearchBar<T extends AnyRecord>({
       JSON.stringify(listing.order) === JSON.stringify(opened.current.order),
   });
   if (model === undefined) return null;
-  // What the bar holds, as one selection: what the builder opens on.
-  const current = selectionOf(put);
+  // What the bar holds, as one selection: what the builder opens on, its dates and times on the
+  // clock in use.
+  const held = selectionOf(put) as Expression | undefined;
+  const current = held && filterInWallTime(held, meta);
 
   return (
     <>
@@ -333,7 +337,7 @@ export function EntitySearchBar<T extends AnyRecord>({
                   ? []
                   : [
                       filterCriteria(
-                        built.selection,
+                        filterInInstants(built.selection as Expression, meta),
                         said ?? describeFilter(built.selection, model),
                       ),
                     ],
