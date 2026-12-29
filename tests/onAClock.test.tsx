@@ -64,7 +64,7 @@ test("an action over what is due today is offered on what is due today", () => {
     return null;
   }
   renderToStaticMarkup(
-    <FrameworkProvider operations={restOperations(memoryTransport({}))}>
+    <FrameworkProvider operations={restOperations(memoryTransport({}))} timeZone={TIME_ZONE}>
       <RowOf day="2026-03-09" />
       <RowOf day="2026-03-10" />
     </FrameworkProvider>,
