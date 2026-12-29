@@ -1294,10 +1294,10 @@
     "@sentry/browser-utils" "11.11.0"
     "@sentry/core" "11.11.0"
 
-"@sincpro/client-framework@^3.13.1":
-  version "3.13.2"
-  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.13.2.tgz#e755dd1b8352a2e730a0fbd5ff36fdcb6cff2e01"
-  integrity sha512-p4S1zHYHy8Qg1E+MZ2egYwFTPtEhP3SwNLBELu3ckTo4Jfdg+ztjA98QHHqj0muGK8gj/gnwwViIBV48bjPk/w==
+"@sincpro/client-framework@^3.13.3":
+  version "3.13.3"
+  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.13.3.tgz#99701869c3e1a1b16c211aa012908f1a453f64a4"
+  integrity sha512-sxFGdZd4wiKjW6SXrFqQcvGjP9173+HykiWzzs1Hngvn/inL/aXd9lDL0n+jXErSTzdwwlU1BbUIRa/JPyZGwQ==
 
 "@sincpro/criteria-react@^2.7.0":
   version "2.7.0"
