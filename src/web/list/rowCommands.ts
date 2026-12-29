@@ -1,6 +1,11 @@
 "use client";
 
-import { type EntityOperations, retryKeys, targeted } from "@sincpro/client-framework";
+import {
+  type EntityOperations,
+  retryKeys,
+  targeted,
+  timeZoneNow,
+} from "@sincpro/client-framework";
 import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
 import type { BodyOf, CommandName } from "@sincpro/web-framework/core/command";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
@@ -117,7 +122,10 @@ export function useRowCommands<
   const rowActions = (row: T): readonly RowAction[] =>
     commands
       .filter(
-        (one) => meta === null || one.when === undefined || matches(row, one.when, meta),
+        (one) =>
+          meta === null ||
+          one.when === undefined ||
+          matches(row, one.when, meta, { timeZone: timeZoneNow() }),
       )
       .map((one) => ({
         id: one.command,

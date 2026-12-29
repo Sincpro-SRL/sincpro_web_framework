@@ -198,7 +198,10 @@ export const PorEstadoYMes: Story = {
 };
 
 const pagadas = FACTURAS.filter((one) => one.state === "paid");
-const totalPagadas = pagadas.reduce((sum, one) => sum + Number(one.amount_total), 0);
+/** As the server adds up exact numbers: with the decimals they have. */
+const totalPagadas = pagadas
+  .reduce((sum, one) => sum + Number(one.amount_total), 0)
+  .toFixed(2);
 
 function FacturasPorEstado() {
   return (

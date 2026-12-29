@@ -1294,20 +1294,20 @@
     "@sentry/browser-utils" "11.11.0"
     "@sentry/core" "11.11.0"
 
-"@sincpro/client-framework@^3.13.1":
-  version "3.13.2"
-  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.13.2.tgz#e755dd1b8352a2e730a0fbd5ff36fdcb6cff2e01"
-  integrity sha512-p4S1zHYHy8Qg1E+MZ2egYwFTPtEhP3SwNLBELu3ckTo4Jfdg+ztjA98QHHqj0muGK8gj/gnwwViIBV48bjPk/w==
+"@sincpro/client-framework@^3.13.3":
+  version "3.13.3"
+  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.13.3.tgz#99701869c3e1a1b16c211aa012908f1a453f64a4"
+  integrity sha512-sxFGdZd4wiKjW6SXrFqQcvGjP9173+HykiWzzs1Hngvn/inL/aXd9lDL0n+jXErSTzdwwlU1BbUIRa/JPyZGwQ==
 
 "@sincpro/criteria-react@^2.7.0":
   version "2.7.0"
   resolved "https://registry.yarnpkg.com/@sincpro/criteria-react/-/criteria-react-2.7.0.tgz#f384a6e3e42079b7732ad0adbf8a5e54eb75e362"
   integrity sha512-2aQIeeH9v+UsFOxFNkVIRVl2TqyEorJ0iTAFhTajBPRWNDm9d37Uf/L9UTIPRGeEf5mLRLuB8BckI+fhWmhKWw==
 
-"@sincpro/criteria@^2.8.0":
-  version "2.8.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.8.0.tgz#b2ce32667f3d274ba2ea8719b25ce71d1fb67908"
-  integrity sha512-8JM9Y/A2TB4t2w9bpL3YJEjq8uek7Urfzw425xmUMNdz4xjl2Cd+0l++flGWx0MIu9ckQ2/zplnedR20fgnxlQ==
+"@sincpro/criteria@^2.8.3":
+  version "2.8.3"
+  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.8.3.tgz#8bf55793b046bb88c635cd733e40519ca0244926"
+  integrity sha512-otEYb3j83J1fJsPv8Hv20eQtQhGwwdA9sbQ4RArfLqzR9LNWK1j3c8EtJcmRBKMuTpgB/pbczT9s+YWOFwASkw==
 
 "@sincpro/web-composer@^1.10.1":
   version "1.10.2"

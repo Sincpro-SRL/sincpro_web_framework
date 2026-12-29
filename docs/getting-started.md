@@ -38,7 +38,8 @@ contract's, and each generated entity carries its own (`meta`): a face that impo
 its model, with nothing to declare and no contract to download. An answer says only its
 `model_version`, and nothing reads a model at runtime. `metas` (on `SincproApp`,
 `FrameworkProvider` or `ModelDefinitions`) only replaces one. A form computes a published formula itself and asks the server
-for a preview only when a change reaches something it cannot answer.
+for a preview only when a change reaches something it cannot answer: a field with no formula, or one
+that adds up lines the record did not bring.
 
 ## 3. The entities
 

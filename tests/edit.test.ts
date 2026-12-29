@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   defineMeta,
   field,
+  installTimeZone,
   memoryTransport,
   readRecord,
   restOperations,
@@ -29,7 +30,7 @@ import {
 } from "@sincpro/web-framework";
 import { carriedOf } from "@sincpro/web-framework/core/edit";
 import { outOfReach, proposedOf, typedToAsk } from "@sincpro/web-framework/core/reach";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { restEntity } from "../stories/support/entidad";
 import { eventoMeta, servidorVentas } from "../stories/support/servidor";
@@ -57,6 +58,57 @@ test("readonly_when: the payment of a posted invoice is not edited", () => {
     fieldStateOf(facturaMeta, "payment", { ...factura, state: "posted" }).readonly,
     true,
   );
+});
+
+/** A task: its reason is asked for once it is late, its note is its owner's to write, and the
+ *  place is shown from the day it starts. */
+const taskMeta = defineMeta({
+  aggregate: "Task",
+  identity: "id",
+  fields: {
+    id: field.text(),
+    due: field.date(),
+    starts_at: field.datetime(),
+    reason: {
+      ...field.text(),
+      required_when: { field: "due", operator: "<", value: { $: "today" } },
+    },
+    place: {
+      ...field.text(),
+      visible_when: { field: "starts_at", operator: "<=", value: { $: "today" } },
+    },
+    note: {
+      ...field.text(),
+      readonly_when: {
+        field: "owner",
+        operator: "!=",
+        value: { $: "context", key: "user_id" },
+      },
+    },
+  },
+});
+
+test("«today» in a hint is the day it is where the business is, not in Greenwich", () => {
+  installTimeZone("America/La_Paz");
+  // Ten at night of the 9th in La Paz: the 10th already began in Greenwich.
+  vi.useFakeTimers({ now: new Date("2026-03-10T02:00:00Z") });
+  try {
+    const due = (day: string) => fieldStateOf(taskMeta, "reason", { due: day }).required;
+    assert.deepEqual([due("2026-03-08"), due("2026-03-09")], [true, false]);
+    // Midnight of the 9th, there, is four in the morning in Greenwich.
+    const starts = (at: string) => fieldStateOf(taskMeta, "place", { starts_at: at }).visible;
+    assert.equal(starts("2026-03-09T04:00:00Z"), true);
+    assert.equal(starts("2026-03-09T04:00:01Z"), false);
+  } finally {
+    vi.useRealTimers();
+    installTimeZone(undefined);
+  }
+});
+
+test("a hint over what only the server knows does not hold here: its word says it", () => {
+  assert.equal(fieldStateOf(taskMeta, "note", { owner: "ana" }).readonly, false);
+  const said = { note: { readonly: true } };
+  assert.equal(fieldStateOf(taskMeta, "note", { owner: "ana" }, said).readonly, true);
 });
 
 test("the server's word on a field wins over the hint", () => {

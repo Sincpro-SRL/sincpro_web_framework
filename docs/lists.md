@@ -37,6 +37,8 @@ what the database could sum in one statement.
 
 - **Nothing is computed on the page.** Every gesture is a [criteria](https://github.com/Sincpro-SRL/sincpro_criteria)
   the server answers: search, filter, order, group, count, sums and the pivot.
+- **A date and time is written on the clock in use.** What a person types in the filter builder
+  travels as the instant it is, and a filter that holds one opens in the builder on that clock.
 - **One page on screen.** A list holds one page and walks the server's cursor; «load more» stops
   at a ceiling and asks to narrow the search; the count is the server's, capped.
 - **Three levels.** `EntityList listing={…} columns={…}` draws everything; its parts

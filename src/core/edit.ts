@@ -30,6 +30,20 @@ export function defaultsOf(meta: Meta | null | undefined): AnyRecord {
 }
 
 /**
+ * What a record that does not exist yet holds in each field nobody wrote: no lines, no value.
+ *
+ * Context: a stored record that lacks its lines did not bring them, and nobody here can add them
+ * up; a new one has none, and their sum is zero. Over this, a formula reads the second.
+ *
+ *     nothingOf(orderMeta)  ->  { id: null, customer_id: null, lines: [], discount: null }
+ */
+export function nothingOf(meta: Meta | null | undefined): AnyRecord {
+  return Object.fromEntries(
+    Object.entries(meta?.fields ?? {}).map(([name, field]) => [name, field.many ? [] : null]),
+  );
+}
+
+/**
  * What a create sends: every value on screen the caller may write. A field the model marks
  * `readonly` is the server's to fill (the number, the totals), and an empty one is left for
  * the server's own default — never sent as `""`.

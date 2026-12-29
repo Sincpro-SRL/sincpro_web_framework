@@ -1,6 +1,7 @@
 import {
   type Draft,
   type Entity,
+  isCollection,
   type MetaStore,
   newEntityId,
   type OperationTransport,
@@ -17,13 +18,14 @@ import {
   creationOf,
   defaultsOf,
   editedOf,
+  nothingOf,
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
 import { changeAt, fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
 import type { FieldStates } from "@sincpro/web-framework/core/fieldState";
 import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { linesAnswered } from "@sincpro/web-framework/core/lines";
+import { editableLines, linesAnswered } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
 import {
@@ -520,13 +522,18 @@ export class RecordSession<T extends AnyRecord> {
   private ask(typed: AnyRecord, names: readonly string[]): void {
     const { shown, meta, isNew } = this;
     const { computed } = this.now;
-    const { here, reaching } = reachOf(meta, { ...shown, ...typed }, names);
-    if (Object.keys(here).length > 0) this.put({ computed: { ...computed, ...here } });
+    // What the form shows: with what was typed, what the server proposed and what was computed.
+    const held = { ...(isNew ? nothingOf(meta) : null), ...shown, ...computed, ...typed };
+    const { here, reaching } = reachOf(meta, held, names);
+    const isComputed = Object.keys(here).length > 0;
+    if (isComputed) this.put({ computed: { ...computed, ...here } });
     const { entity, operations } = this.source;
     const preview = entity.operations.preview;
-    if (preview === undefined || reaching.length === 0 || this.sent !== null) return;
-    // With them, what the question this one replaces had not answered.
+    // With them, what the question this one replaces had not answered: one on its way was asked
+    // of the form before this change, and its answer would undo what was just computed here.
     const asked = [...this.unasked.filter((name) => !reaching.includes(name)), ...reaching];
+    const isMoved = isComputed || reaching.length > 0;
+    if (preview === undefined || !isMoved || asked.length === 0 || this.sent !== null) return;
     this.unasked = asked;
     // With what was typed, what the server proposed for a field a person writes: it is what the
     // form shows, and the next answer is computed over it.
@@ -558,13 +565,16 @@ export class RecordSession<T extends AnyRecord> {
     const moved: AnyRecord = {};
     for (const [name, value] of Object.entries(fresh)) {
       const before = sent[name];
+      const isList = Array.isArray(value) || isCollection(value);
+      const lines = isList ? editableLines(value) : null;
       // It answers what these fields reach, and what it leaves out is as it was sent: what
       // another field moved before stays.
-      if (!Array.isArray(value) || !Array.isArray(before)) moved[name] = value;
-      // A list the form sent (the lines) comes back computed — subtotals — as a whole: it takes
-      // the place of what was typed, each line keeping its key by position (a new line has no id
-      // to be found by). A list typed again meanwhile is left alone.
-      else if (typed[name] === before) typed[name] = linesAnswered(before, value);
+      if (lines === null || !Array.isArray(before)) moved[name] = value;
+      // A list the form sent (the lines) comes back computed — subtotals — as a whole, bare or as
+      // the collection the model declares: it takes the place of what was typed, each line
+      // keeping its key by position (a new line has no id to be found by). A list typed again
+      // meanwhile is left alone.
+      else if (typed[name] === before) typed[name] = linesAnswered(before, lines);
     }
     this.put({
       typed,

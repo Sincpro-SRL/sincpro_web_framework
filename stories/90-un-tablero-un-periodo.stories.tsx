@@ -113,17 +113,17 @@ async function cifra(canvas: ReturnType<typeof within>, label: string): Promise<
   return region.querySelector('[data-ui="board.stat.value"]')?.textContent ?? "";
 }
 
-/** The range a question asked over `field`: its `between` value, or nothing. */
-function rangoPreguntado(criteria: Criteria<AnyRecord>, field: string): unknown {
+/** The ends of the range a question asked over `field`: from which day, and up to which. */
+function rangoPreguntado(criteria: Criteria<AnyRecord>, field: string): unknown[] {
   const found: unknown[] = [];
   const walk = (node: unknown) => {
     if (node === null || typeof node !== "object") return;
     const one = node as Record<string, unknown>;
-    if (one["field"] === field && one["operator"] === "between") found.push(one["value"]);
+    if (one["field"] === field) found.push(one["operator"], one["value"]);
     for (const value of Object.values(one)) walk(value);
   };
   walk(criteria.selection);
-  return found[0];
+  return found;
 }
 
 export const CambiarElPeriodoReleeCadaPieza: Story = {
@@ -154,7 +154,8 @@ export const CambiarElPeriodoReleeCadaPieza: Story = {
     await waitFor(async () =>
       expect(await cifra(canvas, "Facturas emitidas")).toBe(String(facturasEn("s2"))),
     );
-    const segundo = rangoDe("s2");
+    // Its two days, both whole: from the first up to the day after the last.
+    const segundo = [">=", "2026-07-01", "<", "2027-01-01"];
     const porFactura = preguntas.filter((p) => p.route === "/facturas");
     const porPago = preguntas.filter((p) => p.route === "/pagos");
     await expect(porFactura.length).toBeGreaterThan(0);

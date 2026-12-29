@@ -1,4 +1,11 @@
-import { type AnyRecord, type Expression, matches, type Meta } from "@sincpro/criteria";
+import { timeZoneNow } from "@sincpro/client-framework";
+import {
+  type AnyRecord,
+  type Expression,
+  InvalidCriteria,
+  matches,
+  type Meta,
+} from "@sincpro/criteria";
 import { fieldAt } from "@sincpro/web-framework/core/fieldPlace";
 import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
 
@@ -28,9 +35,19 @@ export type ServerFieldState = Partial<FieldState> & {
 /** What a server preview said, by field. */
 export type FieldStates = Readonly<Record<string, ServerFieldState>>;
 
+/**
+ * Whether a hint holds over the values on screen, as the server tells it: «today» is the day it is
+ * on the clock in use, and one that asks what only the server has — its context: who is asking, for
+ * which company — does not hold. The server's word says that one; it is no reason to break a form.
+ */
 function holds(values: AnyRecord, condition: unknown, meta: Meta): boolean {
   if (condition === null || condition === undefined) return false;
-  return matches(values, condition as Expression, meta);
+  try {
+    return matches(values, condition as Expression, meta, { timeZone: timeZoneNow() });
+  } catch (error) {
+    if (error instanceof InvalidCriteria) return false;
+    throw error;
+  }
 }
 
 /**

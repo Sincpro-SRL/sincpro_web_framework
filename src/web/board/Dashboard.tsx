@@ -26,7 +26,7 @@
  * map — inside the same board; and web-ui's `Board` below them, for a board with no period.
  */
 
-import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import { type Entity, type EntityOperations, isDay } from "@sincpro/client-framework";
 import {
   type AnyRecord,
   type Criteria,
@@ -75,12 +75,33 @@ export function useBoardPeriod(): BoardPeriod | null {
   return useContext(Scope);
 }
 
-/** The cut a period makes on a field: `field between range`. */
+/**
+ * The cut a period makes on a field: between the ends the server gives the one it names, and from
+ * the first of two days up to the day after the last.
+ *
+ * Context: a day asked of a date and time is its midnight, so `between` two days read the last one
+ * up to its first instant, and a board of «June» left the 30th out. Up to the day after, it is
+ * whole over a date and over a date and time alike.
+ *
+ *     periodCut({ id: "june", label: "June", range: ["2026-06-01", "2026-06-30"] }, "sent_at")
+ *       ->  { all: [ sent_at >= "2026-06-01", sent_at < "2026-07-01" ] }
+ */
 export function periodCut<T extends AnyRecord>(
   period: BoardPeriod,
   over: string,
 ): Expression<T> {
-  return { field: over, operator: "between", value: period.range } as Expression<T>;
+  const { range } = period;
+  if ("$" in range || !isDay(range[1]))
+    return { field: over, operator: "between", value: range } as Expression<T>;
+  const [first, last] = range;
+  // In UTC, where every day has 24 hours.
+  const next = new Date(Date.parse(last) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return {
+    all: [
+      { field: over, operator: ">=", value: first },
+      { field: over, operator: "<", value: next },
+    ],
+  } as Expression<T>;
 }
 
 /** What a tile reads: its own cut, and the date the board's period cuts it on. */

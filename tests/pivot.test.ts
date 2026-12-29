@@ -124,3 +124,55 @@ test("a relation's groups are named by what the server sent, and a hidden one is
   // A month stays the period even if a display came with it.
   assert.deepEqual(pivot.rows.keys, [["2026-09"], ["2026-11"], [""]]);
 });
+
+test("two groups that read the same are two rows, each with its own figures", () => {
+  // Two customers of one name, and two more the caller may not read.
+  const customers = [
+    { ...bucket("customer", "c1", 3, [bucket("state", "paid", 3)]), display: "Juan Pérez" },
+    { ...bucket("customer", "c2", 5, [bucket("state", "paid", 5)]), display: "Juan Pérez" },
+    { ...bucket("customer", "c3", 1, [bucket("state", "draft", 1)]), display: null },
+    { ...bucket("customer", "c4", 2, [bucket("state", "paid", 2)]), display: null },
+  ];
+  const byCustomer = pivotOf({
+    crossed: customers,
+    byColumn,
+    rows: { field: "customer" },
+    columns: { field: "state" },
+    measures: ["amount_total"],
+    meta: facturaMeta,
+    locale: "es",
+  });
+  const { keys } = byCustomer.rows;
+  assert.deepEqual(
+    keys.map((key) => byCustomer.rowTotal?.(key)?.count),
+    [3, 5, 1, 2],
+  );
+  assert.deepEqual(
+    keys.map((key) => byCustomer.cell(key, ["Pagada"])?.count),
+    [3, 5, undefined, 2],
+  );
+  assert.deepEqual(keys.slice(0, 2), [["Juan Pérez"], ["Juan Pérez (2)"]]);
+
+  // The same down the columns, whichever question brings each group.
+  const acrossCustomers = pivotOf({
+    crossed: [bucket("state", "paid", 10, [customers[1]!, customers[0]!])],
+    byColumn: customers,
+    rows: { field: "state" },
+    columns: { field: "customer" },
+    measures: ["amount_total"],
+    meta: facturaMeta,
+    locale: "es",
+  });
+  assert.deepEqual(
+    acrossCustomers.columns.keys.map((key) => [
+      acrossCustomers.cell(["Pagada"], key)?.count,
+      acrossCustomers.columnTotal?.(key)?.count,
+    ]),
+    [
+      [3, 3],
+      [5, 5],
+      [undefined, 1],
+      [undefined, 2],
+    ],
+  );
+});

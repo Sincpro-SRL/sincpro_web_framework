@@ -4,6 +4,38 @@ How this package is built: **every use case is a Storybook story with its `play`
 runs them with vitest in a real Chrome), and every piece of `core/` has its test in `tests/`.
 What a case cannot do yet shows up there first, and enters this list.
 
+## One question, one answer (2026-12-28)
+
+`@sincpro/criteria` answers in the browser what the server answers: the days of a filter on the
+clock of whoever asks, decimals digit by digit, groups that open on the records they count. Asking
+the screens the same questions as the server found nine places where one showed another thing. All
+were in the released version, and each has a test that fails without its correction.
+
+- **A total was computed out of what was not there.** A record that came without its lines, or with
+  the first page of them, showed its discount alone as its total. A formula says now when the record
+  in hand does not hold what it reads, and the server's preview answers that one.
+- **A formula read the stored price, not the one on screen** that a preview had just proposed.
+- **An answer on its way undid what was computed meanwhile**: it was asked of the form as it was
+  before the last change. That change asks again, and the older answer is dropped.
+- **Lines answered as a collection** (`{ items, count, cursor }`) were not put in the place of the
+  typed ones: only a bare list was.
+- **«Today» was the day in Greenwich** in a form's rules, an action's `when` and a row's Commands:
+  at 20:00 in La Paz an invoice due that day was already late. It is the day on the clock in use.
+- **A rule that asks who is asking broke the whole form.** The browser cannot tell it, so it does
+  not hold there, and the server's preview says it.
+- **A period of two days lost the last one** over a date and time: `between` reads a day as its
+  midnight. A board of «June» goes from the 1st up to the 1st of July.
+- **The filter builder wrote its times in no zone**, and the server reads those in UTC: «since 10:30»
+  asked in La Paz brought what there was since 6:30. They travel as instants, and a filter that holds
+  one opens in the builder on the clock in use.
+- **Two groups that read the same showed the figures of the last** in a crossing: two customers of
+  one name are two rows, the second with a number.
+- **In client-framework** (sincpro_client_framework#115): `memoryTransport` reads the days of a
+  filter on the caller's clock, and a grouped search brings the first records of each group.
+- **Not done:** a day compared with a date and time is its midnight in the whole language, so
+  «Created = 12/03» finds what was created at 00:00 exactly. Making it the whole day changes what the
+  filters already written answer.
+
 ## Work that takes several steps (from 2026-12-23)
 
 A record had a screen (`RecordScreen`) and N records had one (`ListScreen`); what is being DONE, an
