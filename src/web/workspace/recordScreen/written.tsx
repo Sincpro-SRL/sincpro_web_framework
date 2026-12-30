@@ -2,6 +2,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { partsIn, topOf, writtenIn } from "@sincpro/web-framework/web/parts";
 import { Added } from "@sincpro/web-framework/web/workspace/recordScreen/added";
+import type { RecordMetricsProps } from "@sincpro/web-framework/web/workspace/recordScreen/addition";
 import { Aggregate } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 import { Fields, Sections } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {
@@ -18,7 +19,6 @@ import {
   Audit,
   Metrics,
   Rail,
-  type RecordMetricsProps,
 } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import { Related } from "@sincpro/web-framework/web/workspace/recordScreen/Related";
 import { NextStage, Stages } from "@sincpro/web-framework/web/workspace/recordScreen/stages";

@@ -13,9 +13,11 @@ import type {
   useConversationActivity,
 } from "@sincpro/web-framework/web/record/conversation";
 import type { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
-import type { RecordAddition } from "@sincpro/web-framework/web/workspace/recordScreen/added";
+import type {
+  RecordAddition,
+  RecordMetricsProps,
+} from "@sincpro/web-framework/web/workspace/recordScreen/addition";
 import type { OfferInDock } from "@sincpro/web-framework/web/workspace/recordScreen/dock";
-import type { RecordMetricsProps } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import type { ReloadControlProps, SmartLink } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext } from "react";
 

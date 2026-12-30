@@ -3,9 +3,10 @@
 import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
 import { Isolated } from "@sincpro/web-framework/web/Isolated";
 import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/parts";
+import type { RecordMetricsProps } from "@sincpro/web-framework/web/workspace/recordScreen/addition";
 import { Stages } from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import { type DockMore, type MetricsProps, Record } from "@sincpro/web-ui";
+import { type DockMore, Record } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /** The crumbs that lead back, when the workspace opened it from somewhere. */
@@ -65,12 +66,6 @@ export const Actions = screenPart<{
 export const Smart = screenPart<NoProps>("Smart", (_props, { links }) =>
   links.length === 0 ? null : <Record.Smart links={links} />,
 );
-
-/** What `RecordScreen.Metrics` takes: its figures, and what they are called together. Not `ordered`: the
- *  ones another context adds are no step of a way. */
-export type RecordMetricsProps = Omit<MetricsProps, "children" | "ordered"> & {
-  children?: ReactNode;
-};
 
 /**
  * How the record stands, in figures: a row of its own under the links and the way it goes. After
