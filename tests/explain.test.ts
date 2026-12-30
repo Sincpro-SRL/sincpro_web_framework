@@ -117,6 +117,32 @@ test("an answer that is not a problem still says its status", async () => {
   });
 });
 
+test("a server that broke is told in plain words, without the address that was asked", async () => {
+  const transport = restTransport({ fetch: server(500, "Internal Server Error", []) });
+  await assert.rejects(
+    transport.list("/invoices", { pagination: { limit: 40 } }),
+    (error: unknown) => {
+      assert.match((error as Error).message, /^500 at \/invoices/);
+      assert.deepEqual(explain(error), {
+        heading: "El servidor respondió 500",
+        sentence: "Algo falló en el servidor. Si vuelve a pasar, avisá a soporte.",
+        retryable: true,
+      });
+      return true;
+    },
+  );
+});
+
+test("an adapter's own words about a status are kept", () => {
+  const error = new TransportError(
+    "/invoices",
+    503,
+    null,
+    "Impuestos está en mantenimiento.",
+  );
+  assert.equal(explain(error).sentence, "Impuestos está en mantenimiento.");
+});
+
 /** A Query of the contract, over REST. */
 const query = (identity: string, path: string, entities: string[]) =>
   operation({

@@ -60,8 +60,8 @@ test("readonly_when: the payment of a posted invoice is not edited", () => {
   );
 });
 
-/** A task: its reason is asked for once it is late, its note is its owner's to write, and the
- *  place is shown from the day it starts. */
+/** A task: its reason is asked for once it is late, its note is its owner's to write, the place is
+ *  shown from the day it starts, and its minutes are not changed once that day is over. */
 const taskMeta = defineMeta({
   aggregate: "Task",
   identity: "id",
@@ -69,6 +69,10 @@ const taskMeta = defineMeta({
     id: field.text(),
     due: field.date(),
     starts_at: field.datetime(),
+    minutes: {
+      ...field.integer(),
+      readonly_when: { field: "starts_at", operator: "<", value: { $: "today" } },
+    },
     reason: {
       ...field.text(),
       required_when: { field: "due", operator: "<", value: { $: "today" } },
@@ -95,10 +99,16 @@ test("«today» in a hint is the day it is where the business is, not in Greenwi
   try {
     const due = (day: string) => fieldStateOf(taskMeta, "reason", { due: day }).required;
     assert.deepEqual([due("2026-03-08"), due("2026-03-09")], [true, false]);
-    // Midnight of the 9th, there, is four in the morning in Greenwich.
+    // The 9th, there, goes from four in the morning in Greenwich to four of the 10th.
     const starts = (at: string) => fieldStateOf(taskMeta, "place", { starts_at: at }).visible;
     assert.equal(starts("2026-03-09T04:00:00Z"), true);
-    assert.equal(starts("2026-03-09T04:00:01Z"), false);
+    assert.equal(starts("2026-03-10T04:00:00Z"), false);
+    const over = (at: string) =>
+      fieldStateOf(taskMeta, "minutes", { starts_at: at }).readonly;
+    assert.deepEqual(
+      [over("2026-03-09T03:59:59Z"), over("2026-03-09T04:00:00Z")],
+      [true, false],
+    );
   } finally {
     vi.useRealTimers();
     installTimeZone(undefined);

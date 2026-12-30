@@ -79,9 +79,8 @@ export function useBoardPeriod(): BoardPeriod | null {
  * The cut a period makes on a field: between the ends the server gives the one it names, and from
  * the first of two days up to the day after the last.
  *
- * Context: a day asked of a date and time is its midnight, so `between` two days read the last one
- * up to its first instant, and a board of «June» left the 30th out. Up to the day after, it is
- * whole over a date and over a date and time alike.
+ * Context: up to the day after the last, a period is whole over a date and over a date and time
+ * alike, whatever version of the server reads it.
  *
  *     periodCut({ id: "june", label: "June", range: ["2026-06-01", "2026-06-30"] }, "sent_at")
  *       ->  { all: [ sent_at >= "2026-06-01", sent_at < "2026-07-01" ] }

@@ -29,6 +29,9 @@ import { isRepeatable } from "@sincpro/web-framework/core/repeatable";
  * is to read again before repeating it —, never with the transport's own message. A reading
  * changes nothing (`isRepeatable`): it is said to be out of reach, and offers its retry.
  *
+ * A status with no `Problem` — a server that broke, a proxy in front of it — is said in the copy's
+ * words for the kind its status stands for: `500 at /invoices?criteria=…` tells a person nothing.
+ *
  * `unauthenticated` has a fixed next step too: the server's default guidance for it is English,
  * and appended it mixed two languages in one sentence. Its heading does not assume an expired
  * session — on a sign-in form a 401 answers the credentials just typed.
@@ -77,12 +80,22 @@ export function explain(error: unknown): {
       sentence: [copy.kind[failure.kind], copy.next[failure.kind]].filter(Boolean).join(". "),
       retryable: failure.retryable,
     };
-  if (error instanceof TransportError && error.status !== null)
+  // It answered a status and no `Problem`: a proxy, a server that broke. The transport's message is
+  // the address that was asked; words an adapter gave are kept.
+  if (error instanceof TransportError && error.status !== null) {
+    const isAnAddress = error.message === `${error.status} at ${error.route}`;
+    const kind =
+      failure.kind === "unknown_outcome" && isRepeatable(error)
+        ? "unavailable"
+        : failure.kind;
     return {
       heading: copy.status(error.status),
-      sentence: error.message,
+      sentence: isAnAddress
+        ? [copy.kind[kind], copy.next[kind]].filter(Boolean).join(". ")
+        : error.message,
       retryable: failure.retryable,
     };
+  }
   if (declaresKind(error))
     return {
       heading: copy.kind[failure.kind],

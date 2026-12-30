@@ -23,8 +23,8 @@ were in the released version, and each has a test that fails without its correct
   at 20:00 in La Paz an invoice due that day was already late. It is the day on the clock in use.
 - **A rule that asks who is asking broke the whole form.** The browser cannot tell it, so it does
   not hold there, and the server's preview says it.
-- **A period of two days lost the last one** over a date and time: `between` reads a day as its
-  midnight. A board of «June» goes from the 1st up to the 1st of July.
+- **A period of two days lost the last one** over a date and time. A board of «June» goes from the
+  1st up to the 1st of July.
 - **The filter builder wrote its times in no zone**, and the server reads those in UTC: «since 10:30»
   asked in La Paz brought what there was since 6:30. They travel as instants, and a filter that holds
   one opens in the builder on the clock in use.
@@ -32,9 +32,11 @@ were in the released version, and each has a test that fails without its correct
   one name are two rows, the second with a number.
 - **In client-framework** (sincpro_client_framework#115): `memoryTransport` reads the days of a
   filter on the caller's clock, and a grouped search brings the first records of each group.
-- **Not done:** a day compared with a date and time is its midnight in the whole language, so
-  «Created = 12/03» finds what was created at 00:00 exactly. Making it the whole day changes what the
-  filters already written answer.
+- **A day compared with a date and time is the whole day**, from the release of `@sincpro/criteria`
+  and of the server that take sincpro_framework#542: «Created = 12/03» finds what was created at any time of that day, and a
+  value that says a time is that moment.
+- **A server that breaks is told in plain words**: a failed list said the address of its question
+  (`500 at /invoices?criteria=…`), and says now what happened and what to do.
 
 ## Work that takes several steps (from 2026-12-23)
 
