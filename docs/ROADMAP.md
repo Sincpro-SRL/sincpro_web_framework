@@ -32,8 +32,8 @@ were in the released version, and each has a test that fails without its correct
   one name are two rows, the second with a number.
 - **In client-framework** (sincpro_client_framework#115): `memoryTransport` reads the days of a
   filter on the caller's clock, and a grouped search brings the first records of each group.
-- **A day compared with a date and time is the whole day** in the whole language
-  (sincpro_framework#542): «Created = 12/03» finds what was created at any time of that day, and a
+- **A day compared with a date and time is the whole day**, from the release of `@sincpro/criteria`
+  and of the server that take sincpro_framework#542: «Created = 12/03» finds what was created at any time of that day, and a
   value that says a time is that moment.
 - **A server that breaks is told in plain words**: a failed list said the address of its question
   (`500 at /invoices?criteria=…`), and says now what happened and what to do.
