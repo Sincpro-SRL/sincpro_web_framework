@@ -52,6 +52,7 @@ import {
   Activity,
   Audit,
   Crumbs,
+  Metrics,
   Pager,
   Rail,
   Reload,
