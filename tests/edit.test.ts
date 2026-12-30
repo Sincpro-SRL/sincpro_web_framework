@@ -95,10 +95,10 @@ test("«today» in a hint is the day it is where the business is, not in Greenwi
   try {
     const due = (day: string) => fieldStateOf(taskMeta, "reason", { due: day }).required;
     assert.deepEqual([due("2026-03-08"), due("2026-03-09")], [true, false]);
-    // Midnight of the 9th, there, is four in the morning in Greenwich.
+    // The 9th, there, goes from four in the morning in Greenwich to four of the 10th.
     const starts = (at: string) => fieldStateOf(taskMeta, "place", { starts_at: at }).visible;
     assert.equal(starts("2026-03-09T04:00:00Z"), true);
-    assert.equal(starts("2026-03-09T04:00:01Z"), false);
+    assert.equal(starts("2026-03-10T04:00:00Z"), false);
   } finally {
     vi.useRealTimers();
     installTimeZone(undefined);
