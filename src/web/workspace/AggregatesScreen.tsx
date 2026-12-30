@@ -181,6 +181,8 @@ function Screen<Records extends AggregateRecords>({
     autoReload: undefined,
     addedDrawn,
     links: smart,
+    metrics: undefined,
+    added: [],
     hostActions: () => null,
     offerInDock,
     tellsRefusals: true,

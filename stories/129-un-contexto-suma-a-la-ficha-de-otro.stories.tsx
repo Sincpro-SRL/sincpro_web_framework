@@ -9,7 +9,7 @@ import {
   SincproApp,
   useScreenRecord,
 } from "@sincpro/web-framework";
-import { FormSection } from "@sincpro/web-ui";
+import { FormSection, Metric } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Truck } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
@@ -26,7 +26,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "La factura es de ventas; cómo llega la mercadería lo sabe logística. Logística **suma** a la ficha de la factura (`recordPoint(facturas).add`): un bloque, una acción y un botón con su cuenta. Ventas no importa nada de logística ni abre nada: el lugar es de la entidad. Cada pieza dice al lado de cuál va, y la que se rompe se rompe sola: lo dice en su lugar, se reporta y la ficha sigue.",
+          "La factura es de ventas; cómo llega la mercadería lo sabe logística. Logística **suma** a la ficha de la factura (`recordPoint(facturas).add`): un bloque, una acción, un botón con su cuenta y sus cifras. Ventas no importa nada de logística ni abre nada: el lugar es de la entidad. Cada pieza dice al lado de cuál va, y la que se rompe se rompe sola: lo dice en su lugar, se reporta y la ficha sigue.",
       },
     },
   },
@@ -43,6 +43,11 @@ function Entregas() {
       <p>Cómo llega {record.number}</p>
     </FormSection>
   );
+}
+/** How the invoice stands for logistics, in the record's rail. */
+function LoQueFalta() {
+  const { record } = useScreenRecord(facturas);
+  return <Metric label="Por entregar" value={2} detail={`de ${record.number}`} tone="warn" />;
 }
 const Seguro = () => (
   <FormSection title="Seguro de la carga" columns={1}>
@@ -69,6 +74,7 @@ const logistica: BoundedContextScreens = {
       id: "logistica.entregas",
       Block: Entregas,
       Actions: Programar,
+      Metrics: LoQueFalta,
       links: (factura) => [
         {
           icon: Truck,
@@ -141,6 +147,10 @@ export const LoSumadoSeDibujaSolo: Story = {
     // Counted by the screen, as its own links are.
     const link = await canvas.findByRole("button", { name: /Entregas/ });
     await waitFor(() => expect(link).toHaveTextContent("2"));
+    // Its figure is under the links, before the form.
+    const figure = canvas.getByText("Por entregar");
+    await expect(antes(link, figure)).toBe(true);
+    await expect(antes(figure, entregas)).toBe(true);
 
     programadas.length = 0;
     await userEvent.click(await canvas.findByRole("button", { name: /Programar entrega/ }));
@@ -198,6 +208,26 @@ export const ElPasoDeLaFichaVaPrimero: Story = {
       expect(canvas.queryByRole("button", { name: "Confirmar" })).toBeNull(),
     );
     await expect(programar().className).toBe(llamada);
+  },
+};
+
+/** The sales' figures, written alone: the framework's screen stays, and logistics' go after. */
+const FichaConSusCifras = () => (
+  <RecordScreen entity={facturas}>
+    <RecordScreen.Metrics label="Estado de cuenta">
+      <Metric label="Por cobrar" value="Bs 1.200,00" detail="vence en 5 días" tone="bad" />
+    </RecordScreen.Metrics>
+  </RecordScreen>
+);
+
+export const LasCifrasDeLaFicha: Story = {
+  name: "Las cifras de la ficha, y las de otro contexto",
+  render: () => <Aplicacion ficha={FichaConSusCifras} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const account = await canvas.findByRole("group", { name: "Estado de cuenta" });
+    await expect(account).toHaveTextContent(/Por cobrar.*Por entregar/);
+    await expect(canvas.getByRole("textbox", { name: "Nota" })).toBeVisible();
   },
 };
 

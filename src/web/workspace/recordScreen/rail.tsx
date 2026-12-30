@@ -2,9 +2,10 @@
 
 import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
 import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/parts";
+import { Isolated } from "@sincpro/web-framework/web/Isolated";
 import { Stages } from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
-import { type DockMore, Record } from "@sincpro/web-ui";
+import { type DockMore, type MetricsProps, Record } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /** The crumbs that lead back, when the workspace opened it from somewhere. */
@@ -65,7 +66,46 @@ export const Smart = screenPart<NoProps>("Smart", (_props, { links }) =>
   links.length === 0 ? null : <Record.Smart links={links} />,
 );
 
-/** The band in front of the record. Empty, it draws crumbs, pager, links and actions — and no band at
+/** What `RecordScreen.Metrics` takes: its figures, and how the row reads (web-ui's `Metrics`). */
+export type RecordMetricsProps = Omit<MetricsProps, "children"> & {
+  children?: ReactNode;
+};
+
+/**
+ * How the record stands, in figures: a row of its own under the links and the way it goes. After
+ * them, each on its own, the ones other bounded contexts add (`recordPoint(…).add({ Metrics })`).
+ * Written alone in the screen, it keeps the default screen:
+ *
+ *     <RecordScreen entity={members}>
+ *       <RecordScreen.Metrics label="Account">
+ *         <Metric label="Owes" value="Bs 75,00" onClick={() => open(dues.listRef(unpaid))} />
+ *       </RecordScreen.Metrics>
+ *     </RecordScreen>
+ *
+ * Not on a new record: it does not stand anywhere yet.
+ */
+export const Metrics = screenPart<RecordMetricsProps>(
+  "Metrics",
+  ({ children, ...row }, { reading, added }) => {
+    const others = added.filter((one) => one.Metrics !== undefined);
+    if (reading?.isNew === true || (children === undefined && others.length === 0))
+      return null;
+    return (
+      <Record.Metrics {...row}>
+        {children}
+        {others.map(({ id, Metrics: Figures }) =>
+          Figures === undefined ? null : (
+            <Isolated key={id} id={id} fallback={null}>
+              <Figures />
+            </Isolated>
+          ),
+        )}
+      </Record.Metrics>
+    );
+  },
+);
+
+/** The band in front of the record. Empty, it draws crumbs, pager, links, figures and actions — and no band at
  *  all when none of them has anything to say (an empty one is a blank strip in a modal). */
 export const Rail = screenPart<{ children?: ReactNode }>("Rail", ({ children }, state) => {
   const inside = written(
@@ -76,6 +116,7 @@ export const Rail = screenPart<{ children?: ReactNode }>("Rail", ({ children }, 
         <Pager key="pager" />,
         <Smart key="smart" />,
         state.staged === undefined ? null : <Stages key="stages" {...state.staged} />,
+        <Metrics key="metrics" {...state.metrics} />,
         <Actions key="actions" />,
       ],
       state,

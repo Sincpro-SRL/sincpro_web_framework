@@ -13,6 +13,9 @@ import type {
 } from "@sincpro/web-framework/web/record/conversation";
 import type { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
 import type { OfferInDock } from "@sincpro/web-framework/web/workspace/recordScreen/dock";
+import type { Piece } from "@sincpro/web-framework/core/extension";
+import type { RecordAddition } from "@sincpro/web-framework/web/workspace/recordScreen/added";
+import type { RecordMetricsProps } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import type { ReloadControlProps, SmartLink } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext } from "react";
 
@@ -67,6 +70,11 @@ export type ScreenState = {
   addedDrawn: { current: boolean };
   /** What hangs off the record, opened in the workspace (`links`). */
   links: readonly SmartLink[];
+  /** The figures written at the top of the screen (`Metrics`): a rail that draws its default
+   *  content has them. */
+  metrics: RecordMetricsProps | undefined;
+  /** What other bounded contexts add to the record (`recordPoint`). */
+  added: readonly Piece<RecordAddition<never>>[];
   /** The root record's own `<Action>`s, written in its `Aggregate`: they join the screen's. */
   hostActions: (children: ReactNode) => ReactNode;
   /** What another record of the screen offers in the dock — nothing, once it is gone. `null`
@@ -130,6 +138,8 @@ const NO_SCREEN: ScreenState = {
   autoReload: undefined,
   addedDrawn: { current: true },
   links: [],
+  metrics: undefined,
+  added: [],
   hostActions: () => null,
   offerInDock: null,
   tellsRefusals: false,

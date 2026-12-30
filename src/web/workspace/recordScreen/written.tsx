@@ -16,7 +16,9 @@ import {
   Actions,
   Activity,
   Audit,
+  Metrics,
   Rail,
+  type RecordMetricsProps,
 } from "@sincpro/web-framework/web/workspace/recordScreen/rail";
 import { Related } from "@sincpro/web-framework/web/workspace/recordScreen/Related";
 import { NextStage, Stages } from "@sincpro/web-framework/web/workspace/recordScreen/stages";
@@ -34,6 +36,10 @@ export type WrittenScreen = {
   asked: StagesProps | undefined;
   /** Whether what other contexts add to the record has where to be drawn (`Added`). */
   drawsAdded: boolean;
+  /** The figures written at the top (`Metrics`), for a rail that draws its default content. */
+  metrics: RecordMetricsProps | undefined;
+  /** Whether the figures other contexts add have where to be drawn (`Metrics`). */
+  drawsMetrics: boolean;
   /** The `<Action>`s written in its `Actions`. */
   actions: ReactNode;
 };
@@ -72,15 +78,16 @@ const addsActions = (one: ReactElement) =>
 
 /** What adds to the default screen instead of taking its place. */
 const contributes = (one: ReactElement) =>
-  one.type === Notice || one.type === Stages || addsActions(one);
+  one.type === Notice || one.type === Stages || one.type === Metrics || addsActions(one);
 
 /**
  * Reads what a screen wrote.
  *
- * 1. Nothing, or only what adds to it — actions, notices, the way it goes —: the default screen.
+ * 1. Nothing, or only what adds to it — actions, notices, figures, the way it goes —: the default
+ *    screen.
  *    Nothing too when its only part is under a condition that does not hold: never a blank record.
  * 2. Anything else is the whole tree, less what its root takes to where it is drawn: the actions
- *    and the way, written at the top, go in the rail.
+ *    the way and the figures, written at the top, go in the rail.
  * Final: a paper that draws its default content opens with what the next stage asks for; one
  * written by hand asks only where it writes `NextStage` — else its form keeps those fields.
  */
@@ -89,6 +96,10 @@ export function readRecordScreen(children: ReactNode): WrittenScreen {
   const isDefault = top.every(contributes);
   const way = top.find((one) => one.type === Stages) as ReactElement<StagesProps> | undefined;
   const staged = way?.props;
+  const figures = top.find((one) => one.type === Metrics) as
+    ReactElement<RecordMetricsProps> | undefined;
+  const hasDefaultRail =
+    isDefault || top.some((one) => one.type === Rail && childrenOf(one) === undefined);
   const hasDefaultPaper =
     isDefault || top.some((one) => one.type === Paper && childrenOf(one) === undefined);
   // An ordinary component, found as it was written: by its type, like a part.
@@ -104,33 +115,40 @@ export function readRecordScreen(children: ReactNode): WrittenScreen {
         {DEFAULT_SCREEN}
       </>
     ) : (
-      withItsWay(
-        top.filter((one) => !addsActions(one) && one.type !== Stages),
-        way,
+      inTheRail(
+        inTheRail(
+          top.filter(
+            (one) => !addsActions(one) && one.type !== Stages && one.type !== Metrics,
+          ),
+          way,
+        ),
+        figures,
       )
     ),
     staged,
     asked: (hasDefaultPaper ? staged : undefined) ?? nextStage,
     drawsAdded: hasDefaultPaper || partsIn(children, Added as never).length > 0,
+    metrics: figures?.props,
+    drawsMetrics: hasDefaultRail || partsIn(children, Metrics).length > 0,
     actions: writtenIn(children, Actions, [Aggregate, Summary, Related]),
   };
 }
 
 /**
- * A tree written by hand with its way (`Stages`) at the top: the bar goes in the rail, the only
- * place web-ui looks for it.
+ * A tree written by hand with its way (`Stages`) or its figures (`Metrics`) at the top: they go in
+ * the rail, the only place web-ui looks for them.
  *
- * 1. No rail written: the bar brings one.
- * 2. A rail that draws its default content already has it, and one that writes `Stages` said where.
+ * 1. No rail written: the part brings one.
+ * 2. A rail that draws its default content already has it, and one that writes it said where.
  * Final: any other rail gets it after what it wrote.
  */
-function withItsWay(tree: ReactElement[], way: ReactElement | undefined): ReactElement[] {
-  if (way === undefined) return tree;
+function inTheRail(tree: ReactElement[], part: ReactElement | undefined): ReactElement[] {
+  if (part === undefined) return tree;
   const rail = tree.find((one) => one.type === Rail || one.type === Record.Rail);
-  if (rail === undefined) return [<Rail key="way">{way}</Rail>, ...tree];
+  if (rail === undefined) return [<Rail key="rail">{part}</Rail>, ...tree];
   const inside = childrenOf(rail);
-  if ((rail.type === Rail && inside === undefined) || partsIn(inside, Stages).length > 0)
-    return tree;
-  const withTheBar = cloneElement(rail, undefined, inside, way);
-  return tree.map((one) => (one === rail ? withTheBar : one));
+  const isThere = topOf(inside).some((one) => one.type === part.type);
+  if ((rail.type === Rail && inside === undefined) || isThere) return tree;
+  const withThePart = cloneElement(rail, undefined, inside, part);
+  return tree.map((one) => (one === rail ? withThePart : one));
 }
