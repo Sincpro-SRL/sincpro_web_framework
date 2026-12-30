@@ -66,8 +66,9 @@ export const Smart = screenPart<NoProps>("Smart", (_props, { links }) =>
   links.length === 0 ? null : <Record.Smart links={links} />,
 );
 
-/** What `RecordScreen.Metrics` takes: its figures, and how the row reads (web-ui's `Metrics`). */
-export type RecordMetricsProps = Omit<MetricsProps, "children"> & {
+/** What `RecordScreen.Metrics` takes: its figures, and what they are called together. Not `ordered`: the
+ *  ones another context adds are no step of a way. */
+export type RecordMetricsProps = Omit<MetricsProps, "children" | "ordered"> & {
   children?: ReactNode;
 };
 

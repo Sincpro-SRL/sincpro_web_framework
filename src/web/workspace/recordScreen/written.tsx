@@ -99,7 +99,7 @@ export function readRecordScreen(children: ReactNode): WrittenScreen {
   const figures = top.find((one) => one.type === Metrics) as
     ReactElement<RecordMetricsProps> | undefined;
   const hasDefaultRail =
-    isDefault || top.some((one) => one.type === Rail && childrenOf(one) === undefined);
+    isDefault || top.some((one) => one.type === Rail && (childrenOf(one) ?? null) === null);
   const hasDefaultPaper =
     isDefault || top.some((one) => one.type === Paper && childrenOf(one) === undefined);
   // An ordinary component, found as it was written: by its type, like a part.
@@ -148,7 +148,7 @@ function inTheRail(tree: ReactElement[], part: ReactElement | undefined): ReactE
   if (rail === undefined) return [<Rail key="rail">{part}</Rail>, ...tree];
   const inside = childrenOf(rail);
   const isThere = topOf(inside).some((one) => one.type === part.type);
-  if ((rail.type === Rail && inside === undefined) || isThere) return tree;
+  if ((rail.type === Rail && (inside ?? null) === null) || isThere) return tree;
   const withThePart = cloneElement(rail, undefined, inside, part);
   return tree.map((one) => (one === rail ? withThePart : one));
 }
