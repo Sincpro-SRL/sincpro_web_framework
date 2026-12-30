@@ -44,7 +44,7 @@ the forgotten one shows late: a list with rows and no columns.
 
 - **The place of a record is its entity's.** `recordPoint(members)` needs nothing from the members'
   context but the entity: no screen opens it, and the framework's own record screen already draws it.
-- **What a place takes is its type.** `recordPoint` takes a `Block`, `Actions` and `links`; a prop it
+- **What a place takes is its type.** `recordPoint` takes a `Block`, `Actions`, `Metrics` and `links`; a prop it
   does not know does not compile. The place is never looked up by a string.
 - **It is data until the application is given it.** `add` returns a value; a bounded context lists its
   own, and the application lists its bounded contexts. Read that list and you know what is there.

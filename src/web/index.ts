@@ -272,10 +272,11 @@ export {
   RecordScreen,
   type RecordScreenProps,
 } from "@sincpro/web-framework/web/workspace/RecordScreen";
-export {
-  type RecordAddition,
-  recordPoint,
-} from "@sincpro/web-framework/web/workspace/recordScreen/added";
+export { recordPoint } from "@sincpro/web-framework/web/workspace/recordScreen/added";
+export type {
+  RecordAddition,
+  RecordMetricsProps,
+} from "@sincpro/web-framework/web/workspace/recordScreen/addition";
 export type { RecordAggregateProps } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 export type { RecordAudit } from "@sincpro/web-framework/web/workspace/recordScreen/authorship";
 export type { FieldDrawn } from "@sincpro/web-framework/web/workspace/recordScreen/fields";

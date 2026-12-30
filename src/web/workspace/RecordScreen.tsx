@@ -52,6 +52,7 @@ import {
   Activity,
   Audit,
   Crumbs,
+  Metrics,
   Pager,
   Rail,
   Reload,
@@ -150,6 +151,7 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   // What other bounded contexts know about it: their blocks, their actions and their links.
   const added = useRecordAdditions(entity, stored);
   const addedDrawn = useLeftOut(entity, added.pieces, written.drawsAdded);
+  useLeftOut(entity, added.pieces, written.drawsMetrics, "Metrics");
   const smart = useSmartLinks(
     stored === undefined ? [] : [...filled(links?.(stored) ?? []), ...added.links],
     (ref) => api.open(ref),
@@ -199,6 +201,8 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
     talk: activityOf(talk),
     addedDrawn,
     links: smart,
+    metrics: written.metrics,
+    added: added.pieces,
   };
   // It is about its record: the aggregates of a screen around it are not its blocks'.
   return (
@@ -256,6 +260,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Pager,
   Reload,
   Smart,
+  Metrics,
   Stages,
   NextStage,
   Actions,

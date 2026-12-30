@@ -53,14 +53,14 @@ DRAWN is web-ui's: `Notices` and `Advice` are the record's notices (`Record.Noti
 the top or in the paper — the blocking one stays in view between the rail and the paper, the rest
 gather in the rail's indicator; none goes among the fields.
 
-| Root           | At its top                                       | Inside                                                                                                                           |
-| -------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Actions` · `Paper`: `Notices`, `Problems`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                        |
+| Root           | At its top                                       | Inside                                                                                                                                      |
+| -------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Metrics`, `Actions` · `Paper`: `Notices`, `Problems`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
+| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                                   |
 
 **What a tree CONTRIBUTES adds; what it lays out replaces.** `EntityList.RowActions`,
 `.SelectionActions`, `.Metrics`, `.Column` — and `.Actions` / `RecordScreen.Actions` with
-`<Action>`s inside — are contributions: written alone in the root, the default tree stays and
+`<Action>`s inside, `RecordScreen.Metrics` — are contributions: written alone in the root, the default tree stays and
 they are added to it. Writing a region (`Bar`, `Table`, `Rail`, `Paper`) is still writing the
 whole tree. See §1b.
 
@@ -432,6 +432,11 @@ None of them fits: `grouping` takes a function, given the same sections and `run
 The test for a block's heading: is it a Command on a record — «Approve», «Reset the password»? Then it is
 the dock's, even when the record is another one of the screen. A card is the exception, because
 the record behind it is not on the screen: its buttons are drawn in it and only there.
+
+**How much, now, is a metric.** A smart button says how many there ever were and leads to all of them; a
+metric says how the record stands — «Owes Bs 75,00» — and leads to the ones it counts. They go in the rail,
+under the links, never among the fields, where a figure reads as something to fill:
+`RecordScreen.Metrics`, and `recordPoint(members).add({ Metrics })` for what another context knows.
 
 **Embedding does not replace the smart button.** A paid due shows its payment on the page AND keeps
 «Its payment», which opens it whole: the block answers the question, the link goes on from there.

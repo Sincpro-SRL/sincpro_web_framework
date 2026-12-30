@@ -10,10 +10,8 @@ import {
   LifecycleButtons,
   useRecordLifecycleActions,
 } from "@sincpro/web-framework/web/record/RecordLifecycle";
-import {
-  AddedActions,
-  type RecordAddition,
-} from "@sincpro/web-framework/web/workspace/recordScreen/added";
+import { AddedActions } from "@sincpro/web-framework/web/workspace/recordScreen/added";
+import type { RecordAddition } from "@sincpro/web-framework/web/workspace/recordScreen/addition";
 import { useStatus } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
 import { besideTheScreens } from "@sincpro/web-framework/web/workspace/recordScreen/dock";
 import type { ScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";

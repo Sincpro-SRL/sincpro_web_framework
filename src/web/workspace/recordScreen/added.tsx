@@ -7,24 +7,14 @@ import {
   extensionPoint,
   type Piece,
 } from "@sincpro/web-framework/core/extension";
-import { filled, type Hole } from "@sincpro/web-framework/core/holes";
+import { filled } from "@sincpro/web-framework/core/holes";
 import { useAdded } from "@sincpro/web-framework/react/additions";
 import { Isolated } from "@sincpro/web-framework/web/Isolated";
+import type { RecordAddition } from "@sincpro/web-framework/web/workspace/recordScreen/addition";
 import type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import type { SmartLink } from "@sincpro/web-ui";
-import { type ComponentType, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-
-/** What another bounded context adds to a record's screen: any of the three. */
-export type RecordAddition<T extends AnyRecord = AnyRecord> = {
-  /** Drawn in the paper, where the screen writes `RecordScreen.Added`. It reads the record with
-   *  `useScreenRecord(entity)`, and draws nothing for whoever may not see it. */
-  Block?: ComponentType | undefined;
-  /** Its `<Action>`s on the record, after the screen's own. */
-  Actions?: ComponentType | undefined;
-  /** What hangs off the record, after the screen's own (`RecordScreen links`). */
-  links?: ((record: T) => readonly (SmartLink | RelatedLink | Hole)[]) | undefined;
-};
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 /**
  * The place every record's screen has for what other bounded contexts know about it.
@@ -35,6 +25,7 @@ export type RecordAddition<T extends AnyRecord = AnyRecord> = {
  *         id: "billing.dues",
  *         Block: Dues,                    // reads it with useScreenRecord(members)
  *         Actions: RegisterPayment,       // draws its <Action>s
+ *         Metrics: Balance,               // draws its <Metric>s
  *         links: (member) => [{ icon: Receipt, label: "Payments", list: payments, where: … }],
  *       }),
  *     ];
@@ -125,22 +116,26 @@ export function Added() {
 
 const said = new Set<string>();
 
-/** Says once whose blocks a paper written by hand leaves out: it writes no `Added`. */
+/** Where each thing another context adds is drawn, when the screen is written by hand. */
+const PLACE = { Block: "Added", Metrics: "Metrics" } as const;
+
+/** Says once whose `kind` a screen written by hand leaves out: it writes no place for it. */
 export function useLeftOut(
   entity: Entity,
   pieces: readonly Piece<RecordAddition<never>>[],
   written: boolean,
+  kind: keyof typeof PLACE = "Block",
 ): { current: boolean } {
   const drawn = useRef(false);
   useEffect(() => {
     if (written || drawn.current) return;
-    const left = pieces.filter((one) => one.Block !== undefined).map((one) => one.id);
-    const key = `${entity.key} ${left.join(" ")}`;
+    const left = pieces.filter((one) => one[kind] !== undefined).map((one) => one.id);
+    const key = `${entity.key} ${kind} ${left.join(" ")}`;
     if (left.length === 0 || said.has(key)) return;
     said.add(key);
     console.warn(
-      `[web-framework] ${left.join(", ")} add to the record of "${entity.key}", and its screen writes no <RecordScreen.Added />: they are not drawn.`,
+      `[web-framework] ${left.join(", ")} add to the record of "${entity.key}", and its screen writes no <RecordScreen.${PLACE[kind]} />: they are not drawn.`,
     );
-  }, [entity, pieces, written]);
+  }, [entity, pieces, written, kind]);
   return drawn;
 }
