@@ -1,8 +1,8 @@
 "use client";
 
 import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
-import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/parts";
 import { Isolated } from "@sincpro/web-framework/web/Isolated";
+import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/parts";
 import { Stages } from "@sincpro/web-framework/web/workspace/recordScreen/stages";
 import { screenPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { type DockMore, type MetricsProps, Record } from "@sincpro/web-ui";
