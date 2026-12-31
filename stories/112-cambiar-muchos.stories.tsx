@@ -84,6 +84,10 @@ export const UnaNotaEnTres: Story = {
     const { canvas, page, ventana } = await cambiar(canvasElement, 3);
     const aplicar = ventana.getByRole("button", { name: "Cambiar en 3" });
     await expect(aplicar).toBeDisabled();
+    // Several may be changed: which one is the first thing it asks.
+    await waitFor(() =>
+      expect(ventana.getByRole("button", { name: /^(?!Copiar).*Dato/ })).toHaveFocus(),
+    );
     await userEvent.type(ventana.getByRole("textbox", { name: "Nota" }), "Revisar");
     await userEvent.click(aplicar);
     await expect(await ventana.findByText("3 hechos")).toBeInTheDocument();
@@ -211,7 +215,10 @@ export const UnaParteDeUnValor: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Cambiar un dato…" }));
     const page = within(canvasElement.ownerDocument.body);
     const ventana = within(await page.findByRole("dialog", { name: "Cambiar un dato" }));
-    await userEvent.type(ventana.getByRole("textbox", { name: /Número/ }), "0099");
+    await waitFor(() =>
+      expect(ventana.getByRole("textbox", { name: /Número/ })).toHaveFocus(),
+    );
+    await userEvent.keyboard("0099");
     await userEvent.click(ventana.getByRole("button", { name: "Cambiar en 3" }));
     // El del Unión lo escribe el banco: su regla es la del recibo, y se nombra.
     await expect(await ventana.findByText("2 hechos · 1 falló")).toBeInTheDocument();

@@ -144,7 +144,9 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   const reloading = useAutoReload(autoReload, { entity, paused: isUnsaved });
   const talk = useConversationActivity(props.conversation, reading.isNew ? "" : reading.id);
   const openPage = useOpenPage(screen.stored);
-  const cursorFor = useRef(screen.stored);
+  const phone = usePhone(api);
+  // On a phone the cursor brings the keyboard, over what there is to read: the person puts it there.
+  const cursorFor = useRef(phone ? screen.stored : null);
   const [restoredAway, setRestoredAway] = useState(false);
 
   const stored = reading.status === "ready" && !reading.isNew ? reading.record : undefined;
@@ -163,7 +165,6 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
     others,
     close: () => api.close(),
   });
-  const phone = usePhone(api);
   const formStyle = useFormStyle();
   const settings = formStyle === "settings";
 
