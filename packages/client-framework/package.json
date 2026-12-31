@@ -1,0 +1,116 @@
+{
+  "name": "@sincpro/client-framework",
+  "version": "3.15.1",
+  "description": "The client side of sincpro_framework, for every platform: Feature and ApplicationService traced and reported by default, applications made of domains, and the typed client generated from a service's contract. No React, no DOM.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./codegen": {
+      "types": "./dist/codegen/index.d.ts",
+      "default": "./dist/codegen/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    },
+    "./console": {
+      "types": "./dist/observability/adapters/console.d.ts",
+      "default": "./dist/observability/adapters/console.js"
+    },
+    "./opentelemetry": {
+      "types": "./dist/observability/adapters/opentelemetry.d.ts",
+      "default": "./dist/observability/adapters/opentelemetry.js"
+    },
+    "./sentry": {
+      "types": "./dist/observability/adapters/sentry.d.ts",
+      "default": "./dist/observability/adapters/sentry.js"
+    },
+    "./parquet": {
+      "types": "./dist/client/adapters/parquet.d.ts",
+      "default": "./dist/client/adapters/parquet.js"
+    }
+  },
+  "bin": {
+    "sincpro-client": "dist/codegen/entrypoint/cli.js"
+  },
+  "files": [
+    "dist",
+    "MANIFESTO.md",
+    "AGENTS.md",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "sincpro",
+    "sincpro-framework",
+    "ddd",
+    "use-case",
+    "feature",
+    "application-service",
+    "opentelemetry",
+    "codegen"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sincpro-SRL/sincpro_client_framework.git"
+  },
+  "homepage": "https://github.com/Sincpro-SRL/sincpro_client_framework#readme",
+  "bugs": {
+    "url": "https://github.com/Sincpro-SRL/sincpro_client_framework/issues"
+  },
+  "author": "Gutierrez, Andres <andres.gutierrez@sincpro.com.bo>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
+  "prettier": {
+    "printWidth": 94
+  },
+  "peerDependencies": {
+    "@opentelemetry/api": "^1.9.0",
+    "@sincpro/criteria": "^2.8.3",
+    "hyparquet": "^1.32.0",
+    "typescript": ">=5.5 <7"
+  },
+  "peerDependenciesMeta": {
+    "@opentelemetry/api": {
+      "optional": true
+    },
+    "hyparquet": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/context-async-hooks": "3.1.0",
+    "@opentelemetry/sdk-trace": "3.1.0",
+    "@sincpro/criteria": "^2.8.3",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.14.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "hyparquet": "^1.32.0",
+    "prettier": "^3.9.10",
+    "tsc-alias": "^1.9.9",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}
