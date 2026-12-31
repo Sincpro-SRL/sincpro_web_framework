@@ -103,11 +103,10 @@ class MovimientosDelBanco implements RecordService<Movimiento, number> {
 
 function banco() {
   const bancoBoundedContext = new BoundedContext("banco");
-  const movimientos = entityFromService<Movimiento, number>(
-    "banco:movimiento",
-    new MovimientosDelBanco(),
-    { boundedContext: bancoBoundedContext, meta: movimientoMeta },
-  );
+  const movimientos = entityFromService("banco:movimiento", new MovimientosDelBanco(), {
+    boundedContext: bancoBoundedContext,
+    meta: movimientoMeta,
+  });
   return { movimientos, operaciones: boundedContextOperations(bancoBoundedContext) };
 }
 
