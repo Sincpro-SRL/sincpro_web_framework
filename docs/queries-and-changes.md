@@ -70,12 +70,12 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  Command,
   defineMeta,
   entity,
   field,
   memoryTransport,
   operation,
+  Query,
   readPage,
   restOperations,
   servicesWith,
@@ -121,23 +121,23 @@ operations.changed({
 await readPage(operations, invoices, {});
 assert.equal(requests, 2, "a write named the invoices: asked again");
 
-class CommandReadBalance extends Command<number> {
+class QueryBalance extends Query<number> {
   constructor(readonly customer_id: string) {
     super();
   }
 }
 const { Feature } = servicesWith<Record<never, never>>();
 const billing = new BoundedContext("billing");
-billing.feature(CommandReadBalance)(
-  class ReadBalance extends Feature<CommandReadBalance, number> {
+billing.feature(QueryBalance)(
+  class ReadBalance extends Feature<QueryBalance, number> {
     async execute() {
       return 120;
     }
   },
 );
 assert.equal(
-  queryKeyOf(billing, new CommandReadBalance("C-4")),
-  'billing|billing.CommandReadBalance|{"customer_id":"C-4"}',
+  queryKeyOf(billing, new QueryBalance("C-4")),
+  'billing|billing.QueryBalance|{"customer_id":"C-4"}',
 );
 ```
 
@@ -166,12 +166,17 @@ What is live — a message, an interaction, two people on one record — and how
 // an operation: typed by its contract, read again when a write touches its entities
 const due = useServiceQuery(paymentsClient.due.read, { due_id });
 
-// the application's own: its bounded context and its Command, following what it says
-const panel = useServiceQuery(paymentsBoundedContext, new CommandReadPanel(month), {
+// the application's own: its bounded context and its `Query`, following what it says
+const panel = useServiceQuery(paymentsBoundedContext, new QueryPanel(month), {
   follows: [dues],
   enabled: month !== "",
 });
 ```
+
+It is asked by itself, when the screen opens and again after any write to what it follows, so it only
+reads. `useServiceQuery(paymentsClient.due.charge, …)` does not compile: the contract says that it
+writes. Neither does a Command of one's own that does not say it only reads (`extends Query<Answer>`).
+What writes is run on a gesture, with `useServiceCommand`.
 
 `queryOf(…)` is the same query as a value: `prefetchQueries([queryOf(paymentsClient.due.read, {
 due_id })])` reads it on the server that renders the page, and `getQueryData(state,

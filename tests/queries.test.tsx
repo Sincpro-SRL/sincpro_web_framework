@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  Command,
   configureProcess,
   memoryTransport,
+  Query,
   restOperations,
   servicesWith,
   TransportError,
@@ -33,13 +33,13 @@ class Course {
 
 type Courses = { city: string; next: Course[] };
 
-class CommandReadCourses extends Command<Courses> {
+class QueryCourses extends Query<Courses> {
   constructor(readonly city: string) {
     super();
   }
 }
 
-class CommandReadCourse extends Command<string> {
+class QueryCourse extends Query<string> {
   constructor(readonly id: string) {
     super();
   }
@@ -51,9 +51,9 @@ const { Feature } = servicesWith<Record<never, never>>();
 function coursesContext(fail?: unknown) {
   const asked: string[] = [];
   const coursesBoundedContext = new BoundedContext("courses");
-  coursesBoundedContext.feature(CommandReadCourses)(
-    class ReadCourses extends Feature<CommandReadCourses, Courses> {
-      async execute(command: CommandReadCourses) {
+  coursesBoundedContext.feature(QueryCourses)(
+    class ReadCourses extends Feature<QueryCourses, Courses> {
+      async execute(command: QueryCourses) {
         asked.push(command.city);
         if (fail !== undefined) throw fail;
         return {
@@ -63,9 +63,9 @@ function coursesContext(fail?: unknown) {
       }
     },
   );
-  coursesBoundedContext.feature(CommandReadCourse)(
-    class ReadCourse extends Feature<CommandReadCourse, string> {
-      async execute(command: CommandReadCourse) {
+  coursesBoundedContext.feature(QueryCourse)(
+    class ReadCourse extends Feature<QueryCourse, string> {
+      async execute(command: QueryCourse) {
         asked.push(command.id);
         return command.id === "none"
           ? (undefined as unknown as string)
@@ -76,21 +76,21 @@ function coursesContext(fail?: unknown) {
   return { coursesBoundedContext, asked };
 }
 
-test("a query's key is its bounded context, its Command's registered identity and its values", () => {
+test("a query's key is its bounded context, its registered identity and its values", () => {
   const { coursesBoundedContext } = coursesContext();
   const other = new BoundedContext("shop");
 
   assert.equal(
-    queryKeyOf(coursesBoundedContext, new CommandReadCourses("Oruro")),
-    'courses|courses.CommandReadCourses|{"city":"Oruro"}',
+    queryKeyOf(coursesBoundedContext, new QueryCourses("Oruro")),
+    'courses|courses.QueryCourses|{"city":"Oruro"}',
   );
   assert.notEqual(
-    queryKeyOf(coursesBoundedContext, new CommandReadCourses("La Paz")),
-    queryKeyOf(coursesBoundedContext, new CommandReadCourses("Oruro")),
+    queryKeyOf(coursesBoundedContext, new QueryCourses("La Paz")),
+    queryKeyOf(coursesBoundedContext, new QueryCourses("Oruro")),
   );
   assert.notEqual(
-    queryKeyOf(other, new CommandReadCourses("Oruro")),
-    queryKeyOf(coursesBoundedContext, new CommandReadCourses("Oruro")),
+    queryKeyOf(other, new QueryCourses("Oruro")),
+    queryKeyOf(coursesBoundedContext, new QueryCourses("Oruro")),
   );
 });
 
@@ -255,11 +255,9 @@ test("a hydrated Response is kept unless the cache already has the query", () =>
 test("prefetched Responses cross as plain JSON, by query key: data, never instances", async () => {
   const { coursesBoundedContext } = coursesContext();
 
-  const state = await prefetchQueries([
-    [coursesBoundedContext, new CommandReadCourses("Oruro")],
-  ]);
+  const state = await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);
 
-  const key = queryKeyOf(coursesBoundedContext, new CommandReadCourses("Oruro"));
+  const key = queryKeyOf(coursesBoundedContext, new QueryCourses("Oruro"));
   assert.deepEqual(state, {
     [key]: { city: "Oruro", next: [{ id: "C-1", starts: "2026-12-01T13:00:00.000Z" }] },
   });
@@ -269,33 +267,29 @@ test("prefetched Responses cross as plain JSON, by query key: data, never instan
 
 test("a page reads a prefetched Response by its query — its title, its description", async () => {
   const { coursesBoundedContext } = coursesContext();
-  const state = await prefetchQueries([
-    [coursesBoundedContext, new CommandReadCourses("Oruro")],
-  ]);
+  const state = await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);
 
-  const read = getQueryData(state, coursesBoundedContext, new CommandReadCourses("Oruro"));
+  const read = getQueryData(state, coursesBoundedContext, new QueryCourses("Oruro"));
   assert.equal(read?.city, "Oruro");
   assert.equal(
-    getQueryData(state, coursesBoundedContext, new CommandReadCourses("Sucre")),
+    getQueryData(state, coursesBoundedContext, new QueryCourses("Sucre")),
     undefined,
   );
 });
 
-test("a query that fails is left out, with one line naming its Command", async () => {
+test("a query that fails is left out, with one line naming it", async () => {
   const logs = memoryLogger();
   configureProcess({ logger: { engine: logs } });
   const { coursesBoundedContext } = coursesContext(new TypeError("x is undefined"));
 
-  const state = await prefetchQueries([
-    [coursesBoundedContext, new CommandReadCourses("Oruro")],
-  ]);
+  const state = await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);
 
   assert.deepEqual(state, {});
   const lines = logs.records.filter((line) => /read on the server failed/.test(line.message));
   assert.equal(lines.length, 1);
   assert.equal(lines[0]?.level, "warn");
   assert.deepEqual(lines[0]?.attributes, {
-    what: "courses.CommandReadCourses",
+    what: "courses.QueryCourses",
     "error.type": "TypeError",
     "error.kind": "internal",
     "error.message": "x is undefined",
@@ -309,23 +303,23 @@ test("a refusal says its kind, never its message", async () => {
     new TransportError("/courses/Oruro", 404, null),
   );
 
-  await prefetchQueries([[coursesBoundedContext, new CommandReadCourses("Oruro")]]);
+  await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);
 
   const line = logs.records.find((one) => /read on the server failed/.test(one.message));
   assert.deepEqual(line?.attributes, {
-    what: "courses.CommandReadCourses",
+    what: "courses.QueryCourses",
     "error.type": "TransportError",
     "error.kind": "not_found",
   });
 });
 
-test("a Command that returns nothing is left out, without a line", async () => {
+test("a query that returns nothing is left out, without a line", async () => {
   const logs = memoryLogger();
   configureProcess({ logger: { engine: logs } });
   const { coursesBoundedContext } = coursesContext();
 
   assert.deepEqual(
-    await prefetchQueries([[coursesBoundedContext, new CommandReadCourse("none")]]),
+    await prefetchQueries([[coursesBoundedContext, new QueryCourse("none")]]),
     {},
   );
   assert.equal(
@@ -337,13 +331,11 @@ test("a Command that returns nothing is left out, without a line", async () => {
 test("hydrated, the screen renders on the server what was prefetched there, once — only for that query", async () => {
   const { coursesBoundedContext, asked } = coursesContext();
   function Next({ city }: { city: string }) {
-    const courses = useServiceQuery(coursesBoundedContext, new CommandReadCourses(city));
+    const courses = useServiceQuery(coursesBoundedContext, new QueryCourses(city));
     return <p>{`${courses.status}:${courses.response?.next[0]?.id ?? "-"}`}</p>;
   }
 
-  const state = await prefetchQueries([
-    [coursesBoundedContext, new CommandReadCourses("Oruro")],
-  ]);
+  const state = await prefetchQueries([[coursesBoundedContext, new QueryCourses("Oruro")]]);
   const html = renderToString(
     <GlobalContext operations={restOperations(memoryTransport({}))} language="es">
       <HydrationBoundary state={state}>

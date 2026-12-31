@@ -1,11 +1,11 @@
 import {
-  type Command,
   describeFailure,
   type Draft,
   type Entity,
   logger,
   type OperationTransport,
   outcomeOf,
+  type Query,
   readRecord,
   type ResourceRef,
   screensOperations,
@@ -13,9 +13,9 @@ import {
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   type DehydratedState,
-  type Query,
   type QueryBoundedContext,
   queryOf,
+  type ScreenQuery,
 } from "@sincpro/web-framework/core/queries";
 
 /**
@@ -26,12 +26,12 @@ import {
  *     // the server: a route, a Server Component
  *     const state = await prefetchQueries([
  *       queryOf(coursesClient.course.read, { id }),
- *       [shopBoundedContext, new CommandReadShowcase()],
+ *       [shopBoundedContext, new QueryShowcase()],
  *     ]);
  *     return <HydrationBoundary state={state}><Showcase /></HydrationBoundary>;
  *
  *     // the screen, rendered there and hydrated in the browser: the same query, no props
- *     const showcase = useServiceQuery(shopBoundedContext, new CommandReadShowcase());
+ *     const showcase = useServiceQuery(shopBoundedContext, new QueryShowcase());
  *
  * Context: what crosses from the server to the browser is plain JSON — a Client Component is
  * handed data, never instances, and a `Date` arrives as its text —, so each Response is written
@@ -43,13 +43,13 @@ import {
  * process's log (client-framework's `logger`, WARN: it always speaks) naming what was asked. A use
  * case run through its bounded context already traced and reported its failure, so nothing is
  * reported twice here; and, as there, a refusal (a 404, a permission) says its type and kind,
- * never its message. A Command that returns nothing is left out, without a line.
+ * never its message. A query that returns nothing is left out, without a line.
  *
  * Plain logic, without React or the DOM (`core/`): a route's loader, a Server Component and a
  * script import it from `@sincpro/web-framework/core` without loading any screen.
  */
 export async function prefetchQueries(
-  queries: readonly (Query | readonly [QueryBoundedContext, Command<unknown>])[],
+  queries: readonly (ScreenQuery | readonly [QueryBoundedContext, Query<unknown>])[],
 ): Promise<DehydratedState> {
   const fetched = await Promise.all(
     queries.map(async (one) => {
@@ -59,7 +59,7 @@ export async function prefetchQueries(
         if (response === undefined) return undefined;
         return [key, JSON.parse(JSON.stringify(response)) as unknown] as const;
       } catch (error) {
-        notRead(key.split("|")[1] ?? "a Command", error);
+        notRead(key.split("|")[1] ?? "a query", error);
         return undefined;
       }
     }),

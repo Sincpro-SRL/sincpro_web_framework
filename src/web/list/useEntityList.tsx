@@ -31,8 +31,10 @@ import { useListPaging } from "@sincpro/web-framework/web/list/entityList/paging
 import { useListPivot } from "@sincpro/web-framework/web/list/entityList/pivot";
 import {
   configuredViews,
+  type EditableColumns,
   emptyOf,
   type EntityListProps,
+  type ListCells,
   NO_COMMANDS,
   viewsOf,
 } from "@sincpro/web-framework/web/list/entityList/props";
@@ -121,9 +123,9 @@ export function useEntityList<
     listing,
     api,
     columns: askedColumns,
-    cells,
+    cells: askedCells,
     yesNo,
-    editable,
+    editable: askedEditable,
     views: askedViews,
     title,
     description,
@@ -188,6 +190,9 @@ export function useEntityList<
         ? (definition?.key ?? listing.entity.kind)
         : askedRecent;
   const { meta, locale } = listing;
+  // A screen names its columns by the record's fields; from here on they are the model's names.
+  const cells = askedCells as ListCells<T> | undefined;
+  const editable = askedEditable as EditableColumns | undefined;
   const written = contributed.cells;
   const cellsNow = useMemo(
     () => (written === undefined ? cells : { ...cells, ...written }),

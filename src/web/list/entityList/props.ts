@@ -2,6 +2,7 @@ import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import type { CatalogBox, CatalogPoint } from "@sincpro/web-framework/core/catalog";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 import type { Hole } from "@sincpro/web-framework/core/holes";
 import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
@@ -35,9 +36,12 @@ import type {
 import type { ReactNode } from "react";
 
 /** The columns changed from the list, by field (`EntityList editable`). */
-export type EditableColumns =
-  | readonly string[]
-  | Readonly<Partial<Record<string, true | ((control: FieldControl) => ReactNode)>>>;
+export type EditableColumns<T = AnyRecord> =
+  | readonly FieldName<T>[]
+  | Readonly<Partial<Record<FieldName<T>, true | ((control: FieldControl) => ReactNode)>>>;
+
+/** The cells a screen draws its way, by the name of their column, wherever that name comes from. */
+export type ListCells<T> = Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
 
 /**
  * What a screen says to an `EntityList`: values, never regions — a region is a part
@@ -56,10 +60,10 @@ export type EntityListProps<
    */
   api?: WorkspaceApi | undefined;
   /** The fields shown, in order. Without it, the named list's, or every scalar field. */
-  columns?: readonly string[] | undefined;
+  columns?: readonly FieldName<T>[] | undefined;
   /** The cells that are not plain text: a link, a tag. Written inline is fine:
    *  the functions are read when a cell is drawn. */
-  cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined;
+  cells?: Readonly<Partial<Record<FieldName<T>, (row: T) => ReactNode>>> | undefined;
   /**
    * The columns a person changes from the list — a due date, a stage —, without opening the
    * record: the cell opens its field in a popover, saved as the record's own form saves it. A
@@ -70,7 +74,7 @@ export type EntityListProps<
    *     editable={["due_date", "payment"]}
    *     editable={{ due_date: true, stage: (control) => <StageLadder {...control} /> }}
    */
-  editable?: EditableColumns | undefined;
+  editable?: EditableColumns<T> | undefined;
   /**
    * How a yes/no column reads, by field — web-ui's `yesNo`: `check` (the default: ✓ and
    * nothing), `icon` (a green ✓ and a quiet ✕), `word` — or a `checkbox` / `switch` that
@@ -96,10 +100,10 @@ export type EntityListProps<
    */
   pivot?:
     | {
-        rows: string | GroupLevel;
-        columns: string | GroupLevel;
+        rows: FieldName<T> | GroupLevel;
+        columns: FieldName<T> | GroupLevel;
         /** What each crossing adds up. Without it, the figures the model computes. */
-        measures?: readonly string[];
+        measures?: readonly FieldName<T>[];
       }
     | undefined;
   /** Without it, the model's own name. */
@@ -163,15 +167,15 @@ export type EntityListProps<
   /** What each group adds up when the list is grouped — «Total 1.204.933,00» in its header,
    *  summed by the server over every row of it. Without it, the figures the model computes
    *  (read-only exact numbers, `sumsOf`); `false` adds nothing up. */
-  sums?: readonly string[] | false | undefined;
+  sums?: readonly FieldName<T>[] | false | undefined;
   /** The cuts this list offers by name: «sólo pagadas», «vencidas». */
   filters?: readonly NamedFilter<T>[] | undefined;
   /** The fields the search bar offers to look a typed text up in. Without it, the list
    *  definition's, else the entity's search template's, else its display (`facetsOf`). */
-  facets?: readonly string[] | undefined;
+  facets?: readonly FieldName<T>[] | undefined;
   /** The fields «Group by» offers, in this order — among those the model lets split the set.
    *  Without it, the list definition's, else every one the model does. */
-  groupable?: readonly string[] | undefined;
+  groupable?: readonly FieldName<T>[] | undefined;
   /**
    * Rows can be ticked — and, past the page, «Elegir los 187 que coinciden». With `api`, what is
    * chosen is PUBLISHED to the workspace (`api.select`): a panel beside it follows the selection

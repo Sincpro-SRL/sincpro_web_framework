@@ -16,6 +16,7 @@ import { columnsOf } from "@sincpro/web-framework/web/list/columns";
 import type {
   EditableColumns,
   EntityListProps,
+  ListCells,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { RowLink } from "@sincpro/web-framework/web/list/entityList/RowLink";
 import {
@@ -111,9 +112,9 @@ export function useListColumns<T extends AnyRecord, Operations extends EntityOpe
   listing: Listing<T, Operations>;
   api: WorkspaceApi | undefined;
   columns: readonly string[] | undefined;
-  cells: EntityListProps<T, Operations>["cells"];
+  cells: ListCells<T> | undefined;
   yesNo: EntityListProps<T, Operations>["yesNo"];
-  editable: EntityListProps<T, Operations>["editable"];
+  editable: EditableColumns | undefined;
   /** How the person left the columns: the sheet reads them as the table does. */
   columnsLeft: Pick<SavedLook, "columns" | "layout">;
   embedded: boolean;

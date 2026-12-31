@@ -48,7 +48,12 @@ function Ficha() {
       <RecordScreen.Paper>
         <RecordScreen.Aggregate entity={socios} title="Socio" grouped>
           <RecordScreen.Actions>
-            <Action id="observar" label="Observar" command="observar" tucked />
+            <Action
+              id="observar"
+              label="Observar"
+              command={socios.operations.commands.observar}
+              tucked
+            />
           </RecordScreen.Actions>
           <RecordScreen.Fields title="Datos personales" names={["nombre", "documento"]} />
           <RecordScreen.Disclosure
@@ -63,7 +68,11 @@ function Ficha() {
           id={(socio: Socio) => socio.id}
         >
           <RecordScreen.Actions>
-            <Action id="desactivar" label="Desactivar" command="desactivar" />
+            <Action
+              id="desactivar"
+              label="Desactivar"
+              command={cuentas.operations.commands.desactivar}
+            />
           </RecordScreen.Actions>
           <RecordScreen.Fields names={["usuario", "clave"]} />
         </RecordScreen.Aggregate>
@@ -73,7 +82,11 @@ function Ficha() {
           where={(socio: Socio) => ({ field: "socio_id", operator: "=", value: socio.id })}
         >
           <RecordScreen.Actions>
-            <Action id="levantar" label="Poner al día" command="levantar" />
+            <Action
+              id="levantar"
+              label="Poner al día"
+              command={socios.operations.commands.levantar}
+            />
           </RecordScreen.Actions>
         </RecordScreen.Related>
         <RecordScreen.Summary
@@ -86,7 +99,7 @@ function Ficha() {
             <Action
               id="restablecer"
               label="Restablecer contraseña"
-              command="restablecer"
+              command={cuentas.operations.commands.restablecer}
               onDone={() => rutas.push("restablecida")}
             />
           </RecordScreen.Actions>
@@ -335,8 +348,18 @@ function FichaPropia() {
           id={(socio: Socio) => socio.id}
         >
           <RecordScreen.Actions>
-            <Action id="desactivar" label="Desactivar" command="desactivar" tucked />
-            <Action id="reactivar" label="Reactivar" command="reactivar" tucked />
+            <Action
+              id="desactivar"
+              label="Desactivar"
+              command={cuentas.operations.commands.desactivar}
+              tucked
+            />
+            <Action
+              id="reactivar"
+              label="Reactivar"
+              command={cuentas.operations.commands.reactivar}
+              tucked
+            />
           </RecordScreen.Actions>
         </RecordScreen.Aggregate>
         <RecordScreen.Related entity={cobros} title="Pagos" where={deSocio}>
@@ -439,7 +462,11 @@ function FichaConSusCobros() {
         })}
       >
         <RecordScreen.BlockActions>
-          <Action id="levantar" label="Poner al día" command="levantar" />
+          <Action
+            id="levantar"
+            label="Poner al día"
+            command={socios.operations.commands.levantar}
+          />
         </RecordScreen.BlockActions>
       </RecordScreen.Related>
     </RecordScreen>

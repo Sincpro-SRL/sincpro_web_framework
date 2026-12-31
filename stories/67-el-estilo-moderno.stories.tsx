@@ -94,7 +94,7 @@ function Factura() {
           <Record.Dock actions={[confirmar.action, anular.action]} />
         </Record.Rail>
         <Record.Paper layout="horizontal">
-          <RecordField record={screen.reading} name="note" />
+          <RecordField record={screen.reading} name="notes" />
         </Record.Paper>
       </Record>
       {confirmar.dialog}

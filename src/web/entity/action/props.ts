@@ -1,3 +1,4 @@
+import type { Operation } from "@sincpro/client-framework";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
 import type { Gesture } from "@sincpro/web-framework/core/gesture";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
@@ -5,6 +6,11 @@ import type { ActionDialog } from "@sincpro/web-framework/web/entity/ActionButto
 import type { AnswersOf, AskField } from "@sincpro/web-framework/web/entity/ask";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+
+/** The operation an action sends: a method of the client, that says which one it calls, or the
+ *  operation as its entity declares it. Never its name: one misspelled would compile. */
+export type ActionCommand =
+  Operation | (((...given: never[]) => unknown) & { readonly operation?: Operation });
 
 /** What an `<Action>` takes: its words and look, when it is offered, and what it runs. */
 export type ActionProps<
@@ -53,9 +59,14 @@ export type ActionProps<
         asked: AnswersOf<Fields, Subject>,
       ) => Promise<Rehearsal | undefined>)
     | undefined;
-  /** In place of `run`: a Command of the scope's entity, sent on the record with its
-   *  idempotency key (row and record scopes). */
-  command?: string | undefined;
+  /**
+   * In place of `run`: the operation itself, sent on the record with its idempotency key (row and
+   * record scopes) — a method of the client, or a Command of the entity.
+   *
+   *     command={paymentsClient.due.charge}
+   *     command={dues.operations.commands.charge}
+   */
+  command?: ActionCommand | undefined;
   /** What the Command is sent with beside what was asked. */
   body?: ((subject: Subject) => AnyRecord) | undefined;
   /** The Command destroys: its dry run is asked first and shown. */

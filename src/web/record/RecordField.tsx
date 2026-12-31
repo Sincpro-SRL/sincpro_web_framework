@@ -2,6 +2,7 @@
 
 import type { AnyRecord } from "@sincpro/criteria";
 import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { useEntityFor } from "@sincpro/web-framework/react/globalContext";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
@@ -32,7 +33,7 @@ export type RecordFieldProps<T extends Record<string, unknown>> = {
   /** The record on screen, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** The field, or a part of an embedded value by its path: `receipt.number`. */
-  name: string;
+  name: FieldName<T>;
   /** The control, the screen's way, in place of the one the model asks for. */
   as?: (control: FieldControl) => ReactNode;
   /** The control without its label — inside a page or a section that already names it. */

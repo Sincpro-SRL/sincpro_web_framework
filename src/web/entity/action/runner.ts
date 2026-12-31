@@ -25,7 +25,7 @@ export type ActionRunnerOptions<Subject> = {
   /** What tells one subject from another: busy and refused are per action AND subject. */
   keyOf: (subject: Subject) => string;
   meta: Meta | null;
-  /** Whose Commands `command` names and whose fields `ask` reads. */
+  /** Whose records `command` is sent on, and whose fields `ask` reads. */
   entity?: Entity | undefined;
   /** Whether the subject is a record of `entity`: what `ask` fills from and `command` targets. */
   record: boolean;
@@ -162,19 +162,21 @@ export function useActionRunner<Subject>(
   };
 }
 
-/** The Command an action names, of its scope's entity; an error that says what is missing. */
+/** The operation an action sends, on a record of its scope's entity; an error that says what is
+ *  missing. */
 function commandOf<Subject>(
   { id, command }: ActionProps<unknown>,
   { name, entity, record }: ActionRunnerOptions<Subject>,
 ): { entity: Entity; operation: Operation } {
-  const operation =
-    command === undefined ? undefined : entity?.operations.commands?.[command];
-  if (operation === undefined || entity === undefined || !record)
+  if (entity === undefined || !record)
     throw new Error(
-      `Action "${id}" in ${name} names the command "${command ?? ""}": ` +
-        (record
-          ? `${entity?.key ?? "this entity"} declares no such command.`
-          : "only a row or a record has one."),
+      `Action "${id}" in ${name} sends a command: only a row or a record has one.`,
+    );
+  // A method of the client says which operation it calls; a function of one's own is a `run`.
+  const operation = typeof command === "function" ? command.operation : command;
+  if (operation === undefined)
+    throw new Error(
+      `Action "${id}" in ${name} has nothing to run: give it a \`run\`, or as its \`command\` a method of a client (clientOf(…)) or an operation of ${entity.key}.`,
     );
   return { entity, operation };
 }

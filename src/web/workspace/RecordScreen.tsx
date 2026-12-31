@@ -4,6 +4,7 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { AggregatesContext } from "@sincpro/web-framework/react/aggregates/context";
 import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
@@ -98,9 +99,9 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
    *  screen's own. Not while it is new: nothing hangs off a record that does not exist yet. */
   links?: ((record: T) => readonly (SmartLink | RelatedLink | Hole)[]) | undefined;
   /** The fields `RecordScreen.Fields` shows, in this order. Without it, the model's (`formOf`). */
-  fields?: readonly string[] | undefined;
+  fields?: readonly FieldName<T>[] | undefined;
   /** The one2many `RecordScreen.Pages` shows, in this order. Without it, every one the model has. */
-  pages?: readonly string[] | undefined;
+  pages?: readonly FieldName<T>[] | undefined;
   /**
    * The record's own actions, beside «save / discard» and its lifecycle («Eliminar»). As data
    * (`DockAction`s) the view style draws them with the lifecycle's: the rail's buttons in

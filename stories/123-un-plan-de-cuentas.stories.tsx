@@ -65,7 +65,7 @@ function Plan({ porPagina }: { porPagina?: number }) {
           id="desactivar"
           label="Desactivar"
           icon={Ban}
-          command="desactivar"
+          command={cuentas.operations.commands.desactivar}
           when={{ field: "estado", operator: "=", value: "activa" }}
         />
       </EntityList.RowActions>

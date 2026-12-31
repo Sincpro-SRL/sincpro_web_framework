@@ -6,6 +6,7 @@ import {
   EntityList,
   entityView,
   factsOf,
+  type FieldName,
   GlobalContext,
   Refused,
   textOf,
@@ -45,7 +46,10 @@ function ListaDe<T extends AnyRecord>({
   api,
   entity,
   columns,
-}: ViewProps & { entity: typeof facturas | typeof clientes; columns: string[] }) {
+}: ViewProps & {
+  entity: typeof facturas | typeof clientes;
+  columns: readonly FieldName<T>[];
+}) {
   const listing = useListing(entity as never, { paging: "more", pageSize: 20 });
   return <EntityList<T> listing={listing as never} api={api} columns={columns} />;
 }

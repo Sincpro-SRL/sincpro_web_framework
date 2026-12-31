@@ -14,6 +14,7 @@ import {
   type OperationOptions,
   type OperationTransport,
   processChanges,
+  Query,
   type RemoteCommand,
   type RemoteOperation,
   TransportError,
@@ -131,7 +132,7 @@ test("a method of a client is the query: who answers, what is asked and with whi
   assert.deepEqual(queryOf(paymentsClient.due.read, { due_id: "c-7" }).models, ["Due"]);
   assert.throws(
     () => queryOf(async () => 1),
-    /A screen asks a method of a client \(clientOf\(…\)\), or a bounded context and its Command/,
+    /A screen asks a method of a client \(clientOf\(…\)\), or a bounded context and its Query/,
   );
 });
 
@@ -347,6 +348,34 @@ test("the application's own code answers the screen, and the screen does not cha
   await leave();
 });
 
+test("a screen that asks never writes: what may is refused, and says where it goes", async () => {
+  const { paymentsClient, paymentsBoundedContext, asked } = paymentsOver(() => ({
+    receipt: "R-1",
+  }));
+  const charge = { due_id: "c-7", amount: 60 };
+  // The compiler says it first; this is what a screen nobody checks is told.
+  assert.throws(
+    // @ts-expect-error — an operation that writes is no query
+    () => queryOf(paymentsClient.due.charge, charge),
+    /payments\.CommandChargeDue may write.*useServiceCommand.*ReadOnly/,
+  );
+  // @ts-expect-error — nor is it kept as one
+  assert.throws(() => queryKeyOf(paymentsClient.due.charge, charge), /may write/);
+
+  class CommandPay extends Command<string> {}
+  class QueryPanel extends Query<string> {}
+  assert.throws(
+    // @ts-expect-error — a Command of one's own that does not say it only reads
+    () => queryOf(paymentsBoundedContext, new CommandPay()),
+    /CommandPay may write.*class CommandPay extends Query/,
+  );
+  assert.equal(
+    queryOf(paymentsBoundedContext, new QueryPanel()).key,
+    "payments|QueryPanel|{}",
+  );
+  assert.equal(asked.length, 0);
+});
+
 test("prefetched on the server by its method, the screen finds it and asks nothing", async () => {
   const { paymentsClient, asked } = paymentsOver(({ input }) => ({
     ...(input as CommandReadDue),
@@ -391,7 +420,13 @@ function useMistakesTheCompilerCatches() {
   // @ts-expect-error — what it requires is left out
   void charge.execute();
   void useServiceCommand(paymentsClient.readSummary).execute();
+  // A query may be run on a gesture too: «Look for it now».
+  void useServiceCommand(paymentsClient.due.read).execute({ due_id: "c-7" });
+  // @ts-expect-error — it would be charged when the screen opens, and again after each charge
+  useServiceQuery(paymentsClient.due.charge, { due_id: "c-7", amount: 60 });
   class CommandClose extends Command<string> {}
   void useServiceCommand(paymentsBoundedContext, CommandClose).execute(new CommandClose());
+  // @ts-expect-error — a Command of one's own that does not say it only reads
+  useServiceQuery(paymentsBoundedContext, new CommandClose());
 }
 void useMistakesTheCompilerCatches;

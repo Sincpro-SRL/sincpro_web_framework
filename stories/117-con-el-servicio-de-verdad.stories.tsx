@@ -78,7 +78,7 @@ function UnaImportacion() {
           label="Pasar a la siguiente"
           icon={ArrowRight}
           primary
-          command="advance"
+          command={importaciones.operations.commands.advance}
           when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
         />
       </RecordScreen.Actions>

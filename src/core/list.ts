@@ -17,6 +17,7 @@ import {
   type Sort,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 
 /**
  * What a chooser of SEVERAL is asked (composer's `pick` `question`): the entity's list opened to
@@ -55,12 +56,12 @@ export type ListDefinition<T extends AnyRecord = AnyRecord> = {
   /** The order it opens in, before anyone clicks a header. */
   order?: Sort;
   /** The fields shown, in order. */
-  columns?: readonly string[];
+  columns?: readonly FieldName<T>[];
   /** The cuts it offers by name in the search bar. */
   filters?: readonly NamedFilter<T>[];
   /** The fields the search bar offers to look a typed text up in, in order — «Buscar Nombres:
    *  Excel». Without it, the ones the entity's search template names, else its display. */
-  facets?: readonly string[];
+  facets?: readonly FieldName<T>[];
   /** The faces it offers, the first one shown. */
   views?: readonly (
     | "table"

@@ -48,7 +48,7 @@ import {
   joinedModules,
 } from "@sincpro/web-framework/web/workspace/applicationModules";
 import {
-  WorkspaceModels,
+  WorkspaceSearch,
   WorkspaceViewsProvider,
 } from "@sincpro/web-framework/web/workspace/composer";
 import { useWindowPhone } from "@sincpro/web-framework/web/workspace/phone";
@@ -296,7 +296,7 @@ export function UserWorkspace({
   const shell = (
     <AdditionsProvider additions={joined.additions}>
       <FrameworkSearch>
-        <WorkspaceModels />
+        <WorkspaceSearch />
         {shortcuts === false ? null : (
           <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
         )}

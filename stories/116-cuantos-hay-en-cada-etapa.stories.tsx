@@ -81,14 +81,14 @@ function UnaImportacion() {
           label="Pasar a la siguiente"
           icon={ArrowRight}
           primary
-          command="avanzar"
+          command={importaciones.operations.commands.avanzar}
           when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
         />
         <Action<Importacion>
           id="anular"
           label="Anular"
           icon={Ban}
-          command="anular"
+          command={importaciones.operations.commands.anular}
           when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
         />
       </RecordScreen.Actions>
@@ -104,7 +104,7 @@ const PASAR = (
       label="Pasar a la siguiente"
       icon={ArrowRight}
       primary
-      command="avanzar"
+      command={importaciones.operations.commands.avanzar}
     />
   </RecordScreen.Actions>
 );

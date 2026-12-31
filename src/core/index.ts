@@ -107,6 +107,7 @@ export {
   changeAt,
   fieldAt,
   fieldMetaOf,
+  type FieldName,
   fieldPathOf,
   valueAt,
 } from "@sincpro/web-framework/core/fieldPlace";
@@ -217,13 +218,13 @@ export {
 export {
   type DehydratedState,
   getQueryData,
-  type Query,
   type QueryBoundedContext,
   QueryCache,
   queryKeyOf,
   queryOf,
   type QueryState,
   type ResponseOf,
+  type ScreenQuery,
 } from "@sincpro/web-framework/core/queries";
 export { computedLocally, needsPreview } from "@sincpro/web-framework/core/reach";
 export type { RecordState, StoredRecord } from "@sincpro/web-framework/core/recordSession";

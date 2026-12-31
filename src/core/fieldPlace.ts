@@ -1,4 +1,4 @@
-import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
+import type { AnyRecord, FieldMeta, Fields, Meta } from "@sincpro/criteria";
 import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 
 /**
@@ -20,6 +20,38 @@ import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
  * value back together, the state and the refusal of a part were looked for under the wrong name —,
  * so what the server refused of `receipt/number` was said nowhere near it.
  */
+
+/** One value less deep: how far into what a record embeds a name is spelled. */
+type Shallower = readonly [never, 0, 1];
+
+/** A part of what a field embeds, by its path; none for a list or a page of one, whose items are
+ *  records of their own. */
+type PartName<Name extends string, Held, Depth extends 0 | 1 | 2> = Depth extends 0
+  ? never
+  : Held extends readonly unknown[] | { readonly items: readonly unknown[] }
+    ? never
+    : Held extends object
+      ? string extends keyof Held
+        ? never
+        : `${Name}.${FieldName<Held, Shallower[Depth]>}`
+      : never;
+
+/**
+ * The name of a field as every piece that takes one takes it: a field of the record, or a part of
+ * a value it embeds.
+ *
+ *     FieldName<Sale>        ->  "id" | "customer_id" | "receipt" | "receipt.number" | …
+ *     FieldName<AnyRecord>   ->  string: nobody said which ones it has
+ *
+ * Context: names were plain text, so `columns={["due_dat"]}` compiled and the list was drawn with an
+ * empty column. The record's type comes from its contract; a name it does not have is an error where
+ * it is written, and the ones it has are offered while writing.
+ */
+export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = string extends keyof T
+  ? string
+  : {
+      [Name in Fields<T>]-?: Name | PartName<Name, NonNullable<T[Name]>, Depth>;
+    }[Fields<T>];
 
 /** The field of the record and the rest of the path: `receipt.number` → `receipt`, `number`. */
 function stepOf(name: string): { holder: string; part: string } {

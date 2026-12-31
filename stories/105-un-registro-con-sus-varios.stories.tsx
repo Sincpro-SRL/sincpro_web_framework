@@ -66,7 +66,7 @@ function CuotasDelPago() {
             label="Quitar del pago"
             icon={Undo2}
             when={(cuota: Mensualidad) => cuota.estado === "EN_REVISION"}
-            command="quitar"
+            command={mensualidades.operations.commands.quitar}
           />
         </EntityList.RowActions>
       </EntityList>
@@ -92,7 +92,7 @@ function FichaDeCobranza({ entity }: { entity: Entity }) {
               icon={CheckCheck}
               primary
               when={(cobro: Cobro) => cobro.estado === "EN_REVISION"}
-              command="aprobar"
+              command={cobros.operations.commands.aprobar}
             />
           </RecordScreen.Actions>
           <RecordScreen.Fields names={["detalle", "total"]} />

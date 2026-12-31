@@ -19,6 +19,8 @@ export type Cliente = {
   city: string;
   credit_limit: string;
   active: boolean;
+  /** Its invoices: a relation of many, read by their own list. */
+  invoices?: readonly Factura[];
 };
 
 export type Linea = {
@@ -150,7 +152,7 @@ export const facturaMeta = defineMeta({
 facturaMeta.fields.customer!.groupable = true;
 
 export const clientes = restEntity<Cliente>("ventas:cliente", { list: "/clientes" });
-export const facturas = restEntity<Factura>("ventas:factura", {
+export const facturas = restEntity<Factura, "confirmar" | "anular">("ventas:factura", {
   list: "/facturas",
   create: "POST /facturas",
   edit: "PUT /facturas/{id}/draft",

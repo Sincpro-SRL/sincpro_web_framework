@@ -93,7 +93,7 @@ function FacturasConAcciones() {
           id="confirmar"
           label="Confirmar"
           icon={Check}
-          command="confirmar"
+          command={facturas.operations.commands.confirmar}
           when={BORRADOR}
         />
         <Anotar />
@@ -154,7 +154,7 @@ function FacturasEnFilas() {
           id="confirmar"
           label="Confirmar"
           icon={Check}
-          command="confirmar"
+          command={facturas.operations.commands.confirmar}
           when={BORRADOR}
         />
       </EntityList.RowActions>
@@ -473,7 +473,7 @@ function Tarjetas() {
           id="confirmar"
           label="Confirmar"
           icon={Check}
-          command="confirmar"
+          command={facturas.operations.commands.confirmar}
           when={BORRADOR}
         />
       </EntityList.RowActions>
@@ -636,7 +636,7 @@ function FacturaConAcciones() {
           label="Confirmar"
           icon={Check}
           primary
-          command="confirmar"
+          command={facturas.operations.commands.confirmar}
           when={(factura) => factura.state === "draft"}
         />
       </RecordScreen.Actions>
@@ -730,7 +730,12 @@ function BorradoresPropios({
 export const UnaListaPropiaOfreceAcciones: Story = {
   render: () => (
     <BorradoresPropios>
-      <Action<Factura> id="confirmar" label="Confirmar" icon={Check} command="confirmar" />
+      <Action<Factura>
+        id="confirmar"
+        label="Confirmar"
+        icon={Check}
+        command={facturas.operations.commands.confirmar}
+      />
     </BorradoresPropios>
   ),
   decorators: conServidor().decorators,
