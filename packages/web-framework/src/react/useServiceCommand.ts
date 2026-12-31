@@ -1,12 +1,13 @@
 "use client";
 
-import { type Call, type Command, retryKeys } from "@sincpro/client-framework";
-import { asGesture } from "@sincpro/web-framework/core/gesture";
 import {
-  isMethod,
-  type QueryBoundedContext,
-  type ResponseOf,
-} from "@sincpro/web-framework/core/queries";
+  type Call,
+  type CallFunction,
+  type Command,
+  retryKeys,
+} from "@sincpro/client-framework";
+import { asGesture } from "@sincpro/web-framework/core/gesture";
+import type { QueryBoundedContext, ResponseOf } from "@sincpro/web-framework/core/queries";
 import { useRunning } from "@sincpro/web-framework/react/useRunning";
 import { useCallback, useState } from "react";
 
@@ -61,24 +62,24 @@ export type ServiceCommand<CommandType, Answer> = {
  * its Response does not land on a screen that left.
  */
 export function useServiceCommand<Input, Answer>(
-  method: Call<Input, Answer>,
+  method: Call<Input, Answer> | CallFunction<Input, Answer>,
 ): ServiceCommand<Input, Answer>;
 export function useServiceCommand<CommandType extends Command<unknown>>(
   boundedContext: QueryBoundedContext,
   command: abstract new (...given: never[]) => CommandType,
 ): ServiceCommand<CommandType, ResponseOf<CommandType>>;
 export function useServiceCommand(
-  asked: Call<unknown, unknown> | QueryBoundedContext,
+  asked: Call<unknown, unknown> | CallFunction<unknown, unknown> | QueryBoundedContext,
   command?: abstract new (...given: never[]) => Command<unknown>,
 ): ServiceCommand<unknown, unknown> {
   const [keys] = useState(() => retryKeys());
   const running = useRunning(async (given: unknown): Promise<unknown> => {
-    if (!isMethod(asked) && (command === undefined || !(given instanceof command)))
+    if (typeof asked !== "function" && (command === undefined || !(given instanceof command)))
       throw new TypeError(
         `This screen executes ${command?.name ?? "a Command it was not told of"}; it was handed another`,
       );
     return asGesture(keys, given, (gesture) =>
-      isMethod(asked)
+      typeof asked === "function"
         ? asked(given, gesture)
         : asked.execute(given as Command<unknown>, gesture),
     );

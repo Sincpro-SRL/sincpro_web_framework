@@ -132,6 +132,7 @@ test("a method of a client is the query: who answers, what is asked and with whi
   );
   assert.deepEqual(queryOf(paymentsClient.due.read, { due_id: "c-7" }).models, ["Due"]);
   assert.throws(
+    // @ts-expect-error — nobody knows what a function of one's own asks
     () => queryOf(async () => 1),
     /A screen asks a method of a client \(clientOf\(…\)\), or a bounded context and its Query/,
   );
@@ -390,6 +391,7 @@ test("an action sends its operation on the record: by its client's method or as 
   assert.deepEqual(sent.at(-1), ["members.CommandBlockMember", { member_id: "m-1" }]);
   // A function of one's own is a \`run\`, not a command.
   assert.match(
+    // @ts-expect-error — it does not say its operation
     (await press({ command: async () => 1 }))?.message ?? "",
     /has nothing to run/,
   );

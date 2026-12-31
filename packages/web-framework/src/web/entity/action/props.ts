@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 /** The operation an action sends: a method of the client, that says which one it calls, or the
  *  operation as its entity declares it. Never its name: one misspelled would compile. */
 export type ActionCommand =
-  Operation | (((...given: never[]) => unknown) & { readonly operation?: Operation });
+  Operation | (((...given: never[]) => unknown) & { readonly operation: Operation });
 
 /** What an `<Action>` takes: its words and look, when it is offered, and what it runs. */
 export type ActionProps<

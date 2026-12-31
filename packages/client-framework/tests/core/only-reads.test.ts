@@ -71,17 +71,18 @@ test("the contract says in the type which operation only reads, and so does the 
   const { server } = paymentsOver();
   const client = apiOf(api, server);
   /** What repeats a question by itself takes one that only reads: web's `useServiceQuery`. */
-  const repeated = <I, O>(method: Call<I, O, true>) => method.operation?.identity;
+  const repeated = <I, O>(method: Call<I, O, true>) => method.operation.identity;
 
   assert.equal(repeated(client.due.read), "payments.CommandReadDue");
   // @ts-expect-error an operation that writes is not a question to repeat
   assert.equal(repeated(client.due.charge), "payments.CommandChargeDue");
 
-  // A function that stands in for a method in a test says no operation, and is taken.
-  assert.equal(
-    repeated(async (_asked: CommandReadDue) => ({ pending: 0 })),
-    undefined,
-  );
+  // A function of one's own says no operation: nobody knows what it asks, nor what to keep it under.
+  // @ts-expect-error it is not a method of a client
+  const own: Call<CommandReadDue, unknown> = async (_asked: CommandReadDue) => ({
+    pending: 0,
+  });
+  assert.equal(own.operation, undefined);
   // One that does not say whether its operation only reads is not.
   const loose = client.due.read as Call<CommandReadDue, ResponseReadDue>;
   // @ts-expect-error whether it only reads is not known
