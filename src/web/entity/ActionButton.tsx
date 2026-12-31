@@ -88,8 +88,7 @@ export function AskDialog<Answer>({
   const rehearsing = action.rehearse !== undefined;
   // A required answer left empty keeps it from running — the server would only refuse it.
   const unanswered = unansweredOf(form, values);
-  const written = form.fields.filter((one) => !one.labelled);
-  const first = written.find((one) => isEmptyValue(values[one.name])) ?? written[0];
+  const first = form.fields.find((one) => isEmptyValue(values[one.name])) ?? form.fields[0];
   const asked = useCursorOnOpen<HTMLDivElement>(first?.name);
   const confirm = async () => {
     if (unanswered.length > 0) return;

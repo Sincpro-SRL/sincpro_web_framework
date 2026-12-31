@@ -44,7 +44,8 @@ ones ran.
 - **Ask what it would do.** An action that destroys runs dry first (`rehearse`, or the
   Command's own dry run) and shows the answer before «Confirm».
 - **Ask what it needs.** `ask={[…]}` lists the answers an action takes, and its window opens with the
-  cursor in the first one left to give; «Confirm» stays off until they are given. How long or what shape an answer must be is the use case's to refuse.
+  cursor in the first one left to give (not on a phone); «Confirm» stays off until they are given. How
+  long or what shape an answer must be is the use case's to refuse.
 - **A refusal is shown where it happened**; an unexpected failure is reported once.
 
 ```mermaid

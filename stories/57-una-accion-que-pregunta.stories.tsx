@@ -215,8 +215,10 @@ export const EmpiezaDondeLaAccionDiceYExplicaCadaCampo: Story = {
       "aria-selected",
       "false",
     );
-    // Nothing is left to answer: the cursor is in the first field that may be changed.
-    await expect(dialog.getByRole("button", { name: /Miembro/ })).toHaveFocus();
+    // Nothing is left to answer: the cursor is in the first field, for who wants to change it.
+    await waitFor(() =>
+      expect(dialog.getByRole("option", { name: "Control de pagos" })).toHaveFocus(),
+    );
     // Untouched, the role goes as it started: «Miembro».
     await userEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
     await expect(

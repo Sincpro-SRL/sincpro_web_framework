@@ -259,7 +259,7 @@ export function AskFields({
         // A control that names itself is not wrapped in a `Field` (its name would double): what is
         // expected goes under it.
         return field.labelled ? (
-          <div key={field.name} className="flex flex-col gap-1">
+          <div key={field.name} data-field-name={field.name} className="flex flex-col gap-1">
             {field.draw(control)}
             {field.hint === undefined ? null : (
               <p className="text-meta text-muted">{field.hint}</p>
