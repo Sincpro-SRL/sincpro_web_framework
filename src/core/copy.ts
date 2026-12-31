@@ -82,6 +82,8 @@ export type FrameworkCopy = {
     stored: (name: string) => string;
     /** Opens the one just stored. */
     openStored: string;
+    /** The strip of the ways of looking at a record (`defineView`), for who does not see it. */
+    views: string;
     /** The list's button that opens the form of a new record. */
     create: string;
     /** A record's one2many: the button that opens the form of a new related record. */
@@ -394,6 +396,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     creating: (name) => (name ? `${name} · new` : "New"),
     stored: (name) => (name ? `Saved · ${name}` : "Saved"),
     openStored: "Open",
+    views: "Ways of looking at it",
     create: "New",
     add: "Add",
     addMany: "Add several…",
@@ -573,6 +576,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     creating: (name) => (name ? `${name} · nuevo` : "Nuevo"),
     stored: (name) => (name ? `Guardado · ${name}` : "Guardado"),
     openStored: "Abrir",
+    views: "Formas de verlo",
     create: "Nuevo",
     add: "Agregar",
     addMany: "Agregar varios…",

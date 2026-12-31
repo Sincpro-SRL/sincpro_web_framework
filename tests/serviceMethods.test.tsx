@@ -10,6 +10,7 @@ import {
   Command,
   commandOf,
   configureProcess,
+  entity,
   operation,
   type OperationOptions,
   type OperationTransport,
@@ -321,6 +322,77 @@ test("an action hands what it runs its gesture: one per record, the same until i
   assert.ok(first);
   assert.equal(again, first);
   assert.equal(new Set([first, other, next]).size, 3);
+  await leave();
+});
+
+test("an action sends its operation on the record: by its client's method or as its entity declares it", async () => {
+  const { paymentsClient, asked } = paymentsOver(() => ({ receipt: "R-1" }));
+  const dues = entity("payments:due", {
+    model: "Due",
+    search: operation<{ criteria?: unknown }, { dues: { id: string }[] }>({
+      identity: "payments.QueryDues",
+      role: "search",
+      query: true,
+      entities: ["Due"],
+      targets: {},
+    }),
+    commands: { charge: operations.CommandChargeDue },
+  });
+  const action = (
+    props: Partial<RegisteredAction["props"]["current"]>,
+  ): RegisteredAction => ({
+    id: "charge",
+    marker: { current: null },
+    props: { current: { id: "charge", label: "Charge", ...props } },
+  });
+  let actions!: ActionRunner<{ id: string }>;
+  function Dues() {
+    actions = useActionRunner<{ id: string }>({
+      name: "Dues",
+      keyOf: (due) => due.id,
+      meta: null,
+      entity: dues,
+      record: true,
+    });
+    return null;
+  }
+  const sent: unknown[] = [];
+  const leave = await mounted(<Dues />, {
+    call: async (one, input) => {
+      sent.push([one.identity, input]);
+      return {} as never;
+    },
+  });
+  const press = async (props: Parameters<typeof action>[0]) => {
+    await act(async () => void (await actions.run(action(props), { id: "c-7" })));
+    return actions.runOf("charge", { id: "c-7" }).error as Error | null;
+  };
+
+  assert.equal(await press({ command: paymentsClient.due.charge }), null);
+  assert.equal(await press({ command: dues.operations.commands.charge }), null);
+  const charged = ["payments.CommandChargeDue", { due_id: "c-7" }];
+  assert.deepEqual(sent, [charged, charged]);
+  assert.equal(asked.length, 0, "it goes through the screen's operations, as its reads do");
+
+  // Another entity's, and nothing that says which one: it is not sent.
+  const block = operation<{ member_id: string }, null>({
+    identity: "members.CommandBlockMember",
+    role: "command",
+    query: false,
+    entities: ["Member"],
+    targets: { Member: "member_id" },
+  });
+  assert.match(
+    (await press({ command: block }))?.message ?? "",
+    /which acts on Member: neither/,
+  );
+  assert.equal(await press({ command: block, body: () => ({ member_id: "m-1" }) }), null);
+  assert.deepEqual(sent.at(-1), ["members.CommandBlockMember", { member_id: "m-1" }]);
+  // A function of one's own is a \`run\`, not a command.
+  assert.match(
+    (await press({ command: async () => 1 }))?.message ?? "",
+    /has nothing to run/,
+  );
   await leave();
 });
 

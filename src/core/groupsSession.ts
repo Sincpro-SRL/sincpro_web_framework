@@ -171,7 +171,7 @@ export class GroupsSession<T extends AnyRecord> {
   private startedOpen: string | null = null;
 
   constructor(source: GroupsSource<T>) {
-    const levels = source.definition?.groupBy ?? [];
+    const levels = (source.definition?.groupBy ?? []) as readonly GroupLevel[];
     this.source = source;
     this.split = JSON.stringify(levels);
     this.now = { ...NOTHING_HELD, levels, round: 0, root: UNREAD };

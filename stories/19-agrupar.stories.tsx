@@ -245,7 +245,7 @@ function FacturasPorPagoYEstado() {
     <EntityList
       listing={listing}
       columns={["number", "customer", "state", "amount_total"]}
-      // @ts-expect-error — el modelo no tiene «correlation»: no compila, y tampoco se ofrece
+      // @ts-expect-error — the model has no «correlation»: it does not compile, nor is it offered
       groupable={["payment", "state", "correlation"]}
     />
   );

@@ -148,26 +148,28 @@ one2many in a tab; «save / discard», the conflict, the restored draft, who mad
 
 ```ts
 const views = [
-  entityView(invoices, { operations, name: "Invoices" }), // both screens, from the model
+  entityView(invoices, { name: "Invoices" }), // both screens, from the model
 ];
 ```
 
 ```ts
 const views = [
   entityView(invoices, {
-    operations,
     name: "Invoices",
     list: InvoiceList,
     record: InvoiceView,
   }),
   entityView(customers, {
-    operations,
     name: "Customers",
     list: CustomerList,
     record: CustomerView,
   }),
 ];
 ```
+
+Who answers is the workspace's: the bounded contexts of its modules. A view mounted with no
+`UserWorkspace` says its own (`operations`). One record may be looked at in several ways, brought by any
+module: [`defineView`](extension.md#a-view-of-anothers-record).
 
 <a id="choose-in-a-named-list"></a>
 

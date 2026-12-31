@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
+import { TRAIL_PARAM } from "@sincpro/client-framework";
 import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
 import { OpenInMenu, type PlacesOfPage } from "@sincpro/web-framework/web/list/openIn";
 import type { OpenTarget } from "@sincpro/web-ui";
@@ -12,13 +12,12 @@ import { type MouseEvent, useMemo } from "react";
  * drawing is another every time — eighty rows were drawn whole on each letter typed above them.
  */
 
+/** What names the record a row opens: its entity, or the view its list opens them in. */
+type RecordOpened = { ref(id: string): ResourceRef };
+
 /** The reference a row opens: its record, and the list it was opened from — the trail its page
  *  walks on («3 / 64»). */
-export function rowRefOf(
-  entity: Pick<Entity, "ref">,
-  id: string,
-  trailKey: string,
-): ResourceRef {
+export function rowRefOf(entity: RecordOpened, id: string, trailKey: string): ResourceRef {
   const ref = entity.ref(id);
   return { ...ref, params: { ...ref.params, [TRAIL_PARAM]: trailKey } };
 }
@@ -34,7 +33,7 @@ export function RowLink({
   name,
 }: {
   api: WorkspaceApi;
-  entity: Pick<Entity, "ref">;
+  entity: RecordOpened;
   id: string;
   trailKey: string;
   name: string;

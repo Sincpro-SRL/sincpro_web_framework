@@ -41,7 +41,7 @@ Composition in two directions:
 | 2 · Use cases  | `useServiceCommand`, `useServiceQuery`                                                                                       | a method of the client, or one's own    |
 | 3 · Records    | `useRecord`, `useListing` (the state), `RecordField`, `EntityPicker`, `Action` (the drawing)                                 | an entity                               |
 | 4 · Views      | `RecordScreen`, `EntityList` and their parts, `Dashboard`, `InteractionScreen`, `AggregatesScreen`, or a screen of one's own | an entity, a process, or nothing        |
-| 5 · Modules    | `ApplicationModule`, `recordPoint`, `extensionPoint`; `UserWorkspace`: windows, menu, search                                 | views, entities, what it adds to others |
+| 5 · Modules    | `ApplicationModule`, `defineView`, `recordPoint`, `extensionPoint`; `UserWorkspace`: windows, menu, search                   | views, entities, what it adds to others |
 | 6 · Product    | `GlobalContext`, the modules it mounts, and the application's own router when it has one                                     | modules                                 |
 
 - **The highest level that solves it, first.** `<RecordScreen entity={dues} />` is the whole screen.
@@ -53,8 +53,8 @@ Composition in two directions:
 - **A name that is not there does not compile.** A field is one of the record's
   (`FieldName<Due>`), an action's command is the operation itself, and what a screen asks by itself
   only reads.
-- **Horizontal composition goes one way.** Who adds knows the place; the place knows nobody
-  ([extension](extension.md)). When several areas take part in one process, an
+- **Horizontal composition goes one way.** Who adds knows the place; the place knows nobody: a block,
+  an action or a whole view of another module's record ([extension](extension.md)). When several areas take part in one process, an
   `ApplicationService` coordinates it, never the screen.
 
 ```mermaid
@@ -115,6 +115,13 @@ const operations = {
     entities: ["Due"],
     targets: {},
   }),
+  CommandEditDue: operation<{ id: string; values: Partial<Due> }, Due>({
+    identity: "payments.CommandEditDue",
+    role: "edit",
+    query: false,
+    entities: ["Due"],
+    targets: { Due: "id" },
+  }),
   CommandChargeDue: operation<{ due_id: string }, { receipt: string }>({
     identity: "payments.CommandChargeDue",
     role: "command",
@@ -127,6 +134,7 @@ const dues = entity("payments:due", {
   model: "Due",
   search: operations.QueryDues,
   get: operations.QueryDue,
+  edit: operations.CommandEditDue,
   commands: { charge: operations.CommandChargeDue },
 });
 const server: OperationTransport = { call: async () => ({ receipt: "R-1" }) as never };

@@ -115,7 +115,8 @@ export function useListOpening<T extends AnyRecord, Operations extends EntityOpe
   contributed?: { any: boolean; offered: () => readonly OfferedAction[] } | undefined;
 }) {
   const trailKey = useListTrail(listing, api, idOf);
-  const refOf = (row: T) => rowRefOf(listing.entity, idOf(row), trailKey);
+  const opened = listing.definition?.opens ?? listing.entity;
+  const refOf = (row: T) => rowRefOf(opened, idOf(row), trailKey);
   const openWithTrail = (row: T) => api?.open(refOf(row));
   // On a page of the application's own, one may show the list and none its records.
   const isShown = opensIn(api, listing.entity.ref(""));

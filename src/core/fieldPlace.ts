@@ -21,20 +21,24 @@ import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
  * so what the server refused of `receipt/number` was said nowhere near it.
  */
 
-/** One value less deep: how far into what a record embeds a name is spelled. */
+/** One value less deep: how far into what a record embeds a name is checked. */
 type Shallower = readonly [never, 0, 1];
 
-/** A part of what a field embeds, by its path; none for a list or a page of one, whose items are
- *  records of their own. */
-type PartName<Name extends string, Held, Depth extends 0 | 1 | 2> = Depth extends 0
+/** Records of their own, by themselves or in a page of them as the framework answers one. */
+type Many =
+  readonly unknown[] | { readonly items: readonly unknown[]; readonly count: unknown };
+
+/** A part of what a field embeds, by its path; none for a list, whose items are records. Past the
+ *  last depth it is any text after the path: a type that holds itself would never end. */
+type PartName<Name extends string, Held, Depth extends 0 | 1 | 2> = Held extends Many
   ? never
-  : Held extends readonly unknown[] | { readonly items: readonly unknown[] }
-    ? never
-    : Held extends object
-      ? string extends keyof Held
-        ? never
+  : Held extends object
+    ? string extends keyof Held
+      ? never
+      : Depth extends 0
+        ? `${Name}.${string}`
         : `${Name}.${FieldName<Held, Shallower[Depth]>}`
-      : never;
+    : never;
 
 /**
  * The name of a field as every piece that takes one takes it: a field of the record, or a part of

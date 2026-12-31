@@ -100,8 +100,8 @@ export type EntityListProps<
    */
   pivot?:
     | {
-        rows: FieldName<T> | GroupLevel;
-        columns: FieldName<T> | GroupLevel;
+        rows: FieldName<T> | GroupLevel<T>;
+        columns: FieldName<T> | GroupLevel<T>;
         /** What each crossing adds up. Without it, the figures the model computes. */
         measures?: readonly FieldName<T>[];
       }

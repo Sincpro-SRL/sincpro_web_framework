@@ -149,7 +149,8 @@ async function seCobra(canvasElement: HTMLElement, { caja, cobradas }: Pagos) {
   caja.abierta = true;
   await userEvent.click(await cobrar(canvasElement));
   await waitFor(() => expect(cobradas).toEqual([OCTUBRE]));
-  await waitFor(async () => expect(await cobrar(canvasElement)).toBeDisabled());
+  await expect(await within(canvasElement).findByText("Debe Bs 0.00")).toBeVisible();
+  await expect(await cobrar(canvasElement)).toBeDisabled();
 }
 
 const alCobrar = fn();

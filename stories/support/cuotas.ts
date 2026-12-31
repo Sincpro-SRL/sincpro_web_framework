@@ -71,8 +71,9 @@ export const operations = {
   }),
 };
 
-/** The due every level of the story charges. */
+/** The due every level of the story charges, and one that was charged already. */
 export const OCTUBRE = "CUOTA-10";
+export const AGOSTO = "CUOTA-08";
 
 /** The area's one rule, whoever asks: a screen of any level, a ready-made form, a job. */
 class CajaCerrada extends Error {
@@ -96,14 +97,28 @@ export function nuevosPagos() {
     nota: "",
     version: 1,
   }));
+  filas.push({
+    id: AGOSTO,
+    concepto: "Agosto",
+    pendiente: "0.00",
+    estado: "PAGADA",
+    vence: "2026-08-31",
+    nota: "Pagada en ventanilla",
+    version: 2,
+  });
   const transport = memoryTransport(
     { "/cuotas": { meta: cuotaMeta, rows: filas as unknown as AnyRecord[] } },
     {
       latency: 20,
-      handle: (_method, route) => {
+      handle: (method, route, body) => {
         const [, , id, gesto] = route.split("/");
         const cuota = filas.find((una) => una.id === id);
-        if (gesto !== "cobrar" || cuota === undefined) return undefined;
+        if (cuota === undefined) return undefined;
+        if (method === "PUT") {
+          const { values } = body as { values?: Partial<Cuota> };
+          return Object.assign(cuota, values, { version: cuota.version + 1 });
+        }
+        if (gesto !== "cobrar") return undefined;
         cobradas.push(cuota.id);
         Object.assign(cuota, { estado: "PAGADA", pendiente: "0.00", version: 2 });
         return { recibo: `R-${cobradas.length}` };

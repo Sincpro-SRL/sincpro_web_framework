@@ -56,6 +56,10 @@ import { printed } from "@sincpro/web-framework/web/workspace/printed";
 import { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 import {
+  searchedIn,
+  type WorkspaceAnswers,
+} from "@sincpro/web-framework/web/workspace/viewSearch";
+import {
   installCopy,
   SearchProvider,
   type ShortcutGroup,
@@ -275,9 +279,21 @@ export function UserWorkspace({
   const phone = useWindowPhone();
   const own = useWorkspace();
   const workspace = given ?? own;
+  // Each view as this workspace searches and prints it, one for as long as it is mounted: the
+  // composer keeps a view's screen by its spec, and another one would draw it from nothing.
+  const [{ answers, ownView }] = useState(() => {
+    const answers: WorkspaceAnswers = { metas: null, operations: null };
+    const made = new WeakMap<ViewSpec, ViewSpec>();
+    const ownView = (spec: ViewSpec): ViewSpec => {
+      const kept = made.get(spec) ?? printed(searchedIn(spec, answers));
+      made.set(spec, kept);
+      return kept;
+    };
+    return { answers, ownView };
+  });
   const registry = useMemo(
-    () => createRegistry([...views, ...joined.views].map(printed)),
-    [views, joined],
+    () => createRegistry([...views, ...joined.views].map(ownView)),
+    [views, joined, ownView],
   );
   const known = useMemo(
     () => ({
@@ -296,7 +312,7 @@ export function UserWorkspace({
   const shell = (
     <AdditionsProvider additions={joined.additions}>
       <FrameworkSearch>
-        <WorkspaceSearch />
+        <WorkspaceSearch answers={answers} />
         {shortcuts === false ? null : (
           <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
         )}

@@ -26,20 +26,26 @@ export function labelOn(props: ActionProps<unknown>, subject: unknown): string {
   return typeof props.label === "function" ? props.label(subject) : props.label;
 }
 
-/** Whether an action is offered on a subject: its `when`, a function or an expression, whose
+/** Whether a subject holds a `when` — an action's, a view's —: a function, or an expression whose
  *  «today» is the day it is on the clock in use. */
-export function offeredOn(
-  props: ActionProps<unknown>,
+export function holdsOn(
+  when: ActionProps<unknown>["when"],
   subject: unknown,
   meta: Meta | null,
 ): boolean {
-  const when = props.when;
   if (when === undefined) return true;
   if (typeof when === "function") return when(subject);
   return (
     meta === null || matches(subject as AnyRecord, when, meta, { timeZone: timeZoneNow() })
   );
 }
+
+/** Whether an action is offered on a subject. */
+export const offeredOn = (
+  props: ActionProps<unknown>,
+  subject: unknown,
+  meta: Meta | null,
+): boolean => holdsOn(props.when, subject, meta);
 
 /** Whether an action is offered on a subject without being pressable. */
 export function disabledOn(props: ActionProps<unknown>, subject: unknown): boolean {

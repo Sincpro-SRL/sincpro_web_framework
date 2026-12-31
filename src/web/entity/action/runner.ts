@@ -101,6 +101,7 @@ export function useActionRunner<Subject>(
       row,
       targeted(entity, operation, recordKeyOf(meta, row), body),
     );
+    refuseAimless(props.id, operation, input);
     const retry = retryOf(gestureOf(props.id, subject), dry);
     try {
       const answer = await framework.operations.call(operation, input, {
@@ -160,6 +161,16 @@ export function useActionRunner<Subject>(
     rehearse: (action, subject, asked = {}) => perform(action, subject, asked, true),
     settle: (id, subject) => change(gestureOf(id, subject), { error: null, rehearsal: null }),
   };
+}
+
+/** Refuses an operation that acts on a record nobody named: another entity's Command on this one's
+ *  row, with nothing in its body that says whose. The server would be asked about none. */
+function refuseAimless(id: string, operation: Operation, input: AnyRecord): void {
+  const targets = Object.entries(operation.targets);
+  if (targets.length === 0 || targets.some(([, field]) => input[field] !== undefined)) return;
+  throw new Error(
+    `Action "${id}" sends ${operation.identity}, which acts on ${targets.map(([model]) => model).join(" or ")}: neither the record nor its \`body\` says which.`,
+  );
 }
 
 /** The operation an action sends, on a record of its scope's entity; an error that says what is
