@@ -1,11 +1,10 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Groups, Listing } from "@sincpro/client-framework/react";
+import { fieldLabelOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldLabelOf } from "@sincpro/web-framework/core/present";
-import type { Groups } from "@sincpro/web-framework/react/useGroups";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { Button, type DataColumn, Pagination, Tag } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 

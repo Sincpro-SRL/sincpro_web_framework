@@ -2,7 +2,7 @@
 
 import { useWorkspaceState, type WorkspaceStore } from "@sincpro/web-composer";
 import { back, maximize, PAGE, PEEK } from "@sincpro/web-composer/domain";
-import { workspaceCopy } from "@sincpro/web-framework/core/copy";
+import { workspaceCopy } from "@sincpro/web-framework/web/copy";
 import { KeyboardShortcuts, type ShortcutGroup } from "@sincpro/web-ui";
 
 /**

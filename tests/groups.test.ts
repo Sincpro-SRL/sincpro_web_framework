@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { restTransport } from "@sincpro/client-framework";
+import { textOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Bucket, Criteria } from "@sincpro/criteria";
 import {
   areGroups,
@@ -14,7 +15,6 @@ import {
   pilesOf,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework";
-import { textOf } from "@sincpro/web-framework/core/present";
 import { installCopy, SPANISH_COPY } from "@sincpro/web-ui";
 import { test } from "vitest";
 

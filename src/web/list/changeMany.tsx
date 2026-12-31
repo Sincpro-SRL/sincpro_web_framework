@@ -1,13 +1,10 @@
 "use client";
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { Listing, ListSelection } from "@sincpro/client-framework/react";
+import { useBatchEdit, useNameOf } from "@sincpro/client-framework/react";
+import { fieldMetaOf, isEmptyValue } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy, windowTitle } from "@sincpro/web-framework/core/copy";
-import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
-import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
-import { useBatchEdit } from "@sincpro/web-framework/react/useBatchEdit";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { frameworkCopy, windowTitle } from "@sincpro/web-framework/web/copy";
 import {
   type AskField,
   AskFields,

@@ -1,11 +1,9 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
+import { keyTextOf, knownModelOf, textOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { keyTextOf } from "@sincpro/web-framework/core/identity";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { textOf } from "@sincpro/web-framework/core/present";
-import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { Tag, type Tone } from "@sincpro/web-ui";
 

@@ -1,24 +1,22 @@
 "use client";
 
-import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { fieldMetaOf } from "@sincpro/web-framework/core/fieldPlace";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useGlobalContext } from "@sincpro/client-framework/react";
 import {
   addingOf,
   type Declared,
+  entityFor,
+  fieldMetaOf,
   type LineAdding,
   lineFields,
   lineFormFields,
   lineIdentityOf,
   lineKey,
-  writtenInCell,
-} from "@sincpro/web-framework/core/lines";
-import {
-  entityFor,
   type RelationField,
   relationFieldOf,
-} from "@sincpro/web-framework/core/relation";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+  writtenInCell,
+} from "@sincpro/client-framework/records";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/look";
 import { usePartLook } from "@sincpro/web-framework/web/record/record";
 

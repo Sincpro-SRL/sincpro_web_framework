@@ -1,13 +1,13 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type Readings,
+  useGlobalContext,
+  useLatest,
   useOwnReadings,
   useReadingOf,
-} from "@sincpro/web-framework/react/readings";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
+} from "@sincpro/client-framework/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**

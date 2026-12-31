@@ -1,6 +1,6 @@
 "use client";
 
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { listPart } from "@sincpro/web-framework/web/list/entityList/state";
 import type { NoProps } from "@sincpro/web-framework/web/parts";
 import { Callout } from "@sincpro/web-ui";

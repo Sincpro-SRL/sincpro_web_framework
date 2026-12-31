@@ -1,8 +1,8 @@
 "use client";
 
 import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
-import { keyTextOf } from "@sincpro/web-framework/core/identity";
-import type { ValueChoice, ValueModel } from "@sincpro/web-framework/core/valueModel";
+import type { ValueChoice, ValueModel } from "@sincpro/client-framework/records";
+import { keyTextOf } from "@sincpro/client-framework/records";
 import { type FieldControl, ownWordsOf } from "@sincpro/web-framework/web/entity/control";
 import { MoneyControl } from "@sincpro/web-framework/web/entity/MoneyControl";
 import {

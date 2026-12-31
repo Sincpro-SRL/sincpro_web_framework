@@ -9,6 +9,22 @@ import {
   processContext,
   reportError,
 } from "@sincpro/client-framework";
+import {
+  AdditionsProvider,
+  GlobalContext,
+  type GlobalContextProps,
+  type GlobalContextValue,
+  ModelDefinitions,
+  useGlobalContextIfAny,
+  useSameList,
+} from "@sincpro/client-framework/react";
+import {
+  type CachedOperations,
+  cachedOperations,
+  type CacheOptions,
+  type DateStyle,
+  joinedModules,
+} from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
 import {
   Composer,
@@ -23,29 +39,15 @@ import {
 } from "@sincpro/web-composer";
 import { createRegistry, formatRef } from "@sincpro/web-composer/domain";
 import {
-  type CachedOperations,
-  cachedOperations,
-  type CacheOptions,
-} from "@sincpro/web-framework/core/cache";
-import {
   installFrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
   SPANISH_FRAMEWORK_COPY_TU,
-} from "@sincpro/web-framework/core/copy";
-import type { DateStyle } from "@sincpro/web-framework/core/valueText";
-import { AdditionsProvider } from "@sincpro/web-framework/react/additions";
-import {
-  GlobalContext,
-  type GlobalContextProps,
-  type GlobalContextValue,
-  ModelDefinitions,
-  useGlobalContextIfAny,
-} from "@sincpro/web-framework/react/globalContext";
-import { useSameList } from "@sincpro/web-framework/react/useSameList";
+} from "@sincpro/web-framework/web/copy";
 import { useSearchRecords } from "@sincpro/web-framework/web/entity/records";
 import {
   type ApplicationModule,
-  joinedModules,
+  type ModuleView,
+  workspaceViewsOf,
 } from "@sincpro/web-framework/web/workspace/applicationModules";
 import {
   WorkspaceSearch,
@@ -95,9 +97,8 @@ const NO_MODULES: readonly ApplicationModule[] = [];
 /** What a workspace that brings its own operations takes from the `GlobalContext` around it: how
  *  the business reads and writes its values, and the ports of the application. */
 function settingsOf(around: GlobalContextValue) {
-  const { transport, currency, region, timeZone, richText, uploads, savedViews, notices } =
-    around;
-  return { transport, currency, region, timeZone, richText, uploads, savedViews, notices };
+  const { transport, currency, region, timeZone, uploads, savedViews, notices } = around;
+  return { transport, currency, region, timeZone, uploads, savedViews, notices };
 }
 
 /**
@@ -238,7 +239,7 @@ export function UserWorkspace({
     return null;
   });
   const brought = useSameList(modules);
-  const joined = useMemo(() => joinedModules(brought), [brought]);
+  const joined = useMemo(() => joinedModules<ModuleView>(brought), [brought]);
   const boundedContexts = useSameList(joined.boundedContexts);
   const operations = useMemo(
     () =>
@@ -292,7 +293,7 @@ export function UserWorkspace({
     return { answers, ownView };
   });
   const registry = useMemo(
-    () => createRegistry([...views, ...joined.views].map(ownView)),
+    () => createRegistry([...views, ...workspaceViewsOf(joined.views)].map(ownView)),
     [views, joined, ownView],
   );
   const known = useMemo(

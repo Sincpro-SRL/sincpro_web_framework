@@ -1,4 +1,4 @@
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { partsIn, topOf, writtenIn } from "@sincpro/web-framework/web/parts";
 import { Added } from "@sincpro/web-framework/web/workspace/recordScreen/added";

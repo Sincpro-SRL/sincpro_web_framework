@@ -1,17 +1,20 @@
 "use client";
 
-import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
-import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { holdsFile } from "@sincpro/web-framework/core/files";
-import { type Total, totalOf } from "@sincpro/web-framework/core/measure";
 import {
   BOOKKEEPING,
   defaultFields,
+  fieldMetaOf,
+  fieldTotalOf,
+  holdsFile,
+  isKeyValue,
+  relationFieldOf,
   sortKeyOf,
   textOf,
+  type Total,
+  valueAt,
   viewOf,
-} from "@sincpro/web-framework/core/present";
-import { isKeyValue, relationFieldOf } from "@sincpro/web-framework/core/relation";
+} from "@sincpro/client-framework/records";
+import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
 import { KeyName } from "@sincpro/web-framework/web/entity/KeyName";
 import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
 import { FilesShown } from "@sincpro/web-framework/web/FileShown";
@@ -55,7 +58,7 @@ export function aggregateOf(
   meta: Meta | null | undefined,
   name: string,
 ): Aggregate | undefined {
-  const total = totalOf(meta, name);
+  const total = fieldTotalOf(meta, name);
   return total === undefined ? undefined : AGGREGATES[total];
 }
 

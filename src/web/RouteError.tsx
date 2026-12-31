@@ -1,7 +1,7 @@
 "use client";
 
 import { reportError } from "@sincpro/client-framework";
-import { routeCopy } from "@sincpro/web-framework/core/copy";
+import { routeCopy } from "@sincpro/web-framework/web/copy";
 import { Button, ButtonLink, Failed } from "@sincpro/web-ui";
 import { useEffect } from "react";
 

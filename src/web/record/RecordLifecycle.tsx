@@ -1,9 +1,9 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useRecordLifecycle } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { useRecordLifecycle } from "@sincpro/web-framework/react/useRecordLifecycle";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   type ButtonAction,
   useDockedAction,

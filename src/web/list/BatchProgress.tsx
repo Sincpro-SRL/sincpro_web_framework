@@ -1,9 +1,9 @@
 "use client";
 
 import { SelectionTooLarge } from "@sincpro/client-framework";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain } from "@sincpro/web-framework/core/explain";
-import type { BatchCommandState } from "@sincpro/web-framework/react/useBatchCommand";
+import type { BatchCommandState } from "@sincpro/client-framework/react";
+import { explain } from "@sincpro/client-framework/records";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { Button, Callout, ProgressBar, RecordLink } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 

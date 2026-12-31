@@ -1,7 +1,5 @@
-import type { FieldKind } from "@sincpro/web-framework/core/fieldKind";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyTextOf } from "@sincpro/web-framework/core/identity";
-import { fieldLabelOf, viewOf } from "@sincpro/web-framework/core/present";
+import type { FieldKind } from "@sincpro/client-framework/records";
+import { fieldLabelOf, keyTextOf, valueAt, viewOf } from "@sincpro/client-framework/records";
 import { ShownFiles } from "@sincpro/web-framework/web/record/recordField/files";
 import type { FieldPiece } from "@sincpro/web-framework/web/record/recordField/place";
 import type { FieldsHolder } from "@sincpro/web-framework/web/record/recordField/reading";

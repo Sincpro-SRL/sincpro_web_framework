@@ -1,15 +1,15 @@
 "use client";
 
 import type { InteractionGroup, InteractionMembers } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { isLate } from "@sincpro/web-framework/core/late";
 import {
   type Interaction,
   type StateOf,
   useInteraction,
-} from "@sincpro/web-framework/react/useInteraction";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
+  useLatest,
+} from "@sincpro/client-framework/react";
+import { isLate } from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { Avatar, Button, Callout, Skeleton } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";

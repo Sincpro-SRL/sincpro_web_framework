@@ -1,15 +1,18 @@
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Listing, ListSelection } from "@sincpro/client-framework/react";
+import type {
+  CatalogBox,
+  CatalogPoint,
+  FieldName,
+  GroupLevel,
+  NamedFilter,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
-import type { CatalogBox, CatalogPoint } from "@sincpro/web-framework/core/catalog";
-import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
-import type { Hole } from "@sincpro/web-framework/core/holes";
-import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
 import type { AskField } from "@sincpro/web-framework/web/entity/ask";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import type { ScreenActions } from "@sincpro/web-framework/web/entity/dock";
+import type { Hole } from "@sincpro/web-framework/web/holes";
 import type { RowCommand } from "@sincpro/web-framework/web/list/rowCommands";
 import type { AutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import type {

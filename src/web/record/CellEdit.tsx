@@ -1,9 +1,9 @@
 "use client";
 import type { Entity } from "@sincpro/client-framework";
+import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
+import { isPlaceOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { isPlaceOf } from "@sincpro/web-framework/core/relation";
-import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
 import { EditNotices, UnsaidNotices } from "@sincpro/web-framework/web/record/EditNotices";

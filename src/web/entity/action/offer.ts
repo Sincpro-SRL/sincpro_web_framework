@@ -1,5 +1,5 @@
-import { timeZoneNow } from "@sincpro/client-framework";
-import { type AnyRecord, matches, type Meta } from "@sincpro/criteria";
+import { holdsOn } from "@sincpro/client-framework/records";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
 import type { ScopeView } from "@sincpro/web-framework/web/entity/action/registry";
 import type { DockAction, RowAction } from "@sincpro/web-ui";
@@ -26,26 +26,12 @@ export function labelOn(props: ActionProps<unknown>, subject: unknown): string {
   return typeof props.label === "function" ? props.label(subject) : props.label;
 }
 
-/** Whether a subject holds a `when` — an action's, a view's —: a function, or an expression whose
- *  «today» is the day it is on the clock in use. */
-export function holdsOn(
-  when: ActionProps<unknown>["when"],
-  subject: unknown,
-  meta: Meta | null,
-): boolean {
-  if (when === undefined) return true;
-  if (typeof when === "function") return when(subject);
-  return (
-    meta === null || matches(subject as AnyRecord, when, meta, { timeZone: timeZoneNow() })
-  );
-}
-
 /** Whether an action is offered on a subject. */
 export const offeredOn = (
   props: ActionProps<unknown>,
   subject: unknown,
   meta: Meta | null,
-): boolean => holdsOn(props.when, subject, meta);
+): boolean => holdsOn(props.when, subject as AnyRecord, meta);
 
 /** Whether an action is offered on a subject without being pressable. */
 export function disabledOn(props: ActionProps<unknown>, subject: unknown): boolean {

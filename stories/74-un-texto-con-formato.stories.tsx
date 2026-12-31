@@ -13,7 +13,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Un campo cuyo widget es `html` (`Widget.HTML` de sincpro_framework, #371; hasta entonces `presentation(widgets=…)`) se **escribe** con el editor de web-ui y se **lee** limpio de todo lo que ejecuta — sin `as` en cada pantalla. Cuánto ofrece el editor, qué videos admite y si el backend limpia lo que guarda (`sanitized`) se dicen una vez (`GlobalContext richText`). Las **fotos** van adonde la aplicación manda los archivos (`uploads`): su Command pide un id de subida para ESE registro y ese campo, el framework manda los bytes y la foto entra con su dirección (`src`); si el backend la rechaza, el editor dice por qué con las palabras de la tabla (`FILE_TOO_LARGE` y su límite). Un campo que el modelo no marca se pide en código, por referencia: `as={richTextControl}`.",
+          "Un campo cuyo widget es `html` (`Widget.HTML` de sincpro_framework, #371; hasta entonces `presentation(widgets=…)`) se **escribe** con el editor de web-ui y se **lee** limpio de todo lo que ejecuta — sin `as` en cada pantalla. Cuánto ofrece el editor, qué videos admite y si el backend limpia lo que guarda (`sanitized`) se dicen una vez (`RichTextSettingsProvider`). Las **fotos** van adonde la aplicación manda los archivos (`uploads`): su Command pide un id de subida para ESE registro y ese campo, el framework manda los bytes y la foto entra con su dirección (`src`); si el backend la rechaza, el editor dice por qué con las palabras de la tabla (`FILE_TOO_LARGE` y su límite). Un campo que el modelo no marca se pide en código, por referencia: `as={richTextControl}`.",
       },
     },
   },

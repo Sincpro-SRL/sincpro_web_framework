@@ -1,15 +1,22 @@
 "use client";
 
 import { type Entity, keysOf, type Selection } from "@sincpro/client-framework";
+import {
+  BATCH_LIMIT,
+  excluding,
+  useGlobalContext,
+  useLatest,
+  useLookup,
+} from "@sincpro/client-framework/react";
+import type { LookupOption } from "@sincpro/client-framework/records";
+import {
+  isList,
+  keyFieldOf,
+  knownModelOf,
+  type ListDefinition,
+  namedListOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
-import type { LookupOption } from "@sincpro/web-framework/core/lookup";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
-import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { useNewChoices } from "@sincpro/web-framework/web/entity/newChoices";
 import {
   chooserScopeOf,

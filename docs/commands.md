@@ -74,7 +74,7 @@ person gave, with the gesture's key:
 import assert from "node:assert/strict";
 
 import { entity, operation, type OperationTransport } from "@sincpro/client-framework";
-import { callFor } from "@sincpro/web-framework/core";
+import { callFor } from "@sincpro/client-framework/records";
 
 const issues = entity("support:issue", {
   model: "Issue",

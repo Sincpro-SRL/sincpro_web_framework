@@ -7,11 +7,11 @@ import {
   memoryTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { readRecordOnServer } from "@sincpro/client-framework/records";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { Condition } from "@sincpro/criteria";
 import { createTestApi } from "@sincpro/web-composer";
 import { GlobalContext, RecordScreen } from "@sincpro/web-framework";
-import { readRecordOnServer } from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 

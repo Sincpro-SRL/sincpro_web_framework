@@ -1,19 +1,20 @@
 "use client";
 
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
-import { type AnyRecord, type Expression, type Meta, nameOf } from "@sincpro/criteria";
-import type { ViewProps } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useAdded } from "@sincpro/client-framework/react";
 import {
   type Addition,
   type ExtensionPoint,
   extensionPoint,
+  holdsOn,
+  type OfferedWhen,
   type Piece,
   type Placement,
-} from "@sincpro/web-framework/core/extension";
-import { useAdded } from "@sincpro/web-framework/react/additions";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { holdsOn } from "@sincpro/web-framework/web/entity/action/offer";
+} from "@sincpro/client-framework/records";
+import { type AnyRecord, type Expression, type Meta, nameOf } from "@sincpro/criteria";
+import type { ViewProps } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { useViewOf } from "@sincpro/web-framework/web/workspace/view";
 import { lazyComponent, RecordSkeleton, Tabs } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
@@ -147,7 +148,8 @@ export function defineView<T extends AnyRecord>(
       id,
       title,
       icon,
-      holds: (record, meta) => holdsOn(when as Parameters<typeof holdsOn>[0], record, meta),
+      holds: (record, meta) =>
+        holdsOn(when as OfferedWhen<AnyRecord> | undefined, record, meta),
       Screen,
       ref,
     }),

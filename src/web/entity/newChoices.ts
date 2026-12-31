@@ -1,14 +1,18 @@
 "use client";
 
 import { type Entity, failureOf } from "@sincpro/client-framework";
+import type { Lookup } from "@sincpro/client-framework/react";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import {
+  canCreate,
+  isList,
+  knownModelOf,
+  type ListDefinition,
+  newChoiceOf,
+  storeNew,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { canCreate } from "@sincpro/web-framework/core/edit";
-import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { newChoiceOf, storeNew } from "@sincpro/web-framework/core/newChoice";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { Lookup } from "@sincpro/web-framework/react/useLookup";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   chooserScopeOf,
   useOwnChooser,

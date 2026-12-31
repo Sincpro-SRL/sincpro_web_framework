@@ -1,10 +1,10 @@
 "use client";
 
 import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { placeOf, stepIn } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { ViewProps } from "@sincpro/web-composer";
-import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { inSameView } from "@sincpro/web-framework/web/workspace/recordView";
 import { useToastIfAny } from "@sincpro/web-ui";

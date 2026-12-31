@@ -12,6 +12,7 @@ import type { AnyRecord, Criteria, Meta, Problem } from "@sincpro/criteria";
 import {
   GlobalContext,
   type RichTextSettings,
+  RichTextSettingsProvider,
   type SavedViews,
   type Uploads,
 } from "@sincpro/web-framework";
@@ -20,6 +21,8 @@ import { type ReactNode, useMemo, useState } from "react";
 import { metasOfTables } from "./entidad";
 import { type Call, restServer } from "./rest";
 import { servidorVentas } from "./servidor";
+
+const AS_IT_COMES: RichTextSettings = {};
 
 /**
  * Where every use case runs: the in-memory server over the given tables, behind the same
@@ -38,7 +41,7 @@ export function Escenario({
   timeZone,
   currency,
   region,
-  richText,
+  richText = AS_IT_COMES,
   uploads,
   upload,
   savedViews,
@@ -87,14 +90,15 @@ export function Escenario({
       timeZone={timeZone || undefined}
       currency={currency || undefined}
       region={region || undefined}
-      richText={richText}
       uploads={uploads}
     >
-      <div className="min-h-dvh bg-ground p-6">
-        <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
-          {children}
+      <RichTextSettingsProvider settings={richText}>
+        <div className="min-h-dvh bg-ground p-6">
+          <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
+            {children}
+          </div>
         </div>
-      </div>
+      </RichTextSettingsProvider>
     </GlobalContext>
   );
 }

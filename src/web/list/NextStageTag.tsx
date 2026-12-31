@@ -1,12 +1,10 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { fieldLabelOf, knownModelOf, stagesAhead } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { stagesCopy } from "@sincpro/web-framework/core/copy";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { fieldLabelOf } from "@sincpro/web-framework/core/present";
-import { stagesAhead } from "@sincpro/web-framework/core/stages";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
+import { stagesCopy } from "@sincpro/web-framework/web/copy";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import { Tag } from "@sincpro/web-ui";
 

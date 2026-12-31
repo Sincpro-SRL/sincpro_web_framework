@@ -1,12 +1,15 @@
 "use client";
 
+import type { Groups, Listing } from "@sincpro/client-framework/react";
+import type {
+  GroupLevel,
+  NamedFilter,
+  SavedFilter,
+  SavedLook,
+} from "@sincpro/client-framework/records";
+import { filterInInstants, filterInWallTime } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Expression, matching } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { filterInInstants, filterInWallTime } from "@sincpro/web-framework/core/filterClock";
-import type { GroupLevel, NamedFilter } from "@sincpro/web-framework/core/list";
-import type { SavedFilter, SavedLook } from "@sincpro/web-framework/core/savedViews";
-import type { Groups } from "@sincpro/web-framework/react/useGroups";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   useLoadModel,
   useRecordsBrowser,

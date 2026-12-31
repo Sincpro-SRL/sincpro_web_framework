@@ -1,23 +1,24 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldMetaOf, type FieldName, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { lineIdentityOf, lineKey } from "@sincpro/web-framework/core/lines";
-import { textOf, viewOf } from "@sincpro/web-framework/core/present";
-import { relatedOf } from "@sincpro/web-framework/core/related";
+import { useEntityFor, useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
   entityFor,
+  fieldMetaOf,
+  type FieldName,
+  holdsRichText,
   isKeyValue,
+  lineIdentityOf,
+  lineKey,
+  relatedOf,
   type RelationField,
   relationFieldOf,
-} from "@sincpro/web-framework/core/relation";
-import { holdsRichText } from "@sincpro/web-framework/core/richText";
-import {
-  useEntityFor,
-  useGlobalContextIfAny,
-} from "@sincpro/web-framework/react/globalContext";
+  textOf,
+  valueAt,
+  viewOf,
+} from "@sincpro/client-framework/records";
+import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   type ChoiceTones,
   type PartLook,

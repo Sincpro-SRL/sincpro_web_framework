@@ -1,6 +1,5 @@
+import { textOf, valueAt } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { textOf } from "@sincpro/web-framework/core/present";
 import type { LinesModel } from "@sincpro/web-framework/web/record/linesEditor/model";
 
 /** How a field of a line reads: a many2one's key, by the name of what it points at. */

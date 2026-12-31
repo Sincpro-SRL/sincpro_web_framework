@@ -1,7 +1,7 @@
 "use client";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
-import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
+import type { Rehearsal } from "@sincpro/client-framework/react";
+import { isEmptyValue } from "@sincpro/client-framework/records";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { AskFields, type AskForm, unansweredOf } from "@sincpro/web-framework/web/entity/ask";
 import type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
 import { Refused } from "@sincpro/web-framework/web/Refused";

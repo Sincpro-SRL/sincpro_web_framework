@@ -1,5 +1,5 @@
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import type { RecordSummary } from "@sincpro/web-framework/core/summary";
+import type { RecordSummary } from "@sincpro/client-framework/records";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { type RecordCard, type RelationValueProps, Tag } from "@sincpro/web-ui";
 import type { ComponentProps } from "react";
 

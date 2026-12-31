@@ -1,9 +1,9 @@
 "use client";
 
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import { useCommand } from "@sincpro/client-framework/react";
+import type { BodyOf, CommandAnswer, CommandName } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { BodyOf, CommandAnswer, CommandName } from "@sincpro/web-framework/core/command";
-import { useCommand } from "@sincpro/web-framework/react/useCommand";
 import {
   ActionButton,
   type ActionDialog,

@@ -1,16 +1,16 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
-import type { AnyRecord, Expression } from "@sincpro/criteria";
-import { categoryOf } from "@sincpro/web-framework/core/catalog";
-import { useGroups } from "@sincpro/web-framework/react/useGroups";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { useNamesOf } from "@sincpro/web-framework/react/useNameOf";
+import type { Listing } from "@sincpro/client-framework/react";
 import {
   type ChosenGroup,
   type ListSelection,
   splitOf,
-} from "@sincpro/web-framework/react/useSelection";
+  useGroups,
+  useNamesOf,
+} from "@sincpro/client-framework/react";
+import { categoryOf } from "@sincpro/client-framework/records";
+import type { AnyRecord, Expression } from "@sincpro/criteria";
 import {
   keyedLevels,
   keysOfPiles,

@@ -1,11 +1,10 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { type Listing, useListing } from "@sincpro/client-framework/react";
+import { nameHeldBy, recordKeyOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { nameHeldBy } from "@sincpro/web-framework/core/present";
-import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import {
   presentationOf,

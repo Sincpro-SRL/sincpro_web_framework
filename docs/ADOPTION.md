@@ -269,7 +269,7 @@ What is not shipped yet: a memory server that speaks sincpro_framework's `Edit` 
 ## A public site with an application inside
 
 What works today: readings without the composer (`GlobalContext` + `useListing` /
-`useRecord`; `react/` and `web/record/` never import it, `make doctor`), operations without a
+`useRecord`; `web/record/` never imports it, `make doctor`), operations without a
 token for anonymous reads, and modules that touch no `window` or `document` when imported, so an
 SSR framework can render them.
 
@@ -278,7 +278,7 @@ Data read on the server and hydrated: a list's first page with `readListing` (ha
 `<HydrationBoundary state>` for `useServiceQuery(boundedContext, new CommandX(…))`), and a
 record with `readRecordOnServer(operations, entity, id, { meta })` (handed to
 `useRecord(entity, id, { initial })`, `useRecordScreen(…, { initial })` or `EntityRecord initial`,
-typed by `RecordRead<T>`) — all from `@sincpro/web-framework/core`, which loads no screen. The
+typed by `RecordRead<T>`) — all from `@sincpro/client-framework/records`, which loads no screen. The
 page arrives with its data in its HTML and the browser asks nothing on mount; a read that fails
 on the server is one line on the process's log and leaves its part to the browser, never the
 page refused. A record's `initial` is taken only by the screen that opens that same record, when

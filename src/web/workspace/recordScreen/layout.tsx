@@ -1,8 +1,8 @@
 "use client";
 
+import { isPlaceOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { isPlaceOf } from "@sincpro/web-framework/core/relation";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { Fields } from "@sincpro/web-framework/web/workspace/recordScreen/fields";
 import {
   aboutOne,

@@ -1,7 +1,7 @@
 "use client";
 
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain } from "@sincpro/web-framework/core/explain";
+import { explain } from "@sincpro/client-framework/records";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { Button, Failed } from "@sincpro/web-ui";
 
 /** What a `<Refused>` takes: what was refused, and how to ask again. */

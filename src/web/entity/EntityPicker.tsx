@@ -1,16 +1,23 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import {
+  excluding,
+  useGlobalContext,
+  useLatest,
+  useListing,
+  useLookup,
+} from "@sincpro/client-framework/react";
+import type { FieldName } from "@sincpro/client-framework/records";
+import {
+  isList,
+  knownModelOf,
+  type ListDefinition,
+  namedListOf,
+  recordKeyOf,
+} from "@sincpro/client-framework/records";
 import { type AnyRecord, type Criteria, nameOf } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
-import { useListing } from "@sincpro/web-framework/react/useListing";
-import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { useNewChoices } from "@sincpro/web-framework/web/entity/newChoices";
 import {
   chooserScopeOf,

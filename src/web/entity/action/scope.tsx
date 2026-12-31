@@ -1,10 +1,9 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useGlobalContextIfAny, useLatest } from "@sincpro/client-framework/react";
+import { knownModelOf } from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import {
   disabledOn,
   dockActionOf,

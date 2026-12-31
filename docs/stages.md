@@ -108,7 +108,7 @@ An import asks for its packing list to be packed, and for its bill of lading to 
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
-import { stagesAhead, stagesOf } from "@sincpro/web-framework/core";
+import { stagesAhead, stagesOf } from "@sincpro/client-framework/records";
 
 const from = (...value: string[]) => ({ field: "state", operator: "in", value }) as const;
 const shipmentMeta = defineMeta({

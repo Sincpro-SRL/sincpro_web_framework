@@ -1,20 +1,21 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import {
+  isList,
+  listChooserRef,
+  type ListDefinition,
+  nameHeldBy,
+  recordNameOf,
+} from "@sincpro/client-framework/records";
 import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import {
   type ResourceRef,
   useWorkspaceContext,
   type WorkspaceApi,
 } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import {
-  isList,
-  listChooserRef,
-  type ListDefinition,
-} from "@sincpro/web-framework/core/list";
-import { nameHeldBy, recordNameOf } from "@sincpro/web-framework/core/present";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   inSameView,
   useTellShown,

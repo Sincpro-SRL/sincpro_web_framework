@@ -1,7 +1,7 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { ScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { useCallback, useInsertionEffect, useRef, useState } from "react";
 

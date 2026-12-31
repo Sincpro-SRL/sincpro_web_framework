@@ -1,14 +1,14 @@
 "use client";
 
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import {
   type ReadyRecord,
   type RecordReading,
   useRecord,
-} from "@sincpro/web-framework/react/useRecord";
-import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
+  useSummaryOf,
+} from "@sincpro/client-framework/react";
+import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { factsOf } from "@sincpro/web-framework/web/record/record";
 import { Refused } from "@sincpro/web-framework/web/Refused";

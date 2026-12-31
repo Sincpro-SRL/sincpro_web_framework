@@ -1,9 +1,13 @@
+import type { GroupLevel } from "@sincpro/client-framework/records";
+import {
+  fieldLabelOf,
+  fieldTotalOf,
+  groupKeyOf,
+  shortTextOf,
+  textOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Bucket, Meta } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { groupKeyOf } from "@sincpro/web-framework/core/groups";
-import type { GroupLevel } from "@sincpro/web-framework/core/list";
-import { totalOf } from "@sincpro/web-framework/core/measure";
-import { fieldLabelOf, shortTextOf, textOf } from "@sincpro/web-framework/core/present";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { groupNameOf } from "@sincpro/web-framework/web/list/groups";
 import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
 
@@ -114,7 +118,7 @@ export function pivotOf<T extends AnyRecord>({
       formatShort: (value: number) => shortTextOf(meta, name, value, locale) ?? String(value),
       // Folded by a sum (`measuresOf`'s default): two piles together are the sum of their folds,
       // so a chart may gather a tail into «otros». An average, a minimum, a maximum are not.
-      additive: (totalOf(meta, name) ?? "sum") === "sum",
+      additive: (fieldTotalOf(meta, name) ?? "sum") === "sum",
     })),
     cell: (row, column) => at.get(`${row[0] ?? ""}\u0000${column[0] ?? ""}`),
     rowTotal: (row) => rowTotals.get(row[0] ?? ""),

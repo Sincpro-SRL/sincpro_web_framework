@@ -6,12 +6,11 @@ import {
   targeted,
   timeZoneNow,
 } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import type { BodyOf, CommandName } from "@sincpro/client-framework/records";
+import { recordKeyOf, withTargetsOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
-import type { BodyOf, CommandName } from "@sincpro/web-framework/core/command";
-import { withTargetsOf } from "@sincpro/web-framework/core/edit";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { RowAction } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useState } from "react";

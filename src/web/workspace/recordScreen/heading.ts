@@ -1,7 +1,7 @@
+import type { RecordReading } from "@sincpro/client-framework/react";
+import type { RecordSummary } from "@sincpro/client-framework/records";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import type { RecordSummary } from "@sincpro/web-framework/core/summary";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { presentationOf, stateToneOf } from "@sincpro/web-framework/web/entity/presentation";
 import type {
   RecordScreenOptions,

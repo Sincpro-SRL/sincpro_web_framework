@@ -1,13 +1,15 @@
 "use client";
 
+import type { Editing } from "@sincpro/client-framework/react";
+import { useEntityFor, useLatestWriter } from "@sincpro/client-framework/react";
+import {
+  fieldKindOf,
+  fieldPathOf,
+  relationFieldOf,
+  sameLine,
+  writtenLine,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
-import { fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
-import { sameLine, writtenLine } from "@sincpro/web-framework/core/lines";
-import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import { useEntityFor } from "@sincpro/web-framework/react/globalContext";
-import { useLatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
-import type { Editing } from "@sincpro/web-framework/react/useRecord";
 import type { LinesModel } from "@sincpro/web-framework/web/record/linesEditor/model";
 import { cellRefusalOf } from "@sincpro/web-framework/web/record/linesEditor/said";
 import { fieldByKind } from "@sincpro/web-framework/web/record/recordField/byKind";

@@ -93,16 +93,14 @@ flowchart LR
   subgraph cf["@sincpro/client-framework · every platform"]
     direction TB
     wire["Transport · restTransport · entity()<br/>client contract · model definitions"]
+    held["./records · ./react<br/>useRecord · useListing · useServiceQuery<br/>textOf · explain · defineAction"]
     services["BoundedContext · Feature · ApplicationService · EventHandler<br/>configureProcess · processContext · ContextStore<br/>a span, a report, a context per run"]
     generator["sincpro-client generate<br/>domain · client · entities"]
   end
   subgraph fw["@sincpro/web-framework · the web"]
     direction TB
-    core["core/<br/>textOf · summaryOf · forms · lines · explain"]
-    react["react/<br/>useListing · useRecord · useCommand<br/>useLookup · useServiceQuery · useServiceCommand · useContextValues"]
     web["web/<br/>EntityList · EntityRecord · RecordField<br/>EntityPicker · entityView · UserWorkspace"]
     optional["./telemetry · ./errors<br/>optional: OpenTelemetry · GlitchTip"]
-    core --> react --> web
   end
   ui["@sincpro/web-ui · draws and tells<br/>List · Record · Picker · SearchBar"]
   composer["@sincpro/web-composer · decides where<br/>page · modal · preview · side · window"]

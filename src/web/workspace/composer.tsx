@@ -13,6 +13,17 @@ import {
   type Selection,
 } from "@sincpro/client-framework";
 import {
+  ListScopeProvider,
+  useGlobalContext,
+  useListing,
+} from "@sincpro/client-framework/react";
+import {
+  CHOOSE_MANY,
+  knownModelOf,
+  listChooserRef,
+  type ListDefinition,
+} from "@sincpro/client-framework/records";
+import {
   type AnyRecord,
   type Archived,
   type Expression,
@@ -29,15 +40,6 @@ import {
   type WorkspaceApi,
 } from "@sincpro/web-composer";
 import { sameRef } from "@sincpro/web-composer/domain";
-import {
-  CHOOSE_MANY,
-  listChooserRef,
-  type ListDefinition,
-} from "@sincpro/web-framework/core/list";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import { ListScopeProvider } from "@sincpro/web-framework/react/scope";
-import { useListing } from "@sincpro/web-framework/react/useListing";
 import {
   type RecordOpening,
   RecordOpeningProvider,

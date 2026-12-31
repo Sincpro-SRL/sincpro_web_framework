@@ -1,10 +1,17 @@
+import type {
+  AggregateRecords,
+  Aggregates,
+  RecordReading,
+} from "@sincpro/client-framework/react";
+import {
+  fieldErrorsOf,
+  nameHeldBy,
+  placeLabelOf,
+  placeLabelsOf,
+  refusalOf,
+} from "@sincpro/client-framework/records";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldErrorsOf, refusalOf } from "@sincpro/web-framework/core/explain";
-import { nameHeldBy, placeLabelOf, placeLabelsOf } from "@sincpro/web-framework/core/present";
-import type { AggregateRecords } from "@sincpro/web-framework/react/aggregates/declaration";
-import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import type { DirtyState } from "@sincpro/web-ui";
 

@@ -2,9 +2,12 @@
  * Public entry of @sincpro/web-framework — the web client of sincpro_framework, married to
  * `@sincpro/web-ui` (how it looks) and `@sincpro/web-composer` (where it opens).
  *
- * Inside, three folders with one direction: `core/` is plain logic with no React (tested in
- * Node), `react/` holds state and draws nothing, `web/` draws. `make doctor` keeps the arrows.
+ * It draws. What it draws — a record and its draft, a list and its groups, a question that is kept —
+ * is `@sincpro/client-framework`'s, the same on a phone, and is offered here too: an application of
+ * the web imports from one place.
  */
-export * from "@sincpro/web-framework/core";
-export * from "@sincpro/web-framework/react";
+export * from "@sincpro/client-framework/react";
+export * from "@sincpro/client-framework/records";
 export * from "@sincpro/web-framework/web";
+// The web's module says what its views are.
+export type { ApplicationModule } from "@sincpro/web-framework/web/workspace/applicationModules";

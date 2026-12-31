@@ -1,15 +1,20 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
+import {
+  entityFor,
+  fieldMetaOf,
+  isEmptyValue,
+  keyFieldOf,
+  knownModelOf,
+  relationFieldOf,
+  valueAt,
+  type ValueModel,
+  valueModelOf,
+  viewOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
-import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { viewOf } from "@sincpro/web-framework/core/present";
-import { entityFor, relationFieldOf } from "@sincpro/web-framework/core/relation";
-import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
-import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
 import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";

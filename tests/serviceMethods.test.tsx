@@ -132,6 +132,7 @@ test("a method of a client is the query: who answers, what is asked and with whi
   );
   assert.deepEqual(queryOf(paymentsClient.due.read, { due_id: "c-7" }).models, ["Due"]);
   assert.throws(
+    // @ts-expect-error a function of one's own asks nobody: the compiler says it first
     () => queryOf(async () => 1),
     /A screen asks a method of a client \(clientOf\(…\)\), or a bounded context and its Query/,
   );

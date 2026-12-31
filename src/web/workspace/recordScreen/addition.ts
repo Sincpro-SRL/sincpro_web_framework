@@ -1,5 +1,5 @@
 import type { AnyRecord } from "@sincpro/criteria";
-import type { Hole } from "@sincpro/web-framework/core/holes";
+import type { Hole } from "@sincpro/web-framework/web/holes";
 import type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";
 import type { MetricsProps, SmartLink } from "@sincpro/web-ui";
 import type { ComponentType, ReactNode } from "react";

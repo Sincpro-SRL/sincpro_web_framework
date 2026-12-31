@@ -1,10 +1,10 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import type { ReadyRecord } from "@sincpro/client-framework/react";
+import { AggregatesContext } from "@sincpro/client-framework/react";
+import type { Piece } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { Piece } from "@sincpro/web-framework/core/extension";
-import { AggregatesContext } from "@sincpro/web-framework/react/aggregates/context";
-import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import type { actionsOf } from "@sincpro/web-framework/web/entity/dock";
 import type { StagesProps } from "@sincpro/web-framework/web/list/stages";
 import { part } from "@sincpro/web-framework/web/parts";

@@ -1,7 +1,6 @@
 "use client";
 
-import { textOf } from "@sincpro/web-framework/core/present";
-import { valueModelOf } from "@sincpro/web-framework/core/valueModel";
+import { textOf, valueModelOf } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { ValueControl } from "@sincpro/web-framework/web/entity/ValueControl";
 import {

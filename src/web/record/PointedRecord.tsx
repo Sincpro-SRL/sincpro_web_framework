@@ -1,9 +1,9 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useNameOf } from "@sincpro/client-framework/react";
+import { textOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { textOf } from "@sincpro/web-framework/core/present";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 import { useOpeningOf } from "@sincpro/web-framework/web/entity/opening";
 import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
 import { type OpenTarget, RelationValue } from "@sincpro/web-ui";

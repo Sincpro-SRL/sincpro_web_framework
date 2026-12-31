@@ -1,11 +1,9 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Listing, ListSelection, TreeBranches } from "@sincpro/client-framework/react";
+import { recordKeyOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
-import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
 import {
   type ActionScope,
   useActionScope,

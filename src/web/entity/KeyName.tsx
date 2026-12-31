@@ -1,7 +1,6 @@
 "use client";
 
-import { useEntityFor } from "@sincpro/web-framework/react/globalContext";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
+import { useEntityFor, useNameOf } from "@sincpro/client-framework/react";
 
 /**
  * A key of another record in a cell — of a list's column, of a line —: the name of the record it

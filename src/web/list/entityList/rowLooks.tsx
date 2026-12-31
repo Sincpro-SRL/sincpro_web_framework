@@ -1,10 +1,15 @@
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
+import {
+  keyFieldOf,
+  nameFieldOf,
+  recordKeyOf,
+  recordNameOf,
+  summaryFieldsOf,
+  textOf,
+  valueAt,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyFieldOf, nameFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { recordNameOf, textOf } from "@sincpro/web-framework/core/present";
-import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
 import {
   over,
   presentationOf,
