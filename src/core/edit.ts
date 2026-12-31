@@ -179,11 +179,16 @@ export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): Any
 
 /** Whether a new record is stored by `Edit` under a key minted here. sincpro_framework's `Edit`
  *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
- *  give) is still created through `create`. */
+ *  give) is still created through `create` — and so is one keyed by `id` whose entity declares a
+ *  `create` beside an `edit` that mints no key: who stores it gives it its own. */
 export const isBornByEdit = (
-  entity: { operations: { edit?: unknown } },
+  entity: { operations: { edit?: { mints?: string }; commands?: { create?: unknown } } },
   meta: Meta | null | undefined,
-): boolean => entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
+): boolean => {
+  const { edit, commands } = entity.operations;
+  if (edit === undefined || keyFieldOf(meta) !== "id") return false;
+  return edit.mints !== undefined || commands?.create === undefined;
+};
 
 /**
  * Whether a new record of `entity` can be stored: by its `create`, or by sincpro_framework's
@@ -195,7 +200,7 @@ export const isBornByEdit = (
  * create through `Edit`: an application that speaks `Edit` wrote its own «Nuevo» (quipu).
  */
 export function canCreate(
-  entity: { operations: { edit?: unknown; commands?: { create?: unknown } } },
+  entity: { operations: { edit?: { mints?: string }; commands?: { create?: unknown } } },
   meta: Meta | null | undefined,
 ): boolean {
   return entity.operations.commands?.create !== undefined || isBornByEdit(entity, meta);

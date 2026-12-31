@@ -28,7 +28,7 @@ import {
   needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
-import { carriedOf, withoutBlankLines } from "@sincpro/web-framework/core/edit";
+import { carriedOf, isBornByEdit, withoutBlankLines } from "@sincpro/web-framework/core/edit";
 import { outOfReach, proposedOf, typedToAsk } from "@sincpro/web-framework/core/reach";
 import { test, vi } from "vitest";
 
@@ -528,6 +528,19 @@ test("a new record can be stored by create, or by Edit under the key the client 
   // …one keyed by another field (the server's to give) does not.
   assert.equal(canCreate(edit, byNumber), false);
   assert.equal(canCreate(neither, byId), false);
+});
+
+test("with a create beside an edit that mints no key, who stores a new record gives it its own", () => {
+  const byId = { identity: "id" } as Meta;
+  const { operations } = restEntity("x:w", {
+    list: "/w",
+    create: "POST /w",
+    edit: "PUT /w/{id}/edit",
+  });
+  assert.equal(isBornByEdit({ operations }, byId), false);
+  // sincpro_framework's `Edit` says which field it mints: its records are born by it.
+  const minted = { ...operations, edit: { ...operations.edit!, mints: "id" } };
+  assert.equal(isBornByEdit({ operations: minted }, byId), true);
 });
 
 test("what the next stage asks for is read from the hints, filled or not", () => {
