@@ -4,6 +4,7 @@ import {
   metaStore,
   type OperationTransport,
   retryKeys,
+  TransportError,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { RecordSession } from "@sincpro/web-framework/core/recordSession";
@@ -110,6 +111,74 @@ test("the snapshot is the same object until something changes", async () => {
   expect(session.snapshot()).toBe(session.snapshot());
   session.notSent("photo", false);
   expect(session.snapshot().values).toBe(values);
+});
+
+test("a refused save leaves what is said of each line on that line", async () => {
+  vi.useFakeTimers();
+  const saleMeta = defineMeta({
+    aggregate: "Sale",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      total: field.number({ exact: true, readonly: true }),
+      lines: {
+        ...field.one2many("SaleLine", {
+          identifiedBy: "sale_id",
+          definition: defineMeta({
+            aggregate: "SaleLine",
+            identity: "id",
+            fields: { id: field.text({ readonly: true }), product: field.text() },
+          }),
+        }),
+        affects: ["total"],
+      },
+    },
+  });
+  const sales = restEntity("sales:session", {
+    list: "/sales",
+    edit: "PUT /sales/{id}",
+    preview: "POST /sales/preview",
+  });
+  /** It warns of the coffee, wherever it is, and stores nothing. */
+  const operations = {
+    call: async (called: { role: string }, input: AnyRecord) => {
+      if (called.role !== "preview") throw new TransportError("/sales", 422, null, "No.");
+      const { lines } = input["values"] as { lines: { product?: string }[] };
+      const at = lines.findIndex((line) => line.product === "Coffee");
+      return {
+        values: {},
+        states: { lines: { items: { [at]: { product: { readonly: true } } } } },
+        warnings: [{ message: "No stock.", path: ["lines", at, "product"] }],
+      };
+    },
+  } as unknown as OperationTransport;
+  const metas = metaStore();
+  metas.set(sales.key, saleMeta);
+  const source = { entity: sales, operations, metas };
+  const session = new RecordSession<AnyRecord>({
+    source,
+    given: "",
+    start: undefined,
+    retries: retryKeys(),
+  });
+  session.read(source);
+  const said = () => {
+    const { advice, states } = session.snapshot();
+    return [advice.map((one) => one.path?.[1]), Object.keys(states["lines"]?.items ?? {})];
+  };
+  session.set("lines", [{}, { product: "Coffee" }, { product: "Bread" }]);
+  await vi.advanceTimersByTimeAsync(400);
+  expect(said()).toEqual([[1], ["1"]]);
+
+  // The empty line goes with the save: the coffee is the first one now.
+  const saving = session.save();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(await saving).toBe(false);
+  expect(session.snapshot().typed["lines"]).toHaveLength(2);
+  expect(said(), "of the bread, nothing").toEqual([[], []]);
+  await vi.advanceTimersByTimeAsync(400);
+  expect(said()).toEqual([[0], ["0"]]);
+  vi.useRealTimers();
 });
 
 describe("what a change makes of the rest of the record", () => {

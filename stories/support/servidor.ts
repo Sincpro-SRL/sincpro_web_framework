@@ -4,6 +4,7 @@ import {
   field,
   type MemoryTable,
   type Method,
+  newEntityId,
   TransportError,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -191,16 +192,32 @@ export function servidorVentas() {
     }));
 
   /** What the domain says of each line: its states (`items[i]`) and its warnings (`path`). */
+  /** The lines as sincpro_framework's `Preview` builds them: one that came without an id gets one,
+   *  another each time, and what is said of it is said by that id. */
+  const linesBuilt = (lines: readonly AnyRecord[]) =>
+    computed(lines).map((line): AnyRecord => ({ id: newEntityId(), ...line }));
   const linesSaid = (lines: readonly AnyRecord[]) => ({
     // A line of 100 or more takes the volume price: the price list sets it, not the form.
-    items: lines.map((line) =>
-      Number(line["quantity"] ?? 0) >= 100 ? { price: { readonly: true } } : {},
+    items: Object.fromEntries(
+      lines.map((line) => [
+        String(line["id"]),
+        Number(line["quantity"] ?? 0) >= 100 ? { price: { readonly: true } } : {},
+      ]),
     ),
-    advice: lines.flatMap((line, i) =>
-      line["price"] !== undefined && line["price"] !== "" && Number(line["price"]) < 1
-        ? [{ message: "Precio bajo el costo", field: "lines", path: ["lines", i, "price"] }]
-        : [],
-    ),
+    advice: lines.flatMap((line) => {
+      const said = (message: string, field: string) => ({
+        message,
+        field: "lines",
+        path: ["lines", String(line["id"]), field],
+      });
+      const isPriced = line["price"] !== undefined && line["price"] !== "";
+      return [
+        ...(line["product"] ? [] : [said("Escribe qué se vende", "product")]),
+        ...(isPriced && Number(line["price"]) < 1
+          ? [said("Precio bajo el costo", "price")]
+          : []),
+      ];
+    }),
   });
 
   /** The lines written whole, in order (sincpro_framework): a line names an id the invoice has,
@@ -276,12 +293,12 @@ export function servidorVentas() {
       });
     if (Array.isArray(values["lines"]))
       values["lines"] = linesWritten(route, f, values["lines"] as AnyRecord[]);
-    // The relation is read from its key, as the backend expands it.
-    const cliente = CLIENTES.find((c) => c.id === values["customer_id"]);
+    // The relation is read from its key, as the backend expands it: one created just now too.
+    const cliente = clientes.find((c) => c["id"] === values["customer_id"]);
     if (cliente !== undefined)
       Object.assign(values, {
-        customer_name: cliente.name,
-        customer: { id: cliente.id, name: cliente.name },
+        customer_name: cliente["name"],
+        customer: { id: cliente["id"], name: cliente["name"] },
       });
     Object.assign(f, values, { version: f.version + 1 });
     drafts.delete(f.number);
@@ -375,7 +392,7 @@ export function servidorVentas() {
       const stored = facturas.find((f) => f.number === sent["id"]);
       const card = (values["payment"] ?? stored?.payment) === "card";
       const lines = Array.isArray(values["lines"])
-        ? computed(values["lines"] as AnyRecord[])
+        ? linesBuilt(values["lines"] as AnyRecord[])
         : undefined;
       const said = lines === undefined ? undefined : linesSaid(lines);
       return {

@@ -10,6 +10,7 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
+import { useNewChoices } from "@sincpro/web-framework/web/entity/newChoices";
 import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
@@ -31,6 +32,10 @@ export type EntityTagsProps<T extends AnyRecord> = {
   openTarget?: OpenTarget;
   /** «Buscar más…»: the list that adds several at once, opened on what was typed. */
   onBrowseAll?: (query: string) => void;
+  /** Whether it offers to create who is not there from its name: a contact's labels. Only where the
+   *  screen or the entity (`presented(entity, { create: true })`) says so: `Enter` takes the first
+   *  row of a many2many, and nobody writes a person into the system by a slip of a key. */
+  create?: boolean;
   /** What it says while nothing is chosen. */
   placeholder?: string;
   /** Shown, and not chosen from. */
@@ -59,6 +64,8 @@ export type EntityTagsProps<T extends AnyRecord> = {
  * `onOpen` / `onBrowseAll` replace either.
  * Without a workspace a chip is a value.
  *
+ * With `create`, who is not there is created from its name when that is enough.
+ *
  * `onChange` says the keys, and beside them the records in hand by their key — what a screen that
  * keeps a name beside each key needs, as `EntityPicker` says its one record. By key and not as a
  * second list: the record of a chip that was saved long ago may still be on its way, and a list
@@ -76,6 +83,7 @@ export function EntityTags<T extends AnyRecord>({
   onOpen,
   openTarget,
   onBrowseAll,
+  create,
   placeholder,
   disabled,
   "aria-label": ariaLabel,
@@ -95,7 +103,15 @@ export function EntityTags<T extends AnyRecord>({
   /** Added after the chips on screen THEN, each once, in the order they came. A chooser answers
    *  keys: their records are read before they are said, the read their chips' names needed anyway. */
   const add = async (keys: readonly string[]) => {
-    const records = await lookup.recordsOf([...now.current.value, ...keys]);
+    const records = new Map<string, AnyRecord>();
+    const asked = new Set<string>();
+    // Another may be chosen while these are read: the record of every one that is said, too.
+    for (;;) {
+      const missing = [...now.current.value, ...keys].filter((key) => !asked.has(key));
+      if (missing.length === 0) break;
+      for (const key of missing) asked.add(key);
+      for (const [key, record] of await lookup.recordsOf(missing)) records.set(key, record);
+    }
     const { value: chosen, onChange: say } = now.current;
     const fresh = keys.filter((key) => !chosen.includes(key));
     if (fresh.length > 0) say([...chosen, ...fresh], records as ReadonlyMap<string, T>);
@@ -144,6 +160,15 @@ export function EntityTags<T extends AnyRecord>({
     criteria,
     values: value,
   });
+  const creating = useNewChoices(entity, {
+    criteria,
+    lookup,
+    isOffered: create,
+    byDefault: false,
+    // One more takes nothing from the others.
+    begin: () => () => true,
+    onCreated: (id) => void add([id]),
+  });
   const person = base.summary.person === true;
   const look = presentationOf(entity).option;
   // A chip says a name and shows a face; the list under it also the datum that tells two apart
@@ -166,13 +191,15 @@ export function EntityTags<T extends AnyRecord>({
     ...lookup.options.map(asTag),
     ...lookup.chosenAll.filter((one) => !offered.has(one.id)).map(asTag),
   ];
-  /** Chosen or taken off here: every record is one the field is showing. */
+  /** Chosen or taken off here: every record is one the field is showing, but one just created. */
   const change = (next: string[]) => {
     const records = new Map<string, T>();
     for (const one of [...lookup.options, ...lookup.chosenAll])
       if (one.record !== undefined && next.includes(one.id))
         records.set(one.id, one.record as T);
-    onChange(next, records);
+    const created = next.filter((id) => !records.has(id) && !value.includes(id));
+    if (created.length > 0) void add(created);
+    else onChange(next, records);
   };
   return (
     <TagsField
@@ -182,6 +209,7 @@ export function EntityTags<T extends AnyRecord>({
       onSearch={lookup.searchable ? lookup.search : undefined}
       onOpen={opens}
       openTarget={openTarget}
+      onCreate={creating.store}
       onBrowseAll={browseAll}
       placeholder={placeholder}
       disabled={disabled}

@@ -1,6 +1,9 @@
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { identityFieldOf, keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { isReference } from "@sincpro/web-framework/core/lines";
+import { identityFieldOf, keyFieldOf, keyTextOf } from "@sincpro/web-framework/core/identity";
+import { isReference, lineIdentityOf } from "@sincpro/web-framework/core/lines";
+import { isEmptyField } from "@sincpro/web-framework/core/missing";
+import { isMoneyDefinition, STAMPS } from "@sincpro/web-framework/core/present";
+import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 
 /*
  * What a form sends: what changed of a stored record, what a new one starts with and carries. The state
@@ -63,6 +66,94 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
   return sent;
 }
 
+/** The number a value says — «0.00», 3, an amount with its currency —; `NaN` when it says none. */
+function figureOf(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") return value.trim() === "" ? Number.NaN : Number(value);
+  const amount = (value as { amount?: unknown } | null)?.amount;
+  return amount === undefined ? Number.NaN : figureOf(amount);
+}
+
+/** Whether a field holds a figure: a number, or an amount with its currency. Never a key nor a code
+ *  written with digits: the product «0» is one that was chosen. */
+function isFigure(definition: Meta, name: string): boolean {
+  const field = definition.fields[name];
+  if (field === undefined || relationFieldOf(definition, name) !== undefined) return false;
+  return (
+    field.type === "number" || field.type === "integer" || isMoneyDefinition(field.definition)
+  );
+}
+
+/** Whether nobody wrote in a line that was added: it is not stored, and each field a person may
+ *  write in it — also one only the application draws, its labels — is empty, zero, or as its model
+ *  starts it: «0» there, «0.00» where it was computed. The key that points `back` at the record is
+ *  not written by anybody: a preview fills it. */
+function isBlankLine(
+  definition: Meta,
+  { identity, back }: { identity: string; back: string | null | undefined },
+  given: unknown,
+): boolean {
+  // A file of a list is held by its key alone: it says all it has to say.
+  if (typeof given !== "object" || given === null) return false;
+  const line = given as AnyRecord;
+  if (keyTextOf(line[identity]) !== "") return false;
+  const started = defaultsOf(definition);
+  const isUntouched = (name: string) => {
+    if (isEmptyField(definition, name, line)) return true;
+    if (JSON.stringify(line[name]) === JSON.stringify(started[name])) return true;
+    if (!isFigure(definition, name)) return false;
+    const figure = figureOf(line[name]);
+    return figure === 0 || figure === figureOf(started[name]);
+  };
+  return Object.entries(definition.fields)
+    .filter(([name, field]) => field.readonly !== true && !STAMPS.has(name))
+    .every(([name]) => name === identity || name === back || isUntouched(name));
+}
+
+/** The lines of a list nobody wrote in, by position. Only of records the form owns: a list of plain
+ *  values has no key to tell one stored from one just added. */
+export function blankLinesOf(
+  meta: Meta | null | undefined,
+  name: string,
+  lines: readonly unknown[],
+): ReadonlySet<number> {
+  const field = meta?.fields[name];
+  const identity = lineIdentityOf(field);
+  const definition = field?.definition;
+  if (definition == null || isReference(field) || identity === "") return new Set();
+  const keys = { identity, back: field?.related_field ?? field?.identified_by };
+  return new Set(
+    lines.flatMap((line, position) =>
+      isBlankLine(definition, keys, line) ? [position] : [],
+    ),
+  );
+}
+
+/**
+ * What a form holds, without the lines nobody wrote in: the same object when there is none.
+ *
+ *     withoutBlankLines(saleMeta, { lines: [{ product: "Coffee", quantity: 2 }, { quantity: 1 }] })
+ *       ->  { lines: [{ product: "Coffee", quantity: 2 }] }
+ *
+ * Context: `Tab` in the last cell of a line opens the next one, so whoever loads a sale with the
+ * keyboard and saves it with a key leaves one just opened. Left with the mouse it goes away by
+ * itself; sent, the server refused the sale for a line that said nothing.
+ */
+export function withoutBlankLines(
+  meta: Meta | null | undefined,
+  values: AnyRecord,
+): AnyRecord {
+  let written = values;
+  for (const [name, value] of Object.entries(values)) {
+    if (!Array.isArray(value)) continue;
+    const blank = blankLinesOf(meta, name, value);
+    if (blank.size === 0) continue;
+    const lines = value.filter((_line, position) => !blank.has(position));
+    written = { ...written, [name]: lines };
+  }
+  return written;
+}
+
 /**
  * What a new record may start with, taken from another: never what says which one that is, nor
  * what only the server writes — its id, its version, its stamps —, in it or in its lines.
@@ -86,6 +177,14 @@ export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): Any
   );
 }
 
+/** Whether a new record is stored by `Edit` under a key minted here. sincpro_framework's `Edit`
+ *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
+ *  give) is still created through `create`. */
+export const isBornByEdit = (
+  entity: { operations: { edit?: unknown } },
+  meta: Meta | null | undefined,
+): boolean => entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
+
 /**
  * Whether a new record of `entity` can be stored: by its `create`, or by sincpro_framework's
  * `Edit` under a key the client mints (`newEntityId`) — `Edit` names a record by `id`, so only a
@@ -99,8 +198,14 @@ export function canCreate(
   entity: { operations: { edit?: unknown; commands?: { create?: unknown } } },
   meta: Meta | null | undefined,
 ): boolean {
-  if (entity.operations.commands?.create !== undefined) return true;
-  return entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
+  return entity.operations.commands?.create !== undefined || isBornByEdit(entity, meta);
+}
+
+/** The key a `create` answered for the record it made; `null` when it did not say it. */
+export function createdKeyOf(meta: Meta | null | undefined, answer: unknown): string | null {
+  if (typeof answer !== "object" || answer === null) return null;
+  const made = (answer as AnyRecord)[keyFieldOf(meta)];
+  return typeof made === "string" || typeof made === "number" ? String(made) : null;
 }
 
 /**

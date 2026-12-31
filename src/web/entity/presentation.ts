@@ -99,6 +99,11 @@ export type Presentation<T> = {
   /** The colour of each kind of fact in its history, by its `name` — whole, or its last part
    *  (`pago_aprobado`) — over the framework's own (`FACT_TONES`). */
   facts?: Readonly<Record<string, Tone>>;
+  /** Whether its pickers offer to create one: «Crear «…»» and «Crear y editar…». A many2one does,
+   *  for an entity whose list offers «Nuevo»; `false` is a catalogue people choose from and nobody
+   *  adds to while filling a form — the currencies, the states of a country —, and `true` offers it
+   *  in a many2many too: the labels of a contact. */
+  create?: boolean;
   /** The fields a table of its records shows when the screen names none — on its own list and
    *  inside another record (a one2many) alike. Without it, every field but the stamps. */
   columns?: readonly (keyof T & string)[];

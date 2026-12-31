@@ -170,6 +170,8 @@ workspace's list alike —, so a screen that keeps a name beside the key asks no
 />
 ```
 
+Who is not there is created from the field: [Creating who is not there](workspace.md#create-from-a-field).
+
 `EntityTags` gives the records by their key, not as a second list: one saved long ago may still be on
 its way, and a list without it would put every name after it on the wrong key. Story 128.
 

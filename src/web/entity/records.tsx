@@ -17,7 +17,7 @@ import {
   type Meta,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain } from "@sincpro/web-framework/core/explain";
+import { explain, fieldErrorsOf } from "@sincpro/web-framework/core/explain";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import type { ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf } from "@sincpro/web-framework/core/lookup";
@@ -277,7 +277,13 @@ export function refusalNotice(failure: unknown): ToastSpec {
       message: frameworkCopy().batch.tooMany(failure.size, failure.limit),
     };
   const { heading, sentence } = explain(failure);
-  return { tone: "bad", message: heading, detail: sentence };
+  // No form is on screen to say what was refused of each field: the notice does.
+  const refused = Object.values(fieldErrorsOf(failure));
+  return {
+    tone: "bad",
+    message: heading,
+    detail: [sentence, ...refused].filter(Boolean).join(" "),
+  };
 }
 
 const Browser = createContext<BrowseRecords | null>(null);

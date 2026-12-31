@@ -385,7 +385,7 @@ The map against which what is missing is measured. «Owner» is whoever has to m
 | …with a chooser of your own                    | `useLookup` (literal on the server)                      | 09         | ✅     |                                                    |
 | Literal search INSIDE the dropdown             | `EntityPicker` (`Picker onSearch`)                       | 26         | ✅     | web-ui 1.1.0                                       |
 | Search in a table: literal first, with Enter   | `EntitySearchBar` (`SearchBar literal`), box             | 26         | ✅     | web-ui 1.1.0                                       |
-| Create from the picker («Crear "Globex"…»)     | —                                                        | —          | ❌     | backend + here (web-ui 1.0 already has `onCreate`) |
+| Create from the picker («Crear «Globex»»)      | `EntityPicker create`, `presented(…, { create })`        | 133        | ✅     | not in a line being written: the answer comes late |
 | Read, edit, preview, hints, 409, drafts        | `useRecord`, `RecordField`                               | 03, 10, 12 | ✅     |                                                    |
 | Create with default values                     | `useRecord(entity, "")`, `newRef()`                      | 17, 18     | ✅     | backend #228 (create → identity)                   |
 | Duplicate                                      | —                                                        | —          | ❌     | backend (`copy: false`)                            |

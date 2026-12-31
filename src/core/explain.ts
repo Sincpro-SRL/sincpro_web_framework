@@ -7,11 +7,23 @@ import { errorsByField } from "@sincpro/web-framework/core/refusals";
 import { isRepeatable } from "@sincpro/web-framework/core/repeatable";
 
 /**
+ * What sincpro_framework answers after a refusal of these two kinds when its use case says nothing of
+ * its own (`GUIDANCE_OF`): it is told to the program that asked — «show the answer», «send it
+ * again» —, and a cashier read it under «The payment is more than what is owed».
+ */
+const TOLD_TO_PROGRAMS: ReadonlySet<string> = new Set([
+  "The request does not fit what the use case takes: correct the fields named and send it again.",
+  "La solicitud no encaja con lo que el caso de uso recibe: corrige los campos indicados y envíala de nuevo.",
+  "A business rule refused the request: show the answer; the same request is refused the same way.",
+  "Una regla del negocio rechazó la solicitud: muestra la respuesta; la misma solicitud se rechaza de la misma forma.",
+]);
+
+/**
  * What a person reads about a failure: a heading, and a sentence with what happened and what
  * to do. The heading is the client's word for the kind of failure; the sentence is what the
  * server said happened (`detail`) and what to do next — the copy table's for a kind whose next
  * step is always the same, the server's `guidance` for one only the use case knows (`invalid`,
- * `domain`).
+ * `domain`), when the use case wrote it (`TOLD_TO_PROGRAMS`).
  *
  *     explain(new TransportError("/x", 403, { kind: "permission_denied", detail: "No es tu pago.", … }))
  *       -> { heading: "No tenés acceso", sentence: "No es tu pago. Pedí acceso a quien lo administra.",
@@ -58,7 +70,10 @@ export function explain(error: unknown): {
   // JSON-RPC or gRPC error, an adapter's own) — client-framework's one reading of a failure.
   const failure = failureOf(error);
   if (error instanceof TransportError && error.problem !== null) {
-    const { kind, title, detail, guidance } = error.problem;
+    const { kind, title, detail } = error.problem;
+    const guidance = TOLD_TO_PROGRAMS.has(error.problem.guidance ?? "")
+      ? undefined
+      : error.problem.guidance;
     return {
       heading: copy.kind[kind] ?? title ?? copy.status(error.status ?? 0),
       sentence: [detail, copy.next[kind] ?? guidance].filter(Boolean).join(" "),

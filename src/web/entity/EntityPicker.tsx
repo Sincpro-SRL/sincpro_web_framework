@@ -10,6 +10,7 @@ import { useFramework } from "@sincpro/web-framework/react/context";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
+import { useNewChoices } from "@sincpro/web-framework/web/entity/newChoices";
 import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { over, presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import {
@@ -72,9 +73,13 @@ export type EntityPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = 
   /** Replace the chooser — the workspace's, or the built-in one. It gets what was typed, so
    *  the list opens on the same search. */
   onBrowseAll?: (query: string) => void;
-  /** The built-in chooser even inside a workspace: where an answer arriving later would land
-   *  somewhere else — a line that committed when the focus left it. */
+  /** The built-in chooser even inside a workspace, and nothing created from here: where an answer
+   *  arriving later would land somewhere else — a line that committed when the focus left it. */
   ownChooser?: boolean;
+  /** Whether it offers to create who is not there: «Crear «Globex»», when the name alone makes the
+   *  record, and «Crear y editar…», its form in the workspace. It does for an entity whose list
+   *  offers «Nuevo», unless the entity says no (`presented(entity, { create: false })`). */
+  create?: boolean;
   /** What it says while nothing is chosen. */
   placeholder?: string;
   /** Shown, and not chosen from. */
@@ -113,6 +118,11 @@ export type EntityPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = 
  * way to the server's literal search. The chooser is a table — the columns the list declares,
  * or `columns` — searched by the entity's literal search on the server.
  *
+ * Who is not there is created without leaving the form (`create`): «Crear «Globex»» stores it from
+ * what was typed when its name is enough, and «Crear y editar…» opens its form with the name
+ * written; either way the field answers with it once it exists. It holds what narrows the picker
+ * too — a contact created under the chosen customer is that customer's.
+ *
  * A field that may stay empty says so with `clearable`: a × beside the chosen name, or the name
  * erased and the field left, and `onChange` hears `null`. `none` is another thing: an OPTION, the
  * first one, with a word of its own («Sin tenant») and `""` as its key, for a backend where none is
@@ -133,6 +143,7 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
   openTargets,
   onBrowseAll,
   ownChooser = false,
+  create,
   criteria,
   columns,
   browse = true,
@@ -174,14 +185,26 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
       : (id: string, to: OpenTarget) => opening.open(base.ref(id), to));
   const targets = openTargets ?? opening?.targets;
   const choose = ownChooser ? undefined : opening?.choose;
-  /** The workspace's chooser answers a key: its record is read before it is said, as the built-in
-   *  one brings its row. Another choice made meanwhile is the one that stands. */
+  /** The workspace's chooser answers a key, and so does a new one's form: its record is read before
+   *  it is said, as the built-in one brings its row. Another choice made meanwhile is the one that
+   *  stands. */
   const answered = (id: string) => {
     const mine = (answers.current += 1);
     void lookup.recordsOf([id]).then((records) => {
       if (mine === answers.current) say(id, records.get(id) as T | undefined);
     });
   };
+  const creating = useNewChoices(entity, {
+    criteria,
+    lookup,
+    isOffered: ownChooser ? false : create,
+    byDefault: true,
+    begin: () => {
+      const mine = (answers.current += 1);
+      return () => mine === answers.current;
+    },
+    onCreated: answered,
+  });
   const browseAll: (query: string) => void =
     onBrowseAll ??
     (choose === undefined
@@ -225,11 +248,12 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
               ? undefined
               : look(lookup.chosen.record as T).name) ?? lookup.chosen.label)
       }
-      onChange={(id) =>
-        id === null
-          ? say(null)
-          : say(id, lookup.options.find((one) => one.id === id)?.record as T | undefined)
-      }
+      onChange={(id) => {
+        const one = lookup.options.find((option) => option.id === id);
+        // One just created is not among them: its record is read before it is said.
+        if (id !== null && id !== "" && one === undefined) answered(id);
+        else say(id, one?.record as T | undefined);
+      }}
       // Typed text is the server's literal search; the options are its answer, drawn whole.
       onSearch={lookup.searchable ? lookup.search : undefined}
       // «Loading» only before there is anything: refining keeps the ten on screen.
@@ -238,6 +262,8 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
       clearable={clearable === true && disabled !== true}
       onOpen={opens === undefined || !value ? undefined : opens}
       openTargets={targets}
+      onCreate={creating.store}
+      onCreateAndEdit={creating.open}
       onBrowseAll={browseAll}
       placeholder={placeholder}
       disabled={disabled}

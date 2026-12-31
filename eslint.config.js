@@ -95,6 +95,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/node_modules/**",
       "**/storybook-static/**",
+      ".claude/worktrees/**",
       "stories/support/forge-contract/**",
       "stories/support/imports-contract/**",
       "tests/docs/.examples/**",

@@ -28,7 +28,7 @@ import {
   needsToReach,
   pathOf,
 } from "@sincpro/web-framework";
-import { carriedOf } from "@sincpro/web-framework/core/edit";
+import { carriedOf, withoutBlankLines } from "@sincpro/web-framework/core/edit";
 import { outOfReach, proposedOf, typedToAsk } from "@sincpro/web-framework/core/reach";
 import { test, vi } from "vitest";
 
@@ -625,4 +625,53 @@ test("the next one of a pile carries what was asked for, never which one the las
     { supplier_id: "s1", lines: [{ concept: "Peaje" }] },
   );
   assert.deepEqual(carriedOf(null, { id: "7", supplier_id: "s1" }), { supplier_id: "s1" });
+});
+
+test("a line nobody wrote in is not a line: it is left out of what is saved", () => {
+  const lineMeta = defineMeta({
+    aggregate: "SaleLine",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      product: field.text({ required: true }),
+      quantity: field.integer({ default: 1 }),
+      price: field.number({ exact: true, default: "0" }),
+      amount: field.number({ exact: true, readonly: true }),
+      labels: field.many2many("Label", { identifiedBy: "line_id" }),
+      sale_id: field.text(),
+    },
+  });
+  const saleMeta = defineMeta({
+    aggregate: "Sale",
+    identity: "id",
+    fields: {
+      id: field.text({ readonly: true }),
+      note: field.text(),
+      lines: field.one2many("SaleLine", { identifiedBy: "sale_id", definition: lineMeta }),
+    },
+  });
+  const coffee = { product: "Coffee", quantity: 2, price: "45.50" };
+  // As `Tab` opened it, and as a preview computed it.
+  const opened = { quantity: 1, price: "0" };
+  const computed = {
+    product: "",
+    quantity: 1,
+    price: "0.00",
+    amount: "0.00",
+    version: 0,
+    sale_id: "made-up",
+  };
+  assert.deepEqual(withoutBlankLines(saleMeta, { lines: [coffee, opened, computed] }), {
+    lines: [coffee],
+  });
+  // One that says something stays, whatever it is, and so does one that is stored.
+  const lines = [
+    { quantity: 3, price: "0" },
+    { id: "L-1", quantity: 1, price: "0" },
+    { product: "0", quantity: 1, price: "0" }, // a product called so, not a figure
+    { quantity: 1, price: "0", labels: [{ id: "T-1" }] }, // of a column the application draws
+    "up-1", // a file is its key alone
+  ];
+  const values = { note: "", lines };
+  assert.equal(withoutBlankLines(saleMeta, values), values);
 });
