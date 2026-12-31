@@ -47,6 +47,9 @@ test("each reference has the path of the page that shows it, and a page shows it
     assert.deepEqual(referenceAtPath(pages, path), ref);
   }
   assert.deepEqual(referenceAtPath(pages, "/dues/"), dues.ref());
+  // What a person may leave in the address bar.
+  assert.deepEqual(referenceAtPath(pages, "/dues/c-7#notes"), dues.ref("c-7"));
+  assert.deepEqual(referenceAtPath(pages, "/dues/%E0%A4%A"), dues.ref("%E0%A4%A"));
 });
 
 test("what no page shows has no path, and a page that is none's shows nothing", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ResourceRef } from "@sincpro/client-framework";
+import { type ResourceRef, scopeNameOf } from "@sincpro/client-framework";
 import type { Crumb, ViewProps, WorkspaceApi } from "@sincpro/web-composer";
 import { Surface } from "@sincpro/web-composer/domain";
 import { pageCopy } from "@sincpro/web-framework/core/copy";
@@ -50,14 +50,12 @@ function pageApi(router: ApplicationRouter, self: ResourceRef): PageApi {
   const leave = () => {
     if (mayLeave()) router.leave(self);
   };
+  /** The whole list, from a record of it or from the list under a cut («Rosa's»). */
   const crumbsNow = (): readonly Crumb[] => {
-    const list =
-      self.id === undefined && self.params === undefined ? undefined : router.listOf(self);
-    if (list?.name === undefined) return [];
-    return [
-      { label: list.name, onClick: () => open(list.ref) },
-      { label: title ?? self.id ?? "" },
-    ];
+    const label = title ?? self.id ?? scopeNameOf(self);
+    const list = label === undefined ? undefined : router.listOf(self);
+    if (label === undefined || list?.name === undefined) return [];
+    return [{ label: list.name, onClick: () => open(list.ref) }, { label }];
   };
   let crumbs = crumbsNow();
 

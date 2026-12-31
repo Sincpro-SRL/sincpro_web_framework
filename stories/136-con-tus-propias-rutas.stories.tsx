@@ -8,6 +8,7 @@ import {
   useListing,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { FileText } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
@@ -85,6 +86,24 @@ function Clientes() {
   return <ListScreen listing={useListing(clientes, { pageSize: 6 })} />;
 }
 
+/** Its invoices hang off it: the same list, under its cut. */
+function UnCliente() {
+  return (
+    <RecordScreen
+      entity={clientes}
+      links={({ id, name }) => [
+        {
+          icon: FileText,
+          label: "Sus facturas",
+          list: facturas,
+          where: { field: "customer_id", operator: "=", value: id },
+          title: name,
+        },
+      ]}
+    />
+  );
+}
+
 function Socios() {
   return <ListScreen listing={useListing(socios, { pageSize: 6 })} />;
 }
@@ -94,7 +113,7 @@ const PAGINAS: readonly [RegExp, () => ReactNode][] = [
   [/^\/facturas$/, () => <Facturas />],
   [/^\/facturas\/.+/, () => <RecordScreen entity={facturas} />],
   [/^\/clientes$/, () => <Clientes />],
-  [/^\/clientes\/.+/, () => <RecordScreen entity={clientes} />],
+  [/^\/clientes\/.+/, () => <UnCliente />],
   [/^\/socios$/, () => <Socios />],
   [/^\/socios\/.+/, () => <RecordScreen entity={socios} />],
   [/^\/$/, () => <p className="text-meta">Esta página es de la aplicación.</p>],
@@ -186,10 +205,18 @@ export const DeLaListaALaFichaYDeVuelta: Story = {
     await userEvent.click(canvas.getByRole("button", { name: /^Abrir/ }));
     await waitFor(() => expect(direccion()).toMatch(/^\/clientes\/C-/));
     await expect(await canvas.findByText("Ciudad")).toBeVisible();
+    const cliente = canvas.getByRole("heading", { level: 1 }).textContent!;
 
-    // Back by its crumb: the list's page.
-    await userEvent.click(migas(canvasElement).getByRole("link", { name: "Clientes" }));
-    await waitFor(() => expect(direccion()).toBe("/clientes"));
+    // Its invoices: the same page, under a cut its address carries. A reload keeps it.
+    await userEvent.click(await canvas.findByRole("button", { name: /Sus facturas/ }));
+    await waitFor(() => expect(direccion()).toMatch(/^\/facturas\?scope=/));
+    await waitFor(() => expect(migas(canvasElement).getByText(cliente)).toBeVisible());
+    const suyas = await canvas.findAllByRole("link", { name: /^F-2026-/ });
+    for (const una of suyas) await expect(una.closest("tr")).toHaveTextContent(cliente);
+
+    // Back by its crumb: the whole list's page.
+    await userEvent.click(migas(canvasElement).getByRole("link", { name: "Facturas" }));
+    await waitFor(() => expect(direccion()).toBe("/facturas"));
   },
 };
 

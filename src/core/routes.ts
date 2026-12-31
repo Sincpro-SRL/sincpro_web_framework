@@ -49,6 +49,15 @@ const KEY = ":id";
 
 const partsOf = (path: string) => path.split("/").filter((part) => part !== "");
 
+/** A key as it was written in a path; what a person mistyped there is read as it is. */
+function readKey(written: string): string {
+  try {
+    return decodeURIComponent(written);
+  } catch {
+    return written;
+  }
+}
+
 /** The key a path has where `pattern` says it goes; `undefined` when it is another page's. */
 function keyIn(pattern: string, path: string): string | undefined {
   const expected = partsOf(pattern);
@@ -57,7 +66,7 @@ function keyIn(pattern: string, path: string): string | undefined {
   let key: string | undefined;
   for (const [at, part] of expected.entries()) {
     const own = found[at] ?? "";
-    if (part === KEY) key = decodeURIComponent(own);
+    if (part === KEY) key = readKey(own);
     else if (part !== own) return undefined;
   }
   return key;
@@ -106,7 +115,7 @@ export function referenceAtPath(
   pages: readonly EntityPages[],
   path: string,
 ): ResourceRef | undefined {
-  const [pathname = "", search = ""] = path.split("?", 2);
+  const [pathname = "", search = ""] = (path.split("#", 1)[0] ?? "").split("?", 2);
   const carried = Object.fromEntries(new URLSearchParams(search));
   const withCarried = (ref: ResourceRef): ResourceRef => {
     const params = { ...ref.params, ...carried };
