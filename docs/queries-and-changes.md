@@ -1,7 +1,8 @@
 # Queries, cache and live changes
 
-A screen reads through the application's use cases with `useServiceQuery`: one answer per query
-key, shared by every screen that asks, kept in a `QueryCache`. Entity reads go through
+A screen reads through the application's use cases with `useServiceQuery` — an operation by its
+method on the client, `useServiceQuery(paymentsClient.due.read, { due_id })` —: one answer per
+query, shared by every screen that asks, kept in a `QueryCache`. Entity reads go through
 `cachedOperations`: a repeated question comes from memory and two readers of one question share
 one request. **Whoever writes, every reading on screen reads again**: each write is announced on
 the process's change feed (`processChanges`), the cache forgets what it touched, and `useListing`,
@@ -46,6 +47,10 @@ another browser is never seen.
   to who waited, never kept.
 - **One question, one request.** Two panels opening one record, a picker beside a column, are one
   request; each reader may give up on its own signal.
+- **A query knows what it reads.** Asked by a method of the client, it follows the entities its
+  operation declares in the contract; `follows` says others, or which ones a Command of the
+  application's own reads. Who answers is part of its key: two servers of one contract never share
+  an answer.
 
 ```mermaid
 flowchart LR
@@ -154,6 +159,23 @@ useEffect(() => { … }, [writes]);
 
 What is live — a message, an interaction, two people on one record — and how to turn it on is
 [LIVE.md](LIVE.md).
+
+### What a screen asks
+
+```tsx
+// an operation: typed by its contract, read again when a write touches its entities
+const due = useServiceQuery(paymentsClient.due.read, { due_id });
+
+// the application's own: its bounded context and its Command, following what it says
+const panel = useServiceQuery(paymentsBoundedContext, new CommandReadPanel(month), {
+  follows: [dues],
+  enabled: month !== "",
+});
+```
+
+`queryOf(…)` is the same query as a value: `prefetchQueries([queryOf(paymentsClient.due.read, {
+due_id })])` reads it on the server that renders the page, and `getQueryData(state,
+paymentsClient.due.read, { due_id })` reads its answer there.
 
 ## What it does not do
 

@@ -150,15 +150,15 @@ sequenceDiagram
 
 ### Running a use case: `useServiceCommand` and `ServiceButton`
 
+An operation is its method on the client, given its input — typed by the contract, with one
+idempotency key per gesture, kept while it goes unanswered:
+
 ```tsx
 function CloseButton({ issueId }: { issueId: string }) {
-  const close = useServiceCommand(projectBoundedContext, CommandCloseIssue); // execute · busy · response · error
+  const close = useServiceCommand(projectClient.issue.close); // execute · busy · response · error
   return (
     <>
-      <Button
-        disabled={close.busy}
-        onClick={() => close.execute(new CommandCloseIssue(issueId))}
-      >
+      <Button disabled={close.busy} onClick={() => close.execute({ issue_id: issueId })}>
         Close
       </Button>
       {close.error ? <Refused error={close.error} /> : null}
@@ -166,6 +166,18 @@ function CloseButton({ issueId }: { issueId: string }) {
   );
 }
 ```
+
+What the application wrote itself — several calls, a decision between them — is its bounded
+context and its Command:
+
+```tsx
+const close = useServiceCommand(projectBoundedContext, CommandCloseAndNotify);
+await close.execute(new CommandCloseAndNotify(issueId));
+```
+
+`projectClient` is made over the bounded context (`clientOf(boundedContextOperations(…))`), so
+both are its use cases: a rule written there answers this button, a `CommandButton` and the
+record's own «Save» alike.
 
 Or the button that draws it — `CommandButton`'s gesture for a use case: off while it runs, a
 refusal where it happened, and an action that destroys asks first what it would do (the use case

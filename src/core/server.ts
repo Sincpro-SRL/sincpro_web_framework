@@ -13,19 +13,20 @@ import {
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   type DehydratedState,
+  type Query,
   type QueryBoundedContext,
-  queryKeyOf,
+  queryOf,
 } from "@sincpro/web-framework/core/queries";
 
 /**
  * Prefetches, on the server that renders a page, the queries its screens will run — the very
- * Commands they run with `useServiceQuery` —, so the page arrives with its data in the HTML (what
+ * ones they run with `useServiceQuery` —, so the page arrives with its data in the HTML (what
  * a search engine, a crawler and a shared link read) and the browser does not fetch them again.
  *
  *     // the server: a route, a Server Component
  *     const state = await prefetchQueries([
+ *       queryOf(coursesClient.course.read, { id }),
  *       [shopBoundedContext, new CommandReadShowcase()],
- *       [coursesBoundedContext, new CommandReadCourse(id)],
  *     ]);
  *     return <HydrationBoundary state={state}><Showcase /></HydrationBoundary>;
  *
@@ -34,12 +35,12 @@ import {
  *
  * Context: what crosses from the server to the browser is plain JSON — a Client Component is
  * handed data, never instances, and a `Date` arrives as its text —, so each Response is written
- * and read back as JSON here, keyed by its query (`queryKeyOf`): a screen finds it by running the
- * same Command with the same values.
+ * and read back as JSON here, keyed by its query (`queryOf`): a screen finds it by asking the
+ * same with the same values.
  *
  * A query that fails never refuses the page: it is left out, the page is drawn without it, and the
  * browser fetches it on mount, as a single-page application does. The failure is one line on the
- * process's log (client-framework's `logger`, WARN: it always speaks) naming the Command. A use
+ * process's log (client-framework's `logger`, WARN: it always speaks) naming what was asked. A use
  * case run through its bounded context already traced and reported its failure, so nothing is
  * reported twice here; and, as there, a refusal (a 404, a permission) says its type and kind,
  * never its message. A Command that returns nothing is left out, without a line.
@@ -48,13 +49,13 @@ import {
  * script import it from `@sincpro/web-framework/core` without loading any screen.
  */
 export async function prefetchQueries(
-  queries: readonly (readonly [QueryBoundedContext, Command<unknown>])[],
+  queries: readonly (Query | readonly [QueryBoundedContext, Command<unknown>])[],
 ): Promise<DehydratedState> {
   const fetched = await Promise.all(
-    queries.map(async ([boundedContext, command]) => {
-      const key = queryKeyOf(boundedContext, command);
+    queries.map(async (one) => {
+      const { key, run } = "run" in one ? one : queryOf(...one);
       try {
-        const response = await boundedContext.execute(command);
+        const response = await run();
         if (response === undefined) return undefined;
         return [key, JSON.parse(JSON.stringify(response)) as unknown] as const;
       } catch (error) {

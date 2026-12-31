@@ -218,18 +218,27 @@ rewrote pieces that were already here. Each of these is one import:
 
 ## Which way to call the backend
 
-The three ways, and when each earns its place, are client-framework's guide
-(`docs/WEB.md`, «Which way a screen reaches the backend», Sincpro-SRL/sincpro_client_framework#51).
+One way: through the bounded context of the operation, where the server answers it until the
+application writes its own service in the same place (client-framework's
+[service layer](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/core/service-layer.md)).
+The provider is given the bounded contexts' operations, so a list and a form the framework draws
+go through it too:
+
+```tsx
+<FrameworkProvider operations={boundedContextOperations(shopBoundedContext, accountsBoundedContext)}>
+```
+
 What this package adds is how a SCREEN runs each — and a reading and an action are not run alike:
 
-| The call…                                                                | The way (client-framework)                         | From a screen                                                          |
-| ------------------------------------------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------- |
-| lists, opens, edits or runs a declared Command of an entity              | the entity screens                                 | `useListing`, `useRecord`, `useCommand`, `CommandButton`, `EntityList` |
-| writes once, with no logic of its own — forwards what was typed          | the generated client over the screens transport    | `useServiceCommand` / `ServiceButton`: runs when the person presses    |
-| reads once, with no logic of its own — a panel, `GET /me`                | the generated client over the screens transport    | `useServiceQuery`: runs on mount, again on other values                |
-| decides, composes several calls, publishes an event, is reused elsewhere | a Command and its `Feature` / `ApplicationService` | `useServiceCommand` for an action, `useServiceQuery` for a reading     |
+| The call…                                                   | What it is                                         | From a screen                                                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| lists, opens, edits or runs a declared Command of an entity | the entity's operations                            | `useListing`, `useRecord`, `useCommand`, `CommandButton`, `EntityList`                                    |
+| reads one operation — a panel, `GET /me`                    | a method of the client                             | `useServiceQuery(shopClient.product.read, { id })`: runs on mount, again on other values                  |
+| writes one operation                                        | a method of the client                             | `useServiceCommand(shopClient.product.publish)` / `ServiceButton`: when the person presses                |
+| decides, composes several calls, publishes an event         | a Command and its `Feature` / `ApplicationService` | `useServiceQuery(shopBoundedContext, new CommandX(…))`, `useServiceCommand(shopBoundedContext, CommandX)` |
 
-Start with the lightest that fits. A use case that answers nothing answers `null` (a 204 does):
+`shopClient` is `clientOf(boundedContextOperations(shopBoundedContext))`: every method a use case.
+A use case that answers nothing answers `null` (a 204 does):
 `useServiceCommand`'s `execute` resolves `undefined` only when it failed. A screen never writes
 `transport.send` by hand.
 

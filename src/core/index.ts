@@ -216,9 +216,11 @@ export {
 export {
   type DehydratedState,
   getQueryData,
+  type Query,
   type QueryBoundedContext,
   QueryCache,
   queryKeyOf,
+  queryOf,
   type QueryState,
   type ResponseOf,
 } from "@sincpro/web-framework/core/queries";
