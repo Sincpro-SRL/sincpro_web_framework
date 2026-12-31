@@ -150,7 +150,7 @@ function DrawnRelatedList<T extends AnyRecord>({
       {...ways}
       {...list}
       // The screen's own names, the entity's look or its model's: every one is a field of it.
-      {...(columns === undefined ? {} : { columns: columns as readonly FieldName<T>[] })}
+      {...(columns === undefined ? {} : { columns: columns })}
       {...(adding === null && list.actions === undefined
         ? {}
         : {

@@ -246,7 +246,8 @@ useServiceQuery(paymentsClient.due.charge, { due_id });       // it writes
 ```
 
 `FieldName<Due>` is the type of a field's name: the record's own fields, and the parts of a value it
-embeds by their path (`receipt.number`). A record nobody typed takes any text.
+embeds by their path (`receipt.number`). A template drawn over any record that is a fact
+(`<T extends Fact>`) names what every fact has. A record nobody typed takes any text.
 
 ## What it does not do
 
