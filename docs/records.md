@@ -293,7 +293,6 @@ application says. What is the application's is said once, on the provider:
   // …
   currency="BOB"
   region="es-BO" // numbers and money as the business writes them; words stay in `language`
-  richText={{ toolbar: "full", embeds: ["youtube"], sanitized: true }} // the backend cleans it
   uploads={{
     // sincpro_framework takes no file inside a Command (#364): the application's Command asks
     // for an upload id for this record's field; the framework sends the bytes there, with
@@ -312,6 +311,21 @@ application says. What is the application's is said once, on the provider:
     },
   }}
 />
+```
+
+How a rich text is written and read is said around the screens that have one, or around them all:
+
+```tsx
+// The whole toolbar, YouTube's players, and a backend that cleans what it stores
+const RICH_TEXT: RichTextSettings = {
+  toolbar: "full",
+  embeds: ["youtube"],
+  sanitized: true,
+};
+
+<RichTextSettingsProvider settings={RICH_TEXT}>
+  <UserWorkspace modules={[news]} />
+</RichTextSettingsProvider>;
 ```
 
 A refusal is said by its reason in the copy's words (`FILE_TOO_LARGE` and its limit,

@@ -32,15 +32,15 @@ asking us for permission. So:
 
 ## What each Sincpro project provides
 
-| Project                     | Provides                                                                                                                                                                                             |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sincpro_framework`         | Entities, criteria, `EntityReads` (Get, GetMany, **LiteralSearch**, Search, Preview), commands and dry-run, **drafts**, events (`/<ctx>-events`), permissions, protocols (REST, JSON-RPC, gRPC, MCP) |
-| `@sincpro/criteria`         | The contract with the server: Criteria, Meta, Page, Problem, `matches`                                                                                                                               |
-| `@sincpro/client-framework` | What every client shares — web, mobile, an SSR, a script —: the transport, `entity()`, the generated client, `Feature` and `ApplicationService` traced and reported by default                       |
-| `@sincpro/web-ui`           | How it looks: `List`, `Record`, `SearchBar`, `Picker`, `Activity`, `Dialog`…                                                                                                                         |
-| `@sincpro/web-composer`     | Where it opens and the context: page, peek, window, panels, shared selection, ⌘K, shortcuts                                                                                                          |
-| **this package**            | The screens: state, lists, records, pickers, commands and activity, drawn with web-ui and opened with composer; browser telemetry and error reporting, optional                                      |
-| The application             | What an invoice is                                                                                                                                                                                   |
+| Project                     | Provides                                                                                                                                                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sincpro_framework`         | Entities, criteria, `EntityReads` (Get, GetMany, **LiteralSearch**, Search, Preview), commands and dry-run, **drafts**, events (`/<ctx>-events`), permissions, protocols (REST, JSON-RPC, gRPC, MCP)        |
+| `@sincpro/criteria`         | The contract with the server: Criteria, Meta, Page, Problem, `matches`                                                                                                                                      |
+| `@sincpro/client-framework` | What every client shares — web, mobile, an SSR, a script —: the transport, `entity()`, the generated client, use cases traced and reported by default, and the state of a record and a list, with its hooks |
+| `@sincpro/web-ui`           | How it looks: `List`, `Record`, `SearchBar`, `Picker`, `Activity`, `Dialog`…                                                                                                                                |
+| `@sincpro/web-composer`     | Where it opens and the context: page, peek, window, panels, shared selection, ⌘K, shortcuts                                                                                                                 |
+| **this package**            | The screens: lists, records, pickers, commands and activity, drawn with web-ui and opened with composer; browser telemetry and error reporting, optional                                                    |
+| The application             | What an invoice is                                                                                                                                                                                          |
 
 ## The abstractions
 
@@ -128,7 +128,7 @@ Three forms, from the most common to the most special:
 ## What it does NOT do
 
 - It draws for the web. A phone draws with `sincpro_mobile`; what they share is below what is drawn:
-  the contracts and the use cases (client-framework).
+  the contracts, the use cases, and the state of a record and of a list (client-framework).
 - It does not handle session or login (the app's), it has no router (composer), it is not a
   general state manager.
 - It has no registry of widgets by name in text: a control is replaced with `as`, in code, and a

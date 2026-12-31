@@ -62,11 +62,12 @@ This framework exists to walk between them: **extensible first, ordered always.*
 - **Not a permission system, a login or a session manager.** Permissions are business; the
   backend owns them.
 - **Not tied to a renderer.** It imports no Next.js, Remix or Vite and needs none: it runs inside
-  the one the application chose. What a server needs from it (`./core`, `./telemetry/server`)
-  loads in plain Node, and the browser never loads what only the server needs.
+  the one the application chose. What a server needs from it (`./telemetry/server`,
+  `./errors/server`), and from the client (`./records`), loads in plain Node, and the browser
+  never loads what only the server needs.
 - **Not a general state manager**, and not an event bus for everything.
-- **Not for mobile.** [@sincpro/mobile](https://github.com/Sincpro-SRL/sincpro_mobile) has its own
-  core — with the same vocabulary.
+- **Not for mobile.** [@sincpro/mobile](https://github.com/Sincpro-SRL/sincpro_mobile) draws a
+  phone. What both draw — a record, a list, the hooks over them — is @sincpro/client-framework's.
 - **Not a place for monkey patches.**
 
 ## What we believe
@@ -175,7 +176,9 @@ and error reporting (`./telemetry`, `./errors`), built from the application's ow
 **Split out to [@sincpro/client-framework](https://github.com/Sincpro-SRL/sincpro_client_framework)**,
 because every client needs it, not only the web: the transport, entities with typed commands and
 answers, model definitions, the generator from sincpro_framework's client contract, and `Feature`
-and `ApplicationService` with interceptors that trace and report.
+and `ApplicationService` with interceptors that trace and report. And what a screen holds: a
+record with its draft and its conflicts, a list with its pages and its groups, a question that is
+kept, and the hooks over them. This package draws them.
 
 **Done since:** the framework's own reads and writes are use cases (`screensTransport`: traced,
 with the context, reported); the levels of context and the bounded contexts (client-framework's
