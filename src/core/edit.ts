@@ -110,6 +110,25 @@ function isBlankLine(
     .every(([name]) => name === identity || name === back || isUntouched(name));
 }
 
+/** The lines of a list nobody wrote in, by position. Only of records the form owns: a list of plain
+ *  values has no key to tell one stored from one just added. */
+export function blankLinesOf(
+  meta: Meta | null | undefined,
+  name: string,
+  lines: readonly unknown[],
+): ReadonlySet<number> {
+  const field = meta?.fields[name];
+  const identity = lineIdentityOf(field);
+  const definition = field?.definition;
+  if (definition == null || isReference(field) || identity === "") return new Set();
+  const keys = { identity, back: field?.related_field ?? field?.identified_by };
+  return new Set(
+    lines.flatMap((line, position) =>
+      isBlankLine(definition, keys, line) ? [position] : [],
+    ),
+  );
+}
+
 /**
  * What a form holds, without the lines nobody wrote in: the same object when there is none.
  *
@@ -118,8 +137,7 @@ function isBlankLine(
  *
  * Context: `Tab` in the last cell of a line opens the next one, so whoever loads a sale with the
  * keyboard and saves it with a key leaves one just opened. Left with the mouse it goes away by
- * itself; sent, the server refused the sale for a line that said nothing. Only of records the form
- * owns: a list of plain values has no key to tell one stored from one just added.
+ * itself; sent, the server refused the sale for a line that said nothing.
  */
 export function withoutBlankLines(
   meta: Meta | null | undefined,
@@ -127,14 +145,11 @@ export function withoutBlankLines(
 ): AnyRecord {
   let written = values;
   for (const [name, value] of Object.entries(values)) {
-    const field = meta?.fields[name];
-    const identity = lineIdentityOf(field);
-    if (field?.definition == null || !Array.isArray(value)) continue;
-    if (isReference(field) || identity === "") continue;
-    const { definition } = field;
-    const keys = { identity, back: field.related_field ?? field.identified_by };
-    const lines = value.filter((line: unknown) => !isBlankLine(definition, keys, line));
-    if (lines.length < value.length) written = { ...written, [name]: lines };
+    if (!Array.isArray(value)) continue;
+    const blank = blankLinesOf(meta, name, value);
+    if (blank.size === 0) continue;
+    const lines = value.filter((_line, position) => !blank.has(position));
+    written = { ...written, [name]: lines };
   }
   return written;
 }

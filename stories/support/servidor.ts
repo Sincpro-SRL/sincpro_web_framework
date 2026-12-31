@@ -204,17 +204,20 @@ export function servidorVentas() {
         Number(line["quantity"] ?? 0) >= 100 ? { price: { readonly: true } } : {},
       ]),
     ),
-    advice: lines.flatMap((line) =>
-      line["price"] !== undefined && line["price"] !== "" && Number(line["price"]) < 1
-        ? [
-            {
-              message: "Precio bajo el costo",
-              field: "lines",
-              path: ["lines", String(line["id"]), "price"],
-            },
-          ]
-        : [],
-    ),
+    advice: lines.flatMap((line) => {
+      const said = (message: string, field: string) => ({
+        message,
+        field: "lines",
+        path: ["lines", String(line["id"]), field],
+      });
+      const isPriced = line["price"] !== undefined && line["price"] !== "";
+      return [
+        ...(line["product"] ? [] : [said("Escribe qué se vende", "product")]),
+        ...(isPriced && Number(line["price"]) < 1
+          ? [said("Precio bajo el costo", "price")]
+          : []),
+      ];
+    }),
   });
 
   /** The lines written whole, in order (sincpro_framework): a line names an id the invoice has,

@@ -31,7 +31,7 @@ import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { editableLines, linesAnswered } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
-import { type Preview, withoutMadeUpIds } from "@sincpro/web-framework/core/previewAnswer";
+import { type Preview, previewRead } from "@sincpro/web-framework/core/previewAnswer";
 import {
   outOfReach,
   proposedOf,
@@ -564,7 +564,7 @@ export class RecordSession<T extends AnyRecord> {
   /** What the server said a change of `asked` makes of the record, asked when `sent` was typed. */
   private previewed(told: Preview, sent: AnyRecord, asked: readonly string[]): void {
     this.unasked = [];
-    const answer = withoutMadeUpIds(this.meta, sent, told);
+    const answer = previewRead(this.meta, sent, told);
     const fresh = answer.values ?? NOTHING;
     const typed = { ...this.now.typed };
     const moved: AnyRecord = {};
