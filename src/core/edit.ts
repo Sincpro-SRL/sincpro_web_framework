@@ -1,6 +1,11 @@
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { identityFieldOf, keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { isReference } from "@sincpro/web-framework/core/lines";
+import { identityFieldOf, keyFieldOf, keyTextOf } from "@sincpro/web-framework/core/identity";
+import {
+  isReference,
+  lineFormFields,
+  lineIdentityOf,
+} from "@sincpro/web-framework/core/lines";
+import { isEmptyField } from "@sincpro/web-framework/core/missing";
 
 /*
  * What a form sends: what changed of a stored record, what a new one starts with and carries. The state
@@ -61,6 +66,67 @@ export function creationOf(meta: Meta | null | undefined, values: AnyRecord): An
     sent[name] = value;
   }
   return sent;
+}
+
+/** The number a value says — «0.00», 3, an amount with its currency —; `NaN` when it says none. */
+function figureOf(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") return value.trim() === "" ? Number.NaN : Number(value);
+  const amount = (value as { amount?: unknown } | null)?.amount;
+  return amount === undefined ? Number.NaN : figureOf(amount);
+}
+
+/** Whether nobody wrote in a line that was added: it is not stored, and each field a person writes
+ *  in it is empty, zero, or as its model starts it — «0» there, «0.00» where it was computed. The
+ *  key that points `back` at the record is not written by anybody: a preview fills it. */
+function isBlankLine(
+  definition: Meta,
+  { identity, back }: { identity: string; back: string | null | undefined },
+  line: AnyRecord,
+): boolean {
+  if (keyTextOf(line[identity]) !== "") return false;
+  const started = defaultsOf(definition);
+  const isUntouched = (name: string) => {
+    if (isEmptyField(definition, name, line)) return true;
+    const figure = figureOf(line[name]);
+    return figure === 0 || figure === figureOf(started[name])
+      ? true
+      : JSON.stringify(line[name]) === JSON.stringify(started[name]);
+  };
+  return lineFormFields(definition)
+    .filter((name) => name !== back && definition.fields[name]?.readonly !== true)
+    .every(isUntouched);
+}
+
+/**
+ * What a form holds, without the lines nobody wrote in: the same object when there is none.
+ *
+ *     withoutBlankLines(saleMeta, { lines: [{ product: "Coffee", quantity: 2 }, { quantity: 1 }] })
+ *       ->  { lines: [{ product: "Coffee", quantity: 2 }] }
+ *
+ * Context: `Tab` in the last cell of a line opens the next one, so whoever loads a sale with the
+ * keyboard and saves it with a key leaves one just opened. Left with the mouse it goes away by
+ * itself; sent, the server refused the sale for a line that said nothing. Only of records the form
+ * owns: a list of plain values has no key to tell one stored from one just added.
+ */
+export function withoutBlankLines(
+  meta: Meta | null | undefined,
+  values: AnyRecord,
+): AnyRecord {
+  let written = values;
+  for (const [name, value] of Object.entries(values)) {
+    const field = meta?.fields[name];
+    const identity = lineIdentityOf(field);
+    if (field?.definition == null || !Array.isArray(value)) continue;
+    if (isReference(field) || identity === "") continue;
+    const { definition } = field;
+    const keys = { identity, back: field.related_field ?? field.identified_by };
+    const lines = (value as AnyRecord[]).filter(
+      (line) => !isBlankLine(definition, keys, line),
+    );
+    if (lines.length < value.length) written = { ...written, [name]: lines };
+  }
+  return written;
 }
 
 /**

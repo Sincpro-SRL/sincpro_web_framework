@@ -172,8 +172,12 @@ export const UnRechazoQuedaSobreLosCampos: Story = {
       await dialog.findByText(/Una cuenta del personal lleva al menos un área/),
     ).toBeVisible();
     await expect(dialog.getByRole("option", { name: "Tienda" })).toBeVisible();
-    // Put right, it goes.
+    // Put right, it goes. The refusal stays until then: an amount says its value as «Confirmar»
+    // is pressed, and the button must not move from under the pointer.
     await userEvent.click(dialog.getByRole("option", { name: "Directorio" }));
+    await expect(
+      dialog.getByText(/Una cuenta del personal lleva al menos un área/),
+    ).toBeVisible();
     await userEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
     await expect(await canvas.findByText("áreas: DIRECTORIO")).toBeVisible();
   },

@@ -109,6 +109,27 @@ test("a refusal only the use case knows how to fix keeps the server's guidance",
   });
 });
 
+test("what the framework tells the program that asked is not told to a person", async () => {
+  const problem = {
+    type: "about:blank",
+    title: "Refused",
+    status: 422,
+    kind: "domain",
+    reason: "MORE_THAN_OWED",
+    next_step: "do_not_retry",
+    detail: "El pago es más de lo que se debe.",
+    // sincpro_framework's own, when the use case says nothing of what to do.
+    guidance:
+      "Una regla del negocio rechazó la solicitud: muestra la respuesta; la misma solicitud se rechaza de la misma forma.",
+    retryable: false,
+  };
+  const transport = restTransport({ fetch: server(422, problem, []) });
+  await assert.rejects(transport.list("/pagos", {}), (error: unknown) => {
+    assert.equal(explain(error).sentence, "El pago es más de lo que se debe.");
+    return true;
+  });
+});
+
 test("an answer that is not a problem still says its status", async () => {
   const transport = restTransport({ fetch: server(502, "<html>bad gateway</html>", []) });
   await assert.rejects(transport.list("/projects", {}), (error: unknown) => {

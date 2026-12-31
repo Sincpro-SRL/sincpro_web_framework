@@ -128,8 +128,11 @@ export function AskDialog<Answer>({
           values={values}
           set={(name, next) => {
             setValues((now) => ({ ...now, [name]: next }));
-            // What the dry run said was about the values before this one.
-            if (action.rehearsal !== null || action.error !== null) action.reset();
+            // What the dry run said was about the values before this one. A refusal stays until it
+            // is sent again: an amount says its value as the cursor leaves it, which is as
+            // «Confirmar» is pressed, and taking the notice away then moved the button from under
+            // the pointer — it had to be pressed twice.
+            if (action.rehearsal !== null) action.reset();
           }}
         />
       </FormSection>

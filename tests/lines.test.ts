@@ -41,12 +41,26 @@ test("what the server answers about the list keeps each new line's key by positi
   const sent = [b, a];
   const keyA = lineKey(a, "id");
   // The preview answers the list computed — new objects, the new line still with no id.
-  const answered = linesAnswered(sent, [
-    { id: "L-1", product: "Impresora", subtotal: "10.00" },
-    { product: "", subtotal: "0.00" },
-  ]);
+  const answered = linesAnswered(
+    sent,
+    [
+      { id: "L-1", product: "Impresora", subtotal: "10.00" },
+      { product: "", subtotal: "0.00" },
+    ],
+    "id",
+  );
   assert.equal(lineKey(answered[0]!, "id"), "L-1");
   assert.equal(lineKey(answered[1]!, "id"), keyA);
+});
+
+test("an id a preview makes up for a new line is not the line's", () => {
+  const fresh = blankLine({ product: "" }, "id");
+  const key = lineKey(fresh, "id");
+  // sincpro_framework builds the line to compute it, so each answer brings another id.
+  const [once] = linesAnswered([fresh], [{ id: "made-up-1", subtotal: "0.00" }], "id");
+  const [again] = linesAnswered([once!], [{ id: "made-up-2", subtotal: "5.00" }], "id");
+  assert.equal(lineKey(again!, "id"), key, "the same row, whatever was computed of it");
+  assert.deepEqual(again, { subtotal: "5.00" }, "and it is sent without an id");
 });
 
 test("only a whole list is editable: a page of them, written back, would delete the rest", () => {

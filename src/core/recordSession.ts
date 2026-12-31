@@ -21,13 +21,18 @@ import {
   editedOf,
   isBornByEdit,
   nothingOf,
+  withoutBlankLines,
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
 import { changeAt, fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
 import type { FieldStates } from "@sincpro/web-framework/core/fieldState";
 import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { editableLines, linesAnswered } from "@sincpro/web-framework/core/lines";
+import {
+  editableLines,
+  lineIdentityOf,
+  linesAnswered,
+} from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
 import {
@@ -577,7 +582,8 @@ export class RecordSession<T extends AnyRecord> {
       // the collection the model declares: it takes the place of what was typed, each line
       // keeping its key by position (a new line has no id to be found by). A list typed again
       // meanwhile is left alone.
-      else if (typed[name] === before) typed[name] = linesAnswered(before, lines);
+      else if (typed[name] === before)
+        typed[name] = linesAnswered(before, lines, lineIdentityOf(this.meta?.fields[name]));
     }
     this.put({
       typed,
@@ -792,6 +798,9 @@ export class RecordSession<T extends AnyRecord> {
         return false;
       }
     }
+    // On screen too: what the server says of a line, it says by its place in what was sent.
+    const typed = withoutBlankLines(this.meta, this.now.typed);
+    if (typed !== this.now.typed) this.put({ typed });
     const { edit } = this.source.entity.operations;
     // Stored, nobody could edit it: a file that did not get there would have nowhere to go.
     if (isNew && edit === undefined && this.now.unsent.size > 0) {
