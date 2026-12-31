@@ -67,3 +67,27 @@ test("one that would still be outside the cut is not stored from its name", () =
   assert.equal(choice.isWhole, false);
   assert.deepEqual(choice.values, { customer_id: "C-4", name: "Ana" });
 });
+
+test("«none» is not written in the new one, whose default would take its place", () => {
+  const nobodys: Expression = { field: "customer_id", operator: "=", value: null };
+  const withCustomer = (options: { default?: string }) =>
+    defineMeta({
+      aggregate: "Contact",
+      identity: "id",
+      display: "name",
+      fields: {
+        id: field.text({ readonly: true }),
+        name: field.text({ required: true }),
+        customer_id: field.text({ nullable: true, ...options }),
+      },
+    });
+  assert.deepEqual(newChoiceOf(withCustomer({}), "Ana", nobodys), {
+    values: { name: "Ana" },
+    isWhole: true,
+  });
+  // The server would give it that customer, and the picker is of those who have none.
+  assert.deepEqual(newChoiceOf(withCustomer({ default: "C-1" }), "Ana", nobodys), {
+    values: { name: "Ana" },
+    isWhole: false,
+  });
+});
