@@ -188,6 +188,9 @@ export class RecordSession<T extends AnyRecord> {
   private sent: Sent | null = null;
   /** A new one was stored from here, and nobody said its key. */
   private hasStored = false;
+  /** The lists the save on its way took an empty line out of: each of the others is in another place
+   *  than the one the last preview spoke of. */
+  private shortened: readonly string[] = [];
   /** The save pressed, until it is stored or refused; and whether it still waits for a file. */
   private storing: Promise<boolean> | null = null;
   private isWaiting = false;
@@ -685,12 +688,14 @@ export class RecordSession<T extends AnyRecord> {
     );
   }
 
-  /** The write was refused: what was typed since it left is asked of the server now. */
+  /** The write was refused: what was typed since it left is asked of the server now, and so is what
+   *  it says of the lines that changed their place. */
   private refuseSent(own: Sent, error: unknown): void {
     this.sent = null;
     const since = Object.keys(this.typedSince(own));
     this.refuse(error, since);
-    if (since.length > 0) this.ask(this.now.typed, since);
+    const asked = [...new Set([...since, ...this.shortened])];
+    if (asked.length > 0) this.ask(this.now.typed, asked);
   }
 
   readonly save = (): Promise<boolean> =>
@@ -772,6 +777,18 @@ export class RecordSession<T extends AnyRecord> {
     return this.storing;
   }
 
+  /** What the last preview said, but for the lines of these lists. */
+  private saidBut(lists: readonly string[]): Pick<RecordSnapshot<T>, "states" | "advice"> {
+    const { states, advice } = this.now;
+    return {
+      states: {
+        ...states,
+        ...Object.fromEntries(lists.map((name) => [name, { ...states[name], items: {} }])),
+      },
+      advice: advice.filter(({ path }) => !lists.includes(String(path?.[0]))),
+    };
+  }
+
   /** Stores what is on the form, after what the save waits for — a file on its way, the reading
    *  that brings one the backend put. The wait is written here and not in a function of its own:
    *  one step later, a draft kept after the save was pressed would go before it. */
@@ -795,9 +812,13 @@ export class RecordSession<T extends AnyRecord> {
         return false;
       }
     }
-    // On screen too: what the server says of a line, it says by its place in what was sent.
+    // On screen too: what the server says of a line, it says by its place in what was sent. What it
+    // said before is of the places of before.
     const typed = withoutBlankLines(this.meta, this.now.typed);
-    if (typed !== this.now.typed) this.put({ typed });
+    this.shortened = Object.keys(typed).filter(
+      (name) => typed[name] !== this.now.typed[name],
+    );
+    if (this.shortened.length > 0) this.put({ typed, ...this.saidBut(this.shortened) });
     const { edit } = this.source.entity.operations;
     // Stored, nobody could edit it: a file that did not get there would have nowhere to go.
     if (isNew && edit === undefined && this.now.unsent.size > 0) {

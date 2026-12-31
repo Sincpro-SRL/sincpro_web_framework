@@ -17,6 +17,11 @@ import {
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { useToastIfAny } from "@sincpro/web-ui";
+import { useState } from "react";
+
+/** One being stored. Asked for again while it is on its way it is the same one, and what happens to
+ *  it is told once. */
+type Storing = { answer: Promise<string | null>; isTold: boolean; isOpened: boolean };
 
 /** What a picker can do when nobody is called what was typed. */
 export type NewChoices = {
@@ -68,6 +73,7 @@ export function useNewChoices<T extends AnyRecord>(
   const opening = useRecordOpening();
   const isApart = useOwnChooser();
   const toast = useToastIfAny();
+  const [underway] = useState(() => new Map<string, Storing>());
   const base = isList(entity) ? entity.entity : entity;
   const meta = knownModelOf(metas, base);
   const cut = chooserScopeOf(entity, criteria);
@@ -89,22 +95,36 @@ export function useNewChoices<T extends AnyRecord>(
   if (!isKnown || !newChoiceOf(meta, lookup.text, cut.selection).isWhole) return { open };
   const store = async (typed: string) => {
     const isAwaited = begin();
+    const { values } = newChoiceOf(meta, typed, cut.selection);
+    const name = JSON.stringify(values);
+    const storing: Storing = underway.get(name) ?? {
+      answer: storeNew({ entity: base, operations, metas }, values),
+      isTold: false,
+      isOpened: false,
+    };
+    underway.set(name, storing);
     try {
-      const { values } = newChoiceOf(meta, typed, cut.selection);
-      const id = await storeNew({ entity: base, operations, metas }, values);
+      const id = await storing.answer;
       if (id !== null && isAwaited()) return id;
       // Nobody said which one it is: it is there, to be searched and chosen.
-      if (id === null)
+      if (id === null && !storing.isTold)
         toast?.show({
           tone: "good",
           message: frameworkCopy().summary.created,
           detail: typed,
         });
     } catch (refusal) {
-      toast?.show(refusalNotice(refusal));
+      if (!storing.isTold) toast?.show(refusalNotice(refusal));
       // With no answer it may have been stored: a second one from its form would be its twin. And
       // one nobody waits for any more is not written again over what was chosen.
-      if (isAwaited() && failureOf(refusal).kind !== "unknown_outcome") open?.(typed);
+      const isRefused = failureOf(refusal).kind !== "unknown_outcome";
+      if (isRefused && isAwaited() && !storing.isOpened) {
+        storing.isOpened = true;
+        open?.(typed);
+      }
+    } finally {
+      storing.isTold = true;
+      underway.delete(name);
     }
     return new Promise<string>(() => undefined);
   };

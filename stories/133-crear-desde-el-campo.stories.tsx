@@ -322,18 +322,20 @@ export const ElServidorPideAlgoMas: Story = {
   },
 };
 
+/** The same service, slow to store: there is time to do something else. */
+function lento(servidor: ReturnType<typeof servidorDeCompras>): typeof servidor {
+  const handle: typeof servidor.handle = async (method, route, body) => {
+    await new Promise((done) => setTimeout(done, 900));
+    return servidor.handle(method, route, body);
+  };
+  return { ...servidor, handle };
+}
+
 /** The refusal comes late, when another supplier was already chosen: it is told, and that choice
  *  stands. Nobody is taken away to finish one they no longer want. */
 export const MientrasTantoSeEligioOtro: Story = {
   render: function Render() {
-    const [servidor] = useState(() => {
-      const uno = servidorDeCompras(proveedorCalladoMeta);
-      const tarde: typeof uno.handle = async (method, route, body) => {
-        await new Promise((done) => setTimeout(done, 900));
-        return uno.handle(method, route, body);
-      };
-      return { ...uno, handle: tarde };
-    });
+    const [servidor] = useState(() => lento(servidorDeCompras(proveedorCalladoMeta)));
     return <Compras servidor={servidor}>{() => <ElProveedor />}</Compras>;
   },
   play: async ({ canvasElement }) => {
@@ -364,6 +366,28 @@ function UnaEtiqueta() {
     </Field>
   );
 }
+
+/** Nothing seems to happen, so it is asked for again: it is the same one, and one is stored. */
+export const PedidoDosVeces: Story = {
+  render: function Render() {
+    const [servidor] = useState(() => lento((deEtiquetas = servidorDeCompras())));
+    return <Compras servidor={servidor}>{() => <UnaEtiqueta />}</Compras>;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const campo = await canvas.findByRole("combobox", { name: /Etiqueta/ });
+    for (const _time of ["once", "again"]) {
+      await userEvent.clear(campo);
+      await userEvent.type(campo, "Frágil");
+      await userEvent.click(await page.findByRole("option", { name: "Crear «Frágil»" }));
+    }
+    await waitFor(() => expect(campo).toHaveValue("Frágil"));
+    await waitFor(() => expect(deEtiquetas.written).toHaveLength(1));
+    await new Promise((done) => setTimeout(done, 1000)); // a second one would be there by now
+    await expect(deEtiquetas.written).toHaveLength(1);
+  },
+};
 
 export const LaRespuestaSePerdio: Story = {
   render: function Render() {
