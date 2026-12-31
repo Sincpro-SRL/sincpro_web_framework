@@ -225,6 +225,24 @@ export const AgregarEnLaTabla: Story = {
   },
 };
 
+/** Una línea que todavía no se guardó no tiene id, y el servidor le inventa uno para calcularla: lo
+ *  que dice de ella se lee en su celda, como lo de cualquier otra. */
+export const LoQueSeDiceDeUnaLineaNueva: Story = {
+  render: () => <Escena numero={EDITABLE.number} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Agregar una línea" }));
+    await userEvent.type(await canvas.findByRole("textbox", { name: "Producto" }), "Tóner");
+    await escribir(canvas, "Cantidad", "2");
+    await escribir(canvas, "Precio", "0");
+    await userEvent.keyboard("{Enter}");
+    const aviso = await canvas.findByRole("button", { name: "Precio bajo el costo" });
+    await expect(within(aviso.closest("tr")!).getAllByText("Tóner").length).toBeGreaterThan(
+      0,
+    );
+  },
+};
+
 export const UnProductoEnLaCelda: Story = {
   render: () => <EscenaPedido />,
   play: async ({ canvasElement }) => {

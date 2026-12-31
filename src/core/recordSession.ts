@@ -28,13 +28,10 @@ import { changeAt, fieldPathOf } from "@sincpro/web-framework/core/fieldPlace";
 import type { FieldStates } from "@sincpro/web-framework/core/fieldState";
 import { FileNotSent } from "@sincpro/web-framework/core/files";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import {
-  editableLines,
-  lineIdentityOf,
-  linesAnswered,
-} from "@sincpro/web-framework/core/lines";
+import { editableLines, linesAnswered } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { PausedQuestion } from "@sincpro/web-framework/core/pausedQuestion";
+import { type Preview, withoutMadeUpIds } from "@sincpro/web-framework/core/previewAnswer";
 import {
   outOfReach,
   proposedOf,
@@ -101,10 +98,6 @@ export type RecordSnapshot<T> = {
 /** What `saveAndNew` stored: its identity, when the server said it, and what it was stored with
  *  — the form's values and what the server answered over them. */
 export type StoredRecord = { id: string | null; values: AnyRecord };
-
-/** sincpro_framework's `ResponsePreviewEntity` (3.28.2): computed values, each field's state
- *  (`states`, a list's lines in `items`), and what the domain warned (`warnings`). */
-type Preview = { values?: AnyRecord; states?: FieldStates; warnings?: Advice[] };
 
 /** sincpro_framework's `ResponseEdit`, as far as a kept draft needs it: the version it is now. */
 type Edited = { draft?: { version: number; origin_version?: number } | null };
@@ -569,8 +562,9 @@ export class RecordSession<T extends AnyRecord> {
   }
 
   /** What the server said a change of `asked` makes of the record, asked when `sent` was typed. */
-  private previewed(answer: Preview, sent: AnyRecord, asked: readonly string[]): void {
+  private previewed(told: Preview, sent: AnyRecord, asked: readonly string[]): void {
     this.unasked = [];
+    const answer = withoutMadeUpIds(this.meta, sent, told);
     const fresh = answer.values ?? NOTHING;
     const typed = { ...this.now.typed };
     const moved: AnyRecord = {};
@@ -585,8 +579,7 @@ export class RecordSession<T extends AnyRecord> {
       // the collection the model declares: it takes the place of what was typed, each line
       // keeping its key by position (a new line has no id to be found by). A list typed again
       // meanwhile is left alone.
-      else if (typed[name] === before)
-        typed[name] = linesAnswered(before, lines, lineIdentityOf(this.meta?.fields[name]));
+      else if (typed[name] === before) typed[name] = linesAnswered(before, lines);
     }
     this.put({
       typed,

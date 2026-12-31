@@ -72,26 +72,14 @@ export function lineIdentityOf(field: FieldMeta | undefined): string {
     : identityFieldOf(definition);
 }
 
-/**
- * What the server computed of the list it was sent, each line keeping its key by position.
- *
- * Context: a line that is not stored has no id, and a preview may make one up for it — another each
- * time it is asked: sincpro_framework builds the line to compute it. Taken for the line's own, it was
- * another line on screen: its row was drawn again under the hands of who was writing it, and what they
- * typed next went nowhere. So a line that was sent without an id has none until it is stored.
- */
+/** What the server answered about the list it was sent, each line keeping its key by position. */
 export function linesAnswered(
   sent: readonly AnyRecord[],
   answered: readonly AnyRecord[],
-  identity: string,
 ): AnyRecord[] {
-  return answered.map((line, index) => {
-    const before = sent[index];
-    if (before === undefined) return line;
-    if (keyTextOf(before[identity]) !== "") return sameLine(before, line);
-    const { [identity]: _madeUp, ...computed } = line;
-    return sameLine(before, computed);
-  });
+  return answered.map((line, index) =>
+    sent[index] === undefined ? line : sameLine(sent[index], line),
+  );
 }
 
 /**

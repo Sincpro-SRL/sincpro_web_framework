@@ -4,6 +4,7 @@ import {
   field,
   type MemoryTable,
   type Method,
+  newEntityId,
   TransportError,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -191,14 +192,27 @@ export function servidorVentas() {
     }));
 
   /** What the domain says of each line: its states (`items[i]`) and its warnings (`path`). */
+  /** The lines as sincpro_framework's `Preview` builds them: one that came without an id gets one,
+   *  another each time, and what is said of it is said by that id. */
+  const linesBuilt = (lines: readonly AnyRecord[]) =>
+    computed(lines).map((line): AnyRecord => ({ id: newEntityId(), ...line }));
   const linesSaid = (lines: readonly AnyRecord[]) => ({
     // A line of 100 or more takes the volume price: the price list sets it, not the form.
-    items: lines.map((line) =>
-      Number(line["quantity"] ?? 0) >= 100 ? { price: { readonly: true } } : {},
+    items: Object.fromEntries(
+      lines.map((line) => [
+        String(line["id"]),
+        Number(line["quantity"] ?? 0) >= 100 ? { price: { readonly: true } } : {},
+      ]),
     ),
-    advice: lines.flatMap((line, i) =>
+    advice: lines.flatMap((line) =>
       line["price"] !== undefined && line["price"] !== "" && Number(line["price"]) < 1
-        ? [{ message: "Precio bajo el costo", field: "lines", path: ["lines", i, "price"] }]
+        ? [
+            {
+              message: "Precio bajo el costo",
+              field: "lines",
+              path: ["lines", String(line["id"]), "price"],
+            },
+          ]
         : [],
     ),
   });
@@ -375,7 +389,7 @@ export function servidorVentas() {
       const stored = facturas.find((f) => f.number === sent["id"]);
       const card = (values["payment"] ?? stored?.payment) === "card";
       const lines = Array.isArray(values["lines"])
-        ? computed(values["lines"] as AnyRecord[])
+        ? linesBuilt(values["lines"] as AnyRecord[])
         : undefined;
       const said = lines === undefined ? undefined : linesSaid(lines);
       return {
