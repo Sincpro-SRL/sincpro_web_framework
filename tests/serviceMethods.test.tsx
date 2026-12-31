@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import {
   AnsweredByServer,
   apiOf,
+  ApplicationService,
   bindableOperations,
   BoundedContext,
   boundedContextOperations,
   Command,
+  commandOf,
   configureProcess,
   operation,
   type OperationOptions,
@@ -28,6 +30,11 @@ import {
   useServiceCommand,
   useServiceQuery,
 } from "@sincpro/web-framework";
+import type { RegisteredAction } from "@sincpro/web-framework/web/entity/action/registry";
+import {
+  type ActionRunner,
+  useActionRunner,
+} from "@sincpro/web-framework/web/entity/action/runner";
 import { act, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, test } from "vitest";
@@ -185,6 +192,134 @@ test("on a gesture, a retry of what went unanswered carries the same key; anothe
     "nobody knows whether the first ran: the server answers it once",
   );
   assert.notEqual(again, first, "a second charge is another gesture");
+  await leave();
+});
+
+test("a use case of several writes keeps the gesture's key until it answers: what it did is asked with the key it had", async () => {
+  class CommandPay extends Command<ResponseCharge> {
+    constructor(
+      readonly dues: readonly string[],
+      readonly proof: File,
+      readonly onProgress: () => void,
+    ) {
+      super();
+    }
+  }
+  class Pay extends ApplicationService<CommandPay, ResponseCharge> {
+    async execute({ dues }: CommandPay) {
+      let answer: ResponseCharge = { receipt: "" };
+      for (const due_id of dues)
+        answer = await this.featureBus.execute(
+          commandOf(operations.CommandChargeDue, { due_id, amount: 60 }),
+        );
+      return answer;
+    }
+  }
+  let refused = "c-8";
+  const { paymentsBoundedContext, asked } = paymentsOver(({ identity, input }) => {
+    const { due_id } = input as CommandChargeDue;
+    if (due_id === refused) throw new TransportError(identity, 422, null);
+    return { receipt: `R-${due_id}` };
+  });
+  paymentsBoundedContext.appService(CommandPay, Pay);
+  let pay!: ServiceCommand<CommandPay, ResponseCharge>;
+  function PayDues() {
+    pay = useServiceCommand(paymentsBoundedContext, CommandPay);
+    return null;
+  }
+  const leave = await mounted(<PayDues />, { call: async () => ({}) as never });
+  const press = () =>
+    act(async () => {
+      const proof = new File(["proof"], "proof.pdf");
+      await pay.execute(new CommandPay(["c-7", "c-8"], proof, () => {}));
+    });
+
+  await press(); // c-7 is paid, c-8 is not
+  assert.ok(pay.error instanceof TransportError);
+  refused = "";
+  await press();
+  assert.equal(pay.response?.receipt, "R-c-8");
+  await press(); // it answered: this is another payment
+
+  const keys = asked.map((one) => one.key);
+  assert.ok(keys[0]);
+  assert.deepEqual(keys.slice(2, 4), keys.slice(0, 2), "c-7 is not paid twice");
+  assert.equal(new Set(keys).size, 4);
+  await leave();
+});
+
+test("charged but not printed: pressing again prints, and charges nothing", async () => {
+  const { paymentsBoundedContext, paymentsClient, asked } = paymentsOver(() => ({
+    receipt: "R-1",
+  }));
+  let hasPaper = false;
+  const printed: string[] = [];
+  class ChargeDue extends AnsweredByServer<CommandChargeDue, ResponseCharge> {
+    async execute(command: RemoteCommand<CommandChargeDue>) {
+      const answer = await super.execute(command);
+      if (!hasPaper) throw new Error("The printer has no paper");
+      printed.push(answer.receipt);
+      return answer;
+    }
+  }
+  paymentsBoundedContext.feature(operations.CommandChargeDue, ChargeDue);
+  let charge!: ServiceCommand<CommandChargeDue, ResponseCharge>;
+  function Charge() {
+    charge = useServiceCommand(paymentsClient.due.charge);
+    return null;
+  }
+  const leave = await mounted(<Charge />, { call: async () => ({}) as never });
+
+  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
+  hasPaper = true;
+  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
+  assert.deepEqual(printed, ["R-1"]);
+  assert.ok(asked[0]?.key);
+  assert.equal(asked[1]?.key, asked[0]?.key, "the server answers the charge it already made");
+  await leave();
+});
+
+test("an action hands what it runs its gesture: one per record, the same until it answers", async () => {
+  const seen: string[] = [];
+  let isRefused = true;
+  const pay: RegisteredAction = {
+    id: "pay",
+    marker: { current: null },
+    props: {
+      current: {
+        id: "pay",
+        label: "Pay",
+        run: async (due, _asked, gesture) => {
+          seen.push(`${(due as { id: string }).id} ${gesture.idempotencyKey}`);
+          if (isRefused) throw new Error("The bank refused it");
+        },
+      },
+    },
+  };
+  let actions!: ActionRunner<{ id: string }>;
+  function Dues() {
+    actions = useActionRunner<{ id: string }>({
+      name: "Dues",
+      keyOf: (due) => due.id,
+      meta: null,
+      record: false,
+    });
+    return null;
+  }
+  const leave = await mounted(<Dues />, { call: async () => ({}) as never });
+  const press = (id: string) => act(async () => void (await actions.run(pay, { id })));
+
+  await press("c-7");
+  assert.ok(actions.runOf("pay", { id: "c-7" }).error instanceof Error);
+  await press("c-8");
+  isRefused = false;
+  await press("c-7");
+  await press("c-7"); // it answered: another gesture
+
+  const [first, other, again, next] = seen.map((one) => one.split(" ")[1]);
+  assert.ok(first);
+  assert.equal(again, first);
+  assert.equal(new Set([first, other, next]).size, 3);
   await leave();
 });
 
