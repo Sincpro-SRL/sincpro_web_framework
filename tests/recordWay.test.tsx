@@ -10,7 +10,7 @@ import {
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { Condition } from "@sincpro/criteria";
 import { createTestApi } from "@sincpro/web-composer";
-import { FrameworkProvider, RecordScreen } from "@sincpro/web-framework";
+import { GlobalContext, RecordScreen } from "@sincpro/web-framework";
 import { readRecordOnServer } from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
@@ -69,11 +69,11 @@ test("what the next stage asks for is drawn once, whatever kind of field it is",
   const initial = await readRecordOnServer(operations, parcels, "P-1", { meta: parcelMeta });
   const { api } = createTestApi(parcels.ref("P-1"));
   const html = renderToString(
-    <FrameworkProvider operations={operations} metas={{ "warehouse:parcel": parcelMeta }}>
+    <GlobalContext operations={operations} metas={{ "warehouse:parcel": parcelMeta }}>
       <RecordScreen api={api} resource={api.self} entity={parcels} initial={initial}>
         <RecordScreen.Stages />
       </RecordScreen>
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
   const drawn = (word: string) => html.split(`>${word}<`).length - 1;
   assert.match(html, /0 of 2/);

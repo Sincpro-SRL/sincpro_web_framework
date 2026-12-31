@@ -39,7 +39,7 @@ function sized(Icon: LucideIcon) {
  * of its own so it works alone; the look is the application's, piece by piece (`skin`). This
  * package is married to web-ui, so its workspace should read as web-ui: lucide's icons, web-ui's
  * `Peek` drawer, its `Dialog` for «discard what you typed?», its `Missing` where a view could not
- * be drawn. `<SincproApp>` uses it by default; any piece can still be replaced on top of it.
+ * be drawn. `<UserWorkspace>` uses it by default; any piece can still be replaced on top of it.
  */
 export const webUiSkin: ComposerSkin = {
   icons: {

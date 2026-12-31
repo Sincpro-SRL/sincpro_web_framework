@@ -28,13 +28,13 @@ export {
   useAggregates,
 } from "@sincpro/web-framework/react/aggregates/useAggregates";
 export {
-  FrameworkProvider,
-  type FrameworkProviderProps,
+  GlobalContext,
+  type GlobalContextProps,
   ModelDefinitions,
   type People,
   useEntityFor,
-  useFramework,
-} from "@sincpro/web-framework/react/context";
+  useGlobalContext,
+} from "@sincpro/web-framework/react/globalContext";
 export { HydrationBoundary } from "@sincpro/web-framework/react/hydration";
 export { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 export {

@@ -10,7 +10,7 @@ import {
 import type { AnyRecord } from "@sincpro/criteria";
 import { isLate, markLate, saysLate } from "@sincpro/web-framework/core/late";
 import { markRepeatable } from "@sincpro/web-framework/core/repeatable";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useRunning } from "@sincpro/web-framework/react/useRunning";
 import { useEffect, useMemo, useState } from "react";
 
@@ -95,7 +95,7 @@ export function useInteraction<Group extends InteractionGroup, State = StateOf<G
     every?: number | undefined;
   } = {},
 ): Interaction<Group, State> {
-  const { operations, notices } = useFramework();
+  const { operations, notices } = useGlobalContext();
   const [snapshot, setSnapshot] = useState<InteractionSnapshot<State>>({
     id: undefined,
     version: undefined,

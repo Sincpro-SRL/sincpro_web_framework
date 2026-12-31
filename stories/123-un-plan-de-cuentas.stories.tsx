@@ -5,7 +5,7 @@ import {
   defineList,
   EntityList,
   EntityPicker,
-  FrameworkProvider,
+  GlobalContext,
   type ListScope,
   ListScopeProvider,
   useCount,
@@ -505,9 +505,9 @@ function PlanQueSeExporta() {
     return { operations: restOperations(transport), metas: metasOfTables(tables) };
   }, []);
   return (
-    <FrameworkProvider operations={operations} metas={metas} entities={[cuentas]}>
+    <GlobalContext operations={operations} metas={metas} entities={[cuentas]}>
       <Plan />
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

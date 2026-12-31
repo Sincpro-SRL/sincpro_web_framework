@@ -9,7 +9,7 @@ import {
   uploadRefusalOf,
   type Uploads,
 } from "@sincpro/web-framework/core/files";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -37,7 +37,7 @@ export type Upload = {
 const IDLE = { busy: false, percent: null, error: null, retryable: false, name: null };
 
 /**
- * A file sent to where the application says (`FrameworkProvider uploads`, or `own`): its
+ * A file sent to where the application says (`GlobalContext uploads`, or `own`): its
  * progress, a cancel and a retry, and a refusal in the copy table's words — by the backend's
  * reason (`FILE_TOO_LARGE` and its limit, `FILE_TYPE_NOT_ALLOWED` and what it takes).
  *
@@ -51,7 +51,7 @@ const IDLE = { busy: false, percent: null, error: null, retryable: false, name: 
  * on its way.
  */
 export function useUpload(about: UploadAbout, own?: Uploads): Upload {
-  const { transport, uploads: given } = useFramework();
+  const { transport, uploads: given } = useGlobalContext();
   const uploads = own ?? given;
   const [state, setState] = useState<{
     busy: boolean;

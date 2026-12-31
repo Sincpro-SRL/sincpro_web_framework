@@ -11,7 +11,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
 import { asGesture } from "@sincpro/web-framework/core/gesture";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/web/entity/action/registry";
@@ -64,7 +64,7 @@ export function useActionRunner<Subject>(
   scope: ActionRunnerOptions<Subject>,
 ): ActionRunner<Subject> {
   const { keyOf, meta, afterRun } = scope;
-  const framework = useFrameworkIfAny();
+  const framework = useGlobalContextIfAny();
   const [runs, setRuns] = useState<ReadonlyMap<string, ActionRun>>(() => new Map());
   const keys = useRef(new Map<string, RetryKeys>());
 
@@ -89,7 +89,7 @@ export function useActionRunner<Subject>(
   ): Promise<unknown> => {
     const { entity, operation } = commandOf(props, scope);
     if (framework === null)
-      throw new Error(`Action "${props.id}" runs a command outside a FrameworkProvider.`);
+      throw new Error(`Action "${props.id}" runs a command outside a GlobalContext.`);
     const row = subject as AnyRecord;
     const body = {
       ...(props.body?.(subject) ?? {}),

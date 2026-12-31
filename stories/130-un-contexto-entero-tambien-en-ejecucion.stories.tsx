@@ -1,14 +1,23 @@
-import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import {
+  AnsweredByServer,
+  BoundedContext,
+  boundedContextOperations,
+  type Entity,
+  memoryTransport,
+  type OperationTransport,
+  restOperations,
+} from "@sincpro/client-framework";
 import { useWorkspace } from "@sincpro/web-composer";
 import {
   AdditionsProvider,
-  type BoundedContextScreens,
+  type ApplicationModule,
   entityView,
   extensionPoint,
+  GlobalContext,
   Isolated,
   recordPoint,
-  SincproApp,
   useAdded,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
@@ -16,10 +25,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentType, lazy, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { metasOfTables } from "./support/entidad";
+import { metasOfTables, operacionesDe } from "./support/entidad";
 import { entregas, FACTURA, tablaDeEntregas } from "./support/logistica";
+import { servidorPersonas, SOCIA, socios } from "./support/personas";
 import { servidorVentas } from "./support/servidor";
-import { facturas } from "./support/ventas";
+import { clientes, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/130 · Un contexto entero, también en ejecución",
@@ -27,7 +37,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una aplicación se arma con sus contextos delimitados, cada uno en un solo valor: sus vistas, sus entidades con sus modelos, sus hechos y lo que suma a los demás (`SincproApp boundedContexts`). Está entero o no está. La lista puede cambiar mientras la aplicación corre —otro plan, otro rol—: lo que se suma aparece en las fichas abiertas y lo que se estaba escribiendo queda como estaba.",
+          "Una aplicación se arma con sus contextos delimitados, cada uno en un solo valor: sus vistas, sus entidades con sus modelos, sus hechos y lo que suma a los demás (`UserWorkspace modules`). Está entero o no está. La lista puede cambiar mientras la aplicación corre —otro plan, otro rol—: lo que se suma aparece en las fichas abiertas y lo que se estaba escribiendo queda como estaba.",
       },
     },
   },
@@ -51,13 +61,13 @@ function Aplicacion() {
     const operations = restOperations(
       memoryTransport({ ...tables, ...tablaDeEntregas() }, { latency: 20, handle }),
     );
-    const ventas: BoundedContextScreens = {
+    const ventas: ApplicationModule = {
       name: "ventas",
       entities: [facturas],
       metas: metasOfTables(tables),
       views: [entityView(facturas, { operations, name: "Facturas" })],
     };
-    const logistica: BoundedContextScreens = {
+    const logistica: ApplicationModule = {
       name: "logistica",
       entities: [entregas],
       metas: metasOfTables(tablaDeEntregas()),
@@ -72,10 +82,10 @@ function Aplicacion() {
   const workspace = useWorkspace();
   const [conLogistica, setConLogistica] = useState(false);
   return (
-    <SincproApp
+    <UserWorkspace
       operations={operations}
       workspace={workspace}
-      boundedContexts={conLogistica ? [ventas, logistica] : [ventas]}
+      modules={conLogistica ? [ventas, logistica] : [ventas]}
       start={facturas.ref(FACTURA)}
       bar={
         <div className="flex gap-2 p-2">
@@ -166,5 +176,86 @@ export const UnLugarPropio: Story = {
       "Tu saldo está al día",
       "Una entrega por llegar",
     ]);
+  },
+};
+
+/** An area over a server of its own: its bounded context answers its screens. */
+function area(name: string, server: OperationTransport, entidades: readonly Entity[]) {
+  const boundedContext = new BoundedContext<{ server: OperationTransport }>(name)
+    .addDependency("server", server)
+    .extend(AnsweredByServer.of(operacionesDe(...entidades)));
+  return { boundedContext, operations: boundedContextOperations(boundedContext) };
+}
+
+const FACTURAS_Y_CLIENTES = [facturas, clientes];
+
+function moduloDeVentas(): ApplicationModule {
+  const { tables, handle } = servidorVentas();
+  const server = restOperations(memoryTransport(tables, { latency: 20, handle }));
+  const { boundedContext, operations } = area("ventas", server, FACTURAS_Y_CLIENTES);
+  return {
+    name: "ventas",
+    boundedContexts: [boundedContext],
+    entities: FACTURAS_Y_CLIENTES,
+    metas: metasOfTables(tables),
+    views: [entityView(facturas, { operations, name: "Facturas" })],
+  };
+}
+
+function moduloDeRegistro(): ApplicationModule {
+  const { tables, handle } = servidorPersonas();
+  const server = restOperations(memoryTransport(tables, { latency: 20, handle }));
+  const { boundedContext, operations } = area("registro", server, [socios]);
+  return {
+    name: "registro",
+    boundedContexts: [boundedContext],
+    entities: [socios],
+    metas: metasOfTables(tables),
+    views: [entityView(socios, { operations, name: "Socios" })],
+  };
+}
+
+function DosAreas() {
+  const modules = useMemo(() => [moduloDeVentas(), moduloDeRegistro()], []);
+  const workspace = useWorkspace();
+  return (
+    <GlobalContext language="es" currency="BOB">
+      <UserWorkspace
+        modules={modules}
+        workspace={workspace}
+        start={facturas.ref(FACTURA)}
+        bar={
+          <div className="flex gap-2 p-2">
+            <Button size="sm" onClick={() => workspace.push(socios.ref(SOCIA))}>
+              Ir a una socia
+            </Button>
+          </div>
+        }
+      />
+    </GlobalContext>
+  );
+}
+
+export const CadaModuloTraeQuienLoContesta: Story = {
+  name: "Cada módulo trae quién lo contesta",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`GlobalContext` lleva lo que es de todos —el idioma, la moneda— y `UserWorkspace`, los módulos. Cada uno trae sus bounded contexts, y cada área su propio servidor: nadie escribe una lista de quién contesta qué.",
+      },
+    },
+  },
+  render: () => <DosAreas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("heading", { level: 1, name: FACTURA }),
+    ).toBeVisible();
+    // Another area, another server, the same workspace.
+    await userEvent.click(canvas.getByRole("button", { name: "Ir a una socia" }));
+    await expect(await canvas.findByRole("textbox", { name: "Documento" })).toHaveValue(
+      "4821930",
+    );
   },
 };

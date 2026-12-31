@@ -2,7 +2,7 @@
 
 import type { Entity } from "@sincpro/client-framework";
 import { entityFor } from "@sincpro/web-framework/core/relation";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useEffect, useState } from "react";
 
@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
  *     const name = useNameOf(tenants, record.tenant_id) ?? record.tenant_id;
  */
 export function useNameOf(entity: Entity | undefined, id: string): string | undefined {
-  const { names, context } = useFramework();
+  const { names, context } = useGlobalContext();
   const [named, setNamed] = useState<{ id: string; name: string } | undefined>(undefined);
   const writes = useWrites(entity);
   useEffect(() => {
@@ -46,7 +46,7 @@ export function useNameOf(entity: Entity | undefined, id: string): string | unde
 export function useNamesOf(
   asked: readonly { target: string; id: string }[],
 ): (target: string, id: string) => string | undefined {
-  const { names, context, entities, metas } = useFramework();
+  const { names, context, entities, metas } = useGlobalContext();
   const [named, setNamed] = useState<ReadonlyMap<string, string>>(new Map());
   // The keys by their content: a new array of the same keys asks nothing again.
   const question = JSON.stringify(asked.map(({ target, id }) => [target, id]));

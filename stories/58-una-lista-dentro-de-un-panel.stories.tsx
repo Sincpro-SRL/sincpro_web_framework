@@ -1,5 +1,5 @@
 import { restOperations } from "@sincpro/client-framework";
-import { EntityList, FrameworkProvider, useListing } from "@sincpro/web-framework";
+import { EntityList, GlobalContext, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -43,15 +43,15 @@ function Tablero({ children }: { children: React.ReactNode }) {
   const transport = useMemo(servidorPagos, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
       currency="BOB"
       metas={{ [pagos.key]: pagoMeta, [cuotas.key]: cuotaMeta }}
     >
       <div className="p-6">{children}</div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

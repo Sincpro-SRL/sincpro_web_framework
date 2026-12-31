@@ -7,7 +7,7 @@ import { canCreate } from "@sincpro/web-framework/core/edit";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { newChoiceOf, storeNew } from "@sincpro/web-framework/core/newChoice";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { Lookup } from "@sincpro/web-framework/react/useLookup";
 import {
   chooserScopeOf,
@@ -69,7 +69,7 @@ export function useNewChoices<T extends AnyRecord>(
     onCreated: (id: string) => void;
   },
 ): NewChoices {
-  const { operations, metas } = useFramework();
+  const { operations, metas } = useGlobalContext();
   const opening = useRecordOpening();
   const isApart = useOwnChooser();
   const toast = useToastIfAny();

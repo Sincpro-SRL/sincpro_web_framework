@@ -4,8 +4,8 @@ import {
   entityView,
   ListScreen,
   RecordScreen,
-  SincproApp,
   useListing,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button, Dialog } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -102,7 +102,7 @@ function App({ start }: { start: ReturnType<typeof facturas.ref> }) {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}
@@ -166,7 +166,7 @@ function AppNueva() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}
@@ -213,7 +213,7 @@ function AppLista() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}
@@ -263,7 +263,7 @@ function AppClientes() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

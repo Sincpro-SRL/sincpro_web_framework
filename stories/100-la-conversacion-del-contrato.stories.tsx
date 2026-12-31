@@ -8,8 +8,8 @@ import {
   type EntityMessage,
   entityView,
   RecordScreen,
-  SincproApp,
   useEntityConversation,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -167,7 +167,7 @@ function App() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

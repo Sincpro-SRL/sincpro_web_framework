@@ -25,7 +25,7 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { type NameBook, searchedAlone } from "@sincpro/web-framework/core/names";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { summaryOf } from "@sincpro/web-framework/core/summary";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { modelOf } from "@sincpro/web-framework/web/entity/search";
@@ -85,7 +85,7 @@ export async function findChoices<T extends AnyRecord>(
 }
 
 /** What the searches of records ask of the framework: the screens' operations, its definitions,
- *  its names and its entities — `useFramework()`'s. */
+ *  its names and its entities — `useGlobalContext()`'s. */
 export type FrameworkReads = {
   operations: OperationTransport;
   metas: MetaStore;
@@ -135,7 +135,7 @@ export function recordsSearch(
 /** `recordsSearch` over the framework's context: the screens' operations, its definitions and
  *  its names, in the provider's language. */
 export function useSearchRecords(): SearchRecords {
-  const { operations, metas, names, entities, locale } = useFramework();
+  const { operations, metas, names, entities, locale } = useGlobalContext();
   return useMemo(
     () => recordsSearch({ operations, metas, names, entities }, locale),
     [operations, metas, names, entities, locale],
@@ -183,7 +183,7 @@ export function modelLoader(
 
 /** `modelLoader` over the framework's context, from a list's definition (none yet: none). */
 export function useLoadModel(root: Meta | null | undefined): LoadModel | undefined {
-  const { operations, metas, names, entities, locale } = useFramework();
+  const { operations, metas, names, entities, locale } = useGlobalContext();
   return useMemo(
     () =>
       root == null

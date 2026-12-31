@@ -1,7 +1,10 @@
 "use client";
 
 import { sendFile, uploadRefusalOf } from "@sincpro/web-framework/core/files";
-import { useFramework, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import {
+  useGlobalContext,
+  useGlobalContextIfAny,
+} from "@sincpro/web-framework/react/globalContext";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { type RichTextImages, RichTextInput, RichTextValue } from "@sincpro/web-ui";
 import { useMemo } from "react";
@@ -9,7 +12,7 @@ import { useMemo } from "react";
 /**
  * A field of formatted text: web-ui's editor while it is written, the HTML cleaned of anything
  * that runs when it is read. How much the editor offers, the video hosts it embeds and whether
- * the backend cleans what it stores are the application's, said once (`FrameworkProvider
+ * the backend cleans what it stores are the application's, said once (`GlobalContext
  * richText`); pictures go where the application sends files (`uploads`), filed under the record
  * they belong to (`control.about`).
  *
@@ -23,7 +26,7 @@ import { useMemo } from "react";
  * know whose they would be, and takes none either.
  */
 export function RichTextControl({ control }: { control: FieldControl }) {
-  const { richText, uploads, transport } = useFramework();
+  const { richText, uploads, transport } = useGlobalContext();
   const { about } = control;
   const html = typeof control.value === "string" ? control.value : "";
   const images = useMemo<RichTextImages | undefined>(
@@ -77,9 +80,9 @@ export const richTextControl = (control: FieldControl) => (
 );
 
 /** Formatted text read — a record's fact: the HTML cleaned of what runs, with the players of the
- *  application's video hosts (`FrameworkProvider richText`). */
+ *  application's video hosts (`GlobalContext richText`). */
 export function RichTextFact({ value }: { value: unknown }) {
-  const settings = useFrameworkIfAny()?.richText ?? {};
+  const settings = useGlobalContextIfAny()?.richText ?? {};
   return (
     <RichTextValue
       value={typeof value === "string" ? value : null}

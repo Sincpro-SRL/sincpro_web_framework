@@ -17,7 +17,7 @@ import {
   type RelationField,
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/look";
 import { usePartLook } from "@sincpro/web-framework/web/record/record";
@@ -67,7 +67,7 @@ export function useLinesModel<T extends AnyRecord>(
   lines: readonly AnyRecord[],
   look: LinesLook,
 ): LinesModel {
-  const { entities, metas } = useFramework();
+  const { entities, metas } = useGlobalContext();
   const field = meta?.fields[name];
   const definition = field?.definition ?? null;
   const identity = lineIdentityOf(field);

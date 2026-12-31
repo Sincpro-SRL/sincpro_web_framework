@@ -8,7 +8,7 @@ import {
   type CommandAnswer,
   type CommandName,
 } from "@sincpro/web-framework/core/command";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type BatchOptions,
   type BatchState,
@@ -56,7 +56,7 @@ export function useBatchCommand<
 ): BatchCommandState<CommandAnswer<Answer, Operations, Name>, BodyOf<Operations, Name>, T> {
   const operation: Operation | undefined = entity.operations.commands?.[name];
   if (operation === undefined) throw new Error(`${entity.key} declares no command "${name}"`);
-  const { operations } = useFramework();
+  const { operations } = useGlobalContext();
   const send = useCallback(
     (key: string, body: AnyRecord, idempotencyKey: string) =>
       callFor<CommandAnswer<Answer, Operations, Name>>(

@@ -41,7 +41,7 @@ flowchart LR
     direction TB
     wf1["useServiceQuery · useServiceCommand · useContextValues"]
     wf2["EntityList · EntityRecord · RecordField · EntityPicker"]
-    wf3["entityView · SincproApp · ./telemetry · ./errors"]
+    wf3["entityView · UserWorkspace · ./telemetry · ./errors"]
   end
   subgraph app["the application"]
     direction TB
@@ -133,7 +133,7 @@ applications share.
 ```text
 sincpro_<product>_web/
 ├── entrypoints/
-│   ├── admin/                 SPA + composer (SincproApp)
+│   ├── admin/                 SPA + composer (UserWorkspace)
 │   ├── pos/                   SPA + offline PWA
 │   ├── portal/                SPA, or SSR if needed
 │   └── site/                  SSR (SEO)
@@ -335,7 +335,7 @@ can compose them with its own.
   process's values, over them its bounded context's, over those a scope's
   (`projectBoundedContext.scoped({...})`), read once where the gesture starts.
 - What the backend has to see travels in headers: `sincpro-context` and `traceparent`.
-- **What a screen reads and writes is a use case too**: `FrameworkProvider` sends every request
+- **What a screen reads and writes is a use case too**: `GlobalContext` sends every request
   the screens make through `screensOperations` (client-framework) — traced, with the process's
   context, reported when it failed — and a change of the context reads every screen again and
   forgets the cache.
@@ -349,7 +349,7 @@ can compose them with its own.
 
 | State                                                                                                                                            | With what                                                                                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What the server says (lists, records, metas)                                                                                                     | **The framework's cache, under the hooks** (`cachedOperations`, one per product, the operations `FrameworkProvider` is given)                                                                                               | A repeated read is answered from memory while fresh, and joined while in flight: two windows that read the same thing make one request. Every write — a save, a Command, a use case's generated client — is announced on the process's change feed (`processChanges`), forgets what it touched, and every mounted reading of that entity reads again (`useWrites`): saving in a modal refreshes the page's list |
+| What the server says (lists, records, metas)                                                                                                     | **The framework's cache, under the hooks** (`cachedOperations`, one per product, the operations `GlobalContext` is given)                                                                                                   | A repeated read is answered from memory while fresh, and joined while in flight: two windows that read the same thing make one request. Every write — a save, a Command, a use case's generated client — is announced on the process's change feed (`processChanges`), forgets what it touched, and every mounted reading of that entity reads again (`useWrites`): saving in a modal refreshes the page's list |
 | Dependencies and levels (transport, client, window)                                                                                              | **React Context**, only to inject                                                                                                                                                                                           | Context redraws all its consumers on every change: it is injection, not a store                                                                                                                                                                                                                                                                                                                                 |
 | What changes with every keystroke, bounded to one instance (a record being edited, the POS cart, a wizard — over an entity, `useRecord`'s draft) | **The root that owns it**: `useRecord` behind `RecordScreen` (the edit, the draft, the lines, the preview); a wizard over an entity, `Wizard` over `useRecord`; a cart, its own root's state, given to its parts by context | Born from the props and tested in isolation; the parts read it from their root (`useScreenRecord`). No store library: none has been needed — measure a redraw before adding one                                                                                                                                                                                                                                 |
 | What the person chose (columns, filters, saved views)                                                                                            | Data — on the server, never in `localStorage` as the truth                                                                                                                                                                  | It travels with the person; the framework validates it                                                                                                                                                                                                                                                                                                                                                          |
@@ -427,7 +427,7 @@ does not):
 - visibility and rules are sent by the backend; variants go by surface (page, peek, modal, POS,
   portal) and by application, never by role — permissions are business.
 
-**A bounded context is given whole** (`BoundedContextScreens`, `SincproApp boundedContexts`): its
+**A bounded context is given whole** (`ApplicationModule`, `UserWorkspace modules`): its
 views, its entities and their models, its events and what it adds to the others, in one value its
 face's door exports. The application's root is the list of them, and it may change while it runs.
 
@@ -479,7 +479,7 @@ headers, and their services are pure async functions (an SSR loader calls the sa
 
 | Application      | Shell                                                                      | Its own                                                                                                                                                                                                                                                                 |
 | ---------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backoffice / ERP | SPA (Vite) + composer (`SincproApp`)                                       | Many windows at once, ⌘K, the default UI from the meta                                                                                                                                                                                                                  |
+| Backoffice / ERP | SPA (Vite) + composer (`UserWorkspace`)                                    | Many windows at once, ⌘K, the default UI from the meta                                                                                                                                                                                                                  |
 | POS              | SPA + PWA                                                                  | Offline: what it needs offline persisted in IndexedDB behind its transport, sales queued in order per till, the idempotency key is the client's UUID v7 (`newEntityId`); the queue empties on `online`/`visibilitychange` (Background Sync is not in Safari or Firefox) |
 | Customer portal  | SPA; SSR only if needed                                                    | Pages, not windows                                                                                                                                                                                                                                                      |
 | Ecommerce        | SSR (React Router in framework mode, to be weighed against TanStack Start) | SEO; never third-party trackers                                                                                                                                                                                                                                         |
@@ -496,7 +496,7 @@ view. Module Federation only if third-party extensions are someday installed at 
 | The context levels; the cache under the hooks and the change feed; each root's state                                      | Which bounded contexts each application loads       |
 | Telemetry and errors: the seam, the adapters, the support code                                                            | DSN, Collector, sampling, source maps               |
 | The default UI from the meta (N0) and the slots (N1–N2)                                                                   | Its kits, views and widgets                         |
-| The backoffice shell (`SincproApp`)                                                                                       | The POS, portal and shop shells, their login        |
+| The backoffice shell (`UserWorkspace`)                                                                                    | The POS, portal and shop shells, their login        |
 | The generator (`sincpro-client generate`, from @sincpro/client-framework) and the scaffolding (`new domain/feature/view`) | `make client`, `make verify-client`                 |
 | The import rule preset for `make doctor`                                                                                  | Running it in its CI                                |
 
@@ -510,12 +510,12 @@ view. Module Federation only if third-party extensions are someday installed at 
 | Meta from the contract (`metasOf`), `relationFieldOf`, `entityFor`, texts                    | They stay; no definition is read at runtime                                                             |
 | `useListing`, `useRecord`, `useCommand`, `useLookup`, `useHistory`, `useGroups`, `usePivot`… | Their logic moves to the framework's Features; the hooks stay as the UI's entrypoint, with the same API |
 | `EntityList`, `EntityRecord`, `RecordField`, pickers, lines, `CommandButton`, `presented`    | Components: N0 and N1; `presented` grows into the kit                                                   |
-| `SincproApp`, `entityView`, `listView`, `screenView`, skin                                   | The backoffice shell; it receives bounded contexts                                                      |
-| `FrameworkProvider`                                                                          | App level                                                                                               |
+| `UserWorkspace`, `entityView`, `listView`, `screenView`, skin                                | The backoffice shell; it receives bounded contexts                                                      |
+| `GlobalContext`                                                                              | App level                                                                                               |
 | `ListScopeProvider`, `RecordOpeningProvider`                                                 | Window level                                                                                            |
 | `sincpro-client generate`                                                                    | `generated/` per bounded context, plus the scaffolding                                                  |
 | Drafts, preview, conflict, `newEntityId` (UUID v7), copy table                               | They stay                                                                                               |
-| Time zone: `installTimeZone`, `wallTimeOf`, `instantOf`, `dayOf`                             | @sincpro/client-framework's (every platform needs them); `FrameworkProvider timeZone` installs it there |
+| Time zone: `installTimeZone`, `wallTimeOf`, `instantOf`, `dayOf`                             | @sincpro/client-framework's (every platform needs them); `GlobalContext timeZone` installs it there     |
 | `make doctor`                                                                                | Plus the preset for applications                                                                        |
 
 **The framework inside** keeps its published entries (`.`, `./core`, `./codegen`) and adds: the

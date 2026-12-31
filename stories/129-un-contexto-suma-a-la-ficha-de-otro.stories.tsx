@@ -2,11 +2,11 @@ import { configureProcess, memoryTransport, restOperations } from "@sincpro/clie
 import { memoryReporter } from "@sincpro/client-framework/testing";
 import {
   Action,
-  type BoundedContextScreens,
+  type ApplicationModule,
   entityView,
   recordPoint,
   RecordScreen,
-  SincproApp,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import { FormSection, Metric } from "@sincpro/web-ui";
@@ -64,7 +64,7 @@ const Programar = () => (
   />
 );
 
-const logistica: BoundedContextScreens = {
+const logistica: ApplicationModule = {
   name: "logistica",
   entities: [entregas],
   metas: metasOfTables(tablaDeEntregas()),
@@ -108,7 +108,7 @@ function Aplicacion({
   nueva = false,
 }: {
   ficha?: () => ReactNode;
-  otros?: readonly BoundedContextScreens[];
+  otros?: readonly ApplicationModule[];
   nueva?: boolean;
 }) {
   const { operations, ventas } = useMemo(() => {
@@ -116,7 +116,7 @@ function Aplicacion({
     const operations = restOperations(
       memoryTransport({ ...tables, ...tablaDeEntregas() }, { latency: 20, handle }),
     );
-    const ventas: BoundedContextScreens = {
+    const ventas: ApplicationModule = {
       name: "ventas",
       entities: [facturas],
       metas: metasOfTables(tables),
@@ -125,9 +125,9 @@ function Aplicacion({
     return { operations, ventas };
   }, [ficha]);
   return (
-    <SincproApp
+    <UserWorkspace
       operations={operations}
-      boundedContexts={[ventas, ...otros]}
+      modules={[ventas, ...otros]}
       start={nueva ? facturas.newRef() : facturas.ref(FACTURA)}
     />
   );
@@ -267,7 +267,7 @@ function Mapa(): ReactNode {
   if (seRompe) throw new Error("the map could not be read");
   return <p>El mapa de la entrega</p>;
 }
-const conUnaRota: BoundedContextScreens = {
+const conUnaRota: ApplicationModule = {
   ...logistica,
   additions: [
     ...(logistica.additions ?? []),

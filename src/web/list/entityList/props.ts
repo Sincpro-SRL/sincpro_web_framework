@@ -151,7 +151,7 @@ export type EntityListProps<
    */
   recent?: boolean | string | undefined;
   /** Whether it offers the person's saved views, where the application keeps them
-   *  (`FrameworkProvider savedViews`). `true` by default; never inside a record or a chooser. */
+   *  (`GlobalContext savedViews`). `true` by default; never inside a record or a chooser. */
   savedViews?: boolean | undefined;
   /**
    * The person arranges the table's columns: their order and which ones stay at the left, in

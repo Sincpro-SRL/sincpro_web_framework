@@ -31,7 +31,7 @@ export type FrameworkCopy = {
     searchBar: string;
     /** The title of the criteria builder's window. */
     builder: string;
-    /** A person's saved views of a list (`FrameworkProvider savedViews`). */
+    /** A person's saved views of a list (`GlobalContext savedViews`). */
     saveView: string;
     keepView: string;
     manageViews: string;
@@ -261,7 +261,7 @@ export type FrameworkCopy = {
     close: string;
     print: string;
   };
-  /** A page of the application's own (`FrameworkProvider routes`). Optional, as `route`: English
+  /** A page of the application's own (`GlobalContext routes`). Optional, as `route`: English
    *  without it. */
   page?: {
     /** Asked before one with something not stored is left. */
@@ -774,7 +774,7 @@ export const pageCopy = (): PageCopy => installed.page ?? ENGLISH_PAGE;
 /**
  * The framework's Spanish in tú — what most of the region writes (Bolivia, Perú, México…);
  * `SPANISH_FRAMEWORK_COPY` is in vos, as Argentina and Uruguay write. Installed with web-ui's
- * `SPANISH_COPY_TU` (`SincproApp voice="tú"`): two voices on one screen read as two authors.
+ * `SPANISH_COPY_TU` (`UserWorkspace voice="tú"`): two voices on one screen read as two authors.
  *
  * Only what is said TO the person changes; every other word is the vos table's, so the two never
  * drift. A new sentence that tells the person to do something goes in both

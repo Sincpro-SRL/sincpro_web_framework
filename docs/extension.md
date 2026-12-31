@@ -3,8 +3,9 @@
 A record belongs to one bounded context, and others know things about it: billing knows what a
 member owes, courses which ones they take. `recordPoint(entity)` is the place every record's screen
 has for that; `extensionPoint<T>(key)` opens one anywhere else (a portal's home, a menu).
-`SincproApp boundedContexts` is where the application says what it is made of: each bounded context
-in one value, with its views, its entities, their models and what it adds to the others.
+`UserWorkspace modules` is where the application says what it is made of: each area in one value
+(`ApplicationModule`), with its bounded contexts, its views, its entities, their models and what
+it adds to the others.
 
 ## The problem
 
@@ -33,12 +34,12 @@ the forgotten one shows late: a list with rows and no columns.
 
 ## How the industry solves it, and the alternatives
 
-| Approach                                 | How                                             | Trade-off                                                                         |
-| ---------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------- |
-| The owner imports each block             | The record's file lists them                    | Plain and typed; the owner knows everybody, and the imports go round              |
-| View inheritance (Odoo)                  | A module patches the owner's view by XPath      | Reaches anything; breaks when the owner moves a tag, and says so in production    |
-| A registry filled on import              | Each module calls `register("name", component)` | Little code; depends on the order of imports, and what a string names has no type |
-| Sincpro: typed places, given at the root | `point.add({ id, … })` in `SincproApp`'s list   | The place decides what it takes; a place nobody opened cannot be added to         |
+| Approach                                 | How                                              | Trade-off                                                                         |
+| ---------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| The owner imports each block             | The record's file lists them                     | Plain and typed; the owner knows everybody, and the imports go round              |
+| View inheritance (Odoo)                  | A module patches the owner's view by XPath       | Reaches anything; breaks when the owner moves a tag, and says so in production    |
+| A registry filled on import              | Each module calls `register("name", component)`  | Little code; depends on the order of imports, and what a string names has no type |
+| Sincpro: typed places, given at the root | `point.add({ id, … })` in `UserWorkspace`'s list | The place decides what it takes; a place nobody opened cannot be added to         |
 
 ## How Sincpro does it, and why
 
@@ -68,7 +69,7 @@ flowchart LR
     entity["members entity"]
     record["member's record"]
   end
-  root["SincproApp<br/>boundedContexts"]
+  root["UserWorkspace<br/>modules"]
   dues -- "recordPoint(members).add" --> root
   pay --> root
   billing -- imports --> entity
@@ -87,7 +88,7 @@ import assert from "node:assert/strict";
 import { defineMeta, entity, field, operation } from "@sincpro/client-framework";
 import {
   AdditionsProvider,
-  type BoundedContextScreens,
+  type ApplicationModule,
   extensionPoint,
   Isolated,
   recordPoint,
@@ -115,9 +116,8 @@ function Dues() {
   const { record } = useScreenRecord(members);
   return <p>What {record.name} owes</p>;
 }
-const billing: BoundedContextScreens = {
+const billing: ApplicationModule = {
   name: "billing",
-  views: [],
   metas: {
     "billing:due": defineMeta({
       aggregate: "Due",
@@ -131,7 +131,7 @@ const billing: BoundedContextScreens = {
     home.add({ id: "billing.balance", View: () => <li>Your balance is up to date</li> }),
   ],
 };
-const courses: BoundedContextScreens = {
+const courses: ApplicationModule = {
   name: "courses",
   views: [],
   additions: [
@@ -207,16 +207,16 @@ Story 129.
 | `point.add({ id, before?, … })` | One piece for it: a value, given to the application                             |
 | `useAdded(point)`               | The pieces, in order, for whoever draws the place                               |
 | `<Isolated id>`                 | Draws one so that only it can break, and waits for it when it is `lazy`         |
-| `<AdditionsProvider additions>` | Gives them, in a face with a shell of its own; `SincproApp` already does        |
+| `<AdditionsProvider additions>` | Gives them, in a face with a shell of its own; `UserWorkspace` already does     |
 
 A place is part of its owner's public contract, as a Command is: export it by the owner's door, beside
 its entities.
 
-### A bounded context, whole: `BoundedContextScreens`
+### A bounded context, whole: `ApplicationModule`
 
 ```tsx
 // domains/billing/entrypoints/admin/index.ts
-export const billingScreens = (operations: OperationTransport): BoundedContextScreens => ({
+export const billingScreens = (operations: OperationTransport): ApplicationModule => ({
   name: "billing",
   entities: [invoices, payments],
   metas: metasOf(contract),
@@ -229,7 +229,7 @@ export const billingScreens = (operations: OperationTransport): BoundedContextSc
 });
 
 // the application
-<SincproApp operations={operations} boundedContexts={[membersScreens, billingScreens]} />;
+<UserWorkspace operations={operations} modules={[membersScreens, billingScreens]} />;
 ```
 
 `name` and `views` are always said (a context that only adds has `views: []`); the rest when there is
@@ -242,7 +242,7 @@ count over theirs.
 The list may change: another plan, another role, a module loaded with `import()`.
 
 ```tsx
-<SincproApp boundedContexts={[members, billing, ...(plan.courses ? [courses] : [])]} … />
+<UserWorkspace modules={[members, billing, ...(plan.courses ? [courses] : [])]} … />
 ```
 
 - **Added**, its views open, its lists have their columns, a relation to its entities is resolved, and

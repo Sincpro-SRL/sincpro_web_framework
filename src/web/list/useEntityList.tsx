@@ -8,7 +8,7 @@ import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
 import { explain } from "@sincpro/web-framework/core/explain";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type ListSelection,
   useChosenGroups,
@@ -212,7 +212,7 @@ export function useEntityList<
   const { choosing, choosingMany } = purposeOf(api);
   // Not where it is a part of something else — inside a record, or opened to choose.
   const own = !embedded && !choosing && !choosingMany;
-  const { savedViews } = useFramework();
+  const { savedViews } = useGlobalContext();
   const chosen = useListChoosing({
     listing,
     api,

@@ -10,7 +10,7 @@ import { memoryLogger } from "@sincpro/client-framework/testing";
 import {
   type Aggregates,
   type AggregatesOutcome,
-  FrameworkProvider,
+  GlobalContext,
   useAggregates,
 } from "@sincpro/web-framework";
 import { beforeEach, test } from "vitest";
@@ -89,9 +89,9 @@ async function walk(seed: number, steps: number) {
   };
   const open = async (id: string | null) => {
     root.render(
-      <FrameworkProvider operations={operations} metas={metas}>
+      <GlobalContext operations={operations} metas={metas}>
         <Screen id={id} />
-      </FrameworkProvider>,
+      </GlobalContext>,
     );
     await soon();
   };

@@ -1,9 +1,9 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   entityView,
-  FrameworkProvider,
-  SincproApp,
-  useFramework,
+  GlobalContext,
+  useGlobalContext,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -22,7 +22,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Un producto con sitio, portal y backoffice tiene **un** `FrameworkProvider`, en la raíz: el transporte, la sesión, la zona, la moneda. El backoffice es un `SincproApp` **sin `transport`**: se suma al proveedor que lo rodea —su caché, su contexto, su moneda— y trae sólo lo suyo: sus entidades y las definiciones de sus modelos (`ModelDefinitions`). Con `transport`, sigue siendo una aplicación completa por sí sola.",
+          "Un producto con sitio, portal y backoffice tiene **un** `GlobalContext`, en la raíz: el transporte, la sesión, la zona, la moneda. El backoffice es un `UserWorkspace` **sin `transport`**: se suma al proveedor que lo rodea —su caché, su contexto, su moneda— y trae sólo lo suyo: sus entidades y las definiciones de sus modelos (`ModelDefinitions`). Con `transport`, sigue siendo una aplicación completa por sí sola.",
       },
     },
   },
@@ -32,7 +32,7 @@ type Story = StoryObj;
 
 /** The application's bar reads the framework it runs in. */
 function Barra() {
-  const framework = useFramework();
+  const framework = useGlobalContext();
   return (
     <p aria-label="Proveedor" className="px-4 py-2 text-meta">
       {`${framework.currency ?? "—"} · ${framework.entities.length} entidades`}
@@ -55,21 +55,21 @@ function Sitio() {
   );
   // The site's one provider: the business's currency is said once, here.
   return (
-    <FrameworkProvider
+    <GlobalContext
       metas={MODELOS}
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
       currency="BOB"
     >
-      <SincproApp
+      <UserWorkspace
         views={views}
         entities={[facturas, clientes]}
         metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}
         start={facturas.ref()}
         bar={<Barra />}
       />
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

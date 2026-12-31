@@ -10,7 +10,7 @@ import {
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
-import { FrameworkProvider, RecordField, useRecord } from "@sincpro/web-framework";
+import { GlobalContext, RecordField, useRecord } from "@sincpro/web-framework";
 import { readRecordOnServer } from "@sincpro/web-framework/core";
 import { FormStyleProvider } from "@sincpro/web-ui";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -59,7 +59,7 @@ async function formOf(
     ));
   }
   return renderToStaticMarkup(
-    <FrameworkProvider
+    <GlobalContext
       operations={operations}
       entities={[parcels, ...entities]}
       metas={{ "warehouse:parcel": model }}
@@ -67,7 +67,7 @@ async function formOf(
       <FormStyleProvider value="settings">
         <Form />
       </FormStyleProvider>
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 }
 

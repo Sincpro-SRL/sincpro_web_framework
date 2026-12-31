@@ -6,7 +6,7 @@ import { test } from "vitest";
 /**
  * The voice, one per screen: the Spanish table is in vos («Elegí», «podés»), the tú table in tú
  * («Elige», «puedes»). An application installs one, in the same voice as web-ui's and the
- * composer's (`SincproApp voice`). This says which words are vos, and that none is left in tú.
+ * composer's (`UserWorkspace voice`). This says which words are vos, and that none is left in tú.
  */
 
 /** Every sentence of a table, sections walked; a sentence written by a function is asked with

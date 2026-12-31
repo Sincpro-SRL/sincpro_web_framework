@@ -3,9 +3,9 @@ import {
   Action,
   entityView,
   ListScreen,
-  SincproApp,
   useActionWindow,
   useListing,
+  UserWorkspace,
   useScreenListing,
 } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
@@ -91,7 +91,7 @@ function App({ conImportar = false }: { conImportar?: boolean }) {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}
@@ -149,7 +149,7 @@ function AppDelPadron() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

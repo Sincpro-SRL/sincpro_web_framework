@@ -9,7 +9,7 @@ import {
   uploadRefusalOf,
   type Uploads,
 } from "@sincpro/web-framework/core/files";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useCallback, useEffect, useState } from "react";
 
@@ -58,7 +58,7 @@ let given = 0;
  * One that is refused does not stop the others, and leaving the screen stops them all.
  */
 export function useUploads(about: UploadAbout, own?: Uploads): UploadsInCourse {
-  const { transport, uploads: provided } = useFramework();
+  const { transport, uploads: provided } = useGlobalContext();
   const uploads = own ?? provided;
   const [files, setFiles] = useState<readonly SendingFile[]>([]);
   // The latest of what they are for: one whose turn comes later reads the record's id then.

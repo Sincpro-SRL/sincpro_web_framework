@@ -3,8 +3,8 @@ import {
   EntityList,
   entityView,
   RecordScreen,
-  SincproApp,
   useListing,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import {
@@ -228,7 +228,7 @@ function App({ ficha, estilo = "dense" }: { ficha: () => ReactNode; estilo?: For
     <ViewStyleProvider value="modern">
       <FormStyleProvider value={estilo}>
         <div className="flex h-dvh min-h-0 flex-col bg-ground">
-          <SincproApp
+          <UserWorkspace
             operations={operations}
             views={views}
             entities={[socios, cuentas, cobros, mensualidades]}

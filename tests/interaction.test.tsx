@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { configureProcess } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
-import { FrameworkProvider, type Interaction, useInteraction } from "@sincpro/web-framework";
+import { GlobalContext, type Interaction, useInteraction } from "@sincpro/web-framework";
 import { isLate } from "@sincpro/web-framework/core/late";
 import { act, StrictMode } from "react";
 import { beforeEach, test } from "vitest";
@@ -41,9 +41,9 @@ async function reviewed() {
   await act(() =>
     root.render(
       <StrictMode>
-        <FrameworkProvider operations={operations}>
+        <GlobalContext operations={operations}>
           <Screen />
-        </FrameworkProvider>
+        </GlobalContext>
       </StrictMode>,
     ),
   );

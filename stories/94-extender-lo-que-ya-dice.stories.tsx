@@ -1,5 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { Action, entityView, RecordScreen, SincproApp } from "@sincpro/web-framework";
+import { Action, entityView, RecordScreen, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -65,7 +65,7 @@ function App({ Ficha = FichaQueExtiende }: { Ficha?: () => ReactNode }) {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

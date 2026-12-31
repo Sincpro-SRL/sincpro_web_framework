@@ -9,7 +9,7 @@ import {
   type Reordering,
   reorderingOf,
 } from "@sincpro/web-framework/core/reorder";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { useEffect, useMemo, useState } from "react";
 
@@ -49,7 +49,7 @@ export function useReorder<T extends AnyRecord>(
   /** `false` while the screen does not allow it (grouped, choosing). */
   allowed = true,
 ): Reorder<T> {
-  const { operations } = useFramework();
+  const { operations } = useGlobalContext();
   const { entity, meta, order, rows: read } = listing;
   const editing = entity.operations.edit;
   const reordering = useMemo(

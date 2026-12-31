@@ -36,8 +36,8 @@ export const operations = restOperations(transport); // JSON-RPC: jsonRpcOperati
 The definition of every model — its fields, operators, hints, widgets, formulas — is the
 contract's, and each generated entity carries its own (`meta`): a face that imports an entity has
 its model, with nothing to declare and no contract to download. An answer says only its
-`model_version`, and nothing reads a model at runtime. `metas` (on `SincproApp`,
-`FrameworkProvider` or `ModelDefinitions`) only replaces one. A form computes a published formula itself and asks the server
+`model_version`, and nothing reads a model at runtime. `metas` (on `UserWorkspace`,
+`GlobalContext` or `ModelDefinitions`) only replaces one. A form computes a published formula itself and asks the server
 for a preview only when a change reaches something it cannot answer: a field with no formula, or one
 that adds up lines the record did not bring.
 
@@ -90,7 +90,7 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 (`uploadTo`), when the app takes files:
 
 ```tsx
-<SincproApp
+<UserWorkspace
   operations={operations}
   transport={transport}
   views={views}
@@ -100,7 +100,7 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 />
 ```
 
-An application with its own shell mounts the same pieces itself: `FrameworkProvider`, composer's
+An application with its own shell mounts the same pieces itself: `GlobalContext`, composer's
 `Composer` with `webUiSkin`, and the three copy tables.
 
 ## 6. The screens, the logic, the server
@@ -147,7 +147,7 @@ Three levels, one direction, and optional entries — `make doctor` keeps the ar
 | `react`               | `useListing`, `useRecord`, `useRelated`, `useSummaryOf`…, the provider           | state that draws nothing: usable without `EntityList`                    |
 | `web/list`            | a collection: `EntityList`, `EntitySearchBar`, `columnsOf`                       | N records, any size                                                      |
 | `web/record`          | one record: `RecordField`, `factsOf`, `RelatedList`, `EntityPicker`, `cardOf`    | works outside a workspace (no composer)                                  |
-| `web/workspace`       | the composer: `entityView`, `openIn`, `RelatedRecord`, `<SincproApp>`            | where it opens, the application context                                  |
+| `web/workspace`       | the composer: `entityView`, `openIn`, `RelatedRecord`, `<UserWorkspace>`         | where it opens, the application context                                  |
 | `telemetry`, `errors` | `browserTracer`, `glitchtipReporter`: built from the application's settings      | optional peers, loaded after the first render; nothing else imports them |
 | `telemetry/server`    | `registerServerTracing`, `configureServerProcess`: a server's use cases traced   | optional peers too; Node only — a browser never loads it                 |
 | `errors/server`       | `registerServerErrors`, `serverReporter`, `reportRequestError`: to GlitchTip     | optional peer `@sentry/core`; a browser never loads it                   |

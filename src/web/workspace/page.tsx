@@ -17,7 +17,7 @@ import { type ReactNode, useMemo } from "react";
 
 /**
  * What a screen asks of where it is drawn, on a page of the application's own: the workspace's
- * interface, answered by the application's router (`FrameworkProvider routes`).
+ * interface, answered by the application's router (`GlobalContext routes`).
  *
  * | It asks                       | On a page                                                  |
  * | ----------------------------- | ---------------------------------------------------------- |

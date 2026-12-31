@@ -1,5 +1,5 @@
 import { restOperations } from "@sincpro/client-framework";
-import { EntityList, FrameworkProvider, useListing } from "@sincpro/web-framework";
+import { EntityList, GlobalContext, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -34,15 +34,15 @@ function Escenario({ children }: { children: React.ReactNode }) {
   const transport = useMemo(servidorPagos, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
       currency="BOB"
       metas={{ [pagos.key]: pagoMeta, [cuotas.key]: cuotaMeta }}
     >
       {children}
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

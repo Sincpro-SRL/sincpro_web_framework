@@ -8,7 +8,7 @@ import {
   withInitial,
   withView,
 } from "@sincpro/web-framework/core/savedViews";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { useCursorOnOpen } from "@sincpro/web-framework/web/useCursorOnOpen";
@@ -19,7 +19,7 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
  * A person's views kept in this browser, under who they are: two people who share a computer
  * never see each other's.
  *
- *     <FrameworkProvider savedViews={useMemo(() => browserSavedViews({ owner: person.id }), [person.id])}>
+ *     <GlobalContext savedViews={useMemo(() => browserSavedViews({ owner: person.id }), [person.id])}>
  *
  * They do not follow the person to another computer: that is a store of the application's own.
  * A browser that keeps nothing refuses the write, and the window that saves says so.
@@ -68,7 +68,7 @@ export function useSavedViews({
   select: (id: string) => void;
   windows: ReactNode;
 } {
-  const { savedViews: store } = useFramework();
+  const { savedViews: store } = useGlobalContext();
   const [views, setViews] = useState<readonly SavedView[]>([]);
   const [unread, setUnread] = useState(false);
   const [asked, setAsked] = useState(0);

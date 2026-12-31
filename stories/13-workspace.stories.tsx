@@ -13,7 +13,7 @@ import {
   dirtyOf,
   entityView,
   factsOf,
-  FrameworkProvider,
+  GlobalContext,
   ListScreen,
   RecordField,
   Refused,
@@ -160,16 +160,16 @@ function Workspace({ conPanel = false }: { conPanel?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the first screen only
   }, [workspace]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       metas={MODELOS}
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
     >
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
         <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

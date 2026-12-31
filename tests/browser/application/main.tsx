@@ -11,8 +11,8 @@ import {
   entityView,
   installFrameworkCopy,
   RecordScreen,
-  SincproApp,
   SPANISH_FRAMEWORK_COPY,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { installCopy, SPANISH_COPY } from "@sincpro/web-ui";
 import { createRoot } from "react-dom/client";
@@ -69,7 +69,7 @@ function Application() {
   const workspace = useWorkspace({ hash: true });
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         workspace={workspace}
         operations={operations}
         transport={transport}

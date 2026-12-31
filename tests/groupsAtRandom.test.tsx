@@ -4,7 +4,7 @@ import { changeFeed, configureProcess, criteriaOf } from "@sincpro/client-framew
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import { type Bucket, type Expression, filtered } from "@sincpro/criteria";
 import {
-  FrameworkProvider,
+  GlobalContext,
   type Groups,
   type Listing,
   type ListSelection,
@@ -90,13 +90,13 @@ async function broken(seed: number): Promise<string | null> {
   let operations = service.operations();
   const draw = () =>
     root.render(
-      <FrameworkProvider
+      <GlobalContext
         operations={operations}
         changes={changes}
         metas={{ [imports.key]: importMeta }}
       >
         <Screen customer={asked.customer} />
-      </FrameworkProvider>,
+      </GlobalContext>,
     );
   const settled = () => new Promise((done) => setImmediate(done));
   const after = async (gesture: () => void) => {

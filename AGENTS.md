@@ -50,7 +50,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 | `src/web/record/`      | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                    |
 | `src/web/interaction/` | a process of the server, shared: `InteractionScreen` and its parts                                                                                                      | everything above, web-ui — NOT composer                                                    |
 | `src/web/board/`       | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer                                                    |
-| `src/web/workspace/`   | the composer: views, skin, `useRecordInWorkspace`, `<SincproApp>`; `recordScreen/`: `RecordScreen`'s parts, a file each by what they do                                 | everything above, web-ui, composer                                                         |
+| `src/web/workspace/`   | the composer: views, skin, `useRecordInWorkspace`, `<UserWorkspace>`; `recordScreen/`: `RecordScreen`'s parts, a file each by what they do                              | everything above, web-ui, composer                                                         |
 | `src/testing/`         | `./testing`: an application's browser tests — people, records by the words on screen                                                                                    | `core/copy`, `@playwright/test`; types of `@sincpro/client-framework` — nothing that draws |
 | `stories/`             | the use cases, one scenario per story, with `play`                                                                                                                      | the package's public entry only                                                            |
 | `stories/support/`     | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                  | —                                                                                          |
@@ -113,7 +113,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   name exported beside it (`EntityPickerProps`), and those of a generic part too
   (`RecordRelatedProps`), as `ComponentProps<typeof EntityPicker>` loses the record's type:
   `tests/apiStandards.test.ts` keeps it.
-- **A root that mounts another hands on whole what it does not read itself**: `SincproAppProps` is the
+- **A root that mounts another hands on whole what it does not read itself**: `UserWorkspaceProps` is the
   provider's and its own. Listed one by one, two of the provider's never reached an application
   (`savedViews`, `notices`).
 
@@ -203,7 +203,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   an opening carries is already there: `params` (in the reference: survives reload and links —
   a company, a filter, a default), `api.over` (a modal's host record), `pick(…, { question })` and
   `api.choosing` (a chooser knows it is one; on composer main after 1.4.0), `api.context`
-  (focused and selection). The global part is `FrameworkProvider`, and what the backend must see
+  (focused and selection). The global part is `GlobalContext`, and what the backend must see
   on every request goes in the process's context (`processContext.set`, sent as
   `sincpro-context`) — never also in the transport's `headers`: a request's own `sincpro-context`
   replaces the transport's. The token and the session's headers stay in `headers`. No second
@@ -357,10 +357,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   never in a browser). A server piece never imports React or the root entry: `prefetchQueries` is
   `core/`'s, the server's telemetry `./telemetry/server` — the root loads only through a bundler.
 - **What a screen reads and writes is a use case of `screens`, and a change of context reads
-  again — never starts over.** `FrameworkProvider` reads and writes through `screensOperations`
+  again — never starts over.** `GlobalContext` reads and writes through `screensOperations`
   (each call traced, with the context, reported when it failed); the operations stay the same
   ones. When the process's context changes, a reading re-reads its own question
-  (`useFramework().context` in its effect, `reading.reload()` for a list) and a record being
+  (`useGlobalContext().context` in its effect, `reading.reload()` for a list) and a record being
   edited keeps what was typed. Giving the screens new operations instead started every reading
   over: a list lost its filter and page, a record its edits. In a play with a `memoryTracer`,
   the `screens/…` spans are there too — filter by name, never take `spans[0]` blindly.
@@ -368,9 +368,9 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   On the CI runner every story file shares one Chrome, and a 250 ms fake-server timer can take
   over a second: with Testing Library's default (1 s) plays failed there and never locally.
   Do not lower it; a play that needs a deadline measures it itself.
-- **`reload()` may be answered from the cache; the change feed never is.** Inside `SincproApp` an
+- **`reload()` may be answered from the cache; the change feed never is.** Inside `UserWorkspace` an
   answer is kept 30 s, so asking the same question again reads memory. What must reach the server
-  says on `useFramework().changes` that the entities may have changed, as `useAutoReload` does.
+  says on `useGlobalContext().changes` that the entities may have changed, as `useAutoReload` does.
   A new reading hook calls `useWrites(entity)`: that is also how it joins the `ReadingsBoundary`
   around it and is read again with its screen (story 114).
 - **An answer never erases what was typed while it was on its way** (`useRecord`, `core/typed.ts`).
@@ -465,7 +465,7 @@ RECORD_SEQUENCES=1`.
   clock of the zone the app installs — never the browser's when one was given; a day is never
   converted. The conversions (`installTimeZone`, `wallTimeOf`, `instantOf`, `dayOf`) are
   @sincpro/client-framework's — every platform needs them — imported from there and never
-  re-exported here; `FrameworkProvider timeZone` installs the zone THERE. A test that installs a
+  re-exported here; `GlobalContext timeZone` installs the zone THERE. A test that installs a
   zone puts it back (`afterEach(() => installTimeZone(undefined))`).
 - **A custom record view passes `resource` to `useRecord`, not `resource.id`**: a new record
   opened with `newRef(values)` («Agregar» on a one2many) starts with those values only that way.
@@ -562,15 +562,15 @@ RECORD_SEQUENCES=1`.
   before its list is drawn again, so what the same component reads from it is of that answer; a
   component that draws no listing keeps what it read until something else renders it.
 
-- **A file reaches the backend through the APPLICATION's Command** (`FrameworkProvider uploads`):
+- **A file reaches the backend through the APPLICATION's Command** (`GlobalContext uploads`):
   sincpro_framework takes no file inside a Command and publishes no route that says which one
   takes a field's file (#364). The framework sends the bytes (`sendFile` → `uploadTo`) and says a
   refusal by its `reason`; asking for the upload id, and what the field holds after, are the
   application's. Without `uploads` a file field is read only.
-- **A file goes through the provider's `transport`, never the operations** (`FrameworkProvider
+- **A file goes through the provider's `transport`, never the operations** (`GlobalContext
 transport`, `uploadTo`): the operations — and their cache — carry no bytes. Without `transport`
   (or `uploads`) a file field is read only. The old route cache rebuilt the transport and dropped
-  `upload` — behind `SincproApp` no file could be sent; keep the two apart.
+  `upload` — behind `UserWorkspace` no file could be sent; keep the two apart.
 - **`widget: "html"` is read as sincpro_framework's own name** (`Widget.HTML`, #371, not shipped
   yet), never as an application's registered widget: until the backend names it, an application
   writes it with `presentation(widgets=…)`, or the screen asks with `as={richTextControl}`.

@@ -160,3 +160,17 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
     ...(routes.aggregate === undefined ? {} : { aggregate: routes.aggregate }),
   }) as unknown as Entity<T, RestOperations<C>>;
 }
+
+/** Every operation of some entities, by name — what the generator writes as `operations` —: what a
+ *  bounded context lets its server answer (`AnsweredByServer.of`). */
+export function operacionesDe(...entidades: readonly Entity[]) {
+  return Object.fromEntries(
+    entidades
+      .flatMap(({ operations: { commands, ...propias } }) => [
+        ...Object.values(propias),
+        ...Object.values(commands ?? {}),
+      ])
+      .filter((una) => una !== undefined)
+      .map((una) => [una.identity.replace(/\W+/g, "_"), una]),
+  );
+}

@@ -5,7 +5,7 @@ import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { sameLine, writtenLine } from "@sincpro/web-framework/core/lines";
 import { viewOf } from "@sincpro/web-framework/core/present";
 import { valueModelOf } from "@sincpro/web-framework/core/valueModel";
-import { useEntityFor } from "@sincpro/web-framework/react/context";
+import { useEntityFor } from "@sincpro/web-framework/react/globalContext";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
 import { ValueControl } from "@sincpro/web-framework/web/entity/ValueControl";

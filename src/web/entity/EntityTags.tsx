@@ -6,7 +6,7 @@ import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
@@ -92,7 +92,7 @@ export function EntityTags<T extends AnyRecord>({
   disabled,
   "aria-label": ariaLabel,
 }: EntityTagsProps<T>) {
-  const { metas, operations } = useFramework();
+  const { metas, operations } = useGlobalContext();
   const opening = useRecordOpening();
   const toast = useToastIfAny();
   const base = isList(entity) ? entity.entity : entity;

@@ -247,7 +247,7 @@ export {
   AggregatesScreen,
   type AggregatesScreenProps,
 } from "@sincpro/web-framework/web/workspace/AggregatesScreen";
-export type { BoundedContextScreens } from "@sincpro/web-framework/web/workspace/boundedContexts";
+export type { ApplicationModule } from "@sincpro/web-framework/web/workspace/applicationModules";
 export {
   entityView,
   type EntityViewOptions,
@@ -304,11 +304,11 @@ export {
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 export type { RecordSummaryProps } from "@sincpro/web-framework/web/workspace/recordScreen/Summary";
 export { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
-export {
-  SincproApp,
-  type SincproAppProps,
-} from "@sincpro/web-framework/web/workspace/SincproApp";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
+export {
+  UserWorkspace,
+  type UserWorkspaceProps,
+} from "@sincpro/web-framework/web/workspace/UserWorkspace";
 export {
   useOpen,
   useRecordPlacement,

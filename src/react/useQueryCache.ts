@@ -1,7 +1,7 @@
 "use client";
 
 import type { QueryCache } from "@sincpro/web-framework/core/queries";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 
 /**
  * The provider's `QueryCache` — for what only the application knows: another person signed in.
@@ -15,5 +15,5 @@ import { useFramework } from "@sincpro/web-framework/react/context";
  * person's Response to the next.
  */
 export function useQueryCache(): QueryCache {
-  return useFramework().queries;
+  return useGlobalContext().queries;
 }

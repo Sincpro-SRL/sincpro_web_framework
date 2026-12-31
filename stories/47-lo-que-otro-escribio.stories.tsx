@@ -10,7 +10,7 @@ import {
 import {
   cachedOperations,
   EntityList,
-  FrameworkProvider,
+  GlobalContext,
   ServiceButton,
   textOf,
   useListing,
@@ -33,7 +33,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una pantalla muestra lo que es cierto **ahora**, escriba quien escriba: su propio guardado, un caso de uso corrido desde un botón, un panel al lado. Cada escritura que manda un adaptador de operaciones del framework se anuncia en el **feed de cambios** del proceso (`processChanges`, @sincpro/client-framework) — también la de un caso de uso que escribe por su propio cliente, que no son las operaciones de las pantallas. Las lecturas en pantalla (`useListing`, `useRecord`, `useHistory`, los grupos, el pivot, los nombres) lo siguen y se vuelven a leer cuando una escritura toca lo que muestran, conservando su filtro, su orden y lo que se estaba escribiendo; el cache olvida lo que la escritura tocó (`<SincproApp>` lo conecta solo). Nadie llama `reload()` a mano.",
+          "Una pantalla muestra lo que es cierto **ahora**, escriba quien escriba: su propio guardado, un caso de uso corrido desde un botón, un panel al lado. Cada escritura que manda un adaptador de operaciones del framework se anuncia en el **feed de cambios** del proceso (`processChanges`, @sincpro/client-framework) — también la de un caso de uso que escribe por su propio cliente, que no son las operaciones de las pantallas. Las lecturas en pantalla (`useListing`, `useRecord`, `useHistory`, los grupos, el pivot, los nombres) lo siguen y se vuelven a leer cuando una escritura toca lo que muestran, conservando su filtro, su orden y lo que se estaba escribiendo; el cache olvida lo que la escritura tocó (`<UserWorkspace>` lo conecta solo). Nadie llama `reload()` a mano.",
       },
     },
   },
@@ -122,15 +122,15 @@ function Invoice({ confirm }: { confirm: (number: string) => Promise<unknown> })
 
 function Screen() {
   const app = useMemo(application, []);
-  // What <SincproApp> does by itself: its cache forgets what any write touched.
+  // What <UserWorkspace> does by itself: its cache forgets what any write touched.
   useEffect(() => processChanges.follow((change) => app.screens.changed(change)), [app]);
   return (
-    <FrameworkProvider metas={MODELOS} operations={app.screens} entities={[facturas]}>
+    <GlobalContext metas={MODELOS} operations={app.screens} entities={[facturas]}>
       <div className="grid grid-cols-2 gap-4 p-4">
         <Invoices />
         <Invoice confirm={app.confirm} />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

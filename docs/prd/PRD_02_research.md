@@ -70,7 +70,7 @@ One bounded context, 9 aggregates, some 285 files: `entrypoints/` (41: the modul
 
 ### sincpro_forge/web — the only consumer
 
-- It mounts `SincproApp` with the transport (`Authorization` and `X-Forge-Tenant`), the views
+- It mounts `UserWorkspace` with the transport (`Authorization` and `X-Forge-Tenant`), the views
   from `entityView` and five entities; the metas come from the discovery document.
 - Almost everything goes through the framework; there is no raw `fetch`. But: views of 789/462/354
   lines, no `services/` or `components/`, entities with their TSX in `adapters/`, a

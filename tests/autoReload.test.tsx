@@ -13,7 +13,7 @@ import {
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import {
   type AutoReload,
-  FrameworkProvider,
+  GlobalContext,
   ReadingsBoundary,
   useAutoReload,
   useServiceQuery,
@@ -89,9 +89,9 @@ async function around(options: AutoReload | undefined, content?: ReactNode) {
   const show = (paused: boolean) =>
     act(async () =>
       root.render(
-        <FrameworkProvider operations={operations} changes={changes}>
+        <GlobalContext operations={operations} changes={changes}>
           <Screen paused={paused} />
-        </FrameworkProvider>,
+        </GlobalContext>,
       ),
     );
   await show(false);

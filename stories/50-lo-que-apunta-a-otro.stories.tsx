@@ -4,10 +4,10 @@ import {
   entityView,
   factsOf,
   RelatedRecord,
-  SincproApp,
   useCount,
   useRecord,
   useRecordInWorkspace,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Field, Record, Skeleton, SmartButton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -137,7 +137,7 @@ function App({
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

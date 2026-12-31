@@ -9,7 +9,7 @@ import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { defaultFields, STAMPS } from "@sincpro/web-framework/core/present";
 import { backReference, isKeyValue } from "@sincpro/web-framework/core/relation";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { useRelated } from "@sincpro/web-framework/react/useRelated";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
@@ -107,7 +107,7 @@ function DrawnRelatedList<T extends AnyRecord>({
   const create = opening?.create;
   // A press opens where the view says first; «Abrir en…» offers every other place.
   // Its key is read by the model known when it is pressed, not when the row was drawn.
-  const { metas } = useFramework();
+  const { metas } = useGlobalContext();
   const refOf = (row: T) => {
     const known = knownModelOf(metas, entity) ?? meta;
     return entity.ref(recordKeyOf(known, row));

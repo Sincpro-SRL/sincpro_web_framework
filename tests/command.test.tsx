@@ -10,7 +10,7 @@ import {
   callFor,
   CommandButton,
   type CommandState,
-  FrameworkProvider,
+  GlobalContext,
   useBatchCommand,
   useCommand,
   useListing,
@@ -155,11 +155,11 @@ test("an answer that comes while its screen is hidden is there on coming back", 
   const see = (mode: "visible" | "hidden") =>
     act(async () =>
       root.render(
-        <FrameworkProvider operations={operations}>
+        <GlobalContext operations={operations}>
           <Activity mode={mode}>
             <Screen />
           </Activity>
-        </FrameworkProvider>,
+        </GlobalContext>,
       ),
     );
 

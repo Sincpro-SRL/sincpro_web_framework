@@ -12,9 +12,9 @@ import { useWorkspace, type ViewProps } from "@sincpro/web-composer";
 import {
   EntityRecord,
   entityView,
-  SincproApp,
   type StoredFileValue,
   type Uploads,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { useEffect, useMemo } from "react";
 import { within } from "storybook/test";
@@ -246,7 +246,7 @@ export function App({ de, abre }: { de: Servicio; abre: ResourceRef }) {
     workspace.push(abre);
   }, [workspace, abre]);
   return (
-    <SincproApp
+    <UserWorkspace
       workspace={workspace}
       operations={operations}
       transport={transport}

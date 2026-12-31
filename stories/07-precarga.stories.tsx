@@ -13,7 +13,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "La definición del modelo se publica **una vez**: el contexto la describe en su documento de descubrimiento (OpenAPI, con `x-sincpro`) y el transporte la lee de ahí (`metaFromContract`), no de cada respuesta — una respuesta trae sólo su `model_version`, y otra versión significa volver a leer el documento. Si la aplicación la trae de antes (`FrameworkProvider metas`: un snapshot del documento, o `defineMeta`), las columnas se dibujan antes de que llegue la primera página.",
+          "La definición del modelo se publica **una vez**: el contexto la describe en su documento de descubrimiento (OpenAPI, con `x-sincpro`) y el transporte la lee de ahí (`metaFromContract`), no de cada respuesta — una respuesta trae sólo su `model_version`, y otra versión significa volver a leer el documento. Si la aplicación la trae de antes (`GlobalContext metas`: un snapshot del documento, o `defineMeta`), las columnas se dibujan antes de que llegue la primera página.",
       },
     },
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type Readings,
   useOwnReadings,
@@ -81,7 +81,7 @@ export function useAutoReload(
   options: AutoReload | undefined,
   { paused = false, entity }: { paused?: boolean; entity?: Pick<Entity, "model"> } = {},
 ): AutoReloadState {
-  const { changes } = useFramework();
+  const { changes } = useGlobalContext();
   const readings = useOwnReadings();
   // The reading of whoever calls it happens outside the boundary it draws.
   useReadingOf(readings, entity?.model);

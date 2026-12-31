@@ -4,7 +4,7 @@ import { changeFeed, configureProcess } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { Expression } from "@sincpro/criteria";
 import {
-  FrameworkProvider,
+  GlobalContext,
   type Listing,
   type ListSelection,
   type Paging,
@@ -87,13 +87,13 @@ async function broken(seed: number, paging: Paging): Promise<string | null> {
   let operations = service.operations();
   const draw = () =>
     root.render(
-      <FrameworkProvider
+      <GlobalContext
         operations={operations}
         changes={changes}
         metas={{ [imports.key]: importMeta }}
       >
         <Screen customer={asked.customer} />
-      </FrameworkProvider>,
+      </GlobalContext>,
     );
   const settled = () => new Promise((done) => setImmediate(done));
   const after = async (gesture: () => void) => {

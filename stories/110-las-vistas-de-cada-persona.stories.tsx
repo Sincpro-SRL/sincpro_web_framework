@@ -7,8 +7,8 @@ import {
   type ListDefinition,
   type SavedView,
   type SavedViews,
-  SincproApp,
   useListing,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -25,7 +25,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Cada persona arma la lista a su modo —filtros, agrupación, orden y forma de mirar— y la **guarda con un nombre**. Se guarda la pregunta, nunca los registros: mañana responde con los de mañana. **Dónde se guardan lo dice la aplicación** (`FrameworkProvider savedViews`): su backend, para que sigan a la persona, o este navegador (`browserSavedViews({ owner })`), separadas por persona. Sin eso, ninguna lista lo ofrece.",
+          "Cada persona arma la lista a su modo —filtros, agrupación, orden y forma de mirar— y la **guarda con un nombre**. Se guarda la pregunta, nunca los registros: mañana responde con los de mañana. **Dónde se guardan lo dice la aplicación** (`GlobalContext savedViews`): su backend, para que sigan a la persona, o este navegador (`browserSavedViews({ owner })`), separadas por persona. Sin eso, ninguna lista lo ofrece.",
       },
     },
   },
@@ -372,7 +372,7 @@ function Aplicacion() {
   );
   const guardadas = useMemo(() => browserSavedViews({ owner: "ana" }), []);
   return (
-    <SincproApp
+    <UserWorkspace
       operations={operations}
       metas={useMemo(() => metasOfTables(servidorVentas().tables), [])}
       views={views}

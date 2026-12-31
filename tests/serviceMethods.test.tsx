@@ -19,8 +19,8 @@ import {
   TransportError,
 } from "@sincpro/client-framework";
 import {
-  FrameworkProvider,
   getQueryData,
+  GlobalContext,
   HydrationBoundary,
   prefetchQueries,
   queryKeyOf,
@@ -104,7 +104,7 @@ async function mounted(children: ReactNode, transport: OperationTransport) {
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(container());
   await act(async () =>
-    root.render(<FrameworkProvider operations={transport}>{children}</FrameworkProvider>),
+    root.render(<GlobalContext operations={transport}>{children}</GlobalContext>),
   );
   return () => act(async () => root.unmount());
 }
@@ -360,12 +360,12 @@ test("prefetched on the server by its method, the screen finds it and asks nothi
     return <p>{`${due.status}:${due.response?.pending ?? "-"}`}</p>;
   }
   const html = renderToString(
-    <FrameworkProvider operations={{ call: async () => ({}) as never }} locale="es">
+    <GlobalContext operations={{ call: async () => ({}) as never }} language="es">
       <HydrationBoundary state={state}>
         <Due id="c-7" />
         <Due id="c-8" />
       </HydrationBoundary>
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
   assert.equal(html, "<p>ready:60</p><p>loading:-</p>");
   assert.equal(asked.length, 1);

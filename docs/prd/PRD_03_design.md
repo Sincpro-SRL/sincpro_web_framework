@@ -34,7 +34,7 @@ platform only adds how it looks and where it opens.
 ```text
 src/
 ├── entrypoints/
-│   └── app.tsx                    defineApplication(...) + <SincproApp app={app} />
+│   └── app.tsx                    defineApplication(...) + <UserWorkspace app={app} />
 └── domains/
     ├── common/                    shared language + cross-cutting infrastructure
     │   └── infrastructure/        transport.ts · runtime.ts (tracer, reporter, context)
@@ -75,7 +75,7 @@ export const app = defineApplication({
   domains: [auth, project],
 });
 
-<SincproApp app={app} web={[authWeb, projectWeb]} language="es" timeZone="America/La_Paz" />;
+<UserWorkspace app={app} web={[authWeb, projectWeb]} language="es" timeZone="America/La_Paz" />;
 ```
 
 ## 3. The pieces, by responsibility
@@ -120,13 +120,13 @@ offline».
 
 ### 3.2 The context levels
 
-| Level               | Given by                                                 | Read with                   | Carries                                                                                                                                                          | State                                                              |
-| ------------------- | -------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| **App**             | `defineApplication` + `<SincproApp>`                     | `useApp()`                  | the app (services, entities, events), who calls, language, time zone, the transport                                                                              | 🟡 today `FrameworkProvider`: transport, language, metas, entities |
-| **Bounded context** | `defineDomain`                                           | `useDomain(project)`        | its bound services, its entities, its context                                                                                                                    | 🆕                                                                 |
-| **Window**          | composer, wrapped by the framework                       | `useWindow()`               | what was opened (`ref`, `params`), over what (`over`), where (`surface`), whether it chooses (`choosing`), plus a state bounded to the window (`useWindowState`) | 🆕 (composer gives `api` only as a prop)                           |
-| **Record**          | `<RecordScope record={…}>` (put there by `EntityRecord`) | `useRecordScope()`          | the record being edited: fields find it without passing it prop by prop                                                                                          | 🆕 (today `RecordField record={…}`)                                |
-| **Execution**       | the interceptors                                         | `this.context` in a Feature | a snapshot of those above + the trace                                                                                                                            | ✅                                                                 |
+| Level               | Given by                                                 | Read with                   | Carries                                                                                                                                                          | State                                                          |
+| ------------------- | -------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **App**             | `defineApplication` + `<UserWorkspace>`                  | `useApp()`                  | the app (services, entities, events), who calls, language, time zone, the transport                                                                              | 🟡 today `GlobalContext`: transport, language, metas, entities |
+| **Bounded context** | `defineDomain`                                           | `useDomain(project)`        | its bound services, its entities, its context                                                                                                                    | 🆕                                                             |
+| **Window**          | composer, wrapped by the framework                       | `useWindow()`               | what was opened (`ref`, `params`), over what (`over`), where (`surface`), whether it chooses (`choosing`), plus a state bounded to the window (`useWindowState`) | 🆕 (composer gives `api` only as a prop)                       |
+| **Record**          | `<RecordScope record={…}>` (put there by `EntityRecord`) | `useRecordScope()`          | the record being edited: fields find it without passing it prop by prop                                                                                          | 🆕 (today `RecordField record={…}`)                            |
+| **Execution**       | the interceptors                                         | `this.context` in a Feature | a snapshot of those above + the trace                                                                                                                            | ✅                                                             |
 
 Rules: each level reads the one above, never the one below or beside it; a service never reads
 React — it receives the snapshot of its execution; what the backend has to see travels in
@@ -215,14 +215,14 @@ all of that — and **a result at the hook's edge**.
 
 ### 3.6 Components it brings, by extension level
 
-| For          | N0 · default from the meta                                                             | N1–N2 · adjusted                                                                           | N3–N4 · replaced                    |
-| ------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------- |
-| A collection | `EntityList` (table, rows, board, sheet, pivot), `EntitySearchBar`, groups and sums ✅ | kit: `row`, `card`; columns; slots with an anchor 🆕                                       | `useListing` + web-ui's `List` ✅   |
-| A record     | `EntityRecord`, `RecordField`, lines, related, history ✅                              | kit: controls per field, sections with an anchor 🆕                                        | `useRecord` + web-ui's `Record` ✅  |
-| Choosing     | `EntityPicker`, `EntityTags`, the chooser in the workspace ✅                          | kit: `option` ✅                                                                           | `useLookup` ✅                      |
-| Acting       | `CommandButton`, per-row actions, dry-run ✅                                           | —                                                                                          | `useCommand`, `useService` ✅       |
-| A widget     | —                                                                                      | `widget({ id, hosts, config, data })` in `Home`, `RecordAside`, `PosGrid`, `PortalPage` 🆕 | the component of your own 🆕        |
-| The app      | `SincproApp` (backoffice) ✅                                                           | `app`, `web` per bounded context 🆕                                                        | `FrameworkProvider` + `Composer` ✅ |
+| For          | N0 · default from the meta                                                             | N1–N2 · adjusted                                                                           | N3–N4 · replaced                   |
+| ------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
+| A collection | `EntityList` (table, rows, board, sheet, pivot), `EntitySearchBar`, groups and sums ✅ | kit: `row`, `card`; columns; slots with an anchor 🆕                                       | `useListing` + web-ui's `List` ✅  |
+| A record     | `EntityRecord`, `RecordField`, lines, related, history ✅                              | kit: controls per field, sections with an anchor 🆕                                        | `useRecord` + web-ui's `Record` ✅ |
+| Choosing     | `EntityPicker`, `EntityTags`, the chooser in the workspace ✅                          | kit: `option` ✅                                                                           | `useLookup` ✅                     |
+| Acting       | `CommandButton`, per-row actions, dry-run ✅                                           | —                                                                                          | `useCommand`, `useService` ✅      |
+| A widget     | —                                                                                      | `widget({ id, hosts, config, data })` in `Home`, `RecordAside`, `PosGrid`, `PortalPage` 🆕 | the component of your own 🆕       |
+| The app      | `UserWorkspace` (backoffice) ✅                                                        | `app`, `web` per bounded context 🆕                                                        | `GlobalContext` + `Composer` ✅    |
 
 ### 3.7 Extension points: opened by the owner, with explicit semantics
 
@@ -289,7 +289,7 @@ publishing 2.0, or it waits for 3.0**. The new levels (§3.2) go in `react/` (`u
 1. **client-framework**: order the folders (§4) → `defineDomain` / `defineApplication` → command
    events and `defineSubscriber` → continuing a trace. All neutral, tested in Node, and mobile
    can already start.
-2. **web-framework**: `SincproApp app={app}` + `webDomain` → the levels `useApp`, `useDomain`,
+2. **web-framework**: `UserWorkspace app={app}` + `webDomain` → the levels `useApp`, `useDomain`,
    `useWindow`, `useRecordScope` → TanStack Query under the hooks + invalidation by events +
    `useQueryService` + `useEvent` → an entity's reads and writes as Features (everything traced)
    → support code and error boundaries.

@@ -197,7 +197,7 @@ application proved, with its site, portal and backoffice as separate zones.
 **Extended across bounded contexts:** a record's screen takes what other contexts know about it — a
 block, actions, links — without knowing them (`recordPoint`), an application opens places of its
 own (`extensionPoint`), and a bounded context comes and goes whole, also while the application runs
-(`SincproApp boundedContexts`) ([`docs/extension.md`](docs/extension.md)).
+(`UserWorkspace modules`) ([`docs/extension.md`](docs/extension.md)).
 
 **Next — the rest of the framework of work** ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and
 [`docs/prd/PRD_02_how-an-application-is-built.md`](docs/prd/PRD_02_how-an-application-is-built.md)):

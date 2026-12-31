@@ -21,13 +21,13 @@ import {
   dirtyOf,
   EntityList,
   entityView,
-  FrameworkProvider,
+  GlobalContext,
   RecordField,
   Refused,
   ServiceButton,
-  SincproApp,
   useListing,
   useRecord,
+  UserWorkspace,
   useServiceCommand,
 } from "@sincpro/web-framework";
 import { Button, Record, Skeleton } from "@sincpro/web-ui";
@@ -150,7 +150,7 @@ function Facturas() {
 function UnaPantalla({ servicio }: { servicio: ReturnType<typeof ventas> }) {
   const [cerrado, setCerrado] = useState(true);
   return (
-    <FrameworkProvider operations={servicio.operaciones} metas={METAS} locale="es">
+    <GlobalContext operations={servicio.operaciones} metas={METAS} language="es">
       <div className="flex flex-col gap-4 bg-ground p-6">
         <div>
           <Button
@@ -167,7 +167,7 @@ function UnaPantalla({ servicio }: { servicio: ReturnType<typeof ventas> }) {
         <Ficha cliente={servicio.cliente} />
         <Facturas />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -243,7 +243,7 @@ export const EnElWorkspaceTambien: Story = {
         <Button size="sm" role="ghost" onClick={() => (mes.cerrado = false)}>
           Abrir el mes
         </Button>
-        <SincproApp
+        <UserWorkspace
           operations={operaciones}
           views={vistas}
           entities={[facturas, clientes]}
@@ -336,7 +336,7 @@ function Pagos() {
   );
   const pagar = useServiceCommand(pagosBoundedContext, CommandPagarCuotas);
   return (
-    <FrameworkProvider operations={boundedContextOperations(pagosBoundedContext)}>
+    <GlobalContext operations={boundedContextOperations(pagosBoundedContext)}>
       <div className="flex max-w-xl flex-col gap-4 bg-ground p-6">
         <div className="flex gap-3">
           <Button
@@ -361,7 +361,7 @@ function Pagos() {
           ))}
         </ol>
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

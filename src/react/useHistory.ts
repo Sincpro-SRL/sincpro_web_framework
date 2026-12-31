@@ -8,7 +8,7 @@ import {
   historyOf,
 } from "@sincpro/web-framework/core/history";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { type DependencyList, useEffect, useState } from "react";
 
@@ -37,7 +37,8 @@ export function useHistory<T extends AnyRecord>(
   dependencies: DependencyList = [],
   options: { tones?: Readonly<Record<string, FactTone>> | undefined } = {},
 ): HistoryEntry[] | undefined {
-  const { operations, locale, context, metas, events, dateStyle, currency } = useFramework();
+  const { operations, locale, context, metas, events, dateStyle, currency } =
+    useGlobalContext();
   const tones = options.tones;
   // By content: a screen passes its tones as a literal, a new object on every render.
   const toned = tones === undefined ? "" : JSON.stringify(tones);

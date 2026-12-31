@@ -10,7 +10,7 @@ import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
 import type { BodyOf, CommandName } from "@sincpro/web-framework/core/command";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { RowAction } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
@@ -72,7 +72,7 @@ export function useRowCommands<
   listing: Listing<T, Operations>,
   commands: readonly RowCommand<T, Operations>[],
 ): RowCommands<T> {
-  const { operations } = useFramework();
+  const { operations } = useGlobalContext();
   const [running, setRunning] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<unknown>(null);
   // One key per row and Command, kept while it goes unanswered: retrying is the same gesture.

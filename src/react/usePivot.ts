@@ -4,7 +4,7 @@ import type { AnyRecord, Bucket, Criteria, Measure } from "@sincpro/criteria";
 import { areGroups, NotGrouped } from "@sincpro/web-framework/core/groups";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { measuresOf, sumsOf } from "@sincpro/web-framework/core/measure";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type Listing,
   listingKeyOf,
@@ -58,7 +58,7 @@ export function usePivot<T extends AnyRecord>(
   listing: Listing<T>,
   axes: PivotAxes | null,
 ): PivotReading<T> {
-  const { operations, context } = useFramework();
+  const { operations, context } = useGlobalContext();
   const [asked, setAsked] = useState(0);
   const reload = useCallback(() => setAsked((times) => times + 1), []);
   const [state, setState] = useState<Omit<PivotReading<T>, "measures" | "reload">>({

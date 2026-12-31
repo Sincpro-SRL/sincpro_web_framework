@@ -9,7 +9,7 @@ import {
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { AnyRecord } from "@sincpro/criteria";
-import { FrameworkProvider, type RecordReading, useRecord } from "@sincpro/web-framework";
+import { GlobalContext, type RecordReading, useRecord } from "@sincpro/web-framework";
 import { act } from "react";
 import { test } from "vitest";
 
@@ -188,12 +188,12 @@ async function broken(seed: number, isAlone: boolean): Promise<string | null> {
   };
   const open = (id: string) =>
     root.render(
-      <FrameworkProvider
+      <GlobalContext
         operations={service.operations}
         metas={{ [people.key]: personMeta, [peopleWithDrafts.key]: personMeta }}
       >
         <Screen id={id} />
-      </FrameworkProvider>,
+      </GlobalContext>,
     );
 
   const { broken: rules } = service;

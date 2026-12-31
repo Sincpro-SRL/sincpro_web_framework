@@ -7,7 +7,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate } from "@sincpro/web-framework/core/edit";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { trailKeyOf } from "@sincpro/web-framework/core/trail";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
@@ -39,7 +39,7 @@ export function useListTrail<T extends AnyRecord, Operations extends EntityOpera
   api: WorkspaceApi | undefined,
   idOf: (row: T) => string,
 ): string {
-  const { trails } = useFramework();
+  const { trails } = useGlobalContext();
   const trailKey = trailKeyOf(useId());
   useEffect(() => {
     if (api === undefined) return;

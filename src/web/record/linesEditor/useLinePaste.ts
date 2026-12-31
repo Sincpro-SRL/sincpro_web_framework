@@ -5,7 +5,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { sameLine, writtenLine } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { entityFor } from "@sincpro/web-framework/core/relation";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { LatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
 import type { Editing } from "@sincpro/web-framework/react/useRecord";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
@@ -89,7 +89,7 @@ export function useLinePaste(
   list: LatestWriter<readonly AnyRecord[]>,
   extra: readonly LineColumn[] = [],
 ): (pasted: readonly PastedLine<AnyRecord>[]) => void {
-  const { entities, metas, operations } = useFramework();
+  const { entities, metas, operations } = useGlobalContext();
   const toast = useToastIfAny();
   const { name, definition, shown, locale, keyOf, indexOf, relationOf } = model;
 

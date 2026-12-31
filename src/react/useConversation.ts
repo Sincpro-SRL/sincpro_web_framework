@@ -9,7 +9,7 @@ import {
   refreshed,
   withOlder,
 } from "@sincpro/web-framework/core/conversation";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -63,7 +63,7 @@ export function useConversation(
   id: string,
   options: { author?: string | undefined } = {},
 ): Conversation {
-  const { context, notices } = useFramework();
+  const { context, notices } = useGlobalContext();
   const [live, setLive] = useState<{ topic: string; position: string } | undefined>(
     undefined,
   );

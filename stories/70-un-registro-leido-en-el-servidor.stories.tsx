@@ -7,7 +7,7 @@ import { createTestApi } from "@sincpro/web-composer";
 import {
   dirtyOf,
   EntityRecord,
-  FrameworkProvider,
+  GlobalContext,
   readRecordOnServer,
   RecordField,
   type RecordRead,
@@ -36,7 +36,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una página dibujada en el **servidor** (Next.js, cualquier SSR) llega con el registro **ya lleno** en su HTML, no con un esqueleto. El servidor lee el registro y su modelo con `readRecordOnServer(operations, entidad, id)` —lo mismo que `useRecord` pregunta en el navegador, como JSON plano— y la página empieza de eso: `useRecord(entidad, id, { initial })`. El navegador **hidrata** ese HTML sin diferencias y **no vuelve a pedir** el registro al montar; editar, el preview, guardar y los borradores siguen siendo del navegador, como siempre.\n\nAquí el «servidor» es `renderToString` con su propio transporte, y el navegador, `hydrateRoot` con otro, los dos contra la misma API. Abajo, lo que viajó por el cable y de parte de quién.\n\nLa página instala la **zona** del negocio y el **idioma** (`FrameworkProvider timeZone locale`): sin ellos, una hora se escribe en la zona del servidor y después en la del navegador, y el HTML no coincide.",
+          "Una página dibujada en el **servidor** (Next.js, cualquier SSR) llega con el registro **ya lleno** en su HTML, no con un esqueleto. El servidor lee el registro y su modelo con `readRecordOnServer(operations, entidad, id)` —lo mismo que `useRecord` pregunta en el navegador, como JSON plano— y la página empieza de eso: `useRecord(entidad, id, { initial })`. El navegador **hidrata** ese HTML sin diferencias y **no vuelve a pedir** el registro al montar; editar, el preview, guardar y los borradores siguen siendo del navegador, como siempre.\n\nAquí el «servidor» es `renderToString` con su propio transporte, y el navegador, `hydrateRoot` con otro, los dos contra la misma API. Abajo, lo que viajó por el cable y de parte de quién.\n\nLa página instala la **zona** del negocio y el **idioma** (`GlobalContext timeZone locale`): sin ellos, una hora se escribe en la zona del servidor y después en la del navegador, y el HTML no coincide.",
       },
     },
   },
@@ -70,10 +70,10 @@ function Pagina({
   const hidratada = useRef(alHidratar);
   useEffect(() => hidratada.current?.(), []);
   return (
-    <FrameworkProvider
+    <GlobalContext
       metas={MODELOS}
       operations={operations}
-      locale="es"
+      language="es"
       timeZone="America/La_Paz"
       entities={[clientes, facturas]}
     >
@@ -82,7 +82,7 @@ function Pagina({
       ) : (
         <FacturaDelFramework initial={initial} />
       )}
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

@@ -4,7 +4,7 @@ import { usePageView } from "@sincpro/web-framework/web/workspace/page";
 import { useCallback } from "react";
 
 /** Where a piece is drawn: the view of a workspace, else the page of the application's own
- *  (`FrameworkProvider routes`), whose `resource` is what its path names. */
+ *  (`GlobalContext routes`), whose `resource` is what its path names. */
 export function useViewAround(): {
   api: WorkspaceApi;
   resource: ViewProps["resource"] | undefined;
@@ -16,7 +16,7 @@ export function useViewAround(): {
 
 /**
  * The view a framework piece is drawn in: the `api` and `resource` it was handed, or else the
- * view's (`useView()`) or the page's (`FrameworkProvider routes`), so a screen inside one writes
+ * view's (`useView()`) or the page's (`GlobalContext routes`), so a screen inside one writes
  * neither. Outside both, and given neither, it says which piece needs them.
  *
  * Context: only the pieces that are the view itself, or that need its workspace to work at all
@@ -37,7 +37,7 @@ export function useViewOf(
   const shown = resource ?? around?.resource;
   if (shownApi === undefined || shown === undefined)
     throw new Error(
-      `${piece} is drawn inside a view (it reads useView()) or on a page of the application's own that FrameworkProvider's \`routes\` name, or receives api and resource`,
+      `${piece} is drawn inside a view (it reads useView()) or on a page of the application's own that GlobalContext's \`routes\` name, or receives api and resource`,
     );
   // A page's path says what it shows: another entity's record drawn there is given its own.
   const isOfPage = resource === undefined && view === null;
@@ -57,7 +57,7 @@ export function useViewApi(
   const shown = api ?? view?.api;
   if (shown === undefined)
     throw new Error(
-      `${piece} is drawn inside a view (it reads useView()) or under FrameworkProvider's \`routes\`, or receives api`,
+      `${piece} is drawn inside a view (it reads useView()) or under GlobalContext's \`routes\`, or receives api`,
     );
   return shown;
 }

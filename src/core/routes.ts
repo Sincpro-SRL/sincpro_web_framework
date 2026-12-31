@@ -14,7 +14,7 @@ export type EntityPages = {
 };
 
 /**
- * The application's own router, told to the framework (`FrameworkProvider routes`): which page
+ * The application's own router, told to the framework (`GlobalContext routes`): which page
  * shows what, where the person is and how to go somewhere. With it the screens open and leave by
  * the application's paths, with no workspace.
  *
@@ -153,7 +153,7 @@ export class ApplicationRouter {
     const path = this.pathOf(ref);
     if (path === undefined)
       throw new Error(
-        `No page of the application shows ${ref.domain}:${ref.kind}${ref.id === undefined ? "" : `/${ref.id}`}: say it in the \`pages\` of FrameworkProvider's \`routes\``,
+        `No page of the application shows ${ref.domain}:${ref.kind}${ref.id === undefined ? "" : `/${ref.id}`}: say it in the \`pages\` of GlobalContext's \`routes\``,
       );
     this.routes.navigate(path, options);
   }

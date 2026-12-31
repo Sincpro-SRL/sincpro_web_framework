@@ -1,6 +1,6 @@
 import { type OperationTransport, TransportError } from "@sincpro/client-framework";
 import {
-  FrameworkProvider,
+  GlobalContext,
   InteractionScreen,
   useScreenInteraction,
 } from "@sincpro/web-framework";
@@ -95,10 +95,10 @@ function Mesa({ avisa }: { avisa: boolean }) {
   return (
     <div className="grid gap-4 p-6 lg:grid-cols-2">
       {(["Ana", "Luis"] as const).map((quien) => (
-        <FrameworkProvider
+        <GlobalContext
           key={quien}
           operations={puertas[quien]}
-          locale="es"
+          language="es"
           notices={avisa ? servidor.notices : undefined}
         >
           <section aria-label={`Pantalla de ${quien}`}>
@@ -108,7 +108,7 @@ function Mesa({ avisa }: { avisa: boolean }) {
               </div>
             </Block>
           </section>
-        </FrameworkProvider>
+        </GlobalContext>
       ))}
     </div>
   );
@@ -174,7 +174,7 @@ function ConLaSesionRenovada() {
   const servidor = useMemo(() => servidorDeRevision(), []);
   const [sesion, setSesion] = useState(() => ({ numero: 1, puerta: servidor.doorOf("Ana") }));
   return (
-    <FrameworkProvider operations={sesion.puerta} locale="es">
+    <GlobalContext operations={sesion.puerta} language="es">
       <Block
         title={`Sesión ${sesion.numero}`}
         actions={
@@ -191,7 +191,7 @@ function ConLaSesionRenovada() {
       >
         <Revision quien="Ana" />
       </Block>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -231,7 +231,7 @@ function ConLaRedCortada() {
     } as unknown as OperationTransport);
   };
   return (
-    <FrameworkProvider operations={sesion} locale="es">
+    <GlobalContext operations={sesion} language="es">
       <Block
         title="Pago"
         actions={
@@ -242,7 +242,7 @@ function ConLaRedCortada() {
       >
         <Revision quien="Ana" />
       </Block>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -286,7 +286,7 @@ function DosPagos() {
     } as unknown as OperationTransport;
   }, []);
   return (
-    <FrameworkProvider operations={operations} locale="es">
+    <GlobalContext operations={operations} language="es">
       <Block
         title={pago}
         actions={
@@ -297,7 +297,7 @@ function DosPagos() {
       >
         <Revision quien="Ana" pago={pago} />
       </Block>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -351,14 +351,14 @@ function LongReviewDesk() {
   const approveAsLuis = () =>
     void doors.Luis.call(revisionInteraction.approve, { id: "PAY-7", version: 2 } as never);
   return (
-    <FrameworkProvider operations={doors.Ana} locale="es">
+    <GlobalContext operations={doors.Ana} language="es">
       <div className="flex flex-col items-start gap-3 p-6">
         <LongReview />
         <Button size="sm" onClick={approveAsLuis}>
           Luis aprueba
         </Button>
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -410,13 +410,13 @@ class Frontera extends Component<{ children: ReactNode }, { why: string | null }
  *  que nunca va a estar porque su nombre no existe se veían igual: nada. El segundo es un error. */
 export const UnPasoMalEscrito: Story = {
   render: () => (
-    <FrameworkProvider operations={servidorDeRevision().doorOf("Ana")} locale="es">
+    <GlobalContext operations={servidorDeRevision().doorOf("Ana")} language="es">
       <Frontera>
         <InteractionScreen interaction={revisionInteraction} id="PAY-7">
           <InteractionScreen.Gesture name="aprove" label="Aprobar" />
         </InteractionScreen>
       </Frontera>
-    </FrameworkProvider>
+    </GlobalContext>
   ),
   play: async ({ canvasElement }) => {
     await expect(

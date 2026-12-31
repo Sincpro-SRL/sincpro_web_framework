@@ -1,6 +1,6 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
-import { type BoardPeriod, Dashboard, FrameworkProvider } from "@sincpro/web-framework";
+import { type BoardPeriod, Dashboard, GlobalContext } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -61,10 +61,10 @@ function Tablero({ preguntas }: { preguntas: Pregunta[] }) {
   );
   const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       operations={operations}
       metas={{ [facturas.key]: facturaMeta, [pagos.key]: pagoMeta }}
-      locale="es"
+      language="es"
     >
       <Dashboard
         title="Ventas y cobros"
@@ -103,7 +103,7 @@ function Tablero({ preguntas }: { preguntas: Pregunta[] }) {
           columns={{ field: "tipo" }}
         />
       </Dashboard>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

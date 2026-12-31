@@ -14,7 +14,7 @@ import {
   entityView,
   presented,
   screenView,
-  SincproApp,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Field } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -64,7 +64,7 @@ function Ventas() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}
@@ -251,7 +251,7 @@ function Compras({
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

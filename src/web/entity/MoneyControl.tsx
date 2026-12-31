@@ -34,7 +34,7 @@ function amountOf(value: unknown): number | null {
 /**
  * An amount typed as money — «Bs 1.150,50» while it is typed, grouped and in its currency's
  * decimals: a money (`{ amount, currency }`) keeps its own currency, a bare amount the model draws
- * as money is in the business's (`FrameworkProvider currency`). What is typed goes back in the
+ * as money is in the business's (`GlobalContext currency`). What is typed goes back in the
  * shape it came: a money whole, its amount as text; a bare exact amount as text — no digit passes
  * through a float on its way to the server.
  *

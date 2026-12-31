@@ -14,7 +14,7 @@ import {
   type CommandAnswer,
   type CommandName,
 } from "@sincpro/web-framework/core/command";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useCallback, useRef, useState } from "react";
 
 /** What a Command would do, in the server's words: its dry run's answer. */
@@ -80,7 +80,7 @@ export function useOperationCommand<Answer, Body extends AnyRecord = AnyRecord>(
   entity: Pick<Entity, "key" | "model">,
   operation: Operation | undefined,
 ): CommandState<Answer, Body> {
-  const { operations } = useFramework();
+  const { operations } = useGlobalContext();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [rehearsal, setRehearsal] = useState<Rehearsal | null>(null);

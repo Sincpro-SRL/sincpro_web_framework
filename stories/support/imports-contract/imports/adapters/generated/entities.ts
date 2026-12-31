@@ -49,6 +49,6 @@ export const shipments = entity("imports:shipment", {
 });
 
 /**
- * Every entity of «imports», for `FrameworkProvider entities`.
+ * Every entity of «imports», for `GlobalContext entities`.
  */
 export const entities = [shipments] as const;

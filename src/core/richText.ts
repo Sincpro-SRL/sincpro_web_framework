@@ -14,7 +14,7 @@
 /** The widget of a field whose value is HTML. */
 export const RICH_TEXT_WIDGET = "html";
 
-/** How a rich text is written and read in this application — `FrameworkProvider richText`. */
+/** How a rich text is written and read in this application — `GlobalContext richText`. */
 export type RichTextSettings = {
   /** How much the editor offers: `full` (headings, quote, table — the default), `basic` (bold,
    *  italic, lists, link), `none` (the keyboard's shortcuts only). */

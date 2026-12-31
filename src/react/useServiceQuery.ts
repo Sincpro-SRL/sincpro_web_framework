@@ -7,7 +7,7 @@ import {
   queryOf,
   type ResponseOf,
 } from "@sincpro/web-framework/core/queries";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useHydratedState } from "@sincpro/web-framework/react/hydration";
 import { useReadings } from "@sincpro/web-framework/react/readings";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
@@ -75,7 +75,7 @@ export function useServiceQuery(
   given?: unknown,
   options: ServiceQueryOptions = {},
 ): ServiceQuery<unknown> {
-  const { queries } = useFramework();
+  const { queries } = useGlobalContext();
   const query = queryOf(asked as QueryBoundedContext, given as Command<unknown>);
   const { key } = query;
   const enabled = options.enabled ?? true;

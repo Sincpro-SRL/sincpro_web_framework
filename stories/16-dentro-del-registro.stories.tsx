@@ -5,8 +5,8 @@ import {
   RecordScreen,
   Refused,
   RelatedList,
-  SincproApp,
   useRecord,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import { Field, Record, Skeleton } from "@sincpro/web-ui";
@@ -196,7 +196,7 @@ function EnElEspacio({ transport }: { transport: Transport }) {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         views={views}
         entities={[clientes, facturas]}

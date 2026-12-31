@@ -13,7 +13,7 @@ import {
   type StagesAsked,
   stagesOf,
 } from "@sincpro/web-framework/core/stages";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type Listing,
   listingKeyOf,
@@ -66,7 +66,7 @@ export function useStages<
     sums?: readonly string[] | undefined;
   } = {},
 ): StageCounts {
-  const { operations, context } = useFramework();
+  const { operations, context } = useGlobalContext();
   const { meta, locale } = listing;
   const [counts, setCounts] = useState<ReadonlyMap<string, Bucket<T>> | null>(null);
   // There were more groups than the answer brought: a stage that is not in it was not counted.

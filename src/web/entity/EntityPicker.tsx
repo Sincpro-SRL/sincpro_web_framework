@@ -6,7 +6,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
@@ -166,7 +166,7 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
     latest.current(id, chosen);
   };
   const base = isList(entity) ? entity.entity : entity;
-  const { metas } = useFramework();
+  const { metas } = useGlobalContext();
   const opening = useRecordOpening();
   const shown = useOpeningOf(base);
   const lookup = useLookup(entity, {

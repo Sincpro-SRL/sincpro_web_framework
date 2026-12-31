@@ -101,7 +101,7 @@ import {
   operation,
   restOperations,
 } from "@sincpro/client-framework";
-import { FrameworkProvider, useRecord } from "@sincpro/web-framework";
+import { GlobalContext, useRecord } from "@sincpro/web-framework";
 import { formOf, needsToReach, readRecordOnServer } from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 
@@ -158,9 +158,9 @@ function InvoicePage() {
 }
 
 const html = renderToString(
-  <FrameworkProvider operations={operations} locale="en" timeZone="America/La_Paz">
+  <GlobalContext operations={operations} language="en" timeZone="America/La_Paz">
     <InvoicePage />
-  </FrameworkProvider>,
+  </GlobalContext>,
 );
 assert.equal(html, "<h1>Globex</h1>", "ready from the server's read: no skeleton");
 ```
@@ -289,7 +289,7 @@ their face and name; a file or a picture is given right there, its bytes sent wh
 application says. What is the application's is said once, on the provider:
 
 ```tsx
-<SincproApp
+<UserWorkspace
   // …
   currency="BOB"
   region="es-BO" // numbers and money as the business writes them; words stay in `language`

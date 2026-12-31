@@ -104,7 +104,7 @@ export type RecordRead<T> = {
 
 /**
  * One record and its model, read on the server that renders the page — the same question
- * `useRecord` asks in the browser, through the same operations the `FrameworkProvider` is given —,
+ * `useRecord` asks in the browser, through the same operations the `GlobalContext` is given —,
  * so its screen arrives FILLED in the HTML, not as a skeleton, and the browser does not ask
  * again on mount.
  *

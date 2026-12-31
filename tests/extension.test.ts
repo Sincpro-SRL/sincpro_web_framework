@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { BoundedContext } from "@sincpro/client-framework";
 import { recordPoint } from "@sincpro/web-framework";
 import {
   addedTo,
@@ -9,7 +10,7 @@ import {
   type Piece,
   withoutNeighbour,
 } from "@sincpro/web-framework/core/extension";
-import { joinedScreens } from "@sincpro/web-framework/web/workspace/boundedContexts";
+import { joinedModules } from "@sincpro/web-framework/web/workspace/applicationModules";
 import { test, vi } from "vitest";
 
 import { clienteMeta, clientes, facturaMeta, facturas } from "../stories/support/ventas";
@@ -116,31 +117,37 @@ test("a neighbour of an installed context that is not there is told; another's i
   ]);
 });
 
-test("a bounded context comes whole: its views, entities, models and what it adds", () => {
+test("a module comes whole: who answers it, its views, entities, models and what it adds", () => {
   const block = recordPoint(clientes).add({ id: "sales.invoices", Block: () => null });
+  const salesBoundedContext = new BoundedContext("sales");
   const sales = {
     name: "sales",
-    views: [],
+    boundedContexts: [salesBoundedContext],
     entities: [facturas],
     metas: { "ventas:factura": facturaMeta },
     additions: [block],
   };
   const customers = {
     name: "customers",
-    views: [],
+    boundedContexts: [salesBoundedContext, new BoundedContext("customers")],
     entities: [clientes],
     metas: { "ventas:cliente": clienteMeta },
   };
-  const joined = joinedScreens([customers, sales, customers]);
+  const joined = joinedModules([customers, sales, customers]);
   assert.deepEqual(joined.entities, [clientes, facturas]);
+  // Two modules may share one: it answers once.
+  assert.deepEqual(
+    joined.boundedContexts.map((one) => one.name),
+    ["sales", "customers"],
+  );
   assert.deepEqual(Object.keys(joined.metas).sort(), ["ventas:cliente", "ventas:factura"]);
   assert.deepEqual(joined.additions, [block]);
-  assert.throws(() => joinedScreens([sales, { ...sales }]), /named "sales"/);
+  assert.throws(() => joinedModules([sales, { ...sales }]), /named "sales"/);
 });
 
 test("a misspelt neighbour is said on the console", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  joinedScreens([
+  joinedModules([
     { name: "members", views: [] },
     {
       name: "billing",

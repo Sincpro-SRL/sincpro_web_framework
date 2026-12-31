@@ -4,9 +4,9 @@ import {
   entityView,
   RecordField,
   RecordScreen,
-  SincproApp,
   useRecordNotices,
   useRecordScreen,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Record } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -61,7 +61,7 @@ function App({
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

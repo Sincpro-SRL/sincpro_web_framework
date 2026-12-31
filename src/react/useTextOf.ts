@@ -6,7 +6,7 @@ import {
   instantTextOf,
   numberTextOf,
 } from "@sincpro/web-framework/core/valueText";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useMemo } from "react";
 
 /** What a value a screen holds reads as — each `null` when there is nothing to read. */
@@ -27,7 +27,7 @@ export type ValueTexts = {
  *     <Stat label="Saldo" value={text.money(balance) ?? "—"} />   // { amount, currency }, or 1150.5
  */
 export function useTextOf(): ValueTexts {
-  const { locale } = useFramework();
+  const { locale } = useGlobalContext();
   return useMemo(
     () => ({
       number: (value) => numberTextOf(value, locale),

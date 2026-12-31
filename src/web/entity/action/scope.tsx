@@ -3,7 +3,7 @@
 import type { Entity } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import {
   disabledOn,
@@ -189,7 +189,7 @@ export function useActions<Subject>({
   /** Where its actions are written (hidden) and the window open: drawn once, anywhere. */
   drawn: ReactNode;
 } {
-  const framework = useFrameworkIfAny();
+  const framework = useGlobalContextIfAny();
   // The entity's model, when none is given: what `when` is read with and the record's id is.
   const model =
     meta ??

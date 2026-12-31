@@ -5,10 +5,10 @@ import {
   factsOf,
   ListScreen,
   Refused,
-  SincproApp,
   useListing,
   useRecord,
   useRecordInWorkspace,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button, Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -23,7 +23,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "`SincproApp` es el contexto de la aplicación en un solo lugar: el transporte, el idioma de las tres tablas de textos (web-ui, composer y framework), las metas ya conocidas, los avisos y el workspace con sus vistas, ⌘K y atajos. La aplicación sólo declara sus entidades (`entityView`) y escribe sus pantallas. Es una comodidad, no la única puerta: todo lo que monta se exporta.\n\n**La barra es de la aplicación** (`bar`): se dibuja arriba del workspace, dentro de los proveedores, y sus menús abren vistas por el workspace que la aplicación tiene en la mano (`workspace`, el `useWorkspace()` de composer).",
+          "`UserWorkspace` es el contexto de la aplicación en un solo lugar: el transporte, el idioma de las tres tablas de textos (web-ui, composer y framework), las metas ya conocidas, los avisos y el workspace con sus vistas, ⌘K y atajos. La aplicación sólo declara sus entidades (`entityView`) y escribe sus pantallas. Es una comodidad, no la única puerta: todo lo que monta se exporta.\n\n**La barra es de la aplicación** (`bar`): se dibuja arriba del workspace, dentro de los proveedores, y sus menús abren vistas por el workspace que la aplicación tiene en la mano (`workspace`, el `useWorkspace()` de composer).",
       },
     },
   },
@@ -122,7 +122,7 @@ const VIEWS = [
 
 export const FacturasYClientes: Story = {
   render: () => (
-    <SincproApp
+    <UserWorkspace
       operations={operations}
       transport={transport}
       views={VIEWS}
@@ -145,7 +145,7 @@ export const ConLaBarraDeLaAplicacion: Story = {
   render: function Render() {
     const workspace = useWorkspace();
     return (
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={VIEWS}

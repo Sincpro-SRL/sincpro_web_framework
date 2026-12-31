@@ -2,9 +2,9 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   entityView,
   RecordScreen,
-  SincproApp,
   useCount,
   useOpen,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import { SmartButton } from "@sincpro/web-ui";
@@ -76,7 +76,7 @@ function App() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

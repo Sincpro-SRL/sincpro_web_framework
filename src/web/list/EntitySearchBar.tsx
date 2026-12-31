@@ -97,7 +97,7 @@ export type EntitySearchBarProps<T extends AnyRecord> = {
    *  whether its browsers may keep that. */
   recentKey?: string;
   /** Offers the person's views of this list, where the application keeps them
-   *  (`FrameworkProvider savedViews`): the list's name in the store, and the face and the columns
+   *  (`GlobalContext savedViews`): the list's name in the store, and the face and the columns
    *  it is looked at in, which a view keeps too. */
   saved?:
     | {

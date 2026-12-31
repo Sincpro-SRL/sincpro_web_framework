@@ -1,7 +1,7 @@
 import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
 import { useWorkspace } from "@sincpro/web-composer";
 import { PAGE } from "@sincpro/web-composer/domain";
-import { entityView, SincproApp } from "@sincpro/web-framework";
+import { entityView, UserWorkspace } from "@sincpro/web-framework";
 import { Button, type ShortcutGroup } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo } from "react";
@@ -17,7 +17,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Quien carga cuarenta facturas por día trabaja con el teclado, y las teclas se descubrían por casualidad. **«?» las dice** en cualquier pantalla de la aplicación (`SincproApp`): las de esa pantalla —se leen de lo que está puesto, así que nunca se ofrece una que no hace nada—, las del espacio de trabajo y las propias de la aplicación (`shortcuts`). «Cerrar el panel» aparece cuando hay un panel que cerrar. Con el cursor en un campo, «?» es una letra más: ahí es Ctrl+/ (⌘/ en Mac). Y **la tecla es de donde se está escribiendo**: con dos registros a la vista respondía siempre el último que se abrió —⌘S en la factura guardaba la de al lado—, y con un registro abierto encima, sin tocar, ⌘S guardaba a medias el de abajo.",
+          "Quien carga cuarenta facturas por día trabaja con el teclado, y las teclas se descubrían por casualidad. **«?» las dice** en cualquier pantalla de la aplicación (`UserWorkspace`): las de esa pantalla —se leen de lo que está puesto, así que nunca se ofrece una que no hace nada—, las del espacio de trabajo y las propias de la aplicación (`shortcuts`). «Cerrar el panel» aparece cuando hay un panel que cerrar. Con el cursor en un campo, «?» es una letra más: ahí es Ctrl+/ (⌘/ en Mac). Y **la tecla es de donde se está escribiendo**: con dos registros a la vista respondía siempre el último que se abrió —⌘S en la factura guardaba la de al lado—, y con un registro abierto encima, sin tocar, ⌘S guardaba a medias el de abajo.",
       },
     },
   },
@@ -80,7 +80,7 @@ function App({
       {vistazo === undefined ? null : (
         <Button onClick={() => workspace.peek(vistazo)}>Darle un vistazo</Button>
       )}
-      <SincproApp
+      <UserWorkspace
         workspace={workspace}
         operations={operations}
         views={views}

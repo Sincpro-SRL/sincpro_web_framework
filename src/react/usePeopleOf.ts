@@ -1,10 +1,10 @@
 "use client";
 
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useEffect, useState } from "react";
 
 /**
- * The name of each person among `who`, by the application's port (`FrameworkProvider people`):
+ * The name of each person among `who`, by the application's port (`GlobalContext people`):
  * every username asked at once, and asked again only when the set changes. A username nobody
  * names — or every one, without the port — reads as itself.
  *
@@ -19,7 +19,7 @@ import { useEffect, useState } from "react";
 export function usePeopleOf(
   who: readonly (string | null | undefined)[],
 ): (who: string) => string {
-  const { people, context } = useFramework();
+  const { people, context } = useGlobalContext();
   const [named, setNamed] = useState<Readonly<Record<string, string>>>({});
   // The set as its content: a new array of the same people asks nothing again.
   const asked = [...new Set(who.filter((one): one is string => !!one))].sort().join("\n");

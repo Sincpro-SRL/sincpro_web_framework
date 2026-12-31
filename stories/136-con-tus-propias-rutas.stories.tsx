@@ -2,7 +2,7 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   type ApplicationRoutes,
   type EntityPages,
-  FrameworkProvider,
+  GlobalContext,
   ListScreen,
   RecordScreen,
   useListing,
@@ -22,7 +22,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "La lista y la ficha del framework en las páginas de la aplicación, con **su** enrutador y sin el espacio de trabajo: ni ventanas, ni menú, ni `SincproApp`. Al proveedor se le dice dónde vive cada entidad, en qué dirección está la persona y cómo se navega —`routes={{ pages, path, navigate }}`—, y cada pantalla se escribe sola: `<RecordScreen entity={facturas} />`. La ficha se abre y vuelve por esas direcciones, el nombre de una fila es un enlace de verdad, y **lo que no tiene página no se ofrece**.",
+          "La lista y la ficha del framework en las páginas de la aplicación, con **su** enrutador y sin el espacio de trabajo: ni ventanas, ni menú, ni `UserWorkspace`. Al proveedor se le dice dónde vive cada entidad, en qué dirección está la persona y cómo se navega —`routes={{ pages, path, navigate }}`—, y cada pantalla se escribe sola: `<RecordScreen entity={facturas} />`. La ficha se abre y vuelve por esas direcciones, el nombre de una fila es un enlace de verdad, y **lo que no tiene página no se ofrece**.",
       },
     },
   },
@@ -124,11 +124,11 @@ function Aplicacion({
   const { path, navigate } = useEnrutador(inicio);
   const pagina = PAGINAS.find(([donde]) => donde.test(path.split("?")[0] ?? ""))?.[1];
   return (
-    <FrameworkProvider
+    <GlobalContext
       operations={operations}
       metas={servidor.metas}
       entities={ENTIDADES}
-      locale="es"
+      language="es"
       routes={{ pages, path, navigate, ...rutas }}
     >
       <div className="flex min-h-dvh flex-col bg-ground">
@@ -151,7 +151,7 @@ function Aplicacion({
         </nav>
         <main className="flex min-h-0 flex-1 flex-col p-4">{pagina?.()}</main>
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

@@ -9,7 +9,7 @@ import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { viewOf } from "@sincpro/web-framework/core/present";
 import { entityFor, relationFieldOf } from "@sincpro/web-framework/core/relation";
 import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
-import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
 import { RelationPicker } from "@sincpro/web-framework/web/entity/RelationPicker";
@@ -207,7 +207,7 @@ export function useAskFormOf(): (
     record?: AnyRecord | undefined;
   },
 ) => AskForm {
-  const framework = useFrameworkIfAny();
+  const framework = useGlobalContextIfAny();
   return (fields, { entity, record, ...given }) => {
     if (framework === null) return askFormOf(fields, { meta: given.meta, record });
     const { metas, entities, locale } = framework;

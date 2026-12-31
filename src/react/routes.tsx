@@ -27,7 +27,7 @@ export type PageOnScreen = {
 const Page = createContext<PageOnScreen | null>(null);
 
 /**
- * The application's routes for everything under it (`FrameworkProvider routes`): which page is on
+ * The application's routes for everything under it (`GlobalContext routes`): which page is on
  * screen, and the cut its list was opened under (`entity.listRef`), as a view of the workspace
  * has it.
  */

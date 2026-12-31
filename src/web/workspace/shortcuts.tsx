@@ -16,7 +16,7 @@ import { KeyboardShortcuts, type ShortcutGroup } from "@sincpro/web-ui";
  * open there is none to close. Going from panel to panel is left out: composer binds it to the
  * PLACE of the brackets, where a Spanish keyboard has other signs.
  *
- * `SincproApp` mounts it; an application with its own shell mounts it beside its `Composer`.
+ * `UserWorkspace` mounts it; an application with its own shell mounts it beside its `Composer`.
  */
 export function WorkspaceShortcuts({
   workspace,
