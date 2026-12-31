@@ -44,7 +44,11 @@ function Invoice() {
   return (
     <RecordScreen entity={facturas}>
       <RecordScreen.Actions>
-        <Action<Factura> id="confirmar" label="Emitir" command="confirmar" />
+        <Action<Factura>
+          id="confirmar"
+          label="Emitir"
+          command={facturas.operations.commands.confirmar}
+        />
         <Action<Factura>
           id="observar"
           label="Observar…"

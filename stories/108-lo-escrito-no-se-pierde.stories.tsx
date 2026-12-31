@@ -85,7 +85,12 @@ const EnColumnas = () => (
 const ConUnaAccion = () => (
   <RecordScreen entity={socios}>
     <RecordScreen.Actions>
-      <Action id="levantar" label="Levantar observación" primary command="levantar" />
+      <Action
+        id="levantar"
+        label="Levantar observación"
+        primary
+        command={socios.operations.commands.levantar}
+      />
     </RecordScreen.Actions>
     <RecordScreen.Rail />
     <RecordScreen.Paper>
@@ -98,7 +103,12 @@ const ConUnaAccion = () => (
 const Observable = () => (
   <RecordScreen entity={socios}>
     <RecordScreen.Actions>
-      <Action id="observar" label="Observar" primary command="observar" />
+      <Action
+        id="observar"
+        label="Observar"
+        primary
+        command={socios.operations.commands.observar}
+      />
     </RecordScreen.Actions>
     <RecordScreen.Rail />
     <RecordScreen.Paper>
@@ -113,7 +123,11 @@ const SuPropioBloque = () => (
     <RecordScreen.Paper>
       <RecordScreen.Aggregate entity={cuentas} title="Cuenta de acceso">
         <RecordScreen.BlockActions>
-          <Action id="restablecer" label="Restablecer contraseña" command="restablecer" />
+          <Action
+            id="restablecer"
+            label="Restablecer contraseña"
+            command={cuentas.operations.commands.restablecer}
+          />
         </RecordScreen.BlockActions>
         <RecordScreen.Fields names={["usuario", "clave"]} />
       </RecordScreen.Aggregate>

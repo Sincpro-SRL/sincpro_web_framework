@@ -5,7 +5,10 @@ export { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl"
 export * from "@sincpro/web-framework/web/board";
 export { Action } from "@sincpro/web-framework/web/entity/action/Action";
 export type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
-export type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
+export type {
+  ActionCommand,
+  ActionProps,
+} from "@sincpro/web-framework/web/entity/action/props";
 export { useActions } from "@sincpro/web-framework/web/entity/action/scope";
 export {
   useActionSubject,
@@ -303,6 +306,14 @@ export {
   useScreenRecord,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 export type { RecordSummaryProps } from "@sincpro/web-framework/web/workspace/recordScreen/Summary";
+export {
+  defineView,
+  RecordInView,
+  type RecordInViewProps,
+  type RecordView,
+  type RecordViewSpec,
+  useRecordViews,
+} from "@sincpro/web-framework/web/workspace/recordView";
 export { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 export { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
 export {

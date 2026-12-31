@@ -9,6 +9,7 @@ import {
 } from "@sincpro/client-framework";
 import type { ViewProps } from "@sincpro/web-composer";
 import { entityView, trashOf } from "@sincpro/web-framework";
+import { searchedIn } from "@sincpro/web-framework/web/workspace/viewSearch";
 import { test } from "vitest";
 
 import { cuentas, inscripciones, servidorColegio } from "../stories/support/colegio";
@@ -38,6 +39,37 @@ test("⌘K searches the scope the view declares, not the bare list", async () =>
   assert.equal(asked.length, 1);
   assert.equal(asked[0]?.identity, facturas.operations.search.identity);
   assert.equal((asked[0]?.input as { company?: string }).company, "acme");
+});
+
+test("a view with nobody of its own is searched by whoever answers its workspace, each its own", async () => {
+  const view = entityView(facturas, { name: "Facturas", meta: facturaMeta });
+  await assert.rejects(
+    async () => view.search?.("F-2026"),
+    /Nobody answers the search of "ventas:factura".*UserWorkspace/,
+  );
+  // Two on one page, each over its server: one never searches the other's.
+  const [bolivia, peru] = [asking(), asking()];
+  const [enBolivia, enPeru] = [bolivia, peru].map(({ operations }) =>
+    searchedIn(view, { metas: null, operations }),
+  );
+  await enBolivia?.search?.("F-1");
+  assert.deepEqual([bolivia.asked.length, peru.asked.length], [1, 0]);
+  await enPeru?.search?.("F-1");
+  assert.deepEqual([bolivia.asked.length, peru.asked.length], [1, 1]);
+  assert.equal(
+    await enPeru?.load(),
+    await view.load(),
+    "the same screen: only its search is its",
+  );
+  // One that says who answers it asks nobody else.
+  const own = asking();
+  const alone = entityView(facturas, {
+    operations: own.operations,
+    name: "Facturas",
+    meta: facturaMeta,
+  });
+  await searchedIn(alone, { metas: null, operations: bolivia.operations }).search?.("F-1");
+  assert.deepEqual([own.asked.length, bolivia.asked.length], [1, 1]);
 });
 
 test("the screens arrive when the view first opens, once", async () => {

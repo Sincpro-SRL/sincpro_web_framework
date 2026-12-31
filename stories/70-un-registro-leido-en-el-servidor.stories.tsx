@@ -117,20 +117,22 @@ function Formulario({ factura }: { factura: RecordReading<Factura> }) {
     >
       <Record.Paper layout="horizontal">
         <div className="grid max-w-3xl grid-cols-2 gap-3 p-4">
-          {[
-            "customer",
-            "state",
-            "invoice_date",
-            "due_date",
-            "payment",
-            "card_reference",
-            "discount",
-            "tags",
-            "notes",
-            "urgent",
-            "amount_total",
-            "created_at",
-          ].map((name) => (
+          {(
+            [
+              "customer",
+              "state",
+              "invoice_date",
+              "due_date",
+              "payment",
+              "card_reference",
+              "discount",
+              "tags",
+              "notes",
+              "urgent",
+              "amount_total",
+              "created_at",
+            ] as const
+          ).map((name) => (
             <RecordField key={name} record={factura} name={name} />
           ))}
         </div>

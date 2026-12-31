@@ -8,6 +8,7 @@ runnable example, the reference, and what it does not do.
 
 | If you are…                                        | Start here                                                     |
 | -------------------------------------------------- | -------------------------------------------------------------- |
+| Choosing how much to write and how much to take    | [The levels](levels.md)                                        |
 | Setting up an application                          | [Getting started](getting-started.md)                          |
 | Showing N records: search, filter, group, page     | [Lists](lists.md)                                              |
 | Showing and editing one record                     | [Records](records.md)                                          |
@@ -28,6 +29,7 @@ runnable example, the reference, and what it does not do.
 
 | Page                                              | The question it answers                                                          |
 | ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [The levels](levels.md)                           | What does each level give, what is it made of, and what is touched to change it? |
 | [Getting started](getting-started.md)             | What does an application write to get both screens of every entity?              |
 | [Values and records](values-and-records.md)       | How does a value or a record read the same in a cell, a card and a link?         |
 | [Lists](lists.md)                                 | How are N records searched, grouped and paged without freezing?                  |
@@ -133,6 +135,7 @@ hook and draw your own, or go straight to the loose piece.
 | Its trash                                            | `EntityRecord` (`RecordLifecycle`), `listView(trashOf(entity))`                | `useRecordLifecycle`                   | `entity.operations.archive`, `.restore`, `trashOf`           |
 | Read again when it was written                       | every reading of this package, by itself                                       | `useWrites`                            | `processChanges` (client-framework)                          |
 | What happened to it                                  | `Record.Activity` fed by `useHistory`                                          | `useHistory`                           | `historyOf`                                                  |
+| Another way of looking at a record                   | `defineView`, in a module's `views`                                            | `useRecordViews`                       | `RecordInView`                                               |
 | What another context adds to a record                | `recordPoint(entity).add`, `RecordScreen.Added`                                | `useAdded`                             | `extensionPoint`, `Isolated`, `AdditionsProvider`            |
 | What one area brings, whole                          | `UserWorkspace modules` (`ApplicationModule`)                                  | —                                      | `AdditionsProvider`, `ModelDefinitions`                      |
 | What is everybody's: language, currency, who answers | `GlobalContext`                                                                | `useGlobalContext`, `useContextValues` | client-framework's `processContext`                          |

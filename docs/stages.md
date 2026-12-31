@@ -168,7 +168,12 @@ function ShipmentRecord() {
     <RecordScreen entity={shipments}>
       <RecordScreen.Stages />
       <RecordScreen.Actions>
-        <Action id="advance" label="Next stage" primary command="advance" />
+        <Action
+          id="advance"
+          label="Next stage"
+          primary
+          command={shipments.operations.commands.advance}
+        />
       </RecordScreen.Actions>
     </RecordScreen>
   );

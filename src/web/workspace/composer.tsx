@@ -4,7 +4,6 @@ import {
   archivedOfRef,
   type Entity,
   isEntityId,
-  type MetaStore,
   NEW_PARAM,
   type OperationTransport,
   processContext,
@@ -23,7 +22,6 @@ import {
 import {
   type Registry,
   type ResourceRef,
-  type SearchHit,
   usePhone,
   useWorkspaceContext,
   type ViewProps,
@@ -55,6 +53,11 @@ import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
 import { RECORD_SIZE, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 import { openIn } from "@sincpro/web-framework/web/workspace/open";
 import { EntityRecord } from "@sincpro/web-framework/web/workspace/RecordScreen";
+import { RecordInView } from "@sincpro/web-framework/web/workspace/recordView";
+import {
+  searchedByWorkspace,
+  type WorkspaceAnswers,
+} from "@sincpro/web-framework/web/workspace/viewSearch";
 import { ShortcutScope, useToastIfAny } from "@sincpro/web-ui";
 import {
   type ComponentType,
@@ -70,9 +73,9 @@ import {
  * it is read through.
  */
 export type EntityViewOptions = {
-  /** What ⌘K's search calls — the screens' operations (`screensOperations`, wrapped here when
-   *  they are not). */
-  operations: OperationTransport;
+  /** Who answers ⌘K's search. Without it, who answers the workspace it is mounted in: the bounded
+   *  contexts of its modules say it once. */
+  operations?: OperationTransport;
   /** How it reads in the palette, a panel's frame and the breadcrumb. */
   name: string;
   /** What ONE of its records is called — «Colegiado» —, beside each record ⌘K finds, so two
@@ -271,23 +274,13 @@ function recordOf<T extends AnyRecord>(
   };
 }
 
-/**
- * The models the mounted workspace knows — its `GlobalContext`'s store, the contract's
- * (`metasOf`) and what the screens learned —, for ⌘K: a view searches outside React, before any of
- * its screens is open. Set by `UserWorkspace` (`WorkspaceModels`); an application that mounts the
- * composer itself gives each view its `meta`.
- */
-const mounted: { metas: MetaStore | null } = { metas: null };
-
-/** Inside the `GlobalContext`: hands its models to the views' searches while mounted. */
-export function WorkspaceModels() {
-  const { metas } = useGlobalContext();
+/** Inside the `GlobalContext`: hands `answers` its models and who answers it, for the searches of
+ *  the views of this workspace. */
+export function WorkspaceSearch({ answers }: { answers: WorkspaceAnswers }) {
+  const { metas, operations } = useGlobalContext();
   useEffect(() => {
-    mounted.metas = metas;
-    return () => {
-      if (mounted.metas === metas) mounted.metas = null;
-    };
-  }, [metas]);
+    Object.assign(answers, { metas, operations });
+  }, [answers, metas, operations]);
   return null;
 }
 
@@ -338,7 +331,7 @@ function titleOf(ref: ResourceRef, name: string): string {
  * component when it first opens, so the application's bundle does not carry every screen of
  * every entity — `entityView` keeps that, where handing it the components had lost it.
  *
- *     entityView(invoices, { operations, name: "Facturas",
+ *     entityView(invoices, { name: "Facturas",
  *       load: () => import("./invoice_views").then((m) => ({ list: m.Invoices, record: m.Invoice })) })
  */
 export function entityView<T extends AnyRecord>(
@@ -346,7 +339,7 @@ export function entityView<T extends AnyRecord>(
   options: EntityViewOptions,
 ): ViewSpec {
   let meta: Meta | null = options.meta ?? null;
-  const operations = screensOperations(options.operations);
+  const own = options.operations === undefined ? null : screensOperations(options.operations);
   const input = options.search?.input ?? {};
 
   async function screens(): Promise<ComponentType<ViewProps>> {
@@ -359,7 +352,7 @@ export function entityView<T extends AnyRecord>(
       return (
         <InWorkspace api={props.api}>
           {record ? (
-            <One {...props} />
+            <RecordInView {...props} entity={entity} record={One} />
           ) : (
             <UnderItsCut entity={entity} resource={props.resource}>
               <List {...props} />
@@ -373,7 +366,7 @@ export function entityView<T extends AnyRecord>(
   // chunk that failed to arrive is asked again next time.
   let view: Promise<ComponentType<ViewProps>> | null = null;
 
-  return {
+  const spec: Omit<ViewSpec, "search"> = {
     domain: entity.domain,
     kind: entity.kind,
     // Read when ⌘K draws a hit, so the model's own name is there once a search brought it.
@@ -385,22 +378,6 @@ export function entityView<T extends AnyRecord>(
     goto: options.goto ?? true,
     icon: options.icon,
     actions: options.actions,
-    search: async (query): Promise<readonly SearchHit[]> => {
-      if (query.trim() === "") return [];
-      meta ??=
-        (mounted.metas === null ? entity.meta : knownModelOf(mounted.metas, entity)) ?? null;
-      if (meta?.search == null) return [];
-      // A hit reads as a choice anywhere a record is picked by name: its name and what tells it
-      // apart, never its key (`findChoices`).
-      const choices = await findChoices(operations, entity, meta, query, localeNow(), {
-        input,
-      });
-      return choices.map((one) => ({
-        ref: entity.ref(one.id),
-        label: one.name,
-        detail: one.detail,
-      }));
-    },
     load: () => {
       view ??= screens().catch((failure: unknown) => {
         view = null;
@@ -409,6 +386,28 @@ export function entityView<T extends AnyRecord>(
       return view;
     },
   };
+  return searchedByWorkspace(spec, async (query, workspace) => {
+    if (query.trim() === "") return [];
+    meta ??=
+      (workspace.metas === null ? entity.meta : knownModelOf(workspace.metas, entity)) ??
+      null;
+    if (meta?.search == null) return [];
+    const operations = own ?? workspace.operations;
+    if (operations === null)
+      throw new Error(
+        `Nobody answers the search of "${entity.key}": mount its view in a UserWorkspace, or give entityView its operations`,
+      );
+    // A hit reads as a choice anywhere a record is picked by name: its name and what tells it
+    // apart, never its key (`findChoices`).
+    const choices = await findChoices(operations, entity, meta, query, localeNow(), {
+      input,
+    });
+    return choices.map((one) => ({
+      ref: entity.ref(one.id),
+      label: one.name,
+      detail: one.detail,
+    }));
+  });
 }
 
 /**

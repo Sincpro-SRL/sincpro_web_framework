@@ -10,7 +10,7 @@ const HydrationContext = createContext<DehydratedState>({});
  * screen under it that runs the same query (`useServiceQuery`) starts with its Response — drawn
  * there, kept in the browser — instead of fetching it again.
  *
- *     const state = await prefetchQueries([[shopBoundedContext, new CommandReadShowcase()]]);
+ *     const state = await prefetchQueries([[shopBoundedContext, new QueryShowcase()]]);
  *     return <HydrationBoundary state={state}><Showcase /></HydrationBoundary>;
  *
  * Context: a page hands its screens no `initial` prop: what it prefetched travels by query key, so

@@ -4,6 +4,7 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate } from "@sincpro/web-framework/core/edit";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 import { fieldStateOf } from "@sincpro/web-framework/core/fieldState";
 import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -33,7 +34,7 @@ export type RelatedListProps<Parent extends AnyRecord, T extends AnyRecord> = {
   /** The record they hang from, as `useRecord` answers it. */
   record: RecordReading<Parent>;
   /** Which of its relations. */
-  name: string;
+  name: FieldName<Parent>;
   /** The entity on the other side. */
   entity: Entity<T>;
   /** How many are read at a time. */
@@ -148,7 +149,8 @@ function DrawnRelatedList<T extends AnyRecord>({
       search={isBarred ? "bar" : false}
       {...ways}
       {...list}
-      {...(columns === undefined ? {} : { columns })}
+      // The screen's own names, the entity's look or its model's: every one is a field of it.
+      {...(columns === undefined ? {} : { columns: columns })}
       {...(adding === null && list.actions === undefined
         ? {}
         : {

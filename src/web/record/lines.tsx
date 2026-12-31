@@ -3,6 +3,7 @@
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { defaultsOf } from "@sincpro/web-framework/core/edit";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 import { blankLine, moved, sameLine } from "@sincpro/web-framework/core/lines";
 import { useLatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
@@ -26,7 +27,7 @@ export type RecordLinesEditorProps<T extends AnyRecord> = {
   /** The record they belong to, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** Which of its relations. */
-  name: string;
+  name: FieldName<T>;
   /** The list as on screen (`editableLines(edit.values[name])`), never a page. */
   lines: readonly AnyRecord[];
   /** The screen's way, piece by piece. */

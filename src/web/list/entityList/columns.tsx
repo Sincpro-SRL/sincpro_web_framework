@@ -16,6 +16,7 @@ import { columnsOf } from "@sincpro/web-framework/web/list/columns";
 import type {
   EditableColumns,
   EntityListProps,
+  ListCells,
 } from "@sincpro/web-framework/web/list/entityList/props";
 import { RowLink } from "@sincpro/web-framework/web/list/entityList/RowLink";
 import {
@@ -111,9 +112,9 @@ export function useListColumns<T extends AnyRecord, Operations extends EntityOpe
   listing: Listing<T, Operations>;
   api: WorkspaceApi | undefined;
   columns: readonly string[] | undefined;
-  cells: EntityListProps<T, Operations>["cells"];
+  cells: ListCells<T> | undefined;
   yesNo: EntityListProps<T, Operations>["yesNo"];
-  editable: EntityListProps<T, Operations>["editable"];
+  editable: EditableColumns | undefined;
   /** How the person left the columns: the sheet reads them as the table does. */
   columnsLeft: Pick<SavedLook, "columns" | "layout">;
   embedded: boolean;
@@ -122,6 +123,7 @@ export function useListColumns<T extends AnyRecord, Operations extends EntityOpe
   trailKey: string;
 }) {
   const { entity, meta, locale, order } = listing;
+  const opened = listing.definition?.opens ?? entity;
   const { tones } = presentationOf(entity);
   const written = useSameList(columns ?? NO_NAMES);
   const names = columns === undefined ? undefined : written;
@@ -135,10 +137,10 @@ export function useListColumns<T extends AnyRecord, Operations extends EntityOpe
       [naming]: (row: T) => {
         const id = recordKeyOf(meta, row);
         const name = textOf(meta, naming, valueAt(meta, row, naming), locale) ?? id;
-        return <RowLink api={api} entity={entity} id={id} trailKey={trailKey} name={name} />;
+        return <RowLink api={api} entity={opened} id={id} trailKey={trailKey} name={name} />;
       },
     };
-  }, [api, cells, choosing, entity, locale, meta, naming, trailKey]);
+  }, [api, cells, choosing, locale, meta, naming, opened, trailKey]);
 
   // As a record's form: with no `edit` nothing can save, and nothing is offered.
   const isStored = entity.operations.edit !== undefined;

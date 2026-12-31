@@ -3,6 +3,7 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, type Criteria, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -57,7 +58,7 @@ export type EntityPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = 
   /** What is chosen from: an entity, or a named list of it (its cut, columns and title). */
   entity: Entity<T> | ListDefinition<T>;
   /** The chooser's columns. Without it, the named list's, or every scalar field. */
-  columns?: readonly string[];
+  columns?: readonly FieldName<T>[];
   /** A button beside the field that opens the chooser: the server's literal search, as a table. */
   browse?: boolean;
   /** Which records may be chosen at all: applied by the server under what is typed. */
@@ -316,7 +317,7 @@ function Chooser<T extends AnyRecord>({
   onClose,
 }: {
   entity: Entity<T> | ListDefinition<T>;
-  columns?: readonly string[];
+  columns?: readonly FieldName<T>[];
   criteria?: Criteria<T>;
   onChoose: (id: string, row: T) => void;
   onClose: () => void;

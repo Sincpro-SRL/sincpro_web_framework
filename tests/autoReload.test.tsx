@@ -4,9 +4,9 @@ import {
   BoundedContext,
   type Change,
   changeFeed,
-  Command,
   configureProcess,
   memoryTransport,
+  Query,
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
@@ -172,12 +172,12 @@ test("without `onReturn` a return reads only what the interval left due", async 
 });
 
 test("a query of one's own use case is read again with what is around it", async () => {
-  class CommandMyOrders extends Command<number> {}
+  class QueryMyOrders extends Query<number> {}
   const { Feature } = servicesWith<Record<never, never>>();
   let asked = 0;
   const sales = new BoundedContext("sales");
-  sales.feature(CommandMyOrders)(
-    class MyOrders extends Feature<CommandMyOrders, number> {
+  sales.feature(QueryMyOrders)(
+    class MyOrders extends Feature<QueryMyOrders, number> {
       async execute() {
         asked += 1;
         return asked;
@@ -185,7 +185,7 @@ test("a query of one's own use case is read again with what is around it", async
     },
   );
   function MyOrders() {
-    useServiceQuery(sales, new CommandMyOrders(), { follows: [orders] });
+    useServiceQuery(sales, new QueryMyOrders(), { follows: [orders] });
     return null;
   }
   const screen = await around({ onReturn: true }, <MyOrders />);

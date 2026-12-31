@@ -199,6 +199,58 @@ their place whatever the paper says. Inside a `RecordScreen.Aggregate`, `Added` 
 to THAT record. Nothing is drawn on a record that is not stored yet: nobody knows anything about it.
 Story 129.
 
+<a id="a-view-of-anothers-record"></a>
+
+### `defineView(entity, …)`: another way of looking at a record
+
+A payment is one record, and it is looked at as a payment, as its receipt, as its journal entry or as
+the form of the cash register. Each is a view of it, and any module brings one:
+
+```tsx
+// accounting: it knows payments; payments does not know accounting
+export const journalEntry = defineView(payments, {
+  id: "accounting.journal-entry",
+  title: "Journal entry",
+  when: { field: "state", operator: "=", value: "posted" }, // offered only on the posted ones
+  load: () => import("./journal_entry"), // or `record: JournalEntry`
+});
+
+// payments: the same form, in the context of the cash register
+export const atTheRegister = defineView(payments, {
+  id: "payments.register",
+  title: "Cash register",
+  starting: { method: "cash" }, // what one created here starts with
+  record: () => <RecordScreen entity={payments} fields={["amount", "customer_id"]} />,
+});
+
+export const accounting: ApplicationModule = {
+  name: "accounting",
+  views: [journalEntry, listView(toPost)],
+};
+```
+
+- **The record is one.** ⌘K finds it once, and each view is a reference to it —
+  `journalEntry.ref("P-0001")` —: a link, a tab and a window keep which one it was.
+- **The views are offered over the record's screen**, whoever draws it: a strip, the open one marked.
+  One is changed in place, and what was typed and not stored is asked about first.
+- **What is drawn is the same record**: `RecordScreen`, `useRecord` or a drawing of one's own, with its
+  draft, its conflict and its use cases.
+- **A list opens its records in the one it is for**: `defineList(payments, { …, opens: journalEntry })`.
+- **A module that is not installed brings no view**, and a link to one shows the record.
+
+| Of a view                      | What it is                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------- |
+| `id`, `title`, `icon`          | Its name in links, its words in the strip and in the tab                           |
+| `when`                         | On which records it is offered: a function of the record, or a criteria expression |
+| `before`, `after`              | Beside which other view it goes                                                    |
+| `starting`                     | What a record created in it starts with (`view.newRef(values)`)                    |
+| `record` or `load`             | Its screen, or the chunk that brings it                                            |
+| `<RecordInView entity record>` | The same strip and the same choice, on a page of the application's own             |
+| `useRecordViews(entity)`       | The views there are, for a drawing of one's own                                    |
+
+A view of nothing — a calculator, a till, a board — is a [`screenView`](workspace.md), and a way of
+looking at many records is a [named list](lists.md). Story 138.
+
 ### A place of your own
 
 | Piece                           | What it does                                                                    |
@@ -222,8 +274,9 @@ export const billingScreens = (operations: OperationTransport): ApplicationModul
   metas: metasOf(contract),
   events: eventMetasOf(contract),
   views: [
-    entityView(invoices, { operations, name: "Invoices" }),
-    entityView(payments, { operations, name: "Payments" }),
+    entityView(invoices, { name: "Invoices" }),
+    entityView(payments, { name: "Payments" }),
+    atTheRegister,
   ],
   additions: [recordPoint(members).add({ id: "billing.dues", Block: Dues })],
 });

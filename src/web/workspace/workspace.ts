@@ -15,6 +15,11 @@ import {
 } from "@sincpro/web-framework/core/list";
 import { nameHeldBy, recordNameOf } from "@sincpro/web-framework/core/present";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import {
+  inSameView,
+  useTellShown,
+  useViewShown,
+} from "@sincpro/web-framework/web/workspace/recordView";
 import { useEffect } from "react";
 
 /**
@@ -74,13 +79,18 @@ export function useRecordInWorkspace<T extends AnyRecord>(
   // and it is saved from this one just as well.
   useEffect(() => {
     if (opened !== "" || id === "" || dirty) return;
-    if (api.choosing === null) api.replace(entity.ref(id));
+    if (api.choosing === null) api.replace(inSameView(entity.ref(id), api.self));
     else api.answer(entity.ref(id));
   }, [api, opened, entity, id, dirty]);
 
+  useTellShown(record);
+
+  // Opened in one of its views, its tab says which: two of the same record are told apart.
+  const view = useViewShown(entity, api.self)?.title;
+  const tab = title === null || view === undefined ? title : `${title} · ${view}`;
   useEffect(() => {
-    api.setTitle(title);
-  }, [api, title]);
+    api.setTitle(tab);
+  }, [api, tab]);
   useEffect(() => {
     api.setDirty(dirty);
     return () => api.setDirty(false);

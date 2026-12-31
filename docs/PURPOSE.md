@@ -13,8 +13,8 @@ not go in.
 This is going to be like a modular ERP: someone has to be able to add their odd cases without
 asking us for permission. So:
 
-- **We give defaults, never cages.** Each piece is used at three levels, and any of them can be
-  skipped:
+- **We give defaults, never cages.** Each piece is used in three ways, and any of them can be
+  skipped ([the levels](levels.md) say what each one is made of):
 
   | Level           | What the user writes                            | Example                           |
   | --------------- | ----------------------------------------------- | --------------------------------- |
@@ -127,7 +127,8 @@ Three forms, from the most common to the most special:
 
 ## What it does NOT do
 
-- It is not for mobile: `sincpro_mobile` has its own core.
+- It draws for the web. A phone draws with `sincpro_mobile`; what they share is below what is drawn:
+  the contracts and the use cases (client-framework).
 - It does not handle session or login (the app's), it has no router (composer), it is not a
   general state manager.
 - It has no registry of widgets by name in text: a control is replaced with `as`, in code, and a

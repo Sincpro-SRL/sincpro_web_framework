@@ -38,7 +38,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const CAMPOS = ["customer_id", "payment", "discount", "notes"];
+const CAMPOS = ["customer_id", "payment", "discount", "notes"] as const;
 
 /** Del mismo cliente suele haber varias seguidas: la siguiente ya lo trae. */
 const delMismoCliente = ({ customer_id }: Factura) => ({ customer_id });

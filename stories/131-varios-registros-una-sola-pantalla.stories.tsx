@@ -66,7 +66,7 @@ function CobrarFactura() {
       icon={HandCoins}
       primary
       when={(factura: Factura) => factura.estado === "POR_COBRAR"}
-      command="cobrar"
+      command={facturas.operations.commands.cobrar}
     />
   );
 }
@@ -98,14 +98,19 @@ function SeccionDeVenta() {
   return (
     <RecordScreen.Aggregate entity={ventas} title="Venta">
       <RecordScreen.Actions>
-        <Action id="avisar" label="Avisar al cliente" icon={Mail} command="avisar" />
+        <Action
+          id="avisar"
+          label="Avisar al cliente"
+          icon={Mail}
+          command={ventas.operations.commands.avisar}
+        />
         <Action
           id="cancelar"
           label="Cancelar la venta"
           icon={Ban}
           danger
           when={(venta: Venta) => venta.estado === "CONFIRMADA"}
-          command="cancelar"
+          command={ventas.operations.commands.cancelar}
         />
       </RecordScreen.Actions>
       <RecordScreen.Fields names={["cliente", "vendedor"]} />
@@ -132,7 +137,7 @@ function SeccionesDeEntregas() {
           label="Marcar entregada"
           icon={PackageCheck}
           when={(una: Entrega) => una.estado === "EN_CAMINO"}
-          command="entregar"
+          command={entregas.operations.commands.entregar}
         />
       </RecordScreen.Actions>
       <RecordScreen.Fields names={["destino"]} />

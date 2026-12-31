@@ -69,11 +69,13 @@ function Hoja({ compra }: { compra: RecordReading<Compra> }) {
         {edit.failure === null || Object.keys(edit.errors).length > 0 ? null : (
           <Refused error={edit.failure} />
         )}
-        {["proveedor", "producto", "cantidad", "precio", "total", "nota"].map((name) => (
-          <div key={name} data-total={name === "total" ? "" : undefined}>
-            <RecordField record={compra} name={name} />
-          </div>
-        ))}
+        {(["proveedor", "producto", "cantidad", "precio", "total", "nota"] as const).map(
+          (name) => (
+            <div key={name} data-total={name === "total" ? "" : undefined}>
+              <RecordField record={compra} name={name} />
+            </div>
+          ),
+        )}
       </div>
     </Block>
   );

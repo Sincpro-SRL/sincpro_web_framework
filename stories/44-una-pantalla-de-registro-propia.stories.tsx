@@ -39,7 +39,7 @@ function InvoiceScreen() {
       </Record.Rail>
       <Record.Paper layout="horizontal">
         <p className="text-meta">Pantalla propia</p>
-        <RecordField record={screen.reading} name="note" />
+        <RecordField record={screen.reading} name="notes" />
         {screen.audit === undefined ? null : <Record.Audit {...screen.audit} />}
       </Record.Paper>
     </Record>

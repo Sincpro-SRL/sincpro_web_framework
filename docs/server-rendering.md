@@ -36,7 +36,7 @@ browser writes them in the visitor's — the HTML does not match and React throw
 ## How Sincpro does it, and why
 
 - **The same query, found by its key.** A screen runs `useServiceQuery(context, new CommandX(…))`
-  in both places; its key is the bounded context, the Command's identity and its values, so the
+  in both places; its key is the bounded context, the query's identity and its values, so the
   server's answer is found without a prop.
 - **Plain JSON across the boundary.** `prefetchQueries` returns data, never instances: a Client
   Component receives what JSON can carry.
@@ -53,7 +53,7 @@ sequenceDiagram
   participant usecase as Use case (Feature)
   participant html as HTML
   participant browser as Browser
-  loader->>usecase: prefetchQueries([[members, new CommandReadBalance(id)]])
+  loader->>usecase: prefetchQueries([[members, new QueryBalance(id)]])
   usecase-->>loader: plain JSON by query key
   loader->>html: <HydrationBoundary state> + the screen, rendered ready
   html->>browser: hydrated: useServiceQuery finds its key — no request
@@ -69,8 +69,8 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  Command,
   memoryTransport,
+  Query,
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
@@ -78,7 +78,7 @@ import { GlobalContext, HydrationBoundary, useServiceQuery } from "@sincpro/web-
 import { prefetchQueries } from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 
-class CommandReadBalance extends Command<{ member: string; balance: string }> {
+class QueryBalance extends Query<{ member: string; balance: string }> {
   constructor(readonly member: string) {
     super();
   }
@@ -87,9 +87,9 @@ class CommandReadBalance extends Command<{ member: string; balance: string }> {
 const { Feature } = servicesWith<Record<never, never>>();
 const members = new BoundedContext("members");
 const read: string[] = [];
-members.feature(CommandReadBalance)(
-  class ReadBalance extends Feature<CommandReadBalance, { member: string; balance: string }> {
-    async execute(command: CommandReadBalance) {
+members.feature(QueryBalance)(
+  class ReadBalance extends Feature<QueryBalance, { member: string; balance: string }> {
+    async execute(command: QueryBalance) {
       read.push(command.member);
       return { member: command.member, balance: "120.00" };
     }
@@ -97,11 +97,11 @@ members.feature(CommandReadBalance)(
 );
 
 function Balance({ member }: { member: string }) {
-  const balance = useServiceQuery(members, new CommandReadBalance(member));
+  const balance = useServiceQuery(members, new QueryBalance(member));
   return <p>{`${balance.status}:${balance.response?.balance ?? "-"}`}</p>;
 }
 
-const state = await prefetchQueries([[members, new CommandReadBalance("M-1")]]);
+const state = await prefetchQueries([[members, new QueryBalance("M-1")]]);
 
 const html = renderToString(
   <GlobalContext operations={restOperations(memoryTransport({}))} language="en">
@@ -134,9 +134,7 @@ query — no `initial` prop:
 ```tsx
 // a route's loader or a Server Component — plain logic, no screen loaded
 import { prefetchQueries } from "@sincpro/web-framework/core";
-const state = await prefetchQueries([
-  [membersBoundedContext, new CommandReadBalance(memberId)],
-]);
+const state = await prefetchQueries([[membersBoundedContext, new QueryBalance(memberId)]]);
 return (
   <HydrationBoundary state={state}>
     <Balance member={memberId} />
@@ -144,7 +142,7 @@ return (
 );
 
 // the screen, rendered there and hydrated in the browser: it fetches nothing on mount
-const balance = useServiceQuery(membersBoundedContext, new CommandReadBalance(member));
+const balance = useServiceQuery(membersBoundedContext, new QueryBalance(member));
 ```
 
 A record screen starts the same way. `readRecordOnServer` reads the record with the operations the

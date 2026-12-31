@@ -27,7 +27,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const COLUMNAS = ["number", "customer_id", "state", "due_date", "payment", "notes"];
+const COLUMNAS = ["number", "customer_id", "state", "due_date", "payment", "notes"] as const;
 
 function Facturas({ editable }: { editable: EntityListProps<Factura>["editable"] }) {
   return <EntityList listing={useListing(facturas)} columns={COLUMNAS} editable={editable} />;

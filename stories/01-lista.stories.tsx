@@ -1,11 +1,11 @@
 import type { Criteria } from "@sincpro/criteria";
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, type FieldName, useListing } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
-import { facturas, VENTAS } from "./support/ventas";
+import { type Factura, facturas, VENTAS } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/01 · Una lista que se arma con la meta",
@@ -22,7 +22,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-function Facturas({ columns }: { columns?: readonly string[] }) {
+function Facturas({ columns }: { columns?: readonly FieldName<Factura>[] }) {
   const listing = useListing(facturas, { paging: "more", pageSize: 20 });
   return <EntityList listing={listing} columns={columns} />;
 }

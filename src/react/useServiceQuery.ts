@@ -1,6 +1,6 @@
 "use client";
 
-import type { Call, Command, Entity } from "@sincpro/client-framework";
+import type { Call, Entity, Query } from "@sincpro/client-framework";
 import {
   type GivenTo,
   type QueryBoundedContext,
@@ -37,10 +37,11 @@ export type ServiceQueryOptions = {
  * A query to one of the application's use cases, run when the screen shows it — again when its
  * values change, when the process's context changes (another company) and when a write touches an
  * entity it follows. An operation is asked by its method on the client; what the application
- * wrote itself, by its bounded context and its Command.
+ * wrote itself, by its bounded context and its `Query`. Asked that many times, it only reads: an
+ * operation that writes, or a Command that does not say it reads, does not compile.
  *
  *     const due = useServiceQuery(paymentsClient.due.read, { due_id });
- *     const panel = useServiceQuery(paymentsBoundedContext, new CommandReadPanel(month), {
+ *     const panel = useServiceQuery(paymentsBoundedContext, new QueryPanel(month), {
  *       enabled: month !== "",
  *       follows: [dues],
  *     });
@@ -62,21 +63,21 @@ export type ServiceQueryOptions = {
  * case to hold it back: the screen would wait on a request nobody sent.
  */
 export function useServiceQuery<Input, Answer>(
-  method: Call<Input, Answer>,
+  method: Call<Input, Answer, true>,
   ...given: [...GivenTo<Input>, options?: ServiceQueryOptions]
 ): ServiceQuery<Answer>;
-export function useServiceQuery<CommandType extends Command<unknown>>(
+export function useServiceQuery<QueryType extends Query<unknown>>(
   boundedContext: QueryBoundedContext,
-  command: CommandType,
+  query: QueryType,
   options?: ServiceQueryOptions,
-): ServiceQuery<ResponseOf<CommandType>>;
+): ServiceQuery<ResponseOf<QueryType>>;
 export function useServiceQuery(
   asked: unknown,
   given?: unknown,
   options: ServiceQueryOptions = {},
 ): ServiceQuery<unknown> {
   const { queries } = useGlobalContext();
-  const query = queryOf(asked as QueryBoundedContext, given as Command<unknown>);
+  const query = queryOf(asked as QueryBoundedContext, given as Query<unknown>);
   const { key } = query;
   const enabled = options.enabled ?? true;
   // The query as the latest render wrote it.

@@ -2,6 +2,7 @@ import { restOperations, type Transport } from "@sincpro/client-framework";
 import {
   EntityPicker,
   entityView,
+  type FieldName,
   RecordScreen,
   Refused,
   RelatedList,
@@ -16,7 +17,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario, EscenarioRest } from "./support/escenario";
 import { movimientos, TABLAS } from "./support/movimientos";
-import { clientes, FACTURAS, facturas } from "./support/ventas";
+import { clientes, type Factura, FACTURAS, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/16 · Buscar dentro de un registro y elegir entre muchos",
@@ -39,7 +40,7 @@ const DE_GLOBEX = FACTURAS.filter((f) => f.customer_id === GLOBEX);
 function Cliente({
   columns = ["number", "state", "amount_total"],
 }: {
-  columns?: readonly string[];
+  columns?: readonly FieldName<Factura>[];
 }) {
   const cliente = useRecord(clientes, GLOBEX);
   if (cliente.status === "loading") return <Skeleton rows={4} label="Cargando" />;

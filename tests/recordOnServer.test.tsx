@@ -91,11 +91,18 @@ function FacturaPage({
   return (
     <Record identity={{ title: factura.record.number || "Nueva factura" }}>
       <Record.Paper>
-        {["state", "invoice_date", "payment", "card_reference", "notes", "created_at"].map(
-          (name) => (
-            <RecordField key={name} record={factura} name={name} />
-          ),
-        )}
+        {(
+          [
+            "state",
+            "invoice_date",
+            "payment",
+            "card_reference",
+            "notes",
+            "created_at",
+          ] as const
+        ).map((name) => (
+          <RecordField key={name} record={factura} name={name} />
+        ))}
       </Record.Paper>
     </Record>
   );

@@ -6,6 +6,7 @@ import type { ViewProps } from "@sincpro/web-composer";
 import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
 import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
+import { inSameView } from "@sincpro/web-framework/web/workspace/recordView";
 import { useToastIfAny } from "@sincpro/web-ui";
 
 /** `Record.Pager`'s props: where a record stands in the list it was opened from, and the way to
@@ -37,7 +38,7 @@ export function useNeighbours<T extends AnyRecord>(
       (moved) => {
         if (moved === null) return;
         trails.set(key, moved.trail);
-        const ref = entity.ref(moved.id);
+        const ref = inSameView(entity.ref(moved.id), resource);
         // In place, as Odoo's pager: the neighbour is not a step deeper, no crumb leads back.
         api.replace({ ...ref, params: { ...ref.params, [TRAIL_PARAM]: key } });
       },

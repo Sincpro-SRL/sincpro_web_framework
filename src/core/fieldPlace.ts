@@ -1,4 +1,4 @@
-import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
+import type { AnyRecord, FieldMeta, Fields, Meta } from "@sincpro/criteria";
 import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 
 /**
@@ -20,6 +20,44 @@ import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
  * value back together, the state and the refusal of a part were looked for under the wrong name —,
  * so what the server refused of `receipt/number` was said nowhere near it.
  */
+
+/** One value less deep: how far into what a record embeds a name is checked. */
+type Shallower = readonly [never, 0, 1];
+
+/** Records of their own, by themselves or in a page of them as the framework answers one. */
+type Many =
+  readonly unknown[] | { readonly items: readonly unknown[]; readonly count: unknown };
+
+/** A part of what a field embeds, by its path; none for a list, whose items are records. Past the
+ *  last depth it is any text after the path: a type that holds itself would never end. */
+type PartName<Name extends string, Held, Depth extends 0 | 1 | 2> = Held extends Many
+  ? never
+  : Held extends object
+    ? string extends keyof Held
+      ? never
+      : Depth extends 0
+        ? `${Name}.${string}`
+        : `${Name}.${FieldName<Held, Shallower[Depth]>}`
+    : never;
+
+/**
+ * The name of a field as every piece that takes one takes it: a field of the record, or a part of
+ * a value it embeds.
+ *
+ *     FieldName<Sale>            ->  "id" | "customer_id" | "receipt" | "receipt.number" | …
+ *     FieldName<T extends Fact>  ->  what every fact has: a template names those, whoever fills it
+ *     FieldName<AnyRecord>       ->  string: nobody said which ones it has
+ *
+ * Context: names were plain text, so `columns={["due_dat"]}` compiled and the list was drawn with an
+ * empty column. The record's type comes from its contract; a name it does not have is an error where
+ * it is written, and the ones it has are offered while writing.
+ */
+export type FieldName<T, Depth extends 0 | 1 | 2 = 2> = string extends keyof T
+  ? string
+  : | (keyof T & string)
+    | {
+        [Name in Fields<T>]-?: PartName<Name, NonNullable<T[Name]>, Depth>;
+      }[Fields<T>];
 
 /** The field of the record and the rest of the path: `receipt.number` → `receipt`, `number`. */
 function stepOf(name: string): { holder: string; part: string } {

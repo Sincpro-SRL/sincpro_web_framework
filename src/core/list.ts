@@ -17,6 +17,7 @@ import {
   type Sort,
 } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
 
 /**
  * What a chooser of SEVERAL is asked (composer's `pick` `question`): the entity's list opened to
@@ -55,12 +56,15 @@ export type ListDefinition<T extends AnyRecord = AnyRecord> = {
   /** The order it opens in, before anyone clicks a header. */
   order?: Sort;
   /** The fields shown, in order. */
-  columns?: readonly string[];
+  columns?: readonly FieldName<T>[];
+  /** The view its records open in (`defineView`): the list of what is to be posted, each one as
+   *  its journal entry. Without it, the entity's own. */
+  opens?: { ref(id: string): ResourceRef };
   /** The cuts it offers by name in the search bar. */
   filters?: readonly NamedFilter<T>[];
   /** The fields the search bar offers to look a typed text up in, in order — «Buscar Nombres:
    *  Excel». Without it, the ones the entity's search template names, else its display. */
-  facets?: readonly string[];
+  facets?: readonly FieldName<T>[];
   /** The faces it offers, the first one shown. */
   views?: readonly (
     | "table"
@@ -79,7 +83,7 @@ export type ListDefinition<T extends AnyRecord = AnyRecord> = {
     | "plan"
   )[];
   /** Grouped from the start — the server counts the groups. */
-  groupBy?: readonly GroupLevel[];
+  groupBy?: readonly GroupLevel<T>[];
   /**
    * How many groups of `groupBy`'s first level start open — each reading ONE page of what it
    * holds, so the ceiling stays. Without it every group starts closed: right for a million rows,
@@ -169,7 +173,7 @@ export function branchQuestion<T extends AnyRecord>(
 }
 
 /** One level of a grouping: by which field, and by which cut of time when it is a date. */
-export type GroupLevel = { field: string; grain?: Grain };
+export type GroupLevel<T = AnyRecord> = { field: FieldName<T>; grain?: Grain };
 
 /**
  * What `defineList` is told of a list: everything but its entity and what is made from its id.

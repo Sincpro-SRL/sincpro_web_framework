@@ -3,7 +3,7 @@
 import type { Entity } from "@sincpro/client-framework";
 import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
+import { fieldMetaOf, type FieldName, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { lineIdentityOf, lineKey } from "@sincpro/web-framework/core/lines";
 import { textOf, viewOf } from "@sincpro/web-framework/core/present";
 import { relatedOf } from "@sincpro/web-framework/core/related";
@@ -188,9 +188,9 @@ export type RecordLinesProps<T extends AnyRecord> = {
   entity?: Entity | undefined;
   /** The fields of a part shown, in this order. Without it, the ones declared for them
    *  (`presented(entity, { parts })`), or the model's. */
-  columns?: readonly string[];
+  columns?: readonly FieldName<T>[];
   /** The cells that are not plain text, by field name. */
-  cells?: Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
+  cells?: Readonly<Partial<Record<FieldName<T>, (row: T) => ReactNode>>>;
   /** The colour of each value of a choice of a row, over what the entities declared. */
   tones?: ChoiceTones<T> | undefined;
   /** The language its words are read in (`"es"`). */

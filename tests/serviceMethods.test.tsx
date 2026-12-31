@@ -10,10 +10,12 @@ import {
   Command,
   commandOf,
   configureProcess,
+  entity,
   operation,
   type OperationOptions,
   type OperationTransport,
   processChanges,
+  Query,
   type RemoteCommand,
   type RemoteOperation,
   TransportError,
@@ -131,7 +133,7 @@ test("a method of a client is the query: who answers, what is asked and with whi
   assert.deepEqual(queryOf(paymentsClient.due.read, { due_id: "c-7" }).models, ["Due"]);
   assert.throws(
     () => queryOf(async () => 1),
-    /A screen asks a method of a client \(clientOf\(…\)\), or a bounded context and its Command/,
+    /A screen asks a method of a client \(clientOf\(…\)\), or a bounded context and its Query/,
   );
 });
 
@@ -323,6 +325,77 @@ test("an action hands what it runs its gesture: one per record, the same until i
   await leave();
 });
 
+test("an action sends its operation on the record: by its client's method or as its entity declares it", async () => {
+  const { paymentsClient, asked } = paymentsOver(() => ({ receipt: "R-1" }));
+  const dues = entity("payments:due", {
+    model: "Due",
+    search: operation<{ criteria?: unknown }, { dues: { id: string }[] }>({
+      identity: "payments.QueryDues",
+      role: "search",
+      query: true,
+      entities: ["Due"],
+      targets: {},
+    }),
+    commands: { charge: operations.CommandChargeDue },
+  });
+  const action = (
+    props: Partial<RegisteredAction["props"]["current"]>,
+  ): RegisteredAction => ({
+    id: "charge",
+    marker: { current: null },
+    props: { current: { id: "charge", label: "Charge", ...props } },
+  });
+  let actions!: ActionRunner<{ id: string }>;
+  function Dues() {
+    actions = useActionRunner<{ id: string }>({
+      name: "Dues",
+      keyOf: (due) => due.id,
+      meta: null,
+      entity: dues,
+      record: true,
+    });
+    return null;
+  }
+  const sent: unknown[] = [];
+  const leave = await mounted(<Dues />, {
+    call: async (one, input) => {
+      sent.push([one.identity, input]);
+      return {} as never;
+    },
+  });
+  const press = async (props: Parameters<typeof action>[0]) => {
+    await act(async () => void (await actions.run(action(props), { id: "c-7" })));
+    return actions.runOf("charge", { id: "c-7" }).error as Error | null;
+  };
+
+  assert.equal(await press({ command: paymentsClient.due.charge }), null);
+  assert.equal(await press({ command: dues.operations.commands.charge }), null);
+  const charged = ["payments.CommandChargeDue", { due_id: "c-7" }];
+  assert.deepEqual(sent, [charged, charged]);
+  assert.equal(asked.length, 0, "it goes through the screen's operations, as its reads do");
+
+  // Another entity's, and nothing that says which one: it is not sent.
+  const block = operation<{ member_id: string }, null>({
+    identity: "members.CommandBlockMember",
+    role: "command",
+    query: false,
+    entities: ["Member"],
+    targets: { Member: "member_id" },
+  });
+  assert.match(
+    (await press({ command: block }))?.message ?? "",
+    /which acts on Member: neither/,
+  );
+  assert.equal(await press({ command: block, body: () => ({ member_id: "m-1" }) }), null);
+  assert.deepEqual(sent.at(-1), ["members.CommandBlockMember", { member_id: "m-1" }]);
+  // A function of one's own is a \`run\`, not a command.
+  assert.match(
+    (await press({ command: async () => 1 }))?.message ?? "",
+    /has nothing to run/,
+  );
+  await leave();
+});
+
 test("the application's own code answers the screen, and the screen does not change", async () => {
   class CashIsClosed extends Error {
     static readonly failureKind = "domain";
@@ -345,6 +418,34 @@ test("the application's own code answers the screen, and the screen does not cha
   assert.ok(charge.error instanceof CashIsClosed);
   assert.equal(asked.length, 0);
   await leave();
+});
+
+test("a screen that asks never writes: what may is refused, and says where it goes", async () => {
+  const { paymentsClient, paymentsBoundedContext, asked } = paymentsOver(() => ({
+    receipt: "R-1",
+  }));
+  const charge = { due_id: "c-7", amount: 60 };
+  // The compiler says it first; this is what a screen nobody checks is told.
+  assert.throws(
+    // @ts-expect-error — an operation that writes is no query
+    () => queryOf(paymentsClient.due.charge, charge),
+    /payments\.CommandChargeDue may write.*useServiceCommand.*ReadOnly/,
+  );
+  // @ts-expect-error — nor is it kept as one
+  assert.throws(() => queryKeyOf(paymentsClient.due.charge, charge), /may write/);
+
+  class CommandPay extends Command<string> {}
+  class QueryPanel extends Query<string> {}
+  assert.throws(
+    // @ts-expect-error — a Command of one's own that does not say it only reads
+    () => queryOf(paymentsBoundedContext, new CommandPay()),
+    /CommandPay may write.*class CommandPay extends Query/,
+  );
+  assert.equal(
+    queryOf(paymentsBoundedContext, new QueryPanel()).key,
+    "payments|QueryPanel|{}",
+  );
+  assert.equal(asked.length, 0);
 });
 
 test("prefetched on the server by its method, the screen finds it and asks nothing", async () => {
@@ -391,7 +492,13 @@ function useMistakesTheCompilerCatches() {
   // @ts-expect-error — what it requires is left out
   void charge.execute();
   void useServiceCommand(paymentsClient.readSummary).execute();
+  // A query may be run on a gesture too: «Look for it now».
+  void useServiceCommand(paymentsClient.due.read).execute({ due_id: "c-7" });
+  // @ts-expect-error — it would be charged when the screen opens, and again after each charge
+  useServiceQuery(paymentsClient.due.charge, { due_id: "c-7", amount: 60 });
   class CommandClose extends Command<string> {}
   void useServiceCommand(paymentsBoundedContext, CommandClose).execute(new CommandClose());
+  // @ts-expect-error — a Command of one's own that does not say it only reads
+  useServiceQuery(paymentsBoundedContext, new CommandClose());
 }
 void useMistakesTheCompilerCatches;

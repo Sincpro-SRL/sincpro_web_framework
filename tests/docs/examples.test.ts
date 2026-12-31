@@ -18,6 +18,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const out = join(root, "tests/docs/.examples");
 
 const RUNNABLE = [
+  "docs/levels.md",
   "docs/values-and-records.md",
   "docs/lists.md",
   "docs/records.md",

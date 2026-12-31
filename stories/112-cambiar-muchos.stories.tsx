@@ -29,7 +29,14 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const COLUMNAS = ["number", "customer_name", "state", "due_date", "payment", "notes"];
+const COLUMNAS = [
+  "number",
+  "customer_name",
+  "state",
+  "due_date",
+  "payment",
+  "notes",
+] as const;
 const CAMPOS: readonly AskField[] = ["notes", "due_date", "payment", "urgent"];
 
 function Facturas({ campos }: { campos: readonly AskField[] }) {

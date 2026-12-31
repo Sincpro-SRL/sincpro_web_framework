@@ -4,6 +4,7 @@ import {
   memoryTransport,
   operation,
   type OperationTransport,
+  Query,
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
@@ -21,7 +22,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Lo que una pantalla **lee** por un caso de uso —el saldo de un socio, que no es una lista ni un registro— se lee con `useServiceQuery(boundedContext, new QuerySaldo(socio), { follows })`: el Command es la consulta. Se ejecuta al montar, **otra vez cuando cambian sus valores** (otro socio), cuando cambia el contexto del proceso (otra empresa) y cuando alguien escribe en una entidad que sigue. Nunca muestra la respuesta de otros valores: otro socio empieza «leyendo». Las respuestas quedan en caché por consulta: dos pantallas con la misma consulta comparten un pedido, y volver a un socio ya leído lo muestra al instante. `useServiceCommand(boundedContext, CommandPagar)` es el de las **acciones**: se ejecuta cuando la persona aprieta.",
+          "Lo que una pantalla **lee** por un caso de uso —el saldo de un socio, que no es una lista ni un registro— se lee con `useServiceQuery(boundedContext, new QuerySaldo(socio), { follows })`: la clase dice que solo lee (`extends Query`), porque la pantalla la pide sola, las veces que haga falta. Se ejecuta al montar, **otra vez cuando cambian sus valores** (otro socio), cuando cambia el contexto del proceso (otra empresa) y cuando alguien escribe en una entidad que sigue. Nunca muestra la respuesta de otros valores: otro socio empieza «leyendo». Las respuestas quedan en caché por consulta: dos pantallas con la misma consulta comparten un pedido, y volver a un socio ya leído lo muestra al instante. `useServiceCommand(boundedContext, CommandPagar)` es el de las **acciones**: se ejecuta cuando la persona aprieta.",
       },
     },
   },
@@ -33,7 +34,7 @@ type Saldo = { member: string; balance: string };
 type Dependencies = { operations: OperationTransport };
 const { Feature } = servicesWith<Dependencies>();
 
-class QuerySaldo extends Command<Saldo> {
+class QuerySaldo extends Query<Saldo> {
   constructor(readonly member_id: string) {
     super();
   }

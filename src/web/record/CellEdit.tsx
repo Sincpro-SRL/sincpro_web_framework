@@ -3,7 +3,7 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { isPlaceOf } from "@sincpro/web-framework/core/relation";
-import { useRecord } from "@sincpro/web-framework/react/useRecord";
+import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
 import { EditNotices, UnsaidNotices } from "@sincpro/web-framework/web/record/EditNotices";
@@ -48,7 +48,8 @@ export function CellEdit<T extends AnyRecord>({
   as?: ((control: FieldControl) => ReactNode) | undefined;
   done: () => void;
 }) {
-  const reading = useRecord(entity, id);
+  // Named by a column or by the model, not by a screen: it is read as any record's.
+  const reading = useRecord(entity, id) as RecordReading<AnyRecord>;
   const { edit } = reading;
   const copy = frameworkCopy().record;
   const [asked, setAsked] = useState<readonly string[]>([]);

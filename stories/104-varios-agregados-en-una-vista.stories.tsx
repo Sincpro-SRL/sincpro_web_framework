@@ -55,7 +55,7 @@ function AccionesDelSocio() {
         label="Observar…"
         icon={ShieldAlert}
         when={(socio: Socio) => socio.situacion === "ACTIVO"}
-        command="observar"
+        command={socios.operations.commands.observar}
         ask={[{ name: "motivo", label: "Qué tiene que regularizar", required: true }]}
       />
       <Action
@@ -64,7 +64,7 @@ function AccionesDelSocio() {
         icon={ShieldCheck}
         primary
         when={(socio: Socio) => socio.situacion === "OBSERVADO"}
-        command="levantar"
+        command={socios.operations.commands.levantar}
       />
     </>
   );
@@ -78,14 +78,14 @@ function AccionesDeLaCuenta() {
         label="Desactivar"
         icon={UserX}
         when={(cuenta: Cuenta) => cuenta.estado === "HABILITADA"}
-        command="desactivar"
+        command={cuentas.operations.commands.desactivar}
       />
       <Action
         id="reactivar"
         label="Reactivar"
         icon={UserCheck}
         when={(cuenta: Cuenta) => cuenta.estado === "DESACTIVADA"}
-        command="reactivar"
+        command={cuentas.operations.commands.reactivar}
       />
     </>
   );
@@ -99,7 +99,7 @@ function RestablecerContrasena() {
       label="Restablecer contraseña"
       icon={KeyRound}
       when={(cuenta: Cuenta) => cuenta.clave === "PROPIA"}
-      command="restablecer"
+      command={cuentas.operations.commands.restablecer}
     />
   );
 }
