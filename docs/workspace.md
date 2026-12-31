@@ -205,6 +205,41 @@ Every level can be taken over:
 An application that mounts the composer itself hands its registry to `WorkspaceViewsProvider`, so
 its views know which lists have a view of their own.
 
+<a id="create-from-a-field"></a>
+
+### Creating who is not there
+
+An invoice is being loaded and its customer is not in the system. The field says so and offers to
+create it without leaving the invoice, as Odoo's `name_create` does. Story 133.
+
+| The field offers        | What it does                                                          | When                                                                     |
+| ----------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| «Create «Globex Sucre»» | stores it from its name and chooses it                                | the name is enough, and the server has answered that nobody is called so |
+| «Create and edit…»      | opens its form with the name written, and chooses it once it is saved | inside a workspace that holds a view of it                               |
+
+Both follow the rule of the «New» of the entity's list: the entity has a `create`, or the
+framework's `Edit`. Whether a name is enough is read off the hints a form reads: with a required
+field that has no default, only the form is offered. A rule only the server knows is its refusal:
+the person reads why, and the form opens to put it right.
+
+The new record holds what narrows the field. A contact created in a picker under
+`{ field: "customer_id", operator: "=", value: "C-4" }` is that customer's.
+
+A many2one offers it on its own. A many2many does where the application says so, because `Enter`
+takes its first row:
+
+```tsx
+const currencies = presented(generated.currencies, { create: false }); // chosen, never added to
+const labels = presented(generated.labels, { create: true }); // invented as they are needed
+
+<EntityPicker entity={customers} value={id} onChange={setId} create={false} />; // this field alone
+```
+
+Nothing is created from a line being written, a cell's popover or a window that asks
+(`OwnChooser`): the server answers later, when that line may be another. A holder of its own says
+how a form opens with `RecordOpeningProvider`: `create(entity, values, created)`, and `created` is
+told the key.
+
 <a id="a-screen-of-your-own"></a>
 
 ### A screen of your own as a view: `screenView`
@@ -227,6 +262,7 @@ export const generateDues = screenView({
 | `EntityTags`' «Search more…»     | the entity's list, to choose several     | not offered                  |
 | A search bar's «Search more…»    | the same lists                           | not offered                  |
 | The chosen record, a related one | opens where the workspace puts it        | a value                      |
+| «Create and edit…» in a picker   | the new record's form                    | not offered                  |
 | «Add» on a one2many              | the new record's form                    | not offered                  |
 | A key pressed in it              | is the view's (web-ui's `ShortcutScope`) | is everybody's               |
 

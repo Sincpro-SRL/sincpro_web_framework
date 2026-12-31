@@ -8,7 +8,7 @@ import {
   WITH_PARAM,
 } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { canCreate } from "@sincpro/web-framework/core/edit";
+import { canCreate, isBornByEdit } from "@sincpro/web-framework/core/edit";
 import { fieldErrorsOf } from "@sincpro/web-framework/core/explain";
 import {
   type FieldState,
@@ -19,7 +19,6 @@ import { lineIdentityOf } from "@sincpro/web-framework/core/lines";
 import { missingOf } from "@sincpro/web-framework/core/missing";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import {
-  isBornByEdit,
   RecordSession,
   type RecordSnapshot,
   type RecordState,
@@ -47,6 +46,9 @@ export type Editing = {
   values: AnyRecord;
   changed: AnyRecord;
   dirty: boolean;
+  /** It is new and was opened with values — the name typed in a picker, the customer it is added
+   *  to —: it can be stored before anything is typed. */
+  startsWritten: boolean;
   /** Whether leaving now would lose something: what was typed, a file on its way (`hold`), one
    *  that did not get there (`notSent`). */
   unsaved: boolean;
@@ -164,6 +166,7 @@ function editingOf<T extends AnyRecord>(
     values,
     changed,
     dirty: isDirty,
+    startsWritten: session.startsWritten,
     unsaved: isDirty || now.sending.length > 0 || now.unsent.size > 0,
     key: String(now.sitting),
     set: session.set,

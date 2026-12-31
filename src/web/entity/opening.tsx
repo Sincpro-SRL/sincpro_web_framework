@@ -46,13 +46,16 @@ export type RecordOpening = {
   /** «Buscar más…» for several — a many2many: the same list opened to choose MANY, answering a
    *  `Selection` (what was ticked, or every record it matches). Without it, `choose` adds one. */
   chooseMany?: Chooser<Selection>;
-  /** «Agregar» on a one2many: the form of a new record of `entity`, starting with `values`
-   *  (the key that points back here), opened where it answers; `created` once it exists.
-   *  Without it a record's one2many only reads. */
-  create?: (entity: Entity, values: AnyRecord, created: () => void) => void;
+  /** The form of a new record of `entity`, starting with `values`, opened where it answers:
+   *  `created` is told its key once it exists. «Agregar» on a one2many (the key that points back
+   *  here) and «Crear y editar…» in a picker (the name that was typed). Without it a record's
+   *  one2many only reads, and a picker creates only what its name alone makes. */
+  create?: (entity: Entity, values: AnyRecord, created: (id: string) => void) => void;
 };
 
 const Opening = createContext<RecordOpening | null>(null);
+/** Whether the pickers here answer at once or not at all (`OwnChooser`). */
+const Apart = createContext(false);
 
 /** Says how the records shown under it open. */
 export function RecordOpeningProvider({
@@ -69,7 +72,8 @@ export function RecordOpeningProvider({
  * Where a picker brings its own chooser instead of the workspace's: a line being written, a cell's
  * popover, a window that asks. The workspace opens its chooser OUTSIDE them — a row commits when
  * the focus leaves it, a modal layer makes everything outside it inert —, so the answer would
- * land nowhere. Opening a chosen record is still the workspace's.
+ * land nowhere. For the same reason nothing is created from one: the server answers later, when
+ * the line may be another. Opening a chosen record is still the workspace's.
  */
 export function OwnChooser({ children }: { children: ReactNode }) {
   const opening = useContext(Opening);
@@ -78,7 +82,16 @@ export function OwnChooser({ children }: { children: ReactNode }) {
     const { choose: _one, chooseMany: _many, ...kept } = opening;
     return kept;
   }, [opening]);
-  return <Opening.Provider value={own}>{children}</Opening.Provider>;
+  return (
+    <Apart.Provider value={true}>
+      <Opening.Provider value={own}>{children}</Opening.Provider>
+    </Apart.Provider>
+  );
+}
+
+/** Whether the pickers here bring their own chooser and create nothing (`OwnChooser`). */
+export function useOwnChooser(): boolean {
+  return useContext(Apart);
 }
 
 /** How a record opens from here; `null` when nobody said: then it is a value, not a door. */

@@ -19,6 +19,9 @@ export type Lookup = {
    *  options are filtered where they are. */
   searchable: boolean;
   loading: boolean;
+  /** The options are the server's answer to what is typed: neither being typed nor asked. Until
+   *  then, that nobody is called so is not known. */
+  answered: boolean;
   hasMore: boolean;
   more: () => void;
   /** The chosen record as a choice, whether or not it is among `options`. */
@@ -181,6 +184,7 @@ export function useLookup<T extends AnyRecord>(
     search: listing.search,
     searchable: listing.meta?.search != null,
     loading: listing.status === "loading",
+    answered: listing.status === "ready" && !listing.isTyping,
     hasMore: listing.hasMore,
     more: listing.more,
     chosen: known,

@@ -15,9 +15,11 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   carriedOf,
   changesOf,
+  createdKeyOf,
   creationOf,
   defaultsOf,
   editedOf,
+  isBornByEdit,
   nothingOf,
   withTargetsOf,
 } from "@sincpro/web-framework/core/edit";
@@ -150,12 +152,6 @@ const newRecordOf = (
   ...carried,
 });
 
-/** Whether a new record is stored by `Edit` under a key minted here. sincpro_framework's `Edit`
- *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
- *  give) is still created through `create`. */
-export const isBornByEdit = (entity: Entity, meta: Meta | null): boolean =>
-  entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
-
 /**
  * One record opened in a screen: read, typed over, previewed, kept as a draft and stored.
  *
@@ -277,6 +273,13 @@ export class RecordSession<T extends AnyRecord> {
 
   private get isNew(): boolean {
     return this.given !== null && this.id === "";
+  }
+
+  /** Whether it is new and its reference gave it values: the name typed in a picker, the customer it
+   *  is added to. Not one that took the place of another just stored (`saveAndNew`): that one waits
+   *  to be written. */
+  get startsWritten(): boolean {
+    return this.isNew && this.start !== undefined && this.carried === NOTHING;
   }
 
   private get meta(): Meta | null {
@@ -846,11 +849,7 @@ export class RecordSession<T extends AnyRecord> {
       const answer = await operations.call<unknown>(creator, body, { idempotencyKey });
       this.retries.settle(null);
       if (!this.isOpen()) return true;
-      const said =
-        typeof answer === "object" && answer !== null ? (answer as AnyRecord) : null;
-      const made = said?.[keyFieldOf(this.meta)];
-      const isKnown = typeof made === "string" || typeof made === "number";
-      landing(own, isKnown ? String(made) : null, answer);
+      landing(own, createdKeyOf(this.meta, answer), answer);
       return true;
     } catch (error) {
       this.retries.settle(error);

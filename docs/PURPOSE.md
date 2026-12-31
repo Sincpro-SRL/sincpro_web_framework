@@ -77,7 +77,7 @@ it is asked changes:
 - **To choose a record** (many2one, «share with», ⌘K): it opens with the **first 10 in the
   entity's order**, and while typing it asks the server (`useLookup` + `Picker onSearch`). The
   chosen one keeps its name even if it is not among the ten. «Buscar más…» opens the whole list to
-  choose from (`api.pick`).
+  choose from (`api.pick`), and who is not there is created from the field itself.
 - **In a table**: with **Enter**, never on every key. The bar offers «Buscar «X»» first (the
   template), unless the model reads what was typed as a question of its own — an operator
   («total <= 1000»), an enum value («pagada»), the name of a field —: then that goes first and the

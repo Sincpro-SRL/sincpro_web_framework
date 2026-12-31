@@ -86,6 +86,14 @@ export function carriedOf(meta: Meta | null | undefined, values: AnyRecord): Any
   );
 }
 
+/** Whether a new record is stored by `Edit` under a key minted here. sincpro_framework's `Edit`
+ *  names a record by `id`; a model keyed by another field (an invoice's number, the server's to
+ *  give) is still created through `create`. */
+export const isBornByEdit = (
+  entity: { operations: { edit?: unknown } },
+  meta: Meta | null | undefined,
+): boolean => entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
+
 /**
  * Whether a new record of `entity` can be stored: by its `create`, or by sincpro_framework's
  * `Edit` under a key the client mints (`newEntityId`) — `Edit` names a record by `id`, so only a
@@ -99,8 +107,14 @@ export function canCreate(
   entity: { operations: { edit?: unknown; commands?: { create?: unknown } } },
   meta: Meta | null | undefined,
 ): boolean {
-  if (entity.operations.commands?.create !== undefined) return true;
-  return entity.operations.edit !== undefined && keyFieldOf(meta) === "id";
+  return entity.operations.commands?.create !== undefined || isBornByEdit(entity, meta);
+}
+
+/** The key a `create` answered for the record it made; `null` when it did not say it. */
+export function createdKeyOf(meta: Meta | null | undefined, answer: unknown): string | null {
+  if (typeof answer !== "object" || answer === null) return null;
+  const made = (answer as AnyRecord)[keyFieldOf(meta)];
+  return typeof made === "string" || typeof made === "number" ? String(made) : null;
 }
 
 /**

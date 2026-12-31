@@ -146,7 +146,8 @@ function chooserRefIn(
  * The fields of a view open their records in the workspace: a modal over this surface by
  * default, beside it from inside a modal, «Buscar más…» as the list that answers — the named
  * list's own view when the picker chooses from one the workspace holds, else the entity's —, and
- * a one2many's «Agregar» as the new record's form that answers once it exists.
+ * a one2many's «Agregar» and a picker's «Crear y editar…» as the new record's form that answers
+ * once it exists.
  */
 function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode }) {
   usePhone(api); // the places follow the mode: on a phone, no side panel and no window
@@ -180,7 +181,11 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
           },
         ),
       create: (entity, values, created) =>
-        api.pick(entity.newRef(values), () => created(), answering),
+        api.pick(
+          entity.newRef(values),
+          (ref) => ref.id === undefined || created(ref.id),
+          answering,
+        ),
     };
   }, [api, targets, views]);
   // «Buscar más…» in the view's search bars: the same choosers, named by the framework's book.

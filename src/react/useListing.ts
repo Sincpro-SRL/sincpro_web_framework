@@ -64,6 +64,8 @@ export type Listing<T, O extends EntityOperations = EntityOperations> = {
   reload: () => void;
   /** What was typed in the search box. */
   text: string;
+  /** It was typed since the last pause: the rows still answer what was in the box before. */
+  isTyping: boolean;
   /** Debounced: a request per pause, not per keystroke. `now` asks at once — an explicit
    *  Enter does not wait for a pause. */
   search: (text: string, options?: { now?: boolean }) => void;
@@ -264,6 +266,7 @@ export function useListing<
     paging,
     ...drawn,
     text,
+    isTyping: text !== narrowing.text,
     selection: narrowing.selection,
     order: narrowing.order,
     pinned: narrowing.pinned,
