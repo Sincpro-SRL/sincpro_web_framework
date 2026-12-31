@@ -215,6 +215,8 @@ export const EmpiezaDondeLaAccionDiceYExplicaCadaCampo: Story = {
       "aria-selected",
       "false",
     );
+    // Nothing is left to answer: the cursor is in the first field that may be changed.
+    await expect(dialog.getByRole("button", { name: /Miembro/ })).toHaveFocus();
     // Untouched, the role goes as it started: «Miembro».
     await userEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
     await expect(
@@ -243,7 +245,11 @@ export const UnMotivoObligatorioEsperaLaRespuesta: Story = {
     // Empty, it cannot go — and the dialog says what is missing, never the server's 422.
     await expect(dialog.getByRole("button", { name: "Confirmar" })).toBeDisabled();
     await expect(dialog.getByText("Falta: Motivo.")).toBeVisible();
-    await userEvent.type(dialog.getByRole("textbox", { name: /Motivo/ }), "Deuda pendiente");
+    // The cursor is where the answer goes: it is written without looking for the field.
+    await waitFor(() =>
+      expect(dialog.getByRole("textbox", { name: /Motivo/ })).toHaveFocus(),
+    );
+    await userEvent.keyboard("Deuda pendiente");
     await expect(dialog.queryByText("Falta: Motivo.")).toBeNull();
     await userEvent.click(dialog.getByRole("button", { name: "Confirmar" }));
     await expect(

@@ -43,13 +43,15 @@ export function Fields({
   const first =
     writable.find((name) => isEmptyField(reading.meta, name, reading.edit.values)) ??
     writable[0];
-  // The next one of a pile is written without the hand leaving the keyboard: the cursor goes to
-  // the first field left to fill — what it took from the one before is filled already.
+  const { isNew } = reading;
+  // A new record is opened to be written, and the next one of a pile without the hand leaving the
+  // keyboard: the cursor goes to the first field left to fill — what it was opened with, or took
+  // from the one before, is filled already. One that exists is opened to be looked at.
   useEffect(() => {
-    if (first === undefined || cursorFor.current === screen.stored) return;
+    if (!isNew || first === undefined || cursorFor.current === screen.stored) return;
     cursorFor.current = screen.stored;
     goToField(mark.current?.closest("article") ?? null, first);
-  }, [cursorFor, screen.stored, first]);
+  }, [isNew, cursorFor, screen.stored, first]);
   const { meta, locale } = reading;
   const named =
     title !== undefined &&
@@ -57,7 +59,7 @@ export function Fields({
     fieldLabelOf(meta, shown[0]!, locale) === title;
   return (
     <>
-      {screen.stored === 0 ? null : <span ref={mark} hidden />}
+      {isNew ? <span ref={mark} hidden /> : null}
       <FormSection columns={state.columns} title={title} hint={hint}>
         {shown.map((name) => {
           const own = controls?.[name];

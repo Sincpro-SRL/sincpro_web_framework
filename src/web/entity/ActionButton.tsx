@@ -1,9 +1,11 @@
 "use client";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { isEmptyValue } from "@sincpro/web-framework/core/emptyValue";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import { AskFields, type AskForm, unansweredOf } from "@sincpro/web-framework/web/entity/ask";
 import type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
 import { Refused } from "@sincpro/web-framework/web/Refused";
+import { useCursorOnOpen } from "@sincpro/web-framework/web/useCursorOnOpen";
 import { Button, Dialog, FormSection } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";
 
@@ -86,6 +88,9 @@ export function AskDialog<Answer>({
   const rehearsing = action.rehearse !== undefined;
   // A required answer left empty keeps it from running — the server would only refuse it.
   const unanswered = unansweredOf(form, values);
+  const written = form.fields.filter((one) => !one.labelled);
+  const first = written.find((one) => isEmptyValue(values[one.name])) ?? written[0];
+  const asked = useCursorOnOpen<HTMLDivElement>(first?.name);
   const confirm = async () => {
     if (unanswered.length > 0) return;
     if (rehearsing && action.rehearsal === null) {
@@ -122,20 +127,22 @@ export function AskDialog<Answer>({
       }
     >
       {action.error === null ? null : <Refused error={action.error} />}
-      <FormSection>
-        <AskFields
-          fields={form.fields}
-          values={values}
-          set={(name, next) => {
-            setValues((now) => ({ ...now, [name]: next }));
-            // What the dry run said was about the values before this one. A refusal stays until it
-            // is sent again: an amount says its value as the cursor leaves it, which is as
-            // «Confirmar» is pressed, and taking the notice away then moved the button from under
-            // the pointer — it had to be pressed twice.
-            if (action.rehearsal !== null) action.reset();
-          }}
-        />
-      </FormSection>
+      <div ref={asked}>
+        <FormSection>
+          <AskFields
+            fields={form.fields}
+            values={values}
+            set={(name, next) => {
+              setValues((now) => ({ ...now, [name]: next }));
+              // What the dry run said was about the values before this one. A refusal stays until it
+              // is sent again: an amount says its value as the cursor leaves it, which is as
+              // «Confirmar» is pressed, and taking the notice away then moved the button from under
+              // the pointer — it had to be pressed twice.
+              if (action.rehearsal !== null) action.reset();
+            }}
+          />
+        </FormSection>
+      </div>
       {action.rehearsal === null ? null : <p className="text-ink">{action.rehearsal.text}</p>}
     </Dialog>
   );

@@ -30,7 +30,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Treinta comprobantes sobre el escritorio, y para cada uno había que guardar, volver a la lista y apretar «Nuevo». **`saveAndNew`** pone «Guardar y nuevo» al lado de «Guardar» mientras el registro no existe: guarda éste, dice cuál fue —con «Abrir» por si había algo más que hacerle— y deja el siguiente en su lugar, con el cursor en lo primero que falta escribir. Una función dice con qué empieza el siguiente a partir del que se guardó: `(factura) => ({ customer_id: factura.customer_id })`. Lo que trae de la anterior nunca es cuál era: ni su número ni su versión, aunque la función los devuelva; y si la función falla, la que se guardó ya está guardada y se dice. Con la tecla, el monto en el que quedó el cursor entra como si se hubiera salido de él. Lo que el servidor rechaza se queda como estaba, y un registro que otro campo pidió no lo ofrece: ahí se espera ése, no una pila.",
+          "Treinta comprobantes sobre el escritorio, y para cada uno había que guardar, volver a la lista y apretar «Nuevo». **`saveAndNew`** pone «Guardar y nuevo» al lado de «Guardar» mientras el registro no existe: guarda éste, dice cuál fue —con «Abrir» por si había algo más que hacerle— y deja el siguiente en su lugar, con el cursor en lo primero que falta escribir, como la primera al abrirse. Una función dice con qué empieza el siguiente a partir del que se guardó: `(factura) => ({ customer_id: factura.customer_id })`. Lo que trae de la anterior nunca es cuál era: ni su número ni su versión, aunque la función los devuelva; y si la función falla, la que se guardó ya está guardada y se dice. Con la tecla, el monto en el que quedó el cursor entra como si se hubiera salido de él. Lo que el servidor rechaza se queda como estaba, y un registro que otro campo pidió no lo ofrece: ahí se espera ése, no una pila.",
       },
     },
   },
@@ -130,7 +130,15 @@ function App({
   );
 }
 
+const TELEFONO = {
+  viewport: {
+    options: {
+      telefono: { name: "Teléfono", styles: { width: "390px", height: "844px" } },
+    },
+  },
+};
 const NUEVA = facturas.newRef();
+const UNA_QUE_EXISTE = facturas.ref("F-2026-0064");
 const LISTA_DE_CLIENTES = clientes.ref();
 
 /** El botón que se ve: en un teléfono hay otro, escondido en el escritorio. */
@@ -150,11 +158,10 @@ async function conLaTecla(canvas: ReturnType<typeof within>) {
   await userEvent.keyboard(`{${mando!}>}{Shift>}s{/Shift}{/${mando!}}`);
 }
 
-/** La siguiente empieza en «Cliente», que abre su lista: se la cierra para ver el resto. */
-async function cerrarLaLista(canvas: ReturnType<typeof within>) {
+/** Una nueva espera con el cursor en «Cliente», y su lista cerrada: se abre al escribir. */
+async function esperaEnElCliente(canvas: ReturnType<typeof within>) {
   await waitFor(async () => expect(await cliente(canvas)).toHaveFocus());
-  await userEvent.keyboard("{Escape}");
-  await canvas.findByRole("heading", { level: 1 });
+  await expect(within(document.body).queryByRole("listbox")).toBeNull();
 }
 
 async function elegir(canvasElement: HTMLElement, nombre: RegExp) {
@@ -170,6 +177,7 @@ export const UnaTrasOtra: Story = {
     const canvas = within(canvasElement);
     const pagina = within(canvasElement.ownerDocument.body);
     await step("la primera se guarda y dice cuál fue", async () => {
+      await esperaEnElCliente(canvas);
       await elegir(canvasElement, /Globex Bolivia/);
       await userEvent.type(await notas(canvas), "La primera");
       await userEvent.click(visible(canvas, "Guardar y nuevo")!);
@@ -279,6 +287,31 @@ export const ElMontoEscritoAlFinal: Story = {
   },
 };
 
+/** Dónde quedaría el cursor, dado el tiempo que tarda en llegar. */
+async function cursorEnLaFicha(canvasElement: HTMLElement) {
+  await notas(within(canvasElement));
+  await new Promise((listo) => setTimeout(listo, 300));
+  return canvasElement.querySelector("article :focus");
+}
+
+/** Una que ya existe se abre para mirarla: lo que se teclea de paso no la cambia. */
+export const UnaQueExisteSeMira: Story = {
+  render: () => <App abre={UNA_QUE_EXISTE} />,
+  play: async ({ canvasElement }) => {
+    await expect(await cursorEnLaFicha(canvasElement)).toBeNull();
+  },
+};
+
+/** En un teléfono el cursor trae el teclado, y tapa media ficha: lo pone la persona. */
+export const EnElTelefono: Story = {
+  parameters: TELEFONO,
+  globals: { viewport: { value: "telefono", isRotated: false } },
+  render: () => <App abre={NUEVA} />,
+  play: async ({ canvasElement }) => {
+    await expect(await cursorEnLaFicha(canvasElement)).toBeNull();
+  },
+};
+
 /** La factura se guardó: que la función falle es de la aplicación, y no invita a guardar otra vez. */
 export const SiLaFuncionFalla: Story = {
   render: () => <App abre={NUEVA} ficha={ConUnaFuncionQueFalla} />,
@@ -299,7 +332,7 @@ export const SiLaFuncionFalla: Story = {
       await userEvent.type(await notas(canvas), "Una sola vez");
       await userEvent.click(visible(canvas, "Guardar y nuevo")!);
       await expect(await pagina.findByText("Guardado · F-2026-0065")).toBeVisible();
-      await cerrarLaLista(canvas);
+      await esperaEnElCliente(canvas);
       await waitFor(async () => expect(await notas(canvas)).toHaveValue(""));
       await expect(visible(canvas, "Guardar")).toBeUndefined();
       await expect(creadas).toHaveLength(1);

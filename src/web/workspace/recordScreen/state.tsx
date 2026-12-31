@@ -48,9 +48,9 @@ export type ScreenState = {
    *  default content have the bar in the rail, and what its next stage asks at the top of the
    *  paper. */
   staged: StagesProps | undefined;
-  /** For which record of a pile (`screen.stored`) the cursor was already put in its first field
-   *  to fill: the first `Fields` drawn takes it. */
-  cursorFor: { current: number };
+  /** For which new record (`screen.stored`: how many of a pile were stored before it) the cursor was
+   *  already put in its first field to fill: the first `Fields` drawn takes it. `null`, for none. */
+  cursorFor: { current: number | null };
   page: string | undefined;
   setPage: (page: string) => void;
   /** How many columns the form takes where it is mounted. */

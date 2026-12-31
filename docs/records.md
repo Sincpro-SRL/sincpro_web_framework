@@ -389,6 +389,14 @@ const uploads = useUploads({ entity: "gallery:album", id: album.id, field: "phot
 />;
 ```
 
+### Where the cursor is when it opens
+
+A new record is opened to be written: the cursor waits in the first field left to fill — what it was
+opened with is filled already — with nothing to set. One that exists is opened to be looked at, and
+the cursor does not enter it: a letter typed in passing would change it. On a phone neither has it,
+for the keyboard would come over what there is to read. A window that asks —`ask`, «Change one
+datum…», «Save this view…»— waits in the first answer left to give. Stories 57 and 125.
+
 ### A pile of them, one after another
 
 Thirty receipts on the desk are thirty times «Save», back to the list, «New». `saveAndNew` puts

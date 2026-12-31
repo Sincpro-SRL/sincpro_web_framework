@@ -107,7 +107,10 @@ export const GuardarYVolverAPoner: Story = {
     const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
     // Nothing of the panel is left over the window.
     await waitFor(() => expect(page.queryByText("Búsqueda avanzada…")).toBeNull());
-    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Las pagadas");
+    await waitFor(() =>
+      expect(ventana.getByRole("textbox", { name: "Nombre" })).toHaveFocus(),
+    );
+    await userEvent.keyboard("Las pagadas");
     await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(page.queryByRole("dialog", { name: /Guardar/ })).toBeNull());
     // Off, the list is whole again; the view puts it back.

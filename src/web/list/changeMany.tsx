@@ -14,6 +14,7 @@ import {
   useAskFormOf,
 } from "@sincpro/web-framework/web/entity/ask";
 import { BatchProgress } from "@sincpro/web-framework/web/list/BatchProgress";
+import { useCursorOnOpen } from "@sincpro/web-framework/web/useCursorOnOpen";
 import {
   Button,
   Checkbox,
@@ -110,6 +111,7 @@ function ChangeMany<T extends AnyRecord, Operations extends EntityOperations>({
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [emptied, setEmptied] = useState(false);
   const field = asked.find((one) => one.name === name);
+  const around = useCursorOnOpen<HTMLDivElement>(asked.length === 1 ? name : "field");
   if (field === undefined) return null;
   const typed = values[name];
   const value = emptied
@@ -151,11 +153,11 @@ function ChangeMany<T extends AnyRecord, Operations extends EntityOperations>({
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div ref={around} className="flex flex-col gap-4">
         {batch.running || result !== null ? null : (
           <FormSection columns={1}>
             {asked.length === 1 ? null : (
-              <Field label={copy.changeField}>
+              <Field name="field" label={copy.changeField}>
                 <Select
                   value={name}
                   options={asked.map((one) => ({ value: one.name, label: one.label }))}

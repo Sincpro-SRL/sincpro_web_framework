@@ -11,6 +11,7 @@ import {
 import { useFramework } from "@sincpro/web-framework/react/context";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { Refused } from "@sincpro/web-framework/web/Refused";
+import { useCursorOnOpen } from "@sincpro/web-framework/web/useCursorOnOpen";
 import { Button, Checkbox, Dialog, Field, type MenuGroup, TextInput } from "@sincpro/web-ui";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
@@ -165,6 +166,7 @@ function SaveView({
   const [name, setName] = useState("");
   const [initial, setInitial] = useState(false);
   const { busy, failure, run } = useWriting();
+  const asked = useCursorOnOpen<HTMLFormElement>("name");
   const named = name.trim();
   const replaces = withView(views, { name: named } as SavedView).length === views.length;
   const save = () => {
@@ -188,13 +190,14 @@ function SaveView({
       }
     >
       <form
+        ref={asked}
         className="flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           save();
         }}
       >
-        <Field label={copy.list.viewName}>
+        <Field name="name" label={copy.list.viewName}>
           <TextInput value={name} onChange={setName} />
         </Field>
         <Checkbox checked={initial} onChange={setInitial} label={copy.list.viewInitial} />

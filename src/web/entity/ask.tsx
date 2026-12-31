@@ -268,6 +268,7 @@ export function AskFields({
         ) : (
           <Field
             key={field.name}
+            name={field.name}
             label={field.label}
             required={field.required}
             hint={field.hint}
