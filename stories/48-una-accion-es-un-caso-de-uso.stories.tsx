@@ -6,7 +6,7 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import { FrameworkProvider, ServiceButton, textOf, useRecord } from "@sincpro/web-framework";
+import { GlobalContext, ServiceButton, textOf, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -134,11 +134,11 @@ function Invoice({ number, app }: { number: string; app: Application }) {
 function Screen({ number }: { number: string }) {
   const app = useMemo(application, []);
   return (
-    <FrameworkProvider metas={MODELOS} operations={app.screens} entities={[facturas]}>
+    <GlobalContext metas={MODELOS} operations={app.screens} entities={[facturas]}>
       <div className="p-4">
         <Invoice number={number} app={app} />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

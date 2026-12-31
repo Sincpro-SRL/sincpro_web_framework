@@ -254,7 +254,7 @@ export function entityConversationSource(
             for (const file of message.files) {
               if (options.files === undefined)
                 throw new Error(
-                  `${entity.model}'s conversation received a file and has no uploads: give the FrameworkProvider its uploads and transport`,
+                  `${entity.model}'s conversation received a file and has no uploads: give the GlobalContext its uploads and transport`,
                 );
               const published = await sendFile(
                 options.files.transport,

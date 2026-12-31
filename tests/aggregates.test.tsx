@@ -15,12 +15,12 @@ import {
   type Aggregates,
   type AggregatesOutcome,
   AggregatesProvider,
-  FrameworkProvider,
+  GlobalContext,
   type RecordReading,
   useAggregate,
   useAggregates,
   useAggregatesContext,
-  useFramework,
+  useGlobalContext,
   useJoinedAggregate,
   useRecord,
 } from "@sincpro/web-framework";
@@ -71,9 +71,9 @@ async function mounted(screen: ReactNode, server = servidorDeLaVenta()) {
     act(() =>
       root.render(
         <StrictMode>
-          <FrameworkProvider operations={operations} metas={metasOfTables(server.tables)}>
+          <GlobalContext operations={operations} metas={metasOfTables(server.tables)}>
             {children}
-          </FrameworkProvider>
+          </GlobalContext>
         </StrictMode>,
       ),
     );
@@ -298,7 +298,7 @@ test("one use case stores them all: both or neither, and what was typed is not l
   const server = servidorDeLaVenta();
   const seen: { now?: Aggregates<Records> } = {};
   function Screen() {
-    const { operations } = useFramework();
+    const { operations } = useGlobalContext();
     seen.now = useAggregates<Records>(
       {
         venta: { entity: ventas, resource: VENTA },

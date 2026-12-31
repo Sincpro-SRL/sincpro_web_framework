@@ -5,7 +5,7 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { addManyOf, writtenLine } from "@sincpro/web-framework/core/lines";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useEntityFor, useFramework } from "@sincpro/web-framework/react/context";
+import { useEntityFor, useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import type { LatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
@@ -27,7 +27,7 @@ export function useAddMany(
   newLine: () => AnyRecord,
   asked: LinesLook["addMany"],
 ): (() => void) | undefined {
-  const { metas, operations } = useFramework();
+  const { metas, operations } = useGlobalContext();
   const toast = useToastIfAny();
   const chooseMany = useRecordOpening()?.chooseMany;
   const field = isWritten ? addManyOf(definition, declared, asked) : undefined;

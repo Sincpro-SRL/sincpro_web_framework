@@ -3,8 +3,8 @@ import {
   Action,
   entityView,
   RecordScreen,
-  SincproApp,
   useRelatedRecords,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import {
@@ -138,7 +138,7 @@ function App({
     <ViewStyleProvider value="modern">
       <FormStyleProvider value="sections">
         <div className="flex h-dvh min-h-0 flex-col bg-ground">
-          <SincproApp
+          <UserWorkspace
             operations={operations}
             views={views}
             entities={[socios, cuentas, cobros]}

@@ -8,12 +8,12 @@ import {
 import {
   Action,
   entityView,
-  FrameworkProvider,
+  GlobalContext,
   RecordField,
   RecordScreen,
   Refused,
-  SincproApp,
   useRecord,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import {
   Block,
@@ -181,7 +181,7 @@ function App({
     <ViewStyleProvider value="modern">
       <FormStyleProvider value="dense">
         <div data-testid="ventana" className="flex h-dvh min-h-0 flex-col bg-ground">
-          <SincproApp
+          <UserWorkspace
             operations={operations}
             views={views}
             entities={[socios, cuentas]}
@@ -423,7 +423,7 @@ function DeAUno() {
     [servidor],
   );
   return (
-    <FrameworkProvider operations={operations} metas={metasOfTables(servidor.tables)}>
+    <GlobalContext operations={operations} metas={metasOfTables(servidor.tables)}>
       <div className="flex max-w-xl flex-col gap-3">
         <UnSocio id={id} />
         <div>
@@ -432,7 +432,7 @@ function DeAUno() {
           </Button>
         </div>
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

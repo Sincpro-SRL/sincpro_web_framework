@@ -4,6 +4,7 @@ import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { EntityList } from "@sincpro/web-framework/web/list/EntityList";
 import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
+import { OpensOnPage } from "@sincpro/web-framework/web/workspace/page";
 import { useViewApi } from "@sincpro/web-framework/web/workspace/view";
 import type { ReactNode } from "react";
 
@@ -39,7 +40,11 @@ function ListScreenRoot<
   Operations extends EntityOperations = EntityOperations,
 >(props: ListScreenProps<T, Operations>) {
   const api = useViewApi("ListScreen", props.api);
-  return <EntityList<T, Operations> {...props} api={api} />;
+  return (
+    <OpensOnPage api={api}>
+      <EntityList<T, Operations> {...props} api={api} />
+    </OpensOnPage>
+  );
 }
 
 /** The view's list, by parts — `EntityList`'s parts, under the screen's name. */

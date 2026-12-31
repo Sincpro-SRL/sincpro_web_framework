@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { changeFeed, configureProcess } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import {
-  FrameworkProvider,
+  GlobalContext,
   type Listing,
   type TreeBranches,
   useListing,
@@ -65,13 +65,13 @@ async function broken(seed: number): Promise<string | null> {
   let operations = service.operations();
   const draw = () =>
     root.render(
-      <FrameworkProvider
+      <GlobalContext
         operations={operations}
         changes={changes}
         metas={{ [imports.key]: importMeta }}
       >
         <Screen />
-      </FrameworkProvider>,
+      </GlobalContext>,
     );
   const settled = () => new Promise((done) => setImmediate(done));
   const after = async (gesture: () => void) => {

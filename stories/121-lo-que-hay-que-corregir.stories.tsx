@@ -11,7 +11,7 @@ import {
   entityView,
   RecordField,
   RecordScreen,
-  SincproApp,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import { Record } from "@sincpro/web-ui";
@@ -231,7 +231,7 @@ function App({
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         views={views}
         entities={[compras, proveedores]}

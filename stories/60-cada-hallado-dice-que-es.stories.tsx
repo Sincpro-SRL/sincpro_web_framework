@@ -1,7 +1,7 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { Composer, useWorkspace } from "@sincpro/web-composer";
 import { createRegistry } from "@sincpro/web-composer/domain";
-import { entityView, FrameworkProvider, webUiSkin } from "@sincpro/web-framework";
+import { entityView, GlobalContext, webUiSkin } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo } from "react";
 import { expect, userEvent, within } from "storybook/test";
@@ -54,16 +54,16 @@ function Espacio() {
     workspace.start(cuentas.ref());
   }, [workspace]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       metas={MODELOS}
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
     >
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
         <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

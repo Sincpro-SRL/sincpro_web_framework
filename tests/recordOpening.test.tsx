@@ -9,7 +9,7 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
-import { FrameworkProvider, type RecordReading, useRecord } from "@sincpro/web-framework";
+import { GlobalContext, type RecordReading, useRecord } from "@sincpro/web-framework";
 import { act } from "react";
 import { test } from "vitest";
 
@@ -53,9 +53,9 @@ test("what a screen writes late, for the record of before, touches no other one"
   const show = async (id: string) => {
     await act(async () =>
       root.render(
-        <FrameworkProvider operations={operations} metas={{ [parcels.key]: parcelMeta }}>
+        <GlobalContext operations={operations} metas={{ [parcels.key]: parcelMeta }}>
           <Screen id={id} />
-        </FrameworkProvider>,
+        </GlobalContext>,
       ),
     );
     await act(() => new Promise((done) => setTimeout(done, 5)));
@@ -99,9 +99,9 @@ test("a new record keyed by what a person types still lacks what it lacked", asy
   );
   await act(async () =>
     root.render(
-      <FrameworkProvider operations={operations} metas={{ [accounts.key]: accountMeta }}>
+      <GlobalContext operations={operations} metas={{ [accounts.key]: accountMeta }}>
         <Screen />
-      </FrameworkProvider>,
+      </GlobalContext>,
     ),
   );
   assert.deepEqual(reading.edit.missing, ["code", "rates"]);
@@ -155,9 +155,9 @@ test("a draft that was dropped does not come back with a reading asked before", 
     act(() => new Promise((done) => setTimeout(done, milliseconds)));
   await act(async () =>
     root.render(
-      <FrameworkProvider operations={operations} metas={{ [drafted.key]: parcelMeta }}>
+      <GlobalContext operations={operations} metas={{ [drafted.key]: parcelMeta }}>
         <Screen />
-      </FrameworkProvider>,
+      </GlobalContext>,
     ),
   );
   await rest();

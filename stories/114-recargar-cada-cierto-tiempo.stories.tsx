@@ -4,12 +4,12 @@ import {
   Dashboard,
   EntityList,
   entityView,
-  FrameworkProvider,
+  GlobalContext,
   ReadingsBoundary,
   RecordScreen,
-  SincproApp,
   useAutoReload,
   useListing,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo } from "react";
@@ -133,7 +133,7 @@ function App({ start }: { start: "payments" | "member" | "board" }) {
   }[start];
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         views={views}
         entities={[socios, cobros]}
@@ -283,15 +283,15 @@ export const SoloAlVolver: Story = {
       [],
     );
     return (
-      <FrameworkProvider
+      <GlobalContext
         operations={operations}
-        locale="es"
+        language="es"
         metas={metasOfTables(server.tables)}
       >
         <ReadOnReturn>
           <PlainPayments />
         </ReadOnReturn>
-      </FrameworkProvider>
+      </GlobalContext>
     );
   },
   play: async ({ canvasElement }) => {

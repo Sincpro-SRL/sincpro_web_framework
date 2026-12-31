@@ -103,7 +103,7 @@ const lecturas = compuerta();
 const alLeer = (method: string) => (method === "GET" ? lecturas.pasar() : Promise.resolve());
 
 function Escena({ numero, adding }: { numero: string; adding?: LineAdding }) {
-  // The toasts («Se quitó… Deshacer») are the application's, as in `SincproApp`.
+  // The toasts («Se quitó… Deshacer») are the application's, as in `UserWorkspace`.
   return (
     <ToastProvider>
       <EscenarioRest espera={alLeer}>

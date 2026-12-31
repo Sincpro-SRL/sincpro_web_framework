@@ -3,7 +3,7 @@
 import type { AnyRecord } from "@sincpro/criteria";
 import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
 import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import { useEntityFor } from "@sincpro/web-framework/react/context";
+import { useEntityFor } from "@sincpro/web-framework/react/globalContext";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
@@ -76,7 +76,7 @@ const sentApartOf = (
  *
  * A many2one needs no `as`: the model says what it points at (`relation: "Cliente"`, the key
  * `customer_id` it is written by), the application declared that entity
- * (`SincproApp entities`), so the field is an `EntityPicker` of it — the server's literal
+ * (`UserWorkspace entities`), so the field is an `EntityPicker` of it — the server's literal
  * search, the ten first, «Buscar más…» — and, read-only, the record's name as a link. Where it
  * opens is the view's (`RecordOpening`: a modal in a workspace, nothing outside one).
  *

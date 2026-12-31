@@ -31,7 +31,7 @@ export type FrameworkCopy = {
     searchBar: string;
     /** The title of the criteria builder's window. */
     builder: string;
-    /** A person's saved views of a list (`FrameworkProvider savedViews`). */
+    /** A person's saved views of a list (`GlobalContext savedViews`). */
     saveView: string;
     keepView: string;
     manageViews: string;
@@ -261,6 +261,12 @@ export type FrameworkCopy = {
     close: string;
     print: string;
   };
+  /** A page of the application's own (`GlobalContext routes`). Optional, as `route`: English
+   *  without it. */
+  page?: {
+    /** Asked before one with something not stored is left. */
+    leaving: string;
+  };
   /**
    * The way a record goes (`Stages`, `NextStage`, `NextStageTag`): what holds it back from the
    * next stage. Optional, as `route`: English without it.
@@ -285,6 +291,11 @@ type RouteCopy = NonNullable<FrameworkCopy["route"]>;
 type UploadCopy = NonNullable<FrameworkCopy["upload"]>;
 type StagesCopy = NonNullable<FrameworkCopy["stages"]>;
 type WorkspaceCopy = NonNullable<FrameworkCopy["workspace"]>;
+type PageCopy = NonNullable<FrameworkCopy["page"]>;
+
+const ENGLISH_PAGE: PageCopy = {
+  leaving: "What was written here is not saved. Leave anyway?",
+};
 
 const ENGLISH_WORKSPACE: WorkspaceCopy = {
   title: "In the workspace",
@@ -499,6 +510,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   upload: ENGLISH_UPLOAD,
   stages: ENGLISH_STAGES,
   workspace: ENGLISH_WORKSPACE,
+  page: ENGLISH_PAGE,
 };
 
 /**
@@ -700,6 +712,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     close: "Cerrar el panel",
     print: "Imprimir lo que se está mirando",
   },
+  page: { leaving: "Lo que escribiste no está guardado. ¿Salir igual?" },
   stages: {
     next: (stage) => `Antes de «${stage}»`,
     progress: (done, total) => `${done} de ${total}`,
@@ -755,10 +768,13 @@ export const stagesCopy = (): StagesCopy => installed.stages ?? ENGLISH_STAGES;
 /** The words of the workspace's keys: the installed table's, or English when it has none. */
 export const workspaceCopy = (): WorkspaceCopy => installed.workspace ?? ENGLISH_WORKSPACE;
 
+/** The words of a page of the application's own: the installed table's, or English. */
+export const pageCopy = (): PageCopy => installed.page ?? ENGLISH_PAGE;
+
 /**
  * The framework's Spanish in tú — what most of the region writes (Bolivia, Perú, México…);
  * `SPANISH_FRAMEWORK_COPY` is in vos, as Argentina and Uruguay write. Installed with web-ui's
- * `SPANISH_COPY_TU` (`SincproApp voice="tú"`): two voices on one screen read as two authors.
+ * `SPANISH_COPY_TU` (`UserWorkspace voice="tú"`): two voices on one screen read as two authors.
  *
  * Only what is said TO the person changes; every other word is the vos table's, so the two never
  * drift. A new sentence that tells the person to do something goes in both

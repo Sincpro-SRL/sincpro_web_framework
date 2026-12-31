@@ -5,10 +5,10 @@ import {
   entityView,
   ListScreen,
   RecordField,
-  SincproApp,
   useListing,
   useRecord,
   useRecordInWorkspace,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button, Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -24,7 +24,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Un many2one no se escribe a mano: `<RecordField name="customer_id" />` y nada más. La metadata dice a qué apunta (`relation: "Cliente"`, escrito por `customer_id`), la aplicación declaró esa entidad una vez (`SincproApp entities`), y el campo es un `EntityPicker` de clientes — búsqueda literal en el servidor, los diez primeros, «Buscar más…» como la lista que contesta — que abre el cliente en un **modal** con «Abrir en…» para el resto. Dónde abre lo dice la vista que contiene el formulario (`entityView`): el mismo formulario fuera de un espacio de trabajo no abre nada. Un one2many de una entidad propia **agrega** con «Agregar»: el formulario de un registro nuevo que ya apunta a éste (`newRef({ customer_id })`), en un modal que contesta cuando existe — y la lista se vuelve a leer. Nunca una fila de la tabla: cada factura es un agregado con su alta, sus reglas y su preview.',
+          'Un many2one no se escribe a mano: `<RecordField name="customer_id" />` y nada más. La metadata dice a qué apunta (`relation: "Cliente"`, escrito por `customer_id`), la aplicación declaró esa entidad una vez (`UserWorkspace entities`), y el campo es un `EntityPicker` de clientes — búsqueda literal en el servidor, los diez primeros, «Buscar más…» como la lista que contesta — que abre el cliente en un **modal** con «Abrir en…» para el resto. Dónde abre lo dice la vista que contiene el formulario (`entityView`): el mismo formulario fuera de un espacio de trabajo no abre nada. Un one2many de una entidad propia **agrega** con «Agregar»: el formulario de un registro nuevo que ya apunta a éste (`newRef({ customer_id })`), en un modal que contesta cuando existe — y la lista se vuelve a leer. Nunca una fila de la tabla: cada factura es un agregado con su alta, sus reglas y su preview.',
       },
     },
   },
@@ -101,7 +101,7 @@ function App({
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

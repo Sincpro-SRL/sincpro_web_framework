@@ -1,4 +1,4 @@
-import type { BoundedContext, Change, Command } from "@sincpro/client-framework";
+import type { BoundedContext, Call, Change, Command } from "@sincpro/client-framework";
 import { touches } from "@sincpro/web-framework/core/changes";
 import { markRepeatable } from "@sincpro/web-framework/core/repeatable";
 
@@ -14,23 +14,83 @@ export type ResponseOf<CommandType> =
  *  crosses to the browser (`prefetchQueries`, `<HydrationBoundary>`). */
 export type DehydratedState = Readonly<Record<string, unknown>>;
 
+/** What a method of a client is given: its input — left out when nothing of it is required. */
+export type GivenTo<Input> = undefined extends Input ? [input?: Input] : [input: Input];
+
+/** A query as a screen runs it, whichever way it was written. */
+export type Query<Answer = unknown> = {
+  /** What its Response is kept under: who answers, what is asked, and with which values. */
+  readonly key: string;
+  readonly run: () => Promise<Answer>;
+  /** The models whose writes make its Response old: the entities of its operation, as its
+   *  contract says them; none for a Command of the application's own. */
+  readonly models: readonly string[];
+};
+
 /**
- * The key of a query: its bounded context, its Command's identity and its values. Two screens
- * that execute the same Command with the same values run the same query, so they share its
- * Response; other values are another query, never shown its Response.
+ * The query a screen runs, as a value: an operation asked through a method of its client, or a
+ * Command of the application's own executed by its bounded context.
  *
- * Context: the Command's identity is the one its bounded context gave it when it registered it
- * (`commandName`, `<context>.<Command>`), the same on the server and in the browser — the key a
- * prefetched Response is found by. Its values are its own fields as JSON, in the order its
- * constructor writes them: a Command that reads carries values (ids, a page, a text), never a file.
+ *     queryOf(paymentsClient.due.read, { due_id })                 // an operation
+ *     queryOf(paymentsBoundedContext, new CommandReadPanel(month)) // the application's own
+ *
+ * Context: its key is who answers — the bounded context —, the identity of what is asked and its
+ * values. Two screens that ask the same with the same values run the same query, so they share
+ * its Response; other values are another query, never shown its Response. The identity is the
+ * operation's, or the one its bounded context gave the Command when it registered it
+ * (`commandName`, `<context>.<Command>`): the same on the server and in the browser, so a
+ * prefetched Response is found by it. The values are written as JSON, in the order they were
+ * given: a query carries ids, a page, a text, never a file.
  */
+export function queryOf<Input, Answer>(
+  method: Call<Input, Answer>,
+  ...given: GivenTo<Input>
+): Query<Answer>;
+export function queryOf<CommandType extends Command<unknown>>(
+  boundedContext: QueryBoundedContext,
+  command: CommandType,
+): Query<ResponseOf<CommandType>>;
+export function queryOf(asked: unknown, given?: unknown): Query {
+  if (isMethod(asked)) {
+    const { operation, answeredBy = "" } = asked;
+    if (operation === undefined) {
+      throw new TypeError(
+        "A screen asks a method of a client (clientOf(…)), or a bounded context and its Command: this function says no operation",
+      );
+    }
+    return {
+      key: `${answeredBy}|${operation.identity}|${JSON.stringify(given ?? {})}`,
+      run: () => asked(given),
+      models: operation.entities,
+    };
+  }
+  const boundedContext = asked as QueryBoundedContext;
+  const command = given as Command<unknown>;
+  const type = command.constructor as { commandName?: unknown; name: string };
+  const identity = typeof type.commandName === "string" ? type.commandName : type.name;
+  return {
+    key: `${boundedContext.name}|${identity}|${JSON.stringify(command)}`,
+    run: () => boundedContext.execute(command),
+    models: [],
+  };
+}
+
+/** Whether what a screen asks is a method of a client, not a bounded context. */
+export function isMethod(asked: unknown): asked is Call<unknown, unknown> {
+  return typeof asked === "function";
+}
+
+/** What a query's Response is kept under (`queryOf`). */
+export function queryKeyOf<Input, Answer>(
+  method: Call<Input, Answer>,
+  ...given: GivenTo<Input>
+): string;
 export function queryKeyOf(
   boundedContext: QueryBoundedContext,
   command: Command<unknown>,
-): string {
-  const type = command.constructor as { commandName?: unknown; name: string };
-  const identity = typeof type.commandName === "string" ? type.commandName : type.name;
-  return `${boundedContext.name}|${identity}|${JSON.stringify(command)}`;
+): string;
+export function queryKeyOf(asked: unknown, given?: unknown): string {
+  return queryOf(asked as QueryBoundedContext, given as Command<unknown>).key;
 }
 
 /** Where a query stands — `loading` until its first Response or failure. */
@@ -242,14 +302,24 @@ export class QueryCache {
  * A query's Response in a prefetched state — what a page reads of it beside its screens: its
  * title, its description.
  *
- *     const state = await prefetchQueries([[coursesBoundedContext, new CommandReadCourse(id)]]);
- *     const course = getQueryData(state, coursesBoundedContext, new CommandReadCourse(id));
+ *     const state = await prefetchQueries([queryOf(coursesClient.course.read, { id })]);
+ *     const course = getQueryData(state, coursesClient.course.read, { id });
  */
+export function getQueryData<Input, Answer>(
+  state: DehydratedState,
+  method: Call<Input, Answer>,
+  ...given: GivenTo<Input>
+): Answer | undefined;
 export function getQueryData<CommandType extends Command<unknown>>(
   state: DehydratedState,
   boundedContext: QueryBoundedContext,
   command: CommandType,
-): ResponseOf<CommandType> | undefined {
-  const key = queryKeyOf(boundedContext, command);
-  return Object.hasOwn(state, key) ? (state[key] as ResponseOf<CommandType>) : undefined;
+): ResponseOf<CommandType> | undefined;
+export function getQueryData(
+  state: DehydratedState,
+  asked: unknown,
+  given?: unknown,
+): unknown {
+  const key = queryKeyOf(asked as QueryBoundedContext, given as Command<unknown>);
+  return Object.hasOwn(state, key) ? state[key] : undefined;
 }

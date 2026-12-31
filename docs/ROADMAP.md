@@ -187,13 +187,13 @@ engine, in memory). Hand-written model: `defineMeta` + `field.*`.
 - **Done after phase 1** (2026-10-31): literal and many2one search (`useLookup`, `EntityPicker`),
   composer (`entityView`, `EntityList` with `api`, published selection), editing (`useRecord` +
   `RecordField` + `dirtyOf`: live hints, preview, version and 409, drafts), commands with dry run
-  (`useCommand`, `CommandButton`), history (`useHistory`) and `<SincproApp>`. Stories 08–11.
+  (`useCommand`, `CommandButton`), history (`useHistory`) and `<UserWorkspace>`. Stories 08–11.
 - **Composer 1.0** (2026-10-31): it no longer depends on web-ui and ships its own skin. This
   package dresses it in web-ui (`webUiSkin`: lucide icons, `Peek`, `Dialog`, `Missing`) and
-  `<SincproApp>` uses it by default; `useRecordInWorkspace` uses `setTitle`/`setDirty` so the
+  `<UserWorkspace>` uses it by default; `useRecordInWorkspace` uses `setTitle`/`setDirty` so the
   breadcrumb shows the real name and discarding changes asks first.
 - **Scale and cache** (2026-10-31): paging by pages with the server's cursor (the default) and a
-  ceiling on «load more»; `cachedTransport` with invalidation on write (active in `SincproApp`);
+  ceiling on «load more»; `cachedTransport` with invalidation on write (active in `UserWorkspace`);
   previews cancelled by the next one; `EntitySearchBar` as a loose piece; table/rows/board views;
   `useRelated`/`RelatedList`; an `EntityPicker` chooser that searches on the server. `web/` split
   into `list/`, `record/`, `workspace/`. Stories 15–16, 200 000 rows.
@@ -268,8 +268,8 @@ What could not be replaced, with its owner:
 | 3   | ~~`entityView` covers list and record, not create~~: **solved** with `create` and `newRef()` (see «Lifecycle and operation»)                                                                                                                                                             | web-framework                 |
 | 4   | Permissions: `caller === "admin"` decides views and pages; `useHistory` asks for the history even if whoever is looking cannot read it (forge answers 403 and the view omits it: one lost request per record). Permissions and groups are business, outside the framework (`PURPOSE.md`) | forge                         |
 | 5   | Labels: `project` and part of `auth` already declare them (backend uncommitted), but `id`, `created_at` and the `choice_labels` of `Role` («member») do not. The UI does not cover for them                                                                                              | forge backend                 |
-| 6   | ~~`<SincproApp>` owns its workspace and draws no bar~~: **solved** — `workspace` (the app's `useWorkspace()`) and `bar`, above the workspace and inside the providers                                                                                                                    | web-framework                 |
-| 7   | ~~`cachedTransport` forgets only the first part of the route~~: **solved** — a write forgets every collection its route names and, with `entities`, the entity's history (`SincproApp` passes them). `/facturas` no longer forgets `/facturas-events`                                    | web-framework                 |
+| 6   | ~~`<UserWorkspace>` owns its workspace and draws no bar~~: **solved** — `workspace` (the app's `useWorkspace()`) and `bar`, above the workspace and inside the providers                                                                                                                 | web-framework                 |
+| 7   | ~~`cachedTransport` forgets only the first part of the route~~: **solved** — a write forgets every collection its route names and, with `entities`, the entity's history (`UserWorkspace` passes them). `/facturas` no longer forgets `/facturas-events`                                 | web-framework                 |
 | 8   | ~~The ⌘K search of `entityView` uses `entity.list` without `params`~~: **solved** — `search: { params }` says where it searches. That the admin sees everything remains forge's                                                                                                          | web-framework + forge backend |
 | 9   | ~~`historyOf` reads a fact without `label` as its id~~: **solved** — «Cambio registrado» (`summary.recorded`)                                                                                                                                                                            | web-framework                 |
 | 10  | ~~`EntityList`/`RecordLines` do not expose per-row actions~~: **solved** with `EntityList commands` / `rowActions` and `useRowCommands` (story 23)                                                                                                                                       | web-framework                 |
@@ -405,7 +405,7 @@ The map against which what is missing is measured. «Owner» is whoever has to m
 | The breadcrumb with the real name              | `useCrumbs` (composer 1.1)                               | 18         | ✅     |                                                    |
 | Open in a modal (and «Abrir en…»)              | `openIn`, `RelatedRecord`                                | 25         | ✅     |                                                    |
 | A record at each size (card, link)             | `summaryOf`, `cardOf`, `relationOf`                      | 24         | ✅     | web-ui: card without a round face                  |
-| The business's time zone                       | `SincproApp` / `FrameworkProvider timeZone`              | 37         | ✅     |                                                    |
+| The business's time zone                       | `UserWorkspace` / `GlobalContext timeZone`               | 37         | ✅     |                                                    |
 | The call's context (company)                   | `processContext`, `screensTransport` (`sincpro-context`) | 43         | ✅     |                                                    |
 | Filters saved per person                       | —                                                        | —          | ❌     | backend                                            |
 
@@ -500,7 +500,7 @@ media.person`) does draw the round face or the initials. Request: `media.person`
 What comes next, on this base: a complete `EntityPicker` (avatar, «Abrir en…», «Buscar más…» as a
 composer modal, create), `EntityTags` (a many2many that adds), and a `RecordField` that picks a
 relation's control by itself — for that we need to know which entity a relation points to
-(`SincproApp entities` until the backend publishes it).
+(`UserWorkspace entities` until the backend publishes it).
 
 ## Searching as expected (2026-10-31)
 
@@ -539,7 +539,7 @@ Pending: the «Buscar en todos» button beside the chooser (`browse`) already re
 `<RecordField name="customer_id" />` is already the many2one, without `as`: `relationFieldOf`
 reads from the meta which relation is behind a field (the relation itself or its scalar key,
 `identified_by`) and which aggregate it points to (`relation: "Cliente"`); `entityFor` resolves it
-to the entity the application declared (`SincproApp entities` / `FrameworkProvider entities`), by
+to the entity the application declared (`UserWorkspace entities` / `GlobalContext entities`), by
 the `aggregate` it declares (`entity(…, { aggregate })`), its meta's, or its key. The field is an
 `EntityPicker` of that entity (literal search on the server, the ten, «Buscar más…»), and read-only
 the name as `RelationValue`. Story `28`; tests in `tests/relation.test.ts`.
@@ -664,7 +664,7 @@ set) and the «Operación · sobre N registros» template.
 On web-ui's `main`, unpublished: `DataTable onMore` / `ListSet.more` (the table draws the piles
 counted outside and offers «Mostrar N más»: it closes the two «Grouping» requests), `createCopy`
 (a single text mechanism for web-ui, composer and the app: a candidate to replace
-`installFrameworkCopy` and the three tables of `SincproApp`) and `Panes`.
+`installFrameworkCopy` and the three tables of `UserWorkspace`) and `Panes`.
 
 The remount of `Record` without `Record.Actions` was solved by web-ui afterwards (see above). The
 «refreshing» state, `media.person` in `RecordCard` and the suggestions with a role came with 1.4
@@ -749,7 +749,7 @@ What has to move in **web-ui** to go further:
 ## State and context (2026-11-03)
 
 No new store is needed: each state already has an owner (README, «Where state lives»). What is
-global is `FrameworkProvider`; what the backend sees on every request goes in the process's
+global is `GlobalContext`; what the backend sees on every request goes in the process's
 context (`processContext`, sent as `sincpro-context` — since 2026-11-06; never in the transport's
 `headers` too, or a request's own context replaces it); what an opening carries is composer's — `params`, `api.over`,
 `pick(…, { question })` + `api.choosing`, `api.context`. An earlier analysis asked composer for
@@ -969,8 +969,8 @@ conjunto por dos campos` (fails if it does not ask). The grand total is not draw
 
 A `datetime` is an **instant**: the server sends and receives it in UTC (`2026-03-12T14:30:00Z`).
 A person reads and writes it in the time of the **business's place**, and that place is defined by
-whoever is above the screens —the application or the company being worked with—: `SincproApp
-timeZone` / `FrameworkProvider timeZone` (`"America/La_Paz"`). Without that, the browser's. It is
+whoever is above the screens —the application or the company being worked with—: `UserWorkspace
+timeZone` / `GlobalContext timeZone` (`"America/La_Paz"`). Without that, the browser's. It is
 installed once, like the framework's words (`installTimeZone`), and installed again before drawing
 if it changes (another company).
 
@@ -1373,7 +1373,7 @@ chosen }` — with a lone key they are the same field, and the chosen record end
   whether the framework serves it is to be decided.
 - **OpenAPI** (reviewed against forge): reads have no schema (`GET /projects` and
   `/projects/{id}` answer `{}`, there is no `Project`), so an entity's meta is NOT preloaded from
-  OpenAPI: it is preloaded with `FrameworkProvider metas` (a snapshot of the server's meta or
+  OpenAPI: it is preloaded with `GlobalContext metas` (a snapshot of the server's meta or
   `defineMeta`). Commands and value objects are well described — better than the meta: `Literal`
   and `list[str]`, which the meta sends as `unknown` —, and `metaFromSchema` + `completeMeta` read
   them. Also, the document weighs 11 MB because each list repeats criteria's schema (~620 KB)
@@ -1457,7 +1457,7 @@ The day/instant conversions moved to **client-framework 0.4**: they are transver
 and types the same instant on the same wall clock — so `src/core/zone.ts` is gone and
 `installTimeZone`, `timeZoneNow`, `wallTimeOf` and `instantOf` are imported from
 `@sincpro/client-framework`, with the same signatures. They are not re-exported here
-(`tests/index.test.ts` pins it): one zone, installed in one place. `FrameworkProvider timeZone`
+(`tests/index.test.ts` pins it): one zone, installed in one place. `GlobalContext timeZone`
 installs it there.
 
 client-framework 0.4 also brings the wire rules as sincpro_framework has them:
@@ -1489,7 +1489,7 @@ person, the inputs and the browser's own libraries stay here.
   reads in its currency, rounded to its decimals (`Money` from client-framework), the amount handed
   to `Intl` as text; a decimal longer than a float holds is drawn whole. An unknown code reads as
   «amount CODE».
-- **A view that breaks is reported.** composer 1.6's `onViewError` tells the app; `SincproApp`
+- **A view that breaks is reported.** composer 1.6's `onViewError` tells the app; `UserWorkspace`
   hands it to `reportError` (client-framework) by default — the process's reporter, once, as
   `view <ref>`. A screen of its own passes `onViewError`.
 - **«Today» is the company's day.** A date field hands web-ui's `DatePicker` the day it is on the
@@ -1504,7 +1504,7 @@ person, the inputs and the browser's own libraries stay here.
 
 ## What a screen reads and writes is a use case (2026-11-06)
 
-- **Every request the screens send is a use case of `screens`.** `FrameworkProvider` reads and
+- **Every request the screens send is a use case of `screens`.** `GlobalContext` reads and
   writes through client-framework's `screensTransport`: a page is `screens/EntityReads.list`, a
   record `…/EntityReads.one`, a save, a draft or a Command `…/EntityWrites.send` — sincpro_framework's
   built-in `EntityReads`, on the client. So each one gets what any use case gets: its span, with
@@ -1513,11 +1513,11 @@ person, the inputs and the browser's own libraries stay here.
   framework's own requests carried none); and a report only when it failed unexpectedly (a 5xx,
   nobody reached — a 4xx is the screen's to show). A bounded context's dependencies are not
   wrapped: there its use case is the one that runs.
-- **A change of company reads every screen again, keeping what is on it.** `FrameworkProvider`
-  hands the readings the process's context (`useFramework().context`): a list reads the same
+- **A change of company reads every screen again, keeping what is on it.** `GlobalContext`
+  hands the readings the process's context (`useGlobalContext().context`): a list reads the same
   question again — its filter, order and page kept (`reading.reload()`); a record with nothing
   typed reads again, one being edited keeps what was typed (losing it is never the framework's
-  decision); groups, pivots, names and the history read again. `SincproApp` forgets the cache
+  decision); groups, pivots, names and the history read again. `UserWorkspace` forgets the cache
   first (`cachedTransport.invalidate()`, synchronously inside `processContext.set`): an answer of
   one company is never served in the other. An app with its own provider and cache forgets it the
   same way (`processContext.watch(() => cache.invalidate())`). Story `43 · La empresa viaja en
@@ -1661,14 +1661,14 @@ client-framework.
   records.
 
 Next: an «Export» action on `EntityList` when the entity declares `export`, with its story; and
-`FrameworkProvider` documenting `decoders: [parquetDecoder]` for an application whose lists may
+`GlobalContext` documenting `decoders: [parquetDecoder]` for an application whose lists may
 ask for millions.
 
 ## Every screen follows every write (2026-11-12)
 
 forge's console moved its actions to client-framework Features (use cases over the generated
 client). Those write through `restOperations`, not through the screens' transport. So
-`<SincproApp>`'s cache never heard them, and a screen that reloaded after «Cancel» read the old
+`<UserWorkspace>`'s cache never heard them, and a screen that reloaded after «Cancel» read the old
 issue for up to 30 s. forge worked around it by putting one cache under both doors
 (Sincpro-SRL/sincpro_forge#23). Lists open beside never learned anything at all.
 
@@ -1679,7 +1679,7 @@ route }`), whoever sent it. A preview or a dry run announces nothing (`changeOf`
   - **The rule.** What a write touches moved from the cache to `core/changes` (`touchedBy`,
     `touches`), and the cache, the readings and the names share it.
   - **The cache.** `cachedTransport.changed(change)` forgets as a write through it does, and
-    `<SincproApp>` follows the feed with it. The cache is `bindableTransport`: since
+    `<UserWorkspace>` follows the feed with it. The cache is `bindableTransport`: since
     client-framework 1.8 a run binds only what says it may, and a context read through the cache
     lost its `sincpro-context`. Story 43's own transport says it too.
   - **The readings.** `useWrites(route)` counts the writes that touch a route, and every reading
@@ -1847,10 +1847,10 @@ already publishes it.
     the model draws as money (`widget: money`) money. The same tones colour a row's state tag and
     the record's head.
   - **Money with no currency of its own** is written in the business's (`currency` on
-    `FrameworkProvider` / `SincproApp`), rounded to cents without one.
+    `GlobalContext` / `UserWorkspace`), rounded to cents without one.
   - **Dates day first.** `DD/MM/YYYY` and `DD/MM/YYYY HH:mm` by default, assembled from the parts
     so no locale reorders them; `dateStyle: "literal"` writes the month in words, which
-    `SincproApp` uses on a phone. Cells, fields, facts and `useTextOf` follow it.
+    `UserWorkspace` uses on a phone. Cells, fields, facts and `useTextOf` follow it.
   - **A refusal in the application's words**: `explain` heads it with the copy's word for its
     `kind`, says the server's `detail`, then the copy's next step for that kind
     (`failure.next`) — the server's `guidance` only where the copy has none (`invalid`, `domain`:
@@ -1874,9 +1874,9 @@ already publishes it.
     story 19 groups over it (`PorEstadoSobreRest`), and `tests/groups.test.ts` reads an answer
     written by hand as the backend writes it. Still to do: the same on quipu's running backend.
   - **The words of an event's own fields** are its definition in the contract (3.37.1):
-    `FrameworkProvider events={eventMetasOf(contract)}` (client-framework 2.1), and `historyOf`
+    `GlobalContext events={eventMetasOf(contract)}` (client-framework 2.1), and `historyOf`
     names a fact's fields by its `name`'s definition before the route's.
-  - **The language travels.** `FrameworkProvider` puts its `locale` in the process's context as
+  - **The language travels.** `GlobalContext` puts its `locale` in the process's context as
     `lang` (never over one the application set), so what the server writes in the call's
     language — a dry run's «Se eliminará «F-0042»» (3.37.1, `data.display` beside it) — comes in
     the screen's. A `Delete` of the domain's own says more than the generic one («sus facturas no
@@ -1901,7 +1901,7 @@ already publishes it.
   `NotGrouped`): web-ui did not let `DataTable` draw a group without `count` — «—» would show N
   empty groups that look valid (Sincpro-SRL/sincpro_web_ui#33) — and left the check to this
   package. `useGroups` and `usePivot` check every answer; story 19 `UnServidorQueNoAgrupa`.
-- **`SincproApp` inside web-ui's `AppFrame`**: the workspace scrolls itself, so the frame is
+- **`UserWorkspace` inside web-ui's `AppFrame`**: the workspace scrolls itself, so the frame is
   `scroll="view"` (web-ui 2.3; quipu set `--sticky-top: 0px` by hand). Composer should reset
   `--sticky-top` in its own scroll boxes (web-ui's rule in `foundations/sticky.ts`) — to be
   raised in sincpro_web_composer.
@@ -2002,7 +2002,7 @@ application sets `FormStyleProvider value="settings"` once and each field is a r
 written out, each section a card with an index, and Save floats at the bottom. quipu (CAUOR's back
 office) asked for it. Almost all of it reached the framework's records with no change — they
 already draw web-ui's `Record`, `FormSection` and `Field` —, and the provider crosses the composer's
-workspace (story 62 renders `SincproApp` inside it). Three things were ours:
+workspace (story 62 renders `UserWorkspace` inside it). Three things were ours:
 
 - `RecordField` passes `optional` to `Field` from the form hints (not required, not read-only now):
   web-ui writes «(opcional)» only in that style.
@@ -2070,7 +2070,7 @@ function (`searchRecords`). What was ours:
   each record read as a choice (`findChoices`: its name and what tells it apart — the `option`
   look, else its summary). Keys read back from a link are named through the `NameBook` every cell
   asks (one request per entity, kept). `EntitySearchBar` uses it for its bar and its builder;
-  `SincproApp` puts it in web-ui's `SearchProvider`, so a bar a screen writes by hand gets it too.
+  `UserWorkspace` puts it in web-ui's `SearchProvider`, so a bar a screen writes by hand gets it too.
   An application's own `SearchProvider` wins in both. ⌘K reads its hits through the same
   `findChoices` — one reading of a record as a choice, not two.
 - **The model web-ui reads** (`modelOf`): each enum's words (`translations.choices`, from
@@ -2346,7 +2346,7 @@ Without `initial`, the skeleton as before; `EntityRecord` the same; and a client
 ### Found on the way
 
 - **A page rendered on a server installs the business's zone and language.** Without
-  `FrameworkProvider timeZone`, an instant is written on the host's clock — the same record read
+  `GlobalContext timeZone`, an instant is written on the host's clock — the same record read
   «05/01/2026 14:14» rendered under `TZ=UTC` and «05/01/2026 23:14» under `Asia/Tokyo` —, so a
   server and a browser in different zones hydrate different HTML; with it, the HTML is the same
   whatever the host. A number without `locale` is written in the host's language, the same way.
@@ -2387,11 +2387,11 @@ Read against what this package draws; adopted where it serves a list or a record
   default, as in web-ui: what was searched may name a customer, and whether a browser keeps it
   is the application's call. Story 71.
 - **2.14, the bar from the keyboard** comes by itself: `/` focuses the bar, chips in parts,
-  undo in the screen's `ToastProvider` (`SincproApp` has one). Backspace on the empty bar now
+  undo in the screen's `ToastProvider` (`UserWorkspace` has one). Backspace on the empty bar now
   marks first and removes on the second press.
 - **2.14, a chip reads `campo · comparación · valor`**: its whole sentence is its `title`. Stories
   63 and 66 read it by title now (`findByTitle("Cliente: Globex Bolivia")`), as web-ui's own did.
-- **composer 1.9 (server rendering)**: nothing to change — `SincproApp`'s workspace has no hash.
+- **composer 1.9 (server rendering)**: nothing to change — `UserWorkspace`'s workspace has no hash.
   Its finding about `trail:${useId()}` was already answered here (`trailKeyOf` marks the key
   with the page load).
 
@@ -2464,7 +2464,7 @@ additive: no prop or behaviour that existed changes.
   typed, the currency's decimals; a code `Intl` does not know is the unit. A bare exact amount
   goes back as text, a money whole. One rule for a record's field, a line's cell and an action's
   dialog. Story 73.
-- **#42, points 1, 4 and 5** (small, so here): `FrameworkProvider region` (`"es-BO"`) writes
+- **#42, points 1, 4 and 5** (small, so here): `GlobalContext region` (`"es-BO"`) writes
   numbers and money as the business does while words stay in `locale` — `Intl` wrote
   «1150,50 BOB» for `es`; `useTextOf().money` and `amountTextOf` read a bare amount in the
   business's currency (a total a use case answered); `ChoiceTag` / `choiceTagOf` draw a choice's
@@ -2479,7 +2479,7 @@ additive: no prop or behaviour that existed changes.
 - **Rich text by its widget**: `widget: "html"` is `RichTextControl` — web-ui's editor written,
   `RichTextValue` read (in `RecordField` and as a record's fact), its plain words in a cell
   (`textOf`, `richTextPlainOf`). The toolbar, the embeds and `sanitized` are said once
-  (`FrameworkProvider richText`); pictures go through `uploads` with the record's id and the
+  (`GlobalContext richText`); pictures go through `uploads` with the record's id and the
   field. **The backend does not name `html` yet**: Sincpro-SRL/sincpro_framework#371 asks for
   `Widget.HTML`; until it ships, an application names it with `presentation(widgets=…)` — read
   here as the name sincpro_framework is about to own, never as a registry of strings. A field the
@@ -2501,7 +2501,7 @@ additive: no prop or behaviour that existed changes.
 - **A file given in the record** (#36, point 2 — unblocked by sincpro_framework#364 and
   client-framework#68, released in 2.7): sincpro_framework takes no file inside a Command and
   publishes no route that says which Command takes a field's file, so that step is the
-  application's: `FrameworkProvider uploads.publish(file, { entity, id, field }, signal)` runs
+  application's: `GlobalContext uploads.publish(file, { entity, id, field }, signal)` runs
   its Command for an upload id and answers `{ link, value?, src? }`. The framework sends the
   bytes (`sendFile` → `uploadTo`) with progress, cancel and retry (`useUpload`), says a refusal
   by its `reason` and what the backend disclosed (`uploadRefusalOf`, the copy's optional
@@ -2512,7 +2512,7 @@ additive: no prop or behaviour that existed changes.
 ### Found on the way
 
 - **`cachedTransport` dropped `upload` and `download`**: it rebuilt the transport with `list`,
-  `one`, `read` and `send` only, so behind `SincproApp` no file could be sent and no export
+  `one`, `read` and `send` only, so behind `UserWorkspace` no file could be sent and no export
   streamed. Both pass through now, never kept. `tests/cache.test.ts`.
 - **Sentry's client gives `beforeSend` no `originalException`** when `captureException` is
   called on the client itself (as `sentryReporter` does): the digest is added where the error is
@@ -2642,10 +2642,10 @@ backoffice — or a lazily loaded bounded context — brings its contracts with 
 The metas go into the process's one store and never replace a definition already known (the
 server's); the events are added for the subtree only. `tests/modelDefinitions.test.tsx`.
 
-One `FrameworkProvider` per product (2026-12-03): `SincproApp` without `transport` joins the
+One `GlobalContext` per product (2026-12-03): `UserWorkspace` without `transport` joins the
 provider around it — its transport and cache, its context, zone and currency — and brings only its
 entities, definitions and facts (`ModelDefinitions`, which now takes `entities` too). quipu mounted
-two: its zones' provider with a cache, and `SincproApp`'s with another cache and the same locale,
+two: its zones' provider with a cache, and `UserWorkspace`'s with another cache and the same locale,
 zone, currency, events and metas passed again. With `transport` it is a whole application, as
 before. Story `81 · …ElBackofficeSeSumaAlProveedorDelSitio` (fails when it mounts a provider of
 its own).
@@ -2683,7 +2683,7 @@ web-ui's slot for a screen that writes `Record` itself (quipu copied them as `Ca
 fields) —, and `RecordScreen.Actions visible`, how many actions stay in sight beside the primary.
 Story 89 (each fails it alone).
 
-The voice (2026-12-04, #109): `SincproApp voice="tú"` installs web-ui's and the framework's Spanish
+The voice (2026-12-04, #109): `UserWorkspace voice="tú"` installs web-ui's and the framework's Spanish
 in tú (`SPANISH_COPY_TU`, web-ui 2.22; `SPANISH_FRAMEWORK_COPY_TU`); vos stays the default. The
 composer's Spanish never addresses the person: one table. Story 88.
 
@@ -2714,7 +2714,7 @@ together once the record is read (`useCounts`) and opens the list. Story 85.
 
 Who is who, and the screen's moment (2026-12-04): quipu's review screens renamed every username
 of a record's history and authorship by hand (`usePorNombre`) and computed the dock's pill from
-who looks (`can`). Now `FrameworkProvider people` / `SincproApp people` — the application's use
+who looks (`can`). Now `GlobalContext people` / `UserWorkspace people` — the application's use
 case, usernames → names, asked once per screen (`usePeopleOf`) — names them in every record
 screen, and `RecordScreen moment` is the pill's word the screen's way, over the entity's
 (`presented`). Story 86 (each fails it alone).
@@ -2878,7 +2878,7 @@ messages (`EntityConversation`, #417, #419) and tells what changed as a `ChangeN
   (`delete`, `restore`, `pin`, `unpin`) and `react_to_message` (`remove` for the viewer's own).
   A redacted message is drawn deleted.
 - **`ConversationPage.live`**: the topic the page names and where it stood; with the provider's
-  **`notices`** (`FrameworkProvider notices={noticeHub(serverSentNotices(…))}`), `useConversation`
+  **`notices`** (`GlobalContext notices={noticeHub(serverSentNotices(…))}`), `useConversation`
   reads the newest page again when anyone writes it.
 - **`useInteraction`** reads again when the envelope's `topic` moves — another device's write is
   seen at once, not at the next beat; the snapshot carries `topic`.
@@ -3089,8 +3089,8 @@ Found adopting 5.20 in an application that uses it every day, in its back office
   draws the first; the other two are still over fifty lines that `useUploads` could answer.
 - **A stored record that is closed.** «Read only once it is stored and of last year» is not the
   model's to say: `readonly_when` freezes the new record too. It is sincpro_framework's to say.
-- **`SincproApp` takes no `savedViews`**: they are `FrameworkProvider`'s, and an application that
-  only writes `SincproApp` does not find them.
+- **`UserWorkspace` takes no `savedViews`**: they are `GlobalContext`'s, and an application that
+  only writes `UserWorkspace` does not find them.
 - **A step that only calculates and gets no answer** says «it is not known whether it was done»:
   true of a write, and a scare for a calculation. The member would have to say it writes nothing.
 
@@ -3106,7 +3106,7 @@ other would write the same.
   record is read before it is said now, and another choice made meanwhile is the one that stands.
 - **A view written by hand knew no workspace**: `EntityTags` offered no «Search more…», a related
   record did not open. `screenView` gives it what `entityView` gives inside. It is asked for and not
-  given to every view by `SincproApp`: a screen that draws a picker in a web-ui `Dialog` of its own
+  given to every view by `UserWorkspace`: a screen that draws a picker in a web-ui `Dialog` of its own
   works today, and would find the workspace's list inert under it. **For the next major:** give it to
   every view, with that dialog bringing `OwnChooser` by itself.
 - **Reading again on coming back asked for an interval.** `autoReload={{ onReturn: true }}`, on a
@@ -3127,9 +3127,9 @@ lists of every context's entities, models, views and menu.
   added; one written by parts, where it writes `RecordScreen.Added` — left out, the console says it.
 - **`extensionPoint<T>(key)`, `useAdded`, `Isolated`, `AdditionsProvider`** (story 130): the same for a
   place of the application's own, in a face with no workspace.
-- **`SincproApp boundedContexts`** (`BoundedContextScreens`): a context comes whole, and the list may
+- **`UserWorkspace modules`** (`ApplicationModule`): a context comes whole, and the list may
   change while the application runs. A record that was open keeps what was typed.
-- **`FrameworkProvider` read the models once**: an entity, or a model, given later drew a list with rows
+- **`GlobalContext` read the models once**: an entity, or a model, given later drew a list with rows
   and no columns. It learns them as `ModelDefinitions` did; both do it in one place now.
 - **The first error boundary of this package**: until now one block that threw took the whole view,
   and the composer's notice took the place of what was typed.
@@ -3253,7 +3253,7 @@ Times in Chrome, a production build, both versions over web-ui 3.2: the best of 
   pivot the server refused looked empty; an export wrote «[object Object]», instants in UTC and a text a
   spreadsheet would run; records with no value vanished from a timeline by a relation; an action that
   asked told `afterRun` twice; an answer that came while its screen was hidden (`<Activity>`) left a
-  button busy for good; and `SincproApp` took neither `savedViews` nor `notices`.
+  button busy for good; and `UserWorkspace` took neither `savedViews` nor `notices`.
 - **Lint holds what a reader had to:** no value goes untyped, a name has one door, an `undefined` prop is
   an absent prop.
 

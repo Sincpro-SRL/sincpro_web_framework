@@ -1,10 +1,23 @@
+import type { Entity } from "@sincpro/client-framework";
 import { useViewOrNull, type ViewProps, type WorkspaceApi } from "@sincpro/web-composer";
+import { usePageView } from "@sincpro/web-framework/web/workspace/page";
 import { useCallback } from "react";
+
+/** Where a piece is drawn: the view of a workspace, else the page of the application's own
+ *  (`GlobalContext routes`), whose `resource` is what its path names. */
+export function useViewAround(): {
+  api: WorkspaceApi;
+  resource: ViewProps["resource"] | undefined;
+} | null {
+  const view = useViewOrNull();
+  const page = usePageView();
+  return view ?? page;
+}
 
 /**
  * The view a framework piece is drawn in: the `api` and `resource` it was handed, or else the
- * view's (`useView()`), so a screen inside a view writes neither. Outside a view, and given
- * neither, it says which piece needs them.
+ * view's (`useView()`) or the page's (`GlobalContext routes`), so a screen inside one writes
+ * neither. Outside both, and given neither, it says which piece needs them.
  *
  * Context: only the pieces that are the view itself, or that need its workspace to work at all
  * (`RecordScreen`, `ListScreen`, `RelatedRecord`), fall back. `EntityList` does not: `api` on
@@ -13,17 +26,26 @@ import { useCallback } from "react";
  */
 export function useViewOf(
   piece: string,
+  entity: Pick<Entity, "key" | "domain" | "kind">,
   api: ViewProps["api"] | undefined,
   resource?: ViewProps["resource"],
 ): ViewProps {
   const view = useViewOrNull();
-  const shownApi = api ?? view?.api;
-  const shownResource = resource ?? view?.resource;
-  if (shownApi === undefined || shownResource === undefined)
+  const page = usePageView();
+  const around = view ?? page;
+  const shownApi = api ?? around?.api;
+  const shown = resource ?? around?.resource;
+  if (shownApi === undefined || shown === undefined)
     throw new Error(
-      `${piece} is drawn inside a view (it reads useView()), or receives api and resource`,
+      `${piece} is drawn inside a view (it reads useView()) or on a page of the application's own that GlobalContext's \`routes\` name, or receives api and resource`,
     );
-  return { api: shownApi, resource: shownResource };
+  // A page's path says what it shows: another entity's record drawn there is given its own.
+  const isOfPage = resource === undefined && view === null;
+  if (isOfPage && (shown.domain !== entity.domain || shown.kind !== entity.kind))
+    throw new Error(
+      `${piece} of "${entity.key}" is drawn on the page of "${shown.domain}:${shown.kind}": give it its resource (entity.ref(id))`,
+    );
+  return { api: shownApi, resource: shown };
 }
 
 /** The workspace alone — for a piece that opens records but shows none of its own. */
@@ -31,10 +53,12 @@ export function useViewApi(
   piece: string,
   api: ViewProps["api"] | undefined,
 ): ViewProps["api"] {
-  const view = useViewOrNull();
+  const view = useViewAround();
   const shown = api ?? view?.api;
   if (shown === undefined)
-    throw new Error(`${piece} is drawn inside a view (it reads useView()), or receives api`);
+    throw new Error(
+      `${piece} is drawn inside a view (it reads useView()) or under GlobalContext's \`routes\`, or receives api`,
+    );
   return shown;
 }
 
@@ -53,7 +77,7 @@ export function useViewApi(
  * from it says where it must be.
  */
 export function useOpen(): WorkspaceApi["open"] {
-  const api = useViewOrNull()?.api;
+  const api = useViewAround()?.api;
   return useCallback(
     (ref, options) => {
       if (api === undefined)
@@ -76,7 +100,7 @@ export function useOpen(): WorkspaceApi["open"] {
  * Outside a view the block still draws; replacing from it says where it must be.
  */
 export function useReplace(): WorkspaceApi["replace"] {
-  const api = useViewOrNull()?.api;
+  const api = useViewAround()?.api;
   return useCallback(
     (ref) => {
       if (api === undefined)
@@ -100,7 +124,7 @@ export function useReplace(): WorkspaceApi["replace"] {
  * — receiving `api` only for that. Outside a view it is a page.
  */
 export function useRecordPlacement(): "page" | "card" {
-  return placementIn(useViewOrNull()?.api);
+  return placementIn(useViewAround()?.api);
 }
 
 /** A record's place in a workspace: a card in a modal, a page anywhere else. */

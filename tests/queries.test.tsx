@@ -10,11 +10,7 @@ import {
   TransportError,
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
-import {
-  FrameworkProvider,
-  HydrationBoundary,
-  useServiceQuery,
-} from "@sincpro/web-framework";
+import { GlobalContext, HydrationBoundary, useServiceQuery } from "@sincpro/web-framework";
 import {
   getQueryData,
   prefetchQueries,
@@ -349,12 +345,12 @@ test("hydrated, the screen renders on the server what was prefetched there, once
     [coursesBoundedContext, new CommandReadCourses("Oruro")],
   ]);
   const html = renderToString(
-    <FrameworkProvider operations={restOperations(memoryTransport({}))} locale="es">
+    <GlobalContext operations={restOperations(memoryTransport({}))} language="es">
       <HydrationBoundary state={state}>
         <Next city="Oruro" />
         <Next city="La Paz" />
       </HydrationBoundary>
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 
   assert.equal(html, "<p>ready:C-1</p><p>loading:-</p>");

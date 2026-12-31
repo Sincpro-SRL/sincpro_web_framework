@@ -26,7 +26,7 @@ import {
 } from "@sincpro/web-framework/core/recordSession";
 import { type Advice, errorsLeft } from "@sincpro/web-framework/core/refusals";
 import type { RecordRead } from "@sincpro/web-framework/core/server";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import {
   useEffect,
@@ -278,7 +278,7 @@ export function useRecord<T extends AnyRecord>(
   opened: string | ResourceRef | null,
   options: RecordOptions<T> = {},
 ): RecordReading<T> | AbsentRecord<T> {
-  const { operations, locale, metas, context } = useFramework();
+  const { operations, locale, metas, context } = useGlobalContext();
   const isAbsent = opened === null;
   const given = opened === null || typeof opened === "string" ? opened : (opened.id ?? "");
   // As written in the reference: a text compares by value, so a new render with the same

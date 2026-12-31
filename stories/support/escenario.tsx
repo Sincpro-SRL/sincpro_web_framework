@@ -10,7 +10,7 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, Meta, Problem } from "@sincpro/criteria";
 import {
-  FrameworkProvider,
+  GlobalContext,
   type RichTextSettings,
   type SavedViews,
   type Uploads,
@@ -77,11 +77,11 @@ export function Escenario({
   // What a contract gives an application (`metasOf`): here, the tables' own models.
   const known = useMemo(() => ({ ...metasOfTables(tables), ...metas }), [tables, metas]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       savedViews={savedViews}
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
       metas={known}
       entities={entities}
       timeZone={timeZone || undefined}
@@ -95,7 +95,7 @@ export function Escenario({
           {children}
         </div>
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -138,17 +138,17 @@ export function EscenarioRest({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- set up once per story
   }, []);
   return (
-    <FrameworkProvider
+    <GlobalContext
       operations={wire.operations}
       transport={wire.transport}
       metas={metasOfTables(wire.servidor.tables)}
-      locale="es"
+      language="es"
     >
       <div className="min-h-dvh bg-ground p-6">
         <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
           {children({ ...wire, calls })}
         </div>
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }

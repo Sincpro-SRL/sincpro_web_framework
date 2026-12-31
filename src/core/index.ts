@@ -134,6 +134,7 @@ export {
   type Uploads,
 } from "@sincpro/web-framework/core/files";
 export { type FormLayout, formOf } from "@sincpro/web-framework/core/form";
+export type { Gesture } from "@sincpro/web-framework/core/gesture";
 export {
   areGroups,
   groupKeyOf,
@@ -216,9 +217,11 @@ export {
 export {
   type DehydratedState,
   getQueryData,
+  type Query,
   type QueryBoundedContext,
   QueryCache,
   queryKeyOf,
+  queryOf,
   type QueryState,
   type ResponseOf,
 } from "@sincpro/web-framework/core/queries";
@@ -258,6 +261,12 @@ export {
   richTextPlainOf,
   type RichTextSettings,
 } from "@sincpro/web-framework/core/richText";
+export {
+  type ApplicationRoutes,
+  type EntityPages,
+  pathOfReference,
+  referenceAtPath,
+} from "@sincpro/web-framework/core/routes";
 export {
   type SavedFilter,
   type SavedLayout,

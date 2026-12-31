@@ -1,6 +1,6 @@
 import type { Entity } from "@sincpro/client-framework";
 import {
-  FrameworkProvider,
+  GlobalContext,
   RecordField,
   type RecordReading,
   Refused,
@@ -108,9 +108,9 @@ function Mesa({ empieza = "Compra 1" }: { empieza?: string }) {
 function Compras({ empieza }: { empieza?: string }) {
   const [{ operations, tables }] = useState(servicio);
   return (
-    <FrameworkProvider operations={operations} metas={metasOfTables(tables)} locale="es">
+    <GlobalContext operations={operations} metas={metasOfTables(tables)} language="es">
       <Mesa empieza={empieza} />
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

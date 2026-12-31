@@ -8,7 +8,7 @@ import {
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import {
-  FrameworkProvider,
+  GlobalContext,
   type Listing,
   type ListSelection,
   type TreeBranches,
@@ -68,9 +68,9 @@ async function opened() {
   };
   await after(() =>
     root.render(
-      <FrameworkProvider operations={operations} metas={{ [imports.key]: importMeta }}>
+      <GlobalContext operations={operations} metas={{ [imports.key]: importMeta }}>
         <Screen />
-      </FrameworkProvider>,
+      </GlobalContext>,
     ),
   );
   const top = () => seen.listing.rows[0]!;

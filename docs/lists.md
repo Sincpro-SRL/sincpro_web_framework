@@ -87,12 +87,7 @@ import {
   operation,
   restOperations,
 } from "@sincpro/client-framework";
-import {
-  defineList,
-  FrameworkProvider,
-  readListing,
-  useListing,
-} from "@sincpro/web-framework";
+import { defineList, GlobalContext, readListing, useListing } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 
 const invoiceMeta = defineMeta({
@@ -158,9 +153,9 @@ function PaidInvoices() {
 }
 
 const html = renderToString(
-  <FrameworkProvider operations={operations} locale="en">
+  <GlobalContext operations={operations} language="en">
     <PaidInvoices />
-  </FrameworkProvider>,
+  </GlobalContext>,
 );
 assert.ok(html.includes("Globex") && html.includes("Umbrella") && !html.includes("Initech"));
 assert.equal(asked.length, 1, "only the loader's read: rendering asked nothing");
@@ -199,7 +194,7 @@ customer.
 // In this browser, each person's apart. They do not follow the person to another computer.
 const savedViews = useMemo(() => browserSavedViews({ owner: person.id }), [person.id]);
 
-<FrameworkProvider operations={operations} savedViews={savedViews}>  // or on SincproApp
+<GlobalContext operations={operations} savedViews={savedViews}>  // or on UserWorkspace
 ```
 
 A store of the application's own answers two operations, `read(list)` and `write(list, views)`:

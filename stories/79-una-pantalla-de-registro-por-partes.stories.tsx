@@ -3,7 +3,7 @@ import {
   Action,
   entityView,
   RecordScreen,
-  SincproApp,
+  UserWorkspace,
   useScreenColumns,
   useScreenRecord,
 } from "@sincpro/web-framework";
@@ -78,7 +78,7 @@ function App({ record }: { record: () => ReactNode }) {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

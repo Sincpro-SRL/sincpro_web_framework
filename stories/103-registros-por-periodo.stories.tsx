@@ -3,8 +3,8 @@ import {
   entityView,
   ListScreen,
   periodFace,
-  SincproApp,
   useListing,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button, Tag } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -50,7 +50,7 @@ const views = [
 ];
 export const DesdeElMes: StoryObj = {
   render: () => (
-    <SincproApp
+    <UserWorkspace
       operations={operations}
       transport={transport}
       views={views}

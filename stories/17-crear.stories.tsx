@@ -3,7 +3,7 @@ import {
   dirtyOf,
   EntityPicker,
   explain,
-  FrameworkProvider,
+  GlobalContext,
   RecordField,
   type RecordReading,
   Refused,
@@ -65,18 +65,18 @@ function Escena({
   }, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       metas={MODELOS}
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
     >
       <div className="min-h-dvh bg-ground p-6">
         <div className="@container overflow-clip rounded-box border border-line-strong bg-surface">
           {children(calls)}
         </div>
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

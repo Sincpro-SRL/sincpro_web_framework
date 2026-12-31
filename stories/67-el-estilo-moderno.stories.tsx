@@ -4,11 +4,11 @@ import {
   entityView,
   ListScreen,
   RecordField,
-  SincproApp,
   useBatchCommand,
   useCommandAction,
   useListing,
   useRecordScreen,
+  UserWorkspace,
   useSelection,
 } from "@sincpro/web-framework";
 import { Record, ViewStyleProvider } from "@sincpro/web-ui";
@@ -119,7 +119,7 @@ function App() {
   return (
     <ViewStyleProvider value="modern">
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
-        <SincproApp
+        <UserWorkspace
           operations={operations}
           transport={transport}
           views={views}

@@ -2,9 +2,9 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   entityView,
   ServiceButton,
-  SincproApp,
   useRecordPlacement,
   useReplace,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Callout, Record } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -127,7 +127,7 @@ function App() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

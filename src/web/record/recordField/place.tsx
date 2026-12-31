@@ -2,7 +2,7 @@
 
 import type { UploadAbout } from "@sincpro/web-framework/core/files";
 import { fieldLabelOf, type FieldView, viewOf } from "@sincpro/web-framework/core/present";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import type { FieldReading } from "@sincpro/web-framework/web/record/recordField/reading";
 import { Field, FormSection } from "@sincpro/web-ui";
@@ -20,7 +20,7 @@ export type DrawnField = { view: FieldView; control: FieldControl; refusalId: st
 export function useDrawnField(field: FieldPiece): DrawnField {
   // A value is written in the zone, the currency and the region of the provider: a field is drawn
   // again when another one is installed, though nothing of the record changed.
-  useFramework();
+  useGlobalContext();
   const { meta, locale, name, value, error, bare, isReadonly, owner, ownerId, set } = field;
   const view = viewOf(meta, name, locale);
   const refusalId = useId();

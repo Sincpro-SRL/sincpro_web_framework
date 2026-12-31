@@ -14,7 +14,7 @@ export type RecordAudit = { created?: Stamp | undefined; updated?: Stamp | undef
 
 /**
  * Who did what to a record: its history, who made it and who changed it last — each one a person,
- * not a username, when the application names its people (`FrameworkProvider people`).
+ * not a username, when the application names its people (`GlobalContext people`).
  *
  * The history is not read for a record that does not exist yet, nor when the screen draws its own
  * (`history: false`); `audit` is `undefined` when the record says neither.

@@ -9,7 +9,7 @@ import {
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import {
-  FrameworkProvider,
+  GlobalContext,
   keyFieldOf,
   type ListSelection,
   recordKeyOf,
@@ -104,13 +104,13 @@ test("the rows of an entity with a natural key are chosen and opened by it, and 
   }
   await act(async () =>
     root.render(
-      <FrameworkProvider
+      <GlobalContext
         operations={operations}
         entities={[accounts]}
         metas={{ "ledger:account": accountMeta }}
       >
         <Screen />
-      </FrameworkProvider>,
+      </GlobalContext>,
     ),
   );
   await act(async () => seen.tree.toggle(ASSETS));

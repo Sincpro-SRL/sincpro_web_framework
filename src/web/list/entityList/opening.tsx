@@ -7,7 +7,7 @@ import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate } from "@sincpro/web-framework/core/edit";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { trailKeyOf } from "@sincpro/web-framework/core/trail";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
@@ -18,7 +18,7 @@ import {
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import { RowOpenIn, rowRefOf } from "@sincpro/web-framework/web/list/entityList/RowLink";
 import { useListExport } from "@sincpro/web-framework/web/list/export";
-import { openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
+import { openOptions, opensIn, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 import type { DockAction, OpenTarget } from "@sincpro/web-ui";
 import { Plus } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo } from "react";
@@ -39,7 +39,7 @@ export function useListTrail<T extends AnyRecord, Operations extends EntityOpera
   api: WorkspaceApi | undefined,
   idOf: (row: T) => string,
 ): string {
-  const { trails } = useFramework();
+  const { trails } = useGlobalContext();
   const trailKey = trailKeyOf(useId());
   useEffect(() => {
     if (api === undefined) return;
@@ -117,9 +117,11 @@ export function useListOpening<T extends AnyRecord, Operations extends EntityOpe
   const trailKey = useListTrail(listing, api, idOf);
   const refOf = (row: T) => rowRefOf(listing.entity, idOf(row), trailKey);
   const openWithTrail = (row: T) => api?.open(refOf(row));
+  // On a page of the application's own, one may show the list and none its records.
+  const isShown = opensIn(api, listing.entity.ref(""));
   const opening =
     onOpen ??
-    (api === undefined
+    (api === undefined || !isShown
       ? undefined
       : choosingMany
         ? (row: T) => chosen.toggle(idOf(row))
@@ -134,6 +136,7 @@ export function useListOpening<T extends AnyRecord, Operations extends EntityOpe
     api !== undefined &&
     !choosing &&
     !embedded &&
+    opensIn(api, listing.entity.newRef()) &&
     (typeof create === "string" || canCreate(listing.entity, listing.meta))
       ? () => api.open(listing.entity.newRef())
       : undefined;
@@ -166,7 +169,7 @@ export function useListOpening<T extends AnyRecord, Operations extends EntityOpe
 
   const openingIn =
     onOpenIn ??
-    (api === undefined
+    (api === undefined || !isShown
       ? undefined
       : (row: T, to: OpenTarget) =>
           to === "page" ? openWithTrail(row) : api.open(refOf(row), openOptions(to)));

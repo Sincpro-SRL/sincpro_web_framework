@@ -7,9 +7,9 @@ import {
   NextStageTag,
   presented,
   RecordScreen,
-  SincproApp,
   type Uploads,
   useListing,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Callout } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -127,7 +127,7 @@ const empezarDeNuevo = async () => ({
 const Pantalla = ({ abre, escucha }: { abre?: string; escucha: boolean }) =>
   escucha ? (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         uploads={uploads}

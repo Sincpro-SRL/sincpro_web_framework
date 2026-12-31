@@ -37,7 +37,7 @@ import {
   type ListDefinition,
 } from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { ListScopeProvider } from "@sincpro/web-framework/react/scope";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import {
@@ -106,7 +106,7 @@ export type EntityViewOptions = {
 const Views = createContext<Registry | null>(null);
 
 /**
- * The views the mounted workspace holds — given by `SincproApp`; an application that mounts the
+ * The views the mounted workspace holds — given by `UserWorkspace`; an application that mounts the
  * composer itself gives its own registry here.
  *
  * Context: «Buscar más…» over a named list chooses in the list's own view (`listView`) when the
@@ -189,7 +189,7 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
     };
   }, [api, targets, views]);
   // «Buscar más…» in the view's search bars: the same choosers, named by the framework's book.
-  const { operations, metas, names, entities } = useFramework();
+  const { operations, metas, names, entities } = useGlobalContext();
   const named = useSearchRecords();
   const toast = useToastIfAny();
   const browser = useMemo(
@@ -272,16 +272,16 @@ function recordOf<T extends AnyRecord>(
 }
 
 /**
- * The models the mounted workspace knows — its `FrameworkProvider`'s store, the contract's
+ * The models the mounted workspace knows — its `GlobalContext`'s store, the contract's
  * (`metasOf`) and what the screens learned —, for ⌘K: a view searches outside React, before any of
- * its screens is open. Set by `SincproApp` (`WorkspaceModels`); an application that mounts the
+ * its screens is open. Set by `UserWorkspace` (`WorkspaceModels`); an application that mounts the
  * composer itself gives each view its `meta`.
  */
 const mounted: { metas: MetaStore | null } = { metas: null };
 
-/** Inside the `FrameworkProvider`: hands its models to the views' searches while mounted. */
+/** Inside the `GlobalContext`: hands its models to the views' searches while mounted. */
 export function WorkspaceModels() {
-  const { metas } = useFramework();
+  const { metas } = useGlobalContext();
   useEffect(() => {
     mounted.metas = metas;
     return () => {

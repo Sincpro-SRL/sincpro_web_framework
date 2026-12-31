@@ -4,7 +4,7 @@ import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { ViewProps } from "@sincpro/web-composer";
 import { placeOf, stepIn } from "@sincpro/web-framework/core/trail";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { useToastIfAny } from "@sincpro/web-ui";
 
@@ -26,7 +26,7 @@ export function useNeighbours<T extends AnyRecord>(
   { api, resource }: ViewProps,
   { id, held }: { id: string; held: boolean },
 ): RecordPager | undefined {
-  const { trails, operations } = useFramework();
+  const { trails, operations } = useGlobalContext();
   const toast = useToastIfAny();
   const key = resource.params?.[TRAIL_PARAM];
   const trail = key === undefined ? undefined : trails.get(key);

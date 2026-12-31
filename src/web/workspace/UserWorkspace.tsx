@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  boundedContextOperations,
   type ChangeFeed,
   type Entity,
   type OperationTransport,
@@ -34,17 +35,18 @@ import {
 import type { DateStyle } from "@sincpro/web-framework/core/valueText";
 import { AdditionsProvider } from "@sincpro/web-framework/react/additions";
 import {
-  FrameworkProvider,
-  type FrameworkProviderProps,
+  GlobalContext,
+  type GlobalContextProps,
+  type GlobalContextValue,
   ModelDefinitions,
-  useFrameworkIfAny,
-} from "@sincpro/web-framework/react/context";
+  useGlobalContextIfAny,
+} from "@sincpro/web-framework/react/globalContext";
 import { useSameList } from "@sincpro/web-framework/react/useSameList";
 import { useSearchRecords } from "@sincpro/web-framework/web/entity/records";
 import {
-  type BoundedContextScreens,
-  joinedScreens,
-} from "@sincpro/web-framework/web/workspace/boundedContexts";
+  type ApplicationModule,
+  joinedModules,
+} from "@sincpro/web-framework/web/workspace/applicationModules";
 import {
   WorkspaceModels,
   WorkspaceViewsProvider,
@@ -67,7 +69,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
 /**
  * The framework's search of a relation's records for every web-ui bar and builder below — a
  * screen's own `SearchBar` included —, unless the application put its own around the app.
- * Inside the `FrameworkProvider`: it searches through the screens' operations.
+ * Inside the `GlobalContext`: it searches through the screens' operations.
  */
 function FrameworkSearch({ children }: { children: ReactNode }) {
   const framework = useSearchRecords();
@@ -84,34 +86,43 @@ const reportViewError: OnViewError = (error, { resource }) =>
   reportError(error, `view ${formatRef(resource)}`);
 
 const NO_VIEWS: readonly ViewSpec[] = [];
-const NO_BOUNDED_CONTEXTS: readonly BoundedContextScreens[] = [];
+const NO_MODULES: readonly ApplicationModule[] = [];
+
+/** What a workspace that brings its own operations takes from the `GlobalContext` around it: how
+ *  the business reads and writes its values, and the ports of the application. */
+function settingsOf(around: GlobalContextValue) {
+  const { transport, currency, region, timeZone, richText, uploads, savedViews, notices } =
+    around;
+  return { transport, currency, region, timeZone, richText, uploads, savedViews, notices };
+}
 
 /**
- * What a `<SincproApp>` takes: everything a `FrameworkProvider` does, and what the workspace is made
+ * What a `<UserWorkspace>` takes: everything a `GlobalContext` does, and what the workspace is made
  * of.
  */
-export type SincproAppProps = Omit<
-  FrameworkProviderProps,
-  "operations" | "locale" | "children" | "metas" | "entities" | "dateStyle" | "changes"
+export type UserWorkspaceProps = Omit<
+  GlobalContextProps,
+  "operations" | "language" | "children" | "metas" | "entities" | "dateStyle" | "changes"
 > & {
-  /** Who answers: the client's operations over its wire (`restOperations(…)`). Without them,
-   *  the `FrameworkProvider` around the app — one provider for every face of a product. */
+  /** Who answers its screens. Without them, the bounded contexts of its modules; with neither,
+   *  the `GlobalContext` around it — one for every face of a product. */
   operations?: OperationTransport;
   /**
-   * What the workspace is made of, one value per bounded context: its views, its entities and
-   * their models, its events, and what it adds to the others' screens. The list may change while
-   * the application runs — another plan, another role —: a context added is there whole, and the
+   * What the workspace is made of, one value per area: its views, its entities and their models,
+   * its events, and what it adds to the others' screens. The list may change while the
+   * application runs — another plan, another role —: a module added is there whole, and the
    * screens that are open keep what was typed.
    */
-  boundedContexts?: readonly BoundedContextScreens[];
-  /** The views of no bounded context, before theirs — `entityView(…)`, `screenView(…)`. */
+  modules?: readonly ApplicationModule[];
+  /** The views of no module, before theirs — `entityView(…)`, `screenView(…)`. */
   views?: readonly ViewSpec[];
-  /** The application's entities, beside its bounded contexts': a form draws a many2one of any of
-   *  them without being told. */
+  /** The application's entities, beside its modules': a form draws a many2one of any of them
+   *  without being told. */
   entities?: readonly Entity[];
   /** What opens first: a list, usually — `invoices.ref()`. */
   start?: ResourceRef;
-  /** The interface's language: web-ui's, the composer's and the framework's words. */
+  /** The interface's language: web-ui's, the composer's and the framework's words. Without it,
+   *  the one of the `GlobalContext` around, else Spanish. */
   language?: "es" | "en";
   /**
    * How the Spanish addresses the person: `vos` («Elegí», «podés») — the default —, or `tú`
@@ -120,7 +131,7 @@ export type SincproAppProps = Omit<
    * addresses the person, so it has one table.
    */
   voice?: "vos" | "tú";
-  /** Definitions known before any request, by entity key, over its bounded contexts'. */
+  /** Definitions known before any request, by entity key, over its modules'. */
   metas?: Readonly<Record<string, Meta>>;
   /** Drawn when nothing is open. */
   empty?: ReactNode;
@@ -139,7 +150,7 @@ export type SincproAppProps = Omit<
    *  `useWorkspace()`. Without it, the app keeps one of its own. */
   workspace?: WorkspaceStore;
   /** The application's bar, above the workspace and inside the providers: its menus may read
-   *  the framework (`useFramework`) and open views through `workspace`. */
+   *  the framework (`useGlobalContext`) and open views through `workspace`. */
   bar?: ReactNode;
   /**
    * Told when a view breaks while drawing. By default it reaches the process's error reporter
@@ -172,25 +183,25 @@ export type SincproAppProps = Omit<
  * composer's `useWorkspace()`) — a workspace owned in here could not be reached from outside.
  *
  *     const workspace = useWorkspace();
- *     <SincproApp workspace={workspace} bar={<Menu onOpen={(ref) => workspace.push(ref)} />} … />
+ *     <UserWorkspace workspace={workspace} bar={<Menu onOpen={(ref) => workspace.push(ref)} />} … />
  *
  * Inside a product with several faces it is ONE of them: without `operations` it joins the
- * `FrameworkProvider` around it — its operations and cache, its context, its zone and currency —
+ * `GlobalContext` around it — its operations and cache, its context, its zone and currency —
  * and brings only what is its own: its entities, the definitions of their models and their facts
  * (`ModelDefinitions`). What configures a provider (`timeZone`, `currency`, `uploads`,
  * `savedViews`, `notices`…) and the `cache` over it are then the provider's: said once.
  *
- *     <FrameworkProvider operations={operations} timeZone="America/La_Paz" currency="BOB">
+ *     <GlobalContext operations={operations} timeZone="America/La_Paz" currency="BOB">
  *       <Site />
- *       <SincproApp boundedContexts={[members, billing]} />
- *     </FrameworkProvider>
+ *       <UserWorkspace modules={[members, billing]} />
+ *     </GlobalContext>
  */
-export function SincproApp({
-  operations,
-  boundedContexts = NO_BOUNDED_CONTEXTS,
+export function UserWorkspace({
+  operations: givenOperations,
+  modules = NO_MODULES,
   views = NO_VIEWS,
   start,
-  language = "es",
+  language: asked,
   voice = "vos",
   metas,
   entities,
@@ -208,7 +219,9 @@ export function SincproApp({
   // What the provider reads and the workspace does not: handed on whole, so whatever it takes
   // next is taken here too.
   ...settings
-}: SincproAppProps) {
+}: UserWorkspaceProps) {
+  const around = useGlobalContextIfAny();
+  const language = asked ?? (around?.locale === "en" ? "en" : "es");
   // Installed once, before anything draws: the three tables are module state of their packages.
   useState(() => {
     if (language === "es") {
@@ -220,9 +233,21 @@ export function SincproApp({
     }
     return null;
   });
-  const around = useFrameworkIfAny();
+  const brought = useSameList(modules);
+  const joined = useMemo(() => joinedModules(brought), [brought]);
+  const boundedContexts = useSameList(joined.boundedContexts);
+  const operations = useMemo(
+    () =>
+      givenOperations ??
+      (boundedContexts.length === 0
+        ? undefined
+        : boundedContextOperations(...boundedContexts)),
+    [givenOperations, boundedContexts],
+  );
   if (operations === undefined && around === null)
-    throw new Error("SincproApp needs operations, or a FrameworkProvider around it.");
+    throw new Error(
+      "UserWorkspace needs its operations: its own, the bounded contexts of its modules, or a GlobalContext around it.",
+    );
   const cached = useMemo(
     () =>
       operations === undefined || cache === false
@@ -250,8 +275,6 @@ export function SincproApp({
   const phone = useWindowPhone();
   const own = useWorkspace();
   const workspace = given ?? own;
-  const contexts = useSameList(boundedContexts);
-  const joined = useMemo(() => joinedScreens(contexts), [contexts]);
   const registry = useMemo(
     () => createRegistry([...views, ...joined.views].map(printed)),
     [views, joined],
@@ -305,16 +328,17 @@ export function SincproApp({
       </ModelDefinitions>
     );
   return (
-    <FrameworkProvider
+    <GlobalContext
+      {...(around === null ? {} : settingsOf(around))}
       {...settings}
       {...known}
       operations={cached}
-      locale={language}
+      language={language}
       changes={changes}
       dateStyle={dateStyle ?? (phone ? "literal" : "numeric")}
-      people={people}
+      people={people ?? around?.people}
     >
       {shell}
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }

@@ -54,7 +54,7 @@ two releases for a single consumer.
 
 `entity()` and `EntityRoutes`, `pathFor` (the route's keys come from the body), `restTransport`
 (reads the document and asks for it again when an answer carries another `model_version`),
-`FrameworkProvider metas` (meta preload), `presented()` (how a record looks), `newEntityId`
+`GlobalContext metas` (meta preload), `presented()` (how a record looks), `newEntityId`
 (UUID v7 for `edit`) and `make doctor` (levels do not climb).
 
 ## The specification
@@ -92,7 +92,7 @@ two releases for a single consumer.
 | `domain.ts` — **the DTOs**   | one type per model (an enum is a union of literals, a nullable is `\| null`) and one per input and output of each operation; the backend's `description` as JSDoc; the version and «do not edit» in the header. **Types only**                  | nothing                       | all             |
 | `client.ts` — **the client** | `operations` as data (role, `query`, entities, `targets`, bindings per port) and `<boundedContext>Client(transport)` with typed methods per entity: reads by their role (`search(criteria)`, `get(id)`, `getMany(ids)`), commands by their name | `@sincpro/web-framework/core` | 3, loose pieces |
 | `entities.ts`                | one `entity<T, C>(key, routes)` per entity: `list` ← its `search`, `one` ← its `get`, `edit`, `preview`, `commands` ← the commands that concern it, `aggregate` ← its model                                                                     | `@sincpro/web-framework`      | 1 and 2         |
-| `contract.json`              | the snapshot: `metasOf(contract)` hands it to `FrameworkProvider metas`, and the transport revalidates                                                                                                                                          | —                             | —               |
+| `contract.json`              | the snapshot: `metasOf(contract)` hands it to `GlobalContext metas`, and the transport revalidates                                                                                                                                              | —                             | —               |
 
 - An entity's key is `<bounded-context>:<entity in snake_case>` (`project:issue`), the same one
   forge uses today.

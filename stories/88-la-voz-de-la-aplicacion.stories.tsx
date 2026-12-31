@@ -2,8 +2,8 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   entityView,
   installFrameworkCopy,
-  SincproApp,
   SPANISH_FRAMEWORK_COPY,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { installCopy, SPANISH_COPY } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -19,7 +19,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'El español del framework y de web-ui está en **vos** («Guardalo o descartalo»), como en Argentina y Uruguay. Casi toda la región escribe **tú**: `SincproApp voice="tú"` instala las dos tablas en tú («Guárdalo o descártalo») — la misma voz en toda la pantalla. Vos sigue siendo lo que se instala sin decirlo.',
+          'El español del framework y de web-ui está en **vos** («Guardalo o descartalo»), como en Argentina y Uruguay. Casi toda la región escribe **tú**: `UserWorkspace voice="tú"` instala las dos tablas en tú («Guárdalo o descártalo») — la misma voz en toda la pantalla. Vos sigue siendo lo que se instala sin decirlo.',
       },
     },
   },
@@ -52,7 +52,7 @@ function App() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

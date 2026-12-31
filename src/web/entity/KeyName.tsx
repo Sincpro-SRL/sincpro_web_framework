@@ -1,6 +1,6 @@
 "use client";
 
-import { useEntityFor } from "@sincpro/web-framework/react/context";
+import { useEntityFor } from "@sincpro/web-framework/react/globalContext";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
 
 /**

@@ -6,12 +6,16 @@ import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition, namedListOf } from "@sincpro/web-framework/core/list";
 import type { LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { useNewChoices } from "@sincpro/web-framework/web/entity/newChoices";
-import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import {
+  chooserScopeOf,
+  useOpeningOf,
+  useRecordOpening,
+} from "@sincpro/web-framework/web/entity/opening";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type OpenTarget, type TagOption, TagsField, useToastIfAny } from "@sincpro/web-ui";
@@ -88,18 +92,19 @@ export function EntityTags<T extends AnyRecord>({
   disabled,
   "aria-label": ariaLabel,
 }: EntityTagsProps<T>) {
-  const { metas, operations } = useFramework();
+  const { metas, operations } = useGlobalContext();
   const opening = useRecordOpening();
   const toast = useToastIfAny();
   const base = isList(entity) ? entity.entity : entity;
+  const shown = useOpeningOf(base);
   // «Buscar más…» answers after the chooser closes: it adds to the chips on screen THEN, and
   // tells the screen as it is THEN.
   const now = useLatest({ value, onChange });
   const opens =
     onOpen ??
-    (opening === null
+    (shown === null
       ? undefined
-      : (id: string, to: OpenTarget) => opening.open(base.ref(id), to));
+      : (id: string, to: OpenTarget) => shown.open(base.ref(id), to));
   /** Added after the chips on screen THEN, each once, in the order they came. A chooser answers
    *  keys: their records are read before they are said, the read their chips' names needed anyway. */
   const add = async (keys: readonly string[]) => {

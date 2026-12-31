@@ -1,5 +1,5 @@
 import { restOperations } from "@sincpro/client-framework";
-import { entityView, type People, RecordScreen, SincproApp } from "@sincpro/web-framework";
+import { entityView, type People, RecordScreen, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -12,7 +12,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "La historia de un registro y su autoría dicen quién por su **usuario** («juan»). Quién es quién lo contesta la aplicación — sus cuentas son un contexto acotado propio —: `SincproApp people` (o `FrameworkProvider people`) recibe todos los usuarios que una pantalla muestra, de una vez, y la pantalla los dice por su **nombre**. Y la píldora de la barra dice el **momento** que la pantalla sabe — uno que depende de quién mira, como «Comprobante por revisar» para quien lo revisa (`RecordScreen moment`).",
+          "La historia de un registro y su autoría dicen quién por su **usuario** («juan»). Quién es quién lo contesta la aplicación — sus cuentas son un contexto acotado propio —: `UserWorkspace people` (o `GlobalContext people`) recibe todos los usuarios que una pantalla muestra, de una vez, y la pantalla los dice por su **nombre**. Y la píldora de la barra dice el **momento** que la pantalla sabe — uno que depende de quién mira, como «Comprobante por revisar» para quien lo revisa (`RecordScreen moment`).",
       },
     },
   },
@@ -54,7 +54,7 @@ function App() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

@@ -6,7 +6,7 @@ import {
   TransportError,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { FrameworkProvider, Wizard } from "@sincpro/web-framework";
+import { GlobalContext, Wizard } from "@sincpro/web-framework";
 import { ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -51,10 +51,10 @@ function Asistente() {
   const [registrada, setRegistrada] = useState<string | null>(null);
   const nueva = useMemo(() => facturas.newRef(), []);
   return (
-    <FrameworkProvider
+    <GlobalContext
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
       metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}
     >
       {registrada === null ? (
@@ -82,7 +82,7 @@ function Asistente() {
       ) : (
         <p>{`Se registró la factura ${registrada}`}</p>
       )}
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -256,10 +256,10 @@ function AsistenteDeCobro({ id }: { id?: string }) {
   const [registrado, setRegistrado] = useState<AnyRecord | null>(null);
   const nuevo = useMemo(() => cobros.newRef(), []);
   return (
-    <FrameworkProvider
+    <GlobalContext
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
       entities={[cobros, clientes]}
       metas={{ [cobros.key]: cobroMeta, [clientes.key]: clienteMeta }}
     >
@@ -280,7 +280,7 @@ function AsistenteDeCobro({ id }: { id?: string }) {
       ) : (
         <p>{`Registrado: ${JSON.stringify(registrado)}`}</p>
       )}
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

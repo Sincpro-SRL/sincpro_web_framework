@@ -4,7 +4,7 @@
 window — and holds the workspace's context: what the person is on, what is selected, ⌘K and the
 shortcuts. This package connects entities to it. `entityView(entity, { operations, name })` makes
 an entity a composer view (its list without an id, its record with one, its search in ⌘K);
-`openIn` and `RelatedRecord` open a related record where it belongs; `<SincproApp>` mounts the
+`openIn` and `RelatedRecord` open a related record where it belongs; `<UserWorkspace>` mounts the
 operations, the models, the language, the cache, the toasts and the workspace in one place.
 
 ## The problem: a modal over a modal over a modal
@@ -273,15 +273,96 @@ What the workspace opens cannot be used from inside a web-ui `Dialog` the screen
 dialog makes everything outside it inert. A picker in one goes in `<OwnChooser>`, which leaves it its
 own window. Story 128.
 
-### The application in one place: `SincproApp`
+### What is everybody's, where people work, and what each area brings
 
-Operations, models, language (web-ui's, composer's and the framework's
-words), cache, toasts and the workspace, in one place. It takes everything a `FrameworkProvider` does
-— the business's `timeZone` and `currency`, `people`, `savedViews`, `notices`… —; `transport` is only
-where a file goes (`uploadTo`), when the app takes files:
+| Piece               | What it holds                                                                                                                           | Without it                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `GlobalContext`     | what is everybody's: the language, the currency, the time zone, who answers, the application's routes                                   | a use case and its hooks work alone; an entity's screens need it          |
+| `UserWorkspace`     | where people work: the windows, ⌘K, the keys, over the modules it is given                                                              | the application's own routes, below                                       |
+| `ApplicationModule` | what one area brings: its bounded contexts, its entities, its views and what it adds to the others' screens ([extension](extension.md)) | the application gives the workspace its `operations`, `views`, `entities` |
 
 ```tsx
-<SincproApp
+export const payments: ApplicationModule = {
+  name: "payments",
+  boundedContexts: [paymentsBoundedContext], // its use cases answer its screens
+  entities: [dues, receipts],
+  views: [duesView, cashView],
+  additions: [paymentsInSales],
+};
+
+<GlobalContext language="es" currency="BOB" timeZone="America/La_Paz">
+  <UserWorkspace modules={[payments, sales, chat]} start={dues.ref()} />
+</GlobalContext>;
+```
+
+Each area has its own server, and nobody writes a list of who answers what. Another application
+mounts the same module as it is. The list may change while the application runs — another plan,
+another role. Story 130.
+
+A value of the application's own that everybody reads, and the backend with them — the active
+company — goes in the process's context, `processContext.set({ company_id })`, read with
+`useContextValues(processContext)`.
+
+<a id="your-own-routes"></a>
+
+### The application's own routes, with no workspace
+
+A portal, a public page or an application with its own router draws the same lists and records on
+its own pages. `GlobalContext` is told which page shows what, where the person is and how to go
+somewhere; the screens are written alone:
+
+```tsx
+function Application() {
+  const navigate = useNavigate(); // react-router's, or any other
+  const { pathname, search } = useLocation();
+  return (
+    <GlobalContext
+      operations={boundedContextOperations(paymentsBoundedContext)}
+      routes={{
+        pages: [
+          { entity: dues, name: "Dues", list: "/dues", record: "/dues/:id" },
+          { entity: members, record: "/people/:id" },
+        ],
+        path: pathname + search,
+        navigate,
+      }}
+    >
+      <Routes>
+        <Route path="/dues" element={<Dues />} />{" "}
+        {/* <ListScreen listing={useListing(dues)} /> */}
+        <Route path="/dues/:id" element={<RecordScreen entity={dues} />} />
+        <Route path="/people/:id" element={<RecordScreen entity={members} />} />
+      </Routes>
+    </GlobalContext>
+  );
+}
+```
+
+| On a page                                         | What happens                                                                              |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A row's name                                      | a link of the browser's to its page: another tab, copying its address                     |
+| A related record, «New», a list under a cut       | goes to its page; **what has no page is not offered**: a many2one is then a value         |
+| A new record, once stored                         | its page takes the place of the form's                                                    |
+| «Cancel», or it was deleted                       | `back`, else its list                                                                     |
+| Something typed is not stored                     | leaving asks first and the tab is held; with `onUnsaved` the application holds its router |
+| Its name                                          | `onTitle`, for the document's title                                                       |
+| An application under a `basename`, or with a hash | `hrefOf`: what a link in another tab points at                                            |
+| «Search more…», «Create and edit…», a preview     | the workspace's: a page has no windows                                                    |
+
+`pathOfReference(pages, dues.ref("c-7"))` is the path of a link written by hand, and
+`referenceAtPath(pages, path)` what a path shows. A record of another entity drawn on a page is given
+its `resource`. Story 136.
+
+### The application in one place: `UserWorkspace`
+
+Given its `operations`, it needs no `GlobalContext` around it: operations, models, language
+(web-ui's, composer's and the framework's words), cache, toasts and the workspace. It takes
+everything a `GlobalContext` does — the business's `timeZone` and `currency`, `people`,
+`savedViews`, `notices`… —; `transport` is only where a file goes (`uploadTo`), when the app takes
+files:
+
+```tsx
+<UserWorkspace
   operations={operations}
   transport={transport}
   views={views}
@@ -291,15 +372,7 @@ where a file goes (`uploadTo`), when the app takes files:
 />
 ```
 
-Made of several bounded contexts, each one comes in a single value — its views, its entities, their
-models, its events and what it adds to the others' records —, and the list may change while the
-application runs ([extension](extension.md)):
-
-```tsx
-<SincproApp operations={operations} boundedContexts={[members, billing]} start={dues.ref()} />
-```
-
-An application with its own shell mounts the same pieces itself: `FrameworkProvider`, composer's
+An application with its own shell mounts the same pieces itself: `GlobalContext`, composer's
 `Composer` with `webUiSkin`, `WorkspaceShortcuts` beside it, and the three copy tables.
 
 **Ctrl+P prints what the person is working on**: the view with the focus — the record in the panel
@@ -314,12 +387,12 @@ the focus on; under a modal, nothing answers. Each `entityView`, `listView` and
 `screenView` and the workspace's modal (`webUiSkin`) are a `ShortcutScope` of web-ui; a bare `ViewSpec`
 goes in one of its own. Story 124.
 
-**«?» says which keys work there** (`WorkspaceShortcuts`, mounted by `SincproApp`): the ones of the
+**«?» says which keys work there** (`WorkspaceShortcuts`, mounted by `UserWorkspace`): the ones of the
 screen — read from what is bound: an action's `keys`, a table's, a photo's —, the workspace's — ⌘K,
 the way back, the panel that grows or closes, when there is one — and the application's own:
 
 ```tsx
-<SincproApp
+<UserWorkspace
   shortcuts={[{ title: "Sales", shortcuts: [{ label: "Invoice the order", keys: "Alt+F" }] }]}
   …
 />
@@ -334,7 +407,7 @@ There is no store of ours to learn: each kind of state already has its owner.
 
 | State                                        | Lives in                                                   | Read with                            |
 | -------------------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
-| Who answers, language, known models          | `FrameworkProvider` (this package)                         | the hooks, through context           |
+| Who answers, language, known models          | `GlobalContext` (this package)                             | the hooks, through context           |
 | What the backend sees on every request       | `processContext` (client-framework), as `sincpro-context`  | the backend's `use_context()`        |
 | What an opening carries (company, a default) | composer: the reference's `params`                         | `api.self.params`, `api.setParams`   |
 | The record a modal covers                    | composer: `api.over`                                       | `api.over`                           |

@@ -15,7 +15,7 @@ const AdditionsContext = createContext<readonly Addition[]>(NONE);
 
 /**
  * What the bounded contexts add to one another's places, for the screens under it — over what a
- * provider above already gave. `SincproApp boundedContexts` mounts it; a face with a shell of its
+ * provider above already gave. `UserWorkspace modules` mounts it; a face with a shell of its
  * own (a portal, a site) writes it.
  *
  *     <AdditionsProvider additions={[...billing.additions, ...courses.additions]}>

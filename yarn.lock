@@ -1294,10 +1294,10 @@
     "@sentry/browser-utils" "11.11.0"
     "@sentry/core" "11.11.0"
 
-"@sincpro/client-framework@^3.13.3":
-  version "3.13.3"
-  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.13.3.tgz#99701869c3e1a1b16c211aa012908f1a453f64a4"
-  integrity sha512-sxFGdZd4wiKjW6SXrFqQcvGjP9173+HykiWzzs1Hngvn/inL/aXd9lDL0n+jXErSTzdwwlU1BbUIRa/JPyZGwQ==
+"@sincpro/client-framework@^3.14.0":
+  version "3.14.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-3.14.0.tgz#3ca3631837700a7ecbac0fb151ba2476e203db3f"
+  integrity sha512-Adx+aXg6xWNep/Q/MdNDYElfM7FNPrLoM/k8/r6TDBffTPypfXJC6lAtr3ICRnNAZLk7P5kAzr/6aEeYMVA4og==
 
 "@sincpro/criteria-react@^2.7.0":
   version "2.7.0"
@@ -1316,10 +1316,10 @@
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
-"@sincpro/web-ui@^3.3.2":
-  version "3.3.2"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-3.3.2.tgz#772a0ab9871d10a890e07965062d07d536ee9f35"
-  integrity sha512-RCxaigSlq/3rB/1CZQ9w0YGyQ5O836pFyaYlhAxwlbW6B8bMFXrbNEZPI/Re6JUwca39bW1UzQYdclBdtmd4LQ==
+"@sincpro/web-ui@^3.3.3":
+  version "3.3.3"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-3.3.3.tgz#292e3021698b992cab7c8864dedc063e39274e25"
+  integrity sha512-MLSyEPvt1TzI8bQtGoPZ4bovt7i+YSBMQsiSrJhTX4y9umdPatJCR939FB2lSUGi1+bbvMIaKYRfpqQWvyYqxQ==
   dependencies:
     "@codemirror/lang-json" "^6.0.2"
     "@codemirror/lint" "^6.9.7"

@@ -1,5 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { EntityTags, entityView, SincproApp } from "@sincpro/web-framework";
+import { EntityTags, entityView, UserWorkspace } from "@sincpro/web-framework";
 import { Field } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -55,7 +55,7 @@ function App() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

@@ -7,11 +7,7 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import {
-  FrameworkProvider,
-  useServiceCommand,
-  useServiceQuery,
-} from "@sincpro/web-framework";
+import { GlobalContext, useServiceCommand, useServiceQuery } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -148,9 +144,9 @@ function Cuenta({ app }: { app: ReturnType<typeof asociacion> }) {
 function Escena() {
   const app = useMemo(asociacion, []);
   return (
-    <FrameworkProvider operations={app.operations} locale="es">
+    <GlobalContext operations={app.operations} language="es">
       <Cuenta app={app} />
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -207,9 +203,9 @@ function CuentaConSesion({ app }: { app: ReturnType<typeof asociacion> }) {
 function EscenaConSesion() {
   const app = useMemo(asociacion, []);
   return (
-    <FrameworkProvider operations={app.operations} locale="es">
+    <GlobalContext operations={app.operations} language="es">
       <CuentaConSesion app={app} />
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

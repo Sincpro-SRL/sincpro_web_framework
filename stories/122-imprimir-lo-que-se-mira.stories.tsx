@@ -1,6 +1,6 @@
 import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
 import { useWorkspace, type ViewSpec } from "@sincpro/web-composer";
-import { entityView, SincproApp } from "@sincpro/web-framework";
+import { entityView, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo } from "react";
 import { expect, userEvent, within } from "storybook/test";
@@ -15,7 +15,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Ctrl+P en un espacio de trabajo sacaba una hoja en blanco: la página son cajas puestas una al lado de la otra y el papel no tiene cajas. Ahora sale **lo que la persona tiene en la mano** —el registro del panel que tocó último, no la lista de atrás—, entero, por más que haya que bajar para verlo. Vale para toda vista que abre la aplicación (`SincproApp`), también las que no son de una entidad, sin que la pantalla haga nada. Un botón propio imprime lo que quiera con `printElement` de web-ui.",
+          "Ctrl+P en un espacio de trabajo sacaba una hoja en blanco: la página son cajas puestas una al lado de la otra y el papel no tiene cajas. Ahora sale **lo que la persona tiene en la mano** —el registro del panel que tocó último, no la lista de atrás—, entero, por más que haya que bajar para verlo. Vale para toda vista que abre la aplicación (`UserWorkspace`), también las que no son de una entidad, sin que la pantalla haga nada. Un botón propio imprime lo que quiera con `printElement` de web-ui.",
       },
     },
   },
@@ -56,7 +56,7 @@ function App({ inicio, alLado }: { inicio: ResourceRef; alLado: ResourceRef }) {
   }, [workspace, inicio, alLado]);
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         workspace={workspace}
         operations={operations}
         views={views}

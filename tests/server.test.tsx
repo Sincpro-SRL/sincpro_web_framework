@@ -9,7 +9,7 @@ import {
 import type { Criteria } from "@sincpro/criteria";
 import {
   defineList,
-  FrameworkProvider,
+  GlobalContext,
   installFrameworkCopy,
   type Listing,
   listingAsk,
@@ -41,9 +41,9 @@ function spied(): {
 
 function onServer(transport: OperationTransport, children: ReactNode): string {
   return renderToString(
-    <FrameworkProvider operations={transport} locale="es">
+    <GlobalContext operations={transport} language="es">
       {children}
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 }
 

@@ -15,7 +15,7 @@ const known = new WeakMap<ViewSpec, ViewSpec>();
  * Context: a workspace is several boxes that place and clip what they hold, and paper has none of
  * that: the browser's print took the frame and left the sheet blank. What a person wants on paper
  * is what they are working on — the record in the panel they touched last, not the list behind it
- * — whole, however far it scrolls. `SincproApp` does it for every view it is given; a dialog
+ * — whole, however far it scrolls. `UserWorkspace` does it for every view it is given; a dialog
  * over one prints itself (web-ui's).
  */
 export function printed(spec: ViewSpec): ViewSpec {

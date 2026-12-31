@@ -9,8 +9,9 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { withTargetsOf } from "@sincpro/web-framework/core/edit";
+import { asGesture } from "@sincpro/web-framework/core/gesture";
 import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/web/entity/action/registry";
@@ -56,14 +57,14 @@ export type ActionRunner<Subject> = {
 
 /**
  * Runs the actions of one scope: busy and refused per action AND per subject — a receipt asked on
- * one row does not turn off the others —, a Command with the idempotency key it keeps while it
- * goes unanswered.
+ * one row does not turn off the others —, a Command or a function of the application's own with
+ * the idempotency key of its gesture.
  */
 export function useActionRunner<Subject>(
   scope: ActionRunnerOptions<Subject>,
 ): ActionRunner<Subject> {
   const { keyOf, meta, afterRun } = scope;
-  const framework = useFrameworkIfAny();
+  const framework = useGlobalContextIfAny();
   const [runs, setRuns] = useState<ReadonlyMap<string, ActionRun>>(() => new Map());
   const keys = useRef(new Map<string, RetryKeys>());
 
@@ -88,7 +89,7 @@ export function useActionRunner<Subject>(
   ): Promise<unknown> => {
     const { entity, operation } = commandOf(props, scope);
     if (framework === null)
-      throw new Error(`Action "${props.id}" runs a command outside a FrameworkProvider.`);
+      throw new Error(`Action "${props.id}" runs a command outside a GlobalContext.`);
     const row = subject as AnyRecord;
     const body = {
       ...(props.body?.(subject) ?? {}),
@@ -113,20 +114,32 @@ export function useActionRunner<Subject>(
     }
   };
 
+  /** What the application runs, or its dry run; the entity's Command when it says neither. */
+  const performed = (
+    props: ActionProps<unknown>,
+    subject: Subject,
+    asked: Asked,
+    dry: boolean,
+  ): unknown => {
+    const { run, rehearse } = props;
+    if (dry && rehearse !== undefined) return rehearse(subject, asked);
+    if (!dry && run !== undefined)
+      return asGesture(retryOf(gestureOf(props.id, subject), dry), asked, (gesture) =>
+        run(subject, asked, gesture),
+      );
+    return send(props, subject, asked, dry);
+  };
+
   const perform = async (
     { id, props }: RegisteredAction,
     subject: Subject,
     asked: Asked,
     dry: boolean,
   ): Promise<ActionOutcome> => {
-    const said = props.current;
-    const own = dry ? said.rehearse : said.run;
     const gesture = gestureOf(id, subject);
     change(gesture, { busy: true, error: null });
     try {
-      const answer = await (own === undefined
-        ? send(said, subject, asked, dry)
-        : own(subject, asked));
+      const answer = await performed(props.current, subject, asked, dry);
       change(
         gesture,
         dry

@@ -2,7 +2,7 @@
 
 import { type Entity, readPage } from "@sincpro/client-framework";
 import type { Expression } from "@sincpro/criteria";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useEffect, useState } from "react";
 
@@ -25,7 +25,7 @@ export type CountAsked = { entity: Entity; where: Expression };
  * process's context change.
  */
 export function useCounts(asked: readonly CountAsked[]): readonly (number | null)[] {
-  const { operations, context } = useFramework();
+  const { operations, context } = useGlobalContext();
   // The questions by their content: a new array of the same questions asks nothing again.
   const key = JSON.stringify(asked.map((one) => [one.entity.key, one.where]));
   // The entities of the questions now: the key says which, the latest render says what they are.

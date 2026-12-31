@@ -13,7 +13,7 @@ import {
 import type { AnyRecord } from "@sincpro/criteria";
 import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useCallback, useRef, useState } from "react";
 
 /** The most records a batch runs on at once from a screen, unless the screen says otherwise. */
@@ -66,7 +66,7 @@ export function useBatch<
   send: (key: string, body: AnyRecord, idempotencyKey: string) => Promise<Answer>,
   { limit = BATCH_LIMIT, concurrency = 1 }: BatchOptions = {},
 ): BatchState<Answer, Body, T> {
-  const { operations, metas } = useFramework();
+  const { operations, metas } = useGlobalContext();
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<{ settled: number; total: number } | null>(null);
   const [result, setResult] = useState<BatchResult<string, Answer> | null>(null);

@@ -8,7 +8,7 @@ import { recordWith, valueAt } from "@sincpro/web-framework/core/fieldPlace";
 import { NotChangeable, notChangeableOf } from "@sincpro/web-framework/core/missing";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { placeLabelsOf } from "@sincpro/web-framework/core/present";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type BatchOptions,
   type BatchState,
@@ -40,7 +40,7 @@ export function useBatchEdit<
   entity: Entity<T, Operations>,
   options: BatchOptions = {},
 ): BatchState<unknown, AnyRecord, T> {
-  const { operations, metas, locale } = useFramework();
+  const { operations, metas, locale } = useGlobalContext();
   const send = useCallback(
     async (key: string, values: AnyRecord, idempotencyKey: string): Promise<unknown> => {
       const edit = entity.operations.edit;

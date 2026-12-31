@@ -9,8 +9,8 @@ import {
   EntityList,
   entityView,
   RecordScreen,
-  SincproApp,
   useListing,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import { FormSection, ViewStyleProvider } from "@sincpro/web-ui";
@@ -129,7 +129,7 @@ function App({
   return (
     <ViewStyleProvider value={estilo}>
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
-        <SincproApp
+        <UserWorkspace
           operations={operations}
           transport={transport}
           views={views}

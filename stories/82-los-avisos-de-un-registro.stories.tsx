@@ -1,5 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { entityView, SincproApp } from "@sincpro/web-framework";
+import { entityView, UserWorkspace } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -54,7 +54,7 @@ function App({ conBorrador = false }: { conBorrador?: boolean }) {
       <Button role="secondary" onClick={() => servidor.alguienGuarda(BORRADOR)}>
         Otra persona guarda la factura
       </Button>
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

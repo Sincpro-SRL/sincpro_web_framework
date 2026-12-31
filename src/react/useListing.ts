@@ -32,7 +32,7 @@ import {
   type Paging,
 } from "@sincpro/web-framework/core/listingSession";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useListScope } from "@sincpro/web-framework/react/scope";
 import { useWrites } from "@sincpro/web-framework/react/useWrites";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -206,7 +206,7 @@ export function useListing<
   T extends AnyRecord,
   O extends EntityOperations = EntityOperations,
 >(given: Entity<T, O> | ListDefinition<T>, own: ListingOptions<T> = {}): Listing<T, O> {
-  const { operations, locale, metas, context } = useFramework();
+  const { operations, locale, metas, context } = useGlobalContext();
   // A named list is its entity under a fixed scope: the scope ANDs under the caller's own.
   const definition = isList(given) ? given : undefined;
   // A named list's entity has no typed Commands of its own: the default, as `O` then is.

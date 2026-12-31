@@ -5,7 +5,7 @@ import {
 } from "@sincpro/client-framework";
 import type { Criteria, Page } from "@sincpro/criteria";
 import {
-  FrameworkProvider,
+  GlobalContext,
   type Groups,
   type Listing,
   readListing,
@@ -102,9 +102,9 @@ async function opened(first: Shown) {
     const known = { [imports.key]: importMeta, [archived.key]: importMeta };
     const metas = shown.isKnown === false ? undefined : known;
     root.render(
-      <FrameworkProvider operations={service.operations} metas={metas}>
+      <GlobalContext operations={service.operations} metas={metas}>
         <Screen {...shown} />
-      </FrameworkProvider>,
+      </GlobalContext>,
     );
     await settled();
   };

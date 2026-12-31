@@ -5,7 +5,7 @@ import { nextGroups } from "@sincpro/web-framework/core/groups";
 import { GroupsSession, type GroupsSource } from "@sincpro/web-framework/core/groupsSession";
 import type { GroupLevel } from "@sincpro/web-framework/core/list";
 import { measuresOf, sumsOf } from "@sincpro/web-framework/core/measure";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import {
   type Listing,
   listingKeyOf,
@@ -127,7 +127,7 @@ export function useGroups<T extends AnyRecord>(
     maxRows?: number;
   } = {},
 ): Groups<T> {
-  const { operations, context } = useFramework();
+  const { operations, context } = useGlobalContext();
   const { pageSize = 50, groupPageSize = 80, maxRows = 500 } = options;
   const { definition, meta, hold } = listing;
   const read = useMemo(

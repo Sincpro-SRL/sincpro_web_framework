@@ -11,8 +11,8 @@ import {
   EntityList,
   EntityRecord,
   entityView,
-  SincproApp,
   useListing,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -120,7 +120,7 @@ function App({
     workspace.push(abre);
   }, [workspace, abre]);
   return (
-    <SincproApp
+    <UserWorkspace
       workspace={workspace}
       operations={operations}
       views={views}

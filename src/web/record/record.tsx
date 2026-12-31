@@ -14,7 +14,10 @@ import {
   relationFieldOf,
 } from "@sincpro/web-framework/core/relation";
 import { holdsRichText } from "@sincpro/web-framework/core/richText";
-import { useEntityFor, useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import {
+  useEntityFor,
+  useGlobalContextIfAny,
+} from "@sincpro/web-framework/react/globalContext";
 import {
   type ChoiceTones,
   type PartLook,
@@ -152,7 +155,7 @@ export function usePartLook<T extends AnyRecord>(
     tones?: ChoiceTones<T> | undefined;
   },
 ): PartLook<T> {
-  const framework = useFrameworkIfAny();
+  const framework = useGlobalContextIfAny();
   const find = (target: string | undefined) =>
     target === undefined || framework === null
       ? undefined

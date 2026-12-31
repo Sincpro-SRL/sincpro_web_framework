@@ -1,7 +1,7 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { Editing, RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
 import { FilesShown } from "@sincpro/web-framework/web/FileShown";
@@ -43,7 +43,7 @@ function useStoredApart({
   recordId,
   refresh,
 }: Pick<SentApart, "entity" | "recordId" | "refresh">): () => void {
-  const { changes } = useFramework();
+  const { changes } = useGlobalContext();
   return () => {
     changes.announce({
       operation: `${entity.key}.upload`,
@@ -80,11 +80,11 @@ function ReadFiles({ value }: { value: unknown }) {
 /**
  * A file is ONE value — its picture or its kind, the name it was sent with, its type and size —,
  * never a section of its parts. Another one is given through the application's uploads
- * (`FrameworkProvider uploads`); without them, it is only read.
+ * (`GlobalContext uploads`); without them, it is only read.
  */
 export const FileField = memo(function FileField(field: FieldPiece & SentApart & FilesLook) {
   const drawn = useDrawnField(field);
-  const { uploads } = useFramework();
+  const { uploads } = useGlobalContext();
   const storedApart = useStoredApart(field);
   const { control } = drawn;
   return (

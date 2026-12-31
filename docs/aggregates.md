@@ -161,7 +161,7 @@ import {
 import {
   AggregatesProvider,
   dirtyOfAggregates,
-  FrameworkProvider,
+  GlobalContext,
   useAggregate,
   useAggregates,
 } from "@sincpro/web-framework";
@@ -209,7 +209,7 @@ function SaleFollowUp({ id }: { id: string | null }) {
 
 const operations = restOperations(memoryTransport({}));
 const drawn = (screen: ReactNode) =>
-  renderToString(<FrameworkProvider operations={operations}>{screen}</FrameworkProvider>);
+  renderToString(<GlobalContext operations={operations}>{screen}</GlobalContext>);
 
 // The sale is on its way, and which invoice it has is not known until it answers.
 assert.equal(drawn(<SaleFollowUp id="S-42" />), "<p>Reading the invoice…</p>");

@@ -55,7 +55,7 @@ asking us for permission. So:
 | `useCommand`                    | An entity's actions, with a dry-run before anything destructive                                                  | ✅                          |
 | `useHistory`                    | Business events (and comments, once the backend has them) → `Record.Activity`                                    | ✅                          |
 | `entityView()`                  | The entity as composer views: open, search in ⌘K (each hit says what it is), actions                             | ✅ (`entityView`, `noun`)   |
-| `<SincproApp>`                  | The application's context: operations, language, metas, composer, shortcuts                                      | ✅                          |
+| `<UserWorkspace>`               | The application's context: operations, language, metas, composer, shortcuts                                      | ✅                          |
 | `defineList` / `listView`       | An entity with a fixed cut (receivable, drafts): data, list and view                                             | ✅                          |
 | `screenView`                    | A screen of the application's own as a view, with the same doors: choose, open, add, its keys                    | ✅                          |
 | `useGroups`                     | Group on the server: groups counted over the whole set, rows on open                                             | ✅                          |

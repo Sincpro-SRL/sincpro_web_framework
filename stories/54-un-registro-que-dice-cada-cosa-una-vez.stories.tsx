@@ -1,6 +1,6 @@
 import { restOperations } from "@sincpro/client-framework";
 import type { ResourceRef } from "@sincpro/web-composer";
-import { entityView, presentationOf, presented, SincproApp } from "@sincpro/web-framework";
+import { entityView, presentationOf, presented, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -32,7 +32,7 @@ function App({ start }: { start: ResourceRef }) {
     [operations],
   );
   return (
-    <SincproApp
+    <UserWorkspace
       operations={operations}
       transport={transport}
       views={views}
@@ -160,7 +160,7 @@ function AppConMomento({ start }: { start: ResourceRef }) {
     [operations],
   );
   return (
-    <SincproApp
+    <UserWorkspace
       operations={operations}
       transport={transport}
       views={views}

@@ -1,5 +1,5 @@
 import { defineMeta, field, restOperations } from "@sincpro/client-framework";
-import { entityView, RecordField, SincproApp, useRecord } from "@sincpro/web-framework";
+import { entityView, RecordField, useRecord, UserWorkspace } from "@sincpro/web-framework";
 import { FormSection, FormStyleProvider, Record } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -127,7 +127,7 @@ function Pagos() {
   );
   return (
     <FormStyleProvider value="settings">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

@@ -19,12 +19,12 @@ const notices = useMemo(
   [],
 );
 
-<FrameworkProvider operations={operations} notices={notices}>
+<GlobalContext operations={operations} notices={notices}>
   …
-</FrameworkProvider>;
+</GlobalContext>;
 ```
 
-`SincproApp` takes it too, as everything the provider does.
+`UserWorkspace` takes it too, as everything the provider does.
 
 One hub per zone: every topic of every screen under it travels on one line (`GET /api/changes`,
 the backend's `changes_path`). The browser sends its cookies with it, so a session kept in a
@@ -81,7 +81,7 @@ const reloading = useAutoReload({ seconds: 30 }, { paused: dirty });
 ```
 
 Around a whole application, the same hook reads whatever is on screen — inside the
-`FrameworkProvider`, without naming a single entity:
+`GlobalContext`, without naming a single entity:
 
 ```tsx
 function ReadOnReturn({ children }: { children: ReactNode }) {

@@ -1,7 +1,7 @@
 "use client";
 import type { Entity } from "@sincpro/client-framework";
 import { touches } from "@sincpro/web-framework/core/changes";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useReadingOf, useReadings } from "@sincpro/web-framework/react/readings";
 import { useEffect, useState } from "react";
 
@@ -24,7 +24,7 @@ import { useEffect, useState } from "react";
  * `undefined`: nothing is read yet, and nothing is counted.
  */
 export function useWrites(entity: Pick<Entity, "model"> | undefined): number {
-  const { changes } = useFramework();
+  const { changes } = useGlobalContext();
   const [writes, setWrites] = useState(0);
   const model = entity?.model;
   // Whoever reads this part of the screen again by itself reads this too (`useAutoReload`).

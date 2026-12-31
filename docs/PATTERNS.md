@@ -122,10 +122,11 @@ with a window, a dry run, a condition, my own hooks?**
 | `EntityList.Actions`          | nothing — the bar                                             |
 | `RecordScreen.Actions`        | the record, once stored                                       |
 
-- **One component, one gesture.** `run` (a use case on its bounded context) or `command` (the
-  scope entity's Command, with its idempotency key); `rehearse` / `destructive` ask the dry run
-  first; `ask` opens its fields first; children are a window of the application's own, which reads
-  `useActionSubject()` and ends with `useActionWindow()`. A refusal opens its window: never silent.
+- **One component, one gesture.** `run` (a use case on its bounded context, executed with the
+  gesture it is handed: `execute(command, gesture)`) or `command` (the scope entity's Command,
+  with its idempotency key); `rehearse` / `destructive` ask the dry run first; `ask` opens its
+  fields first; children are a window of the application's own, which reads `useActionSubject()`
+  and ends with `useActionWindow()`. A refusal opens its window: never silent.
 - **`when` is a function or an expression.** `(pedido) => pedido.recibo !== null`, or a criteria
   `Expression` read with the model, as the server's hints are. A hint, never protection.
 - **The root runs them**: busy and refused per action AND per subject — a receipt asked on one row

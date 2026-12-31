@@ -74,11 +74,7 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import {
-  FrameworkProvider,
-  HydrationBoundary,
-  useServiceQuery,
-} from "@sincpro/web-framework";
+import { GlobalContext, HydrationBoundary, useServiceQuery } from "@sincpro/web-framework";
 import { prefetchQueries } from "@sincpro/web-framework/core";
 import { renderToString } from "react-dom/server";
 
@@ -108,12 +104,12 @@ function Balance({ member }: { member: string }) {
 const state = await prefetchQueries([[members, new CommandReadBalance("M-1")]]);
 
 const html = renderToString(
-  <FrameworkProvider operations={restOperations(memoryTransport({}))} locale="en">
+  <GlobalContext operations={restOperations(memoryTransport({}))} language="en">
     <HydrationBoundary state={state}>
       <Balance member="M-1" />
       <Balance member="M-2" />
     </HydrationBoundary>
-  </FrameworkProvider>,
+  </GlobalContext>,
 );
 
 assert.equal(html, "<p>ready:120.00</p><p>loading:-</p>");
@@ -166,7 +162,7 @@ import { readRecordOnServer } from "@sincpro/web-framework/core";
 const invoice = await readRecordOnServer(operations, invoices, params.id, { meta });
 return <InvoicePage id={params.id} initial={invoice} />;
 
-// the page ("use client"), under <FrameworkProvider timeZone="America/La_Paz" locale="es">
+// the page ("use client"), under <GlobalContext timeZone="America/La_Paz" language="es">
 function InvoicePage({ id, initial }: { id: string; initial?: RecordRead<Invoice> }) {
   const invoice = useRecord(invoices, id, { initial }); // ready on the server already
   …

@@ -100,7 +100,7 @@ flowchart LR
     direction TB
     core["core/<br/>textOf · summaryOf · forms · lines · explain"]
     react["react/<br/>useListing · useRecord · useCommand<br/>useLookup · useServiceQuery · useServiceCommand · useContextValues"]
-    web["web/<br/>EntityList · EntityRecord · RecordField<br/>EntityPicker · entityView · SincproApp"]
+    web["web/<br/>EntityList · EntityRecord · RecordField<br/>EntityPicker · entityView · UserWorkspace"]
     optional["./telemetry · ./errors<br/>optional: OpenTelemetry · GlitchTip"]
     core --> react --> web
   end

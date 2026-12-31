@@ -40,7 +40,8 @@ ones ran.
   does not compile. `ServiceButton` runs whatever the application's use case does.
 - **One key per gesture.** `callFor` sends the record's id where the operation names it and the
   gesture's idempotency key; `retryKeys` keeps the key while the answer is unknown, so a retry
-  after a lost answer runs once.
+  after a lost answer runs once. A use case of the application's own keeps it until it answers:
+  the step that failed may come after one that was done, and each step asks with the key it had.
 - **Ask what it would do.** An action that destroys runs dry first (`rehearse`, or the
   Command's own dry run) and shows the answer before «Confirm».
 - **Ask what it needs.** `ask={[…]}` lists the answers an action takes, and its window opens with the
@@ -150,15 +151,15 @@ sequenceDiagram
 
 ### Running a use case: `useServiceCommand` and `ServiceButton`
 
+An operation is its method on the client, given its input — typed by the contract, with one
+idempotency key per gesture, the same until it answers or the input changes:
+
 ```tsx
 function CloseButton({ issueId }: { issueId: string }) {
-  const close = useServiceCommand(projectBoundedContext, CommandCloseIssue); // execute · busy · response · error
+  const close = useServiceCommand(projectClient.issue.close); // execute · busy · response · error
   return (
     <>
-      <Button
-        disabled={close.busy}
-        onClick={() => close.execute(new CommandCloseIssue(issueId))}
-      >
+      <Button disabled={close.busy} onClick={() => close.execute({ issue_id: issueId })}>
         Close
       </Button>
       {close.error ? <Refused error={close.error} /> : null}
@@ -167,6 +168,22 @@ function CloseButton({ issueId }: { issueId: string }) {
 }
 ```
 
+What the application wrote itself — several calls, a decision between them — is its bounded
+context and its Command:
+
+```tsx
+const close = useServiceCommand(projectBoundedContext, CommandCloseAndNotify);
+await close.execute(new CommandCloseAndNotify(issueId));
+```
+
+Pressed again after a failure, it is the same gesture: closing asks with the key it had, and only
+the notice that was missing is sent. A new value each time — the moment, a new record's id — is
+made once, in the Command.
+
+`projectClient` is made over the bounded context (`clientOf(boundedContextOperations(…))`), so
+both are its use cases: a rule written there answers this button, a `CommandButton` and the
+record's own «Save» alike.
+
 Or the button that draws it — `CommandButton`'s gesture for a use case: off while it runs, a
 refusal where it happened, and an action that destroys asks first what it would do (the use case
 run dry) and shows it:
@@ -174,10 +191,15 @@ run dry) and shows it:
 ```tsx
 <ServiceButton
   label="Cancel"
-  run={() => projectBoundedContext.execute(new CommandCancelIssue(issue.id))}
+  run={(_asked, gesture) =>
+    projectBoundedContext.execute(new CommandCancelIssue(issue.id), gesture)
+  }
   rehearse={() => projectBoundedContext.execute(new CommandCancelIssue(issue.id, true))}
 />
 ```
+
+`run` receives what was asked and the gesture, which `execute` takes as it is; `<Action run>`
+receives the record first. One that does not pass it on is executed as a new one each time.
 
 ### An action that asks first
 

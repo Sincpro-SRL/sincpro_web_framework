@@ -8,16 +8,16 @@ import {
   AggregatesScreen,
   dirtyOfAggregates,
   entityView,
-  FrameworkProvider,
+  GlobalContext,
   RecordScreen,
   refusalOfAggregates,
   screenView,
-  SincproApp,
   useAggregate,
   useAggregates,
   useAggregatesContext,
-  useFramework,
+  useGlobalContext,
   useListing,
+  UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import { Button, Callout, ViewStyleProvider } from "@sincpro/web-ui";
@@ -200,7 +200,7 @@ function ResumenDeLaVenta() {
 /** All or nothing: the screen's one save is one use case of the backend. */
 function CorreccionDeLaVenta() {
   const { resource } = useView();
-  const { operations } = useFramework();
+  const { operations } = useGlobalContext();
   const aggregates = useVentaYFactura(resource.id ?? "", {
     store: ({ venta, factura }) =>
       operations.call(ventas.operations.commands.corregir, {
@@ -303,7 +303,7 @@ function App({
   return (
     <ViewStyleProvider value={estilo}>
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
-        <SincproApp
+        <UserWorkspace
           operations={operations}
           views={views}
           entities={[ventas, facturas, entregas]}
@@ -521,9 +521,9 @@ function PaginaDelPortal() {
 function Portal() {
   const { operations, metas } = useServicio();
   return (
-    <FrameworkProvider operations={operations} metas={metas}>
+    <GlobalContext operations={operations} metas={metas}>
       <PaginaDelPortal />
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

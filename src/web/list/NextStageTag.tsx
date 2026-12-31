@@ -6,7 +6,7 @@ import { stagesCopy } from "@sincpro/web-framework/core/copy";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import { stagesAhead } from "@sincpro/web-framework/core/stages";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import { Tag } from "@sincpro/web-ui";
 
@@ -34,7 +34,7 @@ export function NextStageTag<T extends AnyRecord>({
   record,
   ...asked
 }: NextStageTagProps<T>) {
-  const { metas, locale } = useFramework();
+  const { metas, locale } = useGlobalContext();
   const meta = knownModelOf(metas, entity);
   const way = wayOf("NextStageTag", entity, meta, asked);
   const [next] =

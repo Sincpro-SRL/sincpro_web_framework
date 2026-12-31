@@ -10,12 +10,12 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import {
-  FrameworkProvider,
+  GlobalContext,
   knownModelOf,
   ModelDefinitions,
   modelsOf,
   type People,
-  useFramework,
+  useGlobalContext,
 } from "@sincpro/web-framework";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -47,16 +47,16 @@ const created = defineMeta({
 
 /** What a screen at this place knows: the invoice's model, and the facts it can name. */
 function Known({ id }: { id: string }) {
-  const { metas, events } = useFramework();
+  const { metas, events } = useGlobalContext();
   const model = metas.get("billing:invoice")?.name?.default ?? "—";
   return <p id={id}>{`${model} | ${Object.keys(events).sort().join(",")}`}</p>;
 }
 
 function render(node: React.ReactNode) {
   return renderToString(
-    <FrameworkProvider operations={restOperations(memoryTransport({}))} events={{ created }}>
+    <GlobalContext operations={restOperations(memoryTransport({}))} events={{ created }}>
       {node}
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 }
 
@@ -91,14 +91,14 @@ test("its facts are added over the ones above, for the screens under it only", (
 test("what the store already holds is kept: a snapshot never replaces a definition already known", () => {
   const known = { ...invoice, name: { default: "Invoices (known)" } };
   const html = renderToString(
-    <FrameworkProvider
+    <GlobalContext
       operations={restOperations(memoryTransport({}))}
       metas={{ "billing:invoice": known }}
     >
       <ModelDefinitions metas={{ "billing:invoice": invoice }}>
         <Known id="inside" />
       </ModelDefinitions>
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 
   assert.match(html, /<p id="inside">Invoices \(known\) \| <\/p>/);
@@ -108,16 +108,16 @@ test("its entities are added over the provider's, once each, for the screens und
   const invoices = restEntity("billing:invoice", { list: "/invoices" });
   const customers = restEntity("billing:customer", { list: "/customers" });
   function Entities({ id }: { id: string }) {
-    const { entities } = useFramework();
+    const { entities } = useGlobalContext();
     return <p id={id}>{entities.map((one) => one.key).join(",")}</p>;
   }
   const html = renderToString(
-    <FrameworkProvider operations={restOperations(memoryTransport({}))} entities={[invoices]}>
+    <GlobalContext operations={restOperations(memoryTransport({}))} entities={[invoices]}>
       <ModelDefinitions entities={[invoices, customers]}>
         <Entities id="inside" />
       </ModelDefinitions>
       <Entities id="after" />
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 
   assert.match(html, /<p id="inside">billing:invoice,billing:customer<\/p>/);
@@ -127,16 +127,16 @@ test("its entities are added over the provider's, once each, for the screens und
 test("a face brings who is who for its screens, when the provider around it does not", () => {
   const people: People = async () => ({ ana: "Ana Quispe" });
   function Names({ id }: { id: string }) {
-    const framework = useFramework();
+    const framework = useGlobalContext();
     return <p id={id}>{framework.people === people ? "named" : "usernames"}</p>;
   }
   const html = renderToString(
-    <FrameworkProvider operations={restOperations(memoryTransport({}))}>
+    <GlobalContext operations={restOperations(memoryTransport({}))}>
       <ModelDefinitions people={people}>
         <Names id="inside" />
       </ModelDefinitions>
       <Names id="after" />
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 
   assert.match(html, /<p id="inside">named<\/p>/);
@@ -159,12 +159,9 @@ const carried = (meta = invoice) =>
 
 test("the provider knows the model each of its entities carries, with nothing else declared", () => {
   const html = renderToString(
-    <FrameworkProvider
-      operations={restOperations(memoryTransport({}))}
-      entities={[carried()]}
-    >
+    <GlobalContext operations={restOperations(memoryTransport({}))} entities={[carried()]}>
       <Known id="root" />
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
   assert.match(html, /id="root">Invoices \|/);
 });
@@ -172,13 +169,13 @@ test("the provider knows the model each of its entities carries, with nothing el
 test("a model the app gives wins over the one its entity carries", () => {
   const renamed = { ...invoice, name: { default: "Facturas" } };
   const html = renderToString(
-    <FrameworkProvider
+    <GlobalContext
       operations={restOperations(memoryTransport({}))}
       entities={[carried()]}
       metas={{ "billing:invoice": renamed }}
     >
       <Known id="root" />
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
   assert.match(html, /id="root">Facturas \|/);
 });
@@ -214,19 +211,19 @@ test("a generated entity carries the model of its contract", () => {
 test("what a running application is given later is known too, and nothing it knew is forgotten", async () => {
   let known: (key: string) => string | undefined = () => undefined;
   function Learns() {
-    const { metas } = useFramework();
+    const { metas } = useGlobalContext();
     known = (key) => metas.get(key)?.name?.default;
     return null;
   }
   const operations = restOperations(memoryTransport({}));
   const { container } = installDocument();
   const root = createRoot(container());
-  const draw = (props: Partial<React.ComponentProps<typeof FrameworkProvider>>) =>
+  const draw = (props: Partial<React.ComponentProps<typeof GlobalContext>>) =>
     act(async () =>
       root.render(
-        <FrameworkProvider operations={operations} {...props}>
+        <GlobalContext operations={operations} {...props}>
           <Learns />
-        </FrameworkProvider>,
+        </GlobalContext>,
       ),
     );
 

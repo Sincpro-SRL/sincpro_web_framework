@@ -5,7 +5,7 @@ import {
   EntityConversation,
   entityView,
   RecordScreen,
-  SincproApp,
+  UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useMemo } from "react";
@@ -134,7 +134,7 @@ function App({ ficha }: { ficha: () => ReactNode }) {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}
@@ -209,7 +209,7 @@ function AppPortal() {
   );
   return (
     <div className="flex h-dvh min-h-0 flex-col bg-ground">
-      <SincproApp
+      <UserWorkspace
         operations={operations}
         transport={transport}
         views={views}

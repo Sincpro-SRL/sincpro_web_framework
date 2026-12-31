@@ -6,7 +6,7 @@ import { keyFieldOf } from "@sincpro/web-framework/core/identity";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import { lookupOf, type LookupOption } from "@sincpro/web-framework/core/lookup";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -93,7 +93,7 @@ export function useLookup<T extends AnyRecord>(
     exclude?: readonly string[];
   } = {},
 ): Lookup {
-  const { operations, metas, context, locale } = useFramework();
+  const { operations, metas, context, locale } = useGlobalContext();
   const base = isList(entity) ? entity.entity : entity;
   // The key field to exclude by comes with the definition: known already, or with the first
   // answer — then this renders again and the reading starts over without the excluded.

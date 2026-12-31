@@ -7,7 +7,7 @@ import {
   restOperations,
   type Transport,
 } from "@sincpro/client-framework";
-import { EntityList, FrameworkProvider, useListing } from "@sincpro/web-framework";
+import { EntityList, GlobalContext, useListing } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -77,14 +77,14 @@ function Screen() {
   const transport = useMemo(() => server.transport, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider metas={MODELOS} operations={operations} transport={transport}>
+    <GlobalContext metas={MODELOS} operations={operations} transport={transport}>
       <div className="flex flex-col gap-3 p-4">
         <Button onClick={() => processContext.set({ company_id: 2 })}>
           Pasar a la empresa 2
         </Button>
         <Invoices />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 
@@ -109,16 +109,16 @@ function EnEspanol() {
   const transport = useMemo(() => server.transport, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       metas={MODELOS}
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
     >
       <div className="flex flex-col gap-3 p-4">
         <Invoices />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

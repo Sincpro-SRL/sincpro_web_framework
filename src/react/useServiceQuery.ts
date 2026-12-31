@@ -1,18 +1,19 @@
 "use client";
 
-import type { Command, Entity } from "@sincpro/client-framework";
+import type { Call, Command, Entity } from "@sincpro/client-framework";
 import {
+  type GivenTo,
   type QueryBoundedContext,
-  queryKeyOf,
+  queryOf,
   type ResponseOf,
 } from "@sincpro/web-framework/core/queries";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useHydratedState } from "@sincpro/web-framework/react/hydration";
 import { useReadings } from "@sincpro/web-framework/react/readings";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
-/** What a screen shows of a query: the Response to the Command it runs NOW. */
+/** What a screen shows of a query: the Response to what it asks NOW. */
 export type ServiceQuery<Answer> = {
   /** `loading` until the Response to this query arrives — never another query's. */
   status: "loading" | "ready" | "failed";
@@ -24,7 +25,8 @@ export type ServiceQuery<Answer> = {
 
 /** What makes a query be asked again, and whether it is asked at all. */
 export type ServiceQueryOptions = {
-  /** Fetch again when a write touches any of these — whoever sent it. */
+  /** Fetch again when a write touches any of these — whoever sent it. An operation follows the
+   *  entities its contract says it reads, unless this says others. */
   follows?: readonly Entity[];
   /** `false`: nothing to query yet (nobody signed in, a key still unknown) — it stays `loading`
    *  and fetches nothing, until it is enabled. `true` by default. */
@@ -32,24 +34,25 @@ export type ServiceQueryOptions = {
 };
 
 /**
- * A query to one of the application's use cases: a Command that READS, executed when the screen
- * shows it — again when its values change, when the process's context changes (another company)
- * and when a write touches an entity it follows.
+ * A query to one of the application's use cases, run when the screen shows it — again when its
+ * values change, when the process's context changes (another company) and when a write touches an
+ * entity it follows. An operation is asked by its method on the client; what the application
+ * wrote itself, by its bounded context and its Command.
  *
- *     const showcase = useServiceQuery(shopBoundedContext, new CommandReadShowcase());
- *     const profile = useServiceQuery(membersBoundedContext, new CommandMyProfile(user), {
- *       enabled: user !== "",
- *       follows: [members],
+ *     const due = useServiceQuery(paymentsClient.due.read, { due_id });
+ *     const panel = useServiceQuery(paymentsBoundedContext, new CommandReadPanel(month), {
+ *       enabled: month !== "",
+ *       follows: [dues],
  *     });
- *     profile.status === "ready" ? <Profile of={profile.response} /> : <Skeleton />
+ *     due.status === "ready" ? <Due of={due.response} /> : <Skeleton />
  *
- * Context: the Command is the query — its bounded context, its identity and its values are its
- * key (`queryKeyOf`) —, so a screen writes `new CommandX(...)` as it executes it anywhere and
- * nothing else: no function wrapped around it, no list of arguments beside it. Other values are
- * another query: it starts `loading`, never with the previous Response. Two screens that run the
- * same query share one request and one Response, the provider's `QueryCache`; refetching keeps
- * the Response on screen until the new one lands. The trace and the report are the use case's,
- * never this hook's.
+ * Context: what is asked and with which values IS the query (`queryOf`), so a screen writes the
+ * call as it would anywhere and nothing else: no function wrapped around it, no list of arguments
+ * beside it. Other values are another query: it starts `loading`, never with the previous
+ * Response. Two screens that run the same query share one request and one Response, the
+ * provider's `QueryCache`; refetching keeps the Response on screen until the new one lands. The
+ * trace and the report are the use case's, never this hook's: a client made over a bounded
+ * context (`clientOf(boundedContextOperations(…))`) is its use cases, whoever answers them.
  *
  * A Response prefetched on the server that rendered the page (`prefetchQueries`,
  * `<HydrationBoundary>`) is this query's from the start: drawn there, kept in the browser instead
@@ -58,16 +61,26 @@ export type ServiceQueryOptions = {
  * `enabled: false` is a query that cannot run yet. Never return a pending promise from the use
  * case to hold it back: the screen would wait on a request nobody sent.
  */
+export function useServiceQuery<Input, Answer>(
+  method: Call<Input, Answer>,
+  ...given: [...GivenTo<Input>, options?: ServiceQueryOptions]
+): ServiceQuery<Answer>;
 export function useServiceQuery<CommandType extends Command<unknown>>(
   boundedContext: QueryBoundedContext,
   command: CommandType,
+  options?: ServiceQueryOptions,
+): ServiceQuery<ResponseOf<CommandType>>;
+export function useServiceQuery(
+  asked: unknown,
+  given?: unknown,
   options: ServiceQueryOptions = {},
-): ServiceQuery<ResponseOf<CommandType>> {
-  const { queries } = useFramework();
-  const key = queryKeyOf(boundedContext, command);
+): ServiceQuery<unknown> {
+  const { queries } = useGlobalContext();
+  const query = queryOf(asked as QueryBoundedContext, given as Command<unknown>);
+  const { key } = query;
   const enabled = options.enabled ?? true;
   // The query as the latest render wrote it.
-  const latest = useLatest({ boundedContext, command });
+  const latest = useLatest(query);
 
   // Prefetched on the server: this query's Response from the start, rendered there, kept here.
   const hydrated = useHydratedState();
@@ -87,12 +100,12 @@ export function useServiceQuery<CommandType extends Command<unknown>>(
   // Each change of where it stands fetches if it must: no Response yet, or a stale one.
   useEffect(() => {
     if (!enabled) return;
-    queries.fetch(key, () => latest.current.boundedContext.execute(latest.current.command));
+    queries.fetch(key, () => latest.current.run());
   }, [queries, key, enabled, state, latest]);
 
   // A write anyone sends — a save, another use case, a panel beside — to what it follows: the
   // cache keeps it with the Response, so a write while this screen is gone still marks it stale.
-  const followed = (options.follows ?? []).map((one) => one.model).join("\n");
+  const followed = (options.follows?.map((one) => one.model) ?? query.models).join("\n");
   useEffect(() => {
     if (followed !== "") queries.follow(key, followed.split("\n"));
   }, [queries, followed, key]);
@@ -110,7 +123,7 @@ export function useServiceQuery<CommandType extends Command<unknown>>(
     return { status: "loading", response: undefined, error: null, refetch };
   return {
     status: state.status,
-    response: state.response as ResponseOf<CommandType> | undefined,
+    response: state.response,
     error: state.error,
     refetch,
   };

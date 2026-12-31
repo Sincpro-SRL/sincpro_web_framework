@@ -15,11 +15,11 @@ import type { AnyRecord } from "@sincpro/criteria";
 import { createTestApi } from "@sincpro/web-composer";
 import {
   EntityRecord,
-  FrameworkProvider,
+  GlobalContext,
   installFrameworkCopy,
   RecordField,
   SPANISH_FRAMEWORK_COPY,
-  useFramework,
+  useGlobalContext,
   useRecord,
 } from "@sincpro/web-framework";
 import { readRecordOnServer, type RecordRead } from "@sincpro/web-framework/core";
@@ -72,9 +72,9 @@ const notRead = (logs: ReturnType<typeof memoryLogger>) =>
  *  the business's zone. */
 function onServer(transport: OperationTransport, children: ReactNode): string {
   return renderToString(
-    <FrameworkProvider operations={transport} locale="es" timeZone="America/La_Paz">
+    <GlobalContext operations={transport} language="es" timeZone="America/La_Paz">
       {children}
-    </FrameworkProvider>,
+    </GlobalContext>,
   );
 }
 
@@ -304,7 +304,7 @@ test("its model goes into the provider's metas: what renders after it knows the 
   const { transport } = spied();
   const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
   function Known() {
-    const { metas } = useFramework();
+    const { metas } = useGlobalContext();
     return <p>{metas.get(facturas.key)?.aggregate ?? "unknown"}</p>;
   }
 
@@ -366,9 +366,9 @@ test("with the business's zone installed, the server's HTML is the same whatever
     return installed
       ? onServer(transport, screen)
       : renderToString(
-          <FrameworkProvider operations={transport} locale="es">
+          <GlobalContext operations={transport} language="es">
             {screen}
-          </FrameworkProvider>,
+          </GlobalContext>,
         );
   };
   try {

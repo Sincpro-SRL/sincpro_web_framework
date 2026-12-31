@@ -4,7 +4,7 @@ import type { Download as FileDownload } from "@sincpro/client-framework";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { csvOf, exportColumnsOf } from "@sincpro/web-framework/core/export";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import type { Listing } from "@sincpro/web-framework/react/useListing";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type DockAction, useToastIfAny } from "@sincpro/web-ui";
@@ -23,7 +23,7 @@ export function useListExport<T extends AnyRecord>(
   listing: Listing<T>,
   enabled: boolean,
 ): DockAction | null {
-  const { operations, locale } = useFramework();
+  const { operations, locale } = useGlobalContext();
   const toast = useToastIfAny();
   const exporting = listing.entity.operations.export;
   if (!enabled || exporting === undefined) return null;

@@ -3,7 +3,7 @@ import type { Criteria } from "@sincpro/criteria";
 import {
   defineList,
   EntityList,
-  FrameworkProvider,
+  GlobalContext,
   textOf,
   useListing,
 } from "@sincpro/web-framework";
@@ -144,9 +144,9 @@ function SinAgrupar() {
   }, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   return (
-    <FrameworkProvider operations={operations} metas={metasOfTables(VENTAS)} locale="es">
+    <GlobalContext operations={operations} metas={metasOfTables(VENTAS)} language="es">
       <Facturas />
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

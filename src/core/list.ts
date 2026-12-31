@@ -313,7 +313,7 @@ export function listingAsk<T extends AnyRecord>(
 
 /**
  * A listing's first page, read outside React — on the server that renders the screen, in a
- * route's loader —, through the same operations the `FrameworkProvider` is given, with its
+ * route's loader —, through the same operations the `GlobalContext` is given, with its
  * model's definition when the caller has it (`metasOf(contract)[entity.key]`). Handed to
  * `useListing(list, { ...own, page })`, the screen starts from it and asks nothing on mount.
  *

@@ -99,6 +99,12 @@ export function useRecordOpening(): RecordOpening | null {
   return useContext(Opening);
 }
 
+/** The same for the records of `entity`: `null` too where nothing here shows them (`holds`). */
+export function useOpeningOf(entity: Pick<Entity, "ref">): RecordOpening | null {
+  const opening = useContext(Opening);
+  return opening?.holds?.(entity.ref("")) === false ? null : opening;
+}
+
 /**
  * What a picker's chooser may offer: its named list's scope and its own cut (criteria, the keys
  * it excludes), merged — its `selection` as ONE expression and its `archived` beside it, the two

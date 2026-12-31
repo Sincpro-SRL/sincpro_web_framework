@@ -21,7 +21,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'El servidor guarda un **instante** (`2026-03-12T14:30:00Z`); una persona lee y escribe la hora del **lugar del negocio**. Qué lugar es lo dice quien está arriba de las pantallas —la aplicación, la empresa con la que se trabaja—: `SincproApp timeZone` o `FrameworkProvider timeZone` (`"America/La_Paz"`), y sin eso la del navegador. Cada fecha con hora se lee en esa zona y se escribe en ella (`DateTimePicker` de web-ui); lo que viaja vuelve a ser el instante. Un día del calendario (`date`) no tiene zona y nunca se mueve.',
+          'El servidor guarda un **instante** (`2026-03-12T14:30:00Z`); una persona lee y escribe la hora del **lugar del negocio**. Qué lugar es lo dice quien está arriba de las pantallas —la aplicación, la empresa con la que se trabaja—: `UserWorkspace timeZone` o `GlobalContext timeZone` (`"America/La_Paz"`), y sin eso la del navegador. Cada fecha con hora se lee en esa zona y se escribe en ella (`DateTimePicker` de web-ui); lo que viaja vuelve a ser el instante. Un día del calendario (`date`) no tiene zona y nunca se mueve.',
       },
     },
   },

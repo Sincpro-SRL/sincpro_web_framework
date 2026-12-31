@@ -5,7 +5,7 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { keyTextOf } from "@sincpro/web-framework/core/identity";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
 import { textOf } from "@sincpro/web-framework/core/present";
-import { useFrameworkIfAny } from "@sincpro/web-framework/react/context";
+import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { Tag, type Tone } from "@sincpro/web-ui";
 
@@ -85,7 +85,7 @@ export function ChoiceTag<T extends AnyRecord>({
   value,
   meta,
 }: ChoiceTagProps<T>) {
-  const framework = useFrameworkIfAny();
+  const framework = useGlobalContextIfAny();
   const model =
     meta ?? (framework === null ? undefined : knownModelOf(framework.metas, entity)) ?? null;
   const look = choiceTagOf(entity, model, field, value, framework?.locale);

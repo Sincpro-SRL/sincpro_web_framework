@@ -21,6 +21,7 @@ import { QueryCache } from "@sincpro/web-framework/core/queries";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { withRepeatableReadings } from "@sincpro/web-framework/core/repeatable";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
+import type { ApplicationRoutes } from "@sincpro/web-framework/core/routes";
 import type { SavedViews } from "@sincpro/web-framework/core/savedViews";
 import type { Trail } from "@sincpro/web-framework/core/trail";
 import {
@@ -29,6 +30,7 @@ import {
   installDateStyle,
   installRegion,
 } from "@sincpro/web-framework/core/valueText";
+import { ApplicationRoutesProvider } from "@sincpro/web-framework/react/routes";
 import { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 import {
   createContext,
@@ -41,7 +43,7 @@ import {
 } from "react";
 
 /** What the provider holds for everything under it. */
-type FrameworkContextValue = {
+export type GlobalContextValue = {
   /** What the screens read and write: each call a use case of `screens` (`screensOperations`). */
   operations: OperationTransport;
   /** REST's own transport, for a file's bytes (`uploadTo`); none: a file field is read only. */
@@ -70,16 +72,16 @@ type FrameworkContextValue = {
   timeZone: string | undefined;
   /** Each domain event's definition, by its wire name: what a history calls a fact's fields. */
   events: Readonly<Record<string, Meta>>;
-  /** How a rich text is written and read here (`FrameworkProvider richText`). */
+  /** How a rich text is written and read here (`GlobalContext richText`). */
   richText: RichTextSettings;
-  /** Where a file a person gives goes — the application's (`FrameworkProvider uploads`). */
+  /** Where a file a person gives goes — the application's (`GlobalContext uploads`). */
   uploads: Uploads | undefined;
-  /** Where a person's views of a list are kept (`FrameworkProvider savedViews`); none: no list
+  /** Where a person's views of a list are kept (`GlobalContext savedViews`); none: no list
    *  offers to save one. */
   savedViews: SavedViews | undefined;
-  /** Who is who — the application's (`FrameworkProvider people`). */
+  /** Who is who — the application's (`GlobalContext people`). */
   people: People | undefined;
-  /** What changed on the server, every topic of the screens on one line (`FrameworkProvider
+  /** What changed on the server, every topic of the screens on one line (`GlobalContext
    *  notices`); none: a reading is read again only after this process's writes. */
   notices: NoticeHub | undefined;
 };
@@ -87,20 +89,30 @@ type FrameworkContextValue = {
 /** Who is who: usernames → the names a person reads, for every username asked at once. */
 export type People = (who: readonly string[]) => Promise<Readonly<Record<string, string>>>;
 
-const FrameworkContext = createContext<FrameworkContextValue | null>(null);
+const Values = createContext<GlobalContextValue | null>(null);
+
+/** Who answers an entity where nobody was given: said by its name, never in silence. */
+const NOBODY: OperationTransport = {
+  call: async (operation) => {
+    throw new Error(
+      `Nobody answers ${operation.identity} here: give GlobalContext its operations (boundedContextOperations(…)), or a module its bounded contexts`,
+    );
+  },
+};
 
 /**
- * What a `<FrameworkProvider>` takes: who answers, what is known before asking, and how the
+ * What a `<GlobalContext>` takes: who answers, what is known before asking, and how the
  * business reads and writes its values.
  */
-export type FrameworkProviderProps = {
-  /** The operations every screen reads and writes through — `restOperations(…)`,
-   *  `jsonRpcOperations(…)`, a cache over one (`cachedOperations`). */
-  operations: OperationTransport;
+export type GlobalContextProps = {
+  /** The operations every screen reads and writes through: the application's bounded contexts
+   *  (`boundedContextOperations(…)`), or a wire (`restOperations(…)`). Without them, what is drawn
+   *  from an entity says that nobody answers it; a use case of the application's own needs none. */
+  operations?: OperationTransport;
   /** REST's transport, where a file's bytes go (`uploadTo`) — needed only with `uploads`. */
   transport?: Transport;
   /** The language labels and values are read in (`"es"`); the model's `default` without it. */
-  locale?: string;
+  language?: string;
   /** Definitions known before any request, by entity key: the preload. */
   metas?: Readonly<Record<string, Meta>>;
   /** The entities of the application: a form draws a many2one as a picker of the one its
@@ -112,7 +124,7 @@ export type FrameworkProviderProps = {
   timeZone?: string;
   /** How every date is written: `numeric` (the default) — «16/11/2026», «16/11/2026 15:36»,
    *  day first whatever the language — or `literal`, the month in words, where space asks
-   *  for a word (a phone: `SincproApp` switches by itself). */
+   *  for a word (a phone: `UserWorkspace` switches by itself). */
   dateStyle?: DateStyle;
   /** The business's currency (`"BOB"`): an amount the model draws as money (`widget: money`)
    *  travels bare, and is written in it. Without it, rounded to cents with no symbol. */
@@ -155,6 +167,13 @@ export type FrameworkProviderProps = {
    * writes.
    */
   notices?: NoticeHub;
+  /**
+   * The application's own router: which page shows what, where the person is, how to go somewhere.
+   * With it a `RecordScreen` and a `ListScreen` are drawn on a page of the application's, with no
+   * workspace: they open, leave and lead back by its paths, and what no page shows is not offered.
+   * A view of the workspace keeps its own.
+   */
+  routes?: ApplicationRoutes;
   children: ReactNode;
 };
 
@@ -185,10 +204,10 @@ export type FrameworkProviderProps = {
  * write touches what it shows; the names in cells (`useNameOf`) are asked through one book per
  * transport and company (`nameBook`), and forget what a write touches.
  */
-export function FrameworkProvider({
-  operations,
+export function GlobalContext({
+  operations = NOBODY,
   transport,
-  locale,
+  language: locale,
   metas: seed,
   entities = NO_ENTITIES,
   timeZone,
@@ -202,8 +221,9 @@ export function FrameworkProvider({
   people,
   changes = processChanges,
   notices,
+  routes,
   children,
-}: FrameworkProviderProps) {
+}: GlobalContextProps) {
   // Installed before the children draw, and again when it changes (another company): the
   // formatters read it, so it cannot wait for an effect.
   const zoned = useRef<string | undefined | null>(null);
@@ -315,7 +335,15 @@ export function FrameworkProvider({
       notices,
     ],
   );
-  return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
+  return (
+    <Values.Provider value={value}>
+      {routes === undefined ? (
+        children
+      ) : (
+        <ApplicationRoutesProvider routes={routes}>{children}</ApplicationRoutesProvider>
+      )}
+    </Values.Provider>
+  );
 }
 
 const NO_ENTITIES: readonly Entity[] = [];
@@ -323,12 +351,12 @@ const NO_EVENTS: Readonly<Record<string, Meta>> = {};
 const NO_RICH_TEXT: RichTextSettings = {};
 
 /**
- * What the `FrameworkProvider` around holds: the operations, the language, the models, the
- * process's context. An error outside one; `useFrameworkIfAny` answers `null` there.
+ * What the `GlobalContext` around holds: the operations, the language, the models, the
+ * process's context. An error outside one; `useGlobalContextIfAny` answers `null` there.
  */
-export function useFramework(): FrameworkContextValue {
-  const value = useContext(FrameworkContext);
-  if (value === null) throw new Error("useFramework outside a FrameworkProvider");
+export function useGlobalContext(): GlobalContextValue {
+  const value = useContext(Values);
+  if (value === null) throw new Error("useGlobalContext outside a GlobalContext");
   return value;
 }
 
@@ -356,13 +384,13 @@ function useBroughtModels(
 
 /** The provider's values, or `null` outside one: for a piece that works without it
  *  (`ServiceButton` runs a use case, which needs no provider). */
-export function useFrameworkIfAny(): FrameworkContextValue | null {
-  return useContext(FrameworkContext);
+export function useGlobalContextIfAny(): GlobalContextValue | null {
+  return useContext(Values);
 }
 
 /** The declared entity a relation points at (`"Cliente"`), or `undefined`. */
 export function useEntityFor(target: string | undefined): Entity | undefined {
-  const { entities, metas } = useFramework();
+  const { entities, metas } = useGlobalContext();
   return target === undefined ? undefined : entityFor(entities, target, metas.get);
 }
 
@@ -371,11 +399,11 @@ export function useEntityFor(target: string | undefined): Entity | undefined {
  * their entities, their definitions and their facts, added to the provider's for the screens
  * under it.
  *
- *     <FrameworkProvider operations={operations}>                    ← the public site: none
+ *     <GlobalContext operations={operations}>                    ← the public site: none
  *       <ModelDefinitions metas={metasOf(billing)} events={eventMetasOf(billing)}>
  *         <Backoffice />                                             ← loads them with its code
  *       </ModelDefinitions>
- *     </FrameworkProvider>
+ *     </GlobalContext>
  *
  * Context: the definitions were the provider's only, so an application that serves a public site
  * and a backoffice from one provider shipped every model to every page (quipu: 1.1 MB on its home
@@ -399,12 +427,12 @@ export function ModelDefinitions({
   metas?: Readonly<Record<string, Meta>> | undefined;
   /** Each domain event's definition by its name (`eventMetasOf(contract)`). */
   events?: Readonly<Record<string, Meta>> | undefined;
-  /** Who is who on this face's screens (`FrameworkProvider people`), when the face names its
+  /** Who is who on this face's screens (`GlobalContext people`), when the face names its
    *  people and the provider around it does not. */
   people?: People | undefined;
   children?: ReactNode;
 }) {
-  const above = useFramework();
+  const above = useGlobalContext();
   useBroughtModels(above.metas, entities, metas);
   const value = useMemo(
     () =>
@@ -425,5 +453,5 @@ export function ModelDefinitions({
           },
     [above, entities, events, people],
   );
-  return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
+  return <Values.Provider value={value}>{children}</Values.Provider>;
 }

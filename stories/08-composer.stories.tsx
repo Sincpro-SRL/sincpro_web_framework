@@ -6,7 +6,7 @@ import {
   EntityList,
   entityView,
   factsOf,
-  FrameworkProvider,
+  GlobalContext,
   Refused,
   textOf,
   useListing,
@@ -126,16 +126,16 @@ function Workspace() {
   );
   useMemo(() => workspace.push(facturas.ref()), [workspace]);
   return (
-    <FrameworkProvider
+    <GlobalContext
       metas={MODELOS}
       operations={operations}
       transport={transport}
-      locale="es"
+      language="es"
     >
       <div className="flex h-dvh flex-col bg-ground">
         <Composer workspace={workspace} registry={registry} />
       </div>
-    </FrameworkProvider>
+    </GlobalContext>
   );
 }
 

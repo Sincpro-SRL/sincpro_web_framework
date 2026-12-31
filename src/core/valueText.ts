@@ -32,7 +32,7 @@ const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
  * Context: Sincpro's standard is numeric, day first, whatever the language: a back office reads
  * columns of dates, and «16 nov» and «6 nov» do not line up. The month in words was the only
  * style, chosen by `Intl` for the locale. An application installs its style once
- * (`FrameworkProvider dateStyle`), as it installs its zone, and every cell, field, fact and
+ * (`GlobalContext dateStyle`), as it installs its zone, and every cell, field, fact and
  * `useTextOf` writes it.
  */
 export type DateStyle = "numeric" | "literal";
@@ -96,7 +96,7 @@ function dateText(date: Date, locale: string | undefined, withTime: boolean): st
 /**
  * Where numbers and money are written as the business writes them — `es-BO`: «Bs 1.150,50» —,
  * apart from the language of the words (`es`). Installed once with the zone and the currency
- * (`FrameworkProvider region`); without one, numbers follow the language.
+ * (`GlobalContext region`); without one, numbers follow the language.
  *
  * Context: with `locale="es"`, `Intl` wrote money as «1150,50 BOB» — Spanish has no region —,
  * and an application could not pass `es-BO` as its locale: labels are read by their exact
@@ -257,7 +257,7 @@ export function moneyTextOf(value: unknown, locale?: string): string | null {
 /**
  * The currency an amount is in when it carries none — a decimal the model draws as money
  * (`widget: "money"`, «Monto (Bs.)»): the business's, installed once with the zone
- * (`FrameworkProvider currency`). Without one, such an amount is rounded to two decimals and
+ * (`GlobalContext currency`). Without one, such an amount is rounded to two decimals and
  * written with no symbol.
  */
 let currency: string | undefined;

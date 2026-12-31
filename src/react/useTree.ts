@@ -7,7 +7,7 @@ import {
   recordKeyOf,
 } from "@sincpro/web-framework/core/identity";
 import { branchQuestion } from "@sincpro/web-framework/core/list";
-import { useFramework } from "@sincpro/web-framework/react/context";
+import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
 import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import {
   type Listing,
@@ -82,7 +82,7 @@ export function useTree<T extends AnyRecord>(
   listing: Listing<T>,
   options: TreeOptions = {},
 ): TreeBranches<T> {
-  const { operations, context } = useFramework();
+  const { operations, context } = useGlobalContext();
   const writes = useWrites(listing.entity);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [branches, setBranches] = useState<ReadonlyMap<string, Branch<T>>>(new Map());

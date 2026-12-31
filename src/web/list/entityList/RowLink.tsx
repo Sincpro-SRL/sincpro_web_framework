@@ -2,9 +2,9 @@
 
 import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
 import { RecordLink, type ResourceRef, type WorkspaceApi } from "@sincpro/web-composer";
-import { OpenInMenu } from "@sincpro/web-framework/web/list/openIn";
+import { OpenInMenu, type PlacesOfPage } from "@sincpro/web-framework/web/list/openIn";
 import type { OpenTarget } from "@sincpro/web-ui";
-import { useMemo } from "react";
+import { type MouseEvent, useMemo } from "react";
 
 /**
  * What a row of a list opens by. Both take plain values and functions that stay the same: web-ui
@@ -24,7 +24,8 @@ export function rowRefOf(
 }
 
 /** The name of a row, the link to its record. Only the name (`compact`): the other places it
- *  opens in are the row's ways. */
+ *  opens in are the row's ways. On a page of the application's own it is a link of the browser's:
+ *  another tab, copying its address. */
 export function RowLink({
   api,
   entity,
@@ -39,6 +40,28 @@ export function RowLink({
   name: string;
 }) {
   const resource = useMemo(() => rowRefOf(entity, id, trailKey), [entity, id, trailKey]);
+  const { hrefOf } = api as Partial<PlacesOfPage>;
+  if (hrefOf !== undefined) {
+    const href = hrefOf(entity.ref(id));
+    const press = (event: MouseEvent) => {
+      // The row has a press of its own; whatever this one does, the row must not do it too.
+      event.stopPropagation();
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      api.open(resource);
+    };
+    return href === undefined ? (
+      name
+    ) : (
+      <a
+        href={href}
+        onClick={press}
+        className="rounded-mark text-primary underline-offset-2 hover:underline"
+      >
+        {name}
+      </a>
+    );
+  }
   return (
     <RecordLink api={api} resource={resource} compact>
       {name}
