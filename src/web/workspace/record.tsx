@@ -59,7 +59,7 @@ export function useRecordScreen<T extends AnyRecord>(
   const given = "api" in viewOrOptions || "resource" in viewOrOptions;
   const own = given ? viewOrOptions : {};
   const options = given ? givenOptions : (viewOrOptions as RecordScreenOptions<T>);
-  const view = useViewOf("useRecordScreen", own.api, own.resource);
+  const view = useViewOf("useRecordScreen", entity, own.api, own.resource);
   const { api, resource } = view;
   const reading = useRecord(entity, resource, { initial: options.initial });
   const crumbs = useCrumbs(api);

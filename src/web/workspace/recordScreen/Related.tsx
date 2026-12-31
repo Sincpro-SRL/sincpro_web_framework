@@ -128,6 +128,7 @@ function RelatedCard<T extends AnyRecord>({
   const open = opens
     ? (record: T) => opening.open(entity.ref(recordKeyOf(listing.meta, record)), place)
     : undefined;
+  const all = entity.listRef(selection, ownName);
   const { actions, beside, blocks } = aggregateParts(children);
   return (
     <FormSection
@@ -137,12 +138,8 @@ function RelatedCard<T extends AnyRecord>({
       actions={
         <>
           {own.buttons}
-          {opens && total !== 0 ? (
-            <Button
-              size="sm"
-              role="ghost"
-              onClick={() => opening.open(entity.listRef(selection, ownName), place)}
-            >
+          {opening !== null && opening.holds?.(all) !== false && total !== 0 ? (
+            <Button size="sm" role="ghost" onClick={() => opening.open(all, place)}>
               {frameworkCopy().record.seeAll}
             </Button>
           ) : null}

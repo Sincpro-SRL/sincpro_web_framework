@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
  *  application's — fills the window, so the window's width is its own. */
 const PHONE = `(max-width: ${PHONE_WIDTH - 1}px)`;
 
-function onPhone(changed: () => void): () => void {
+export function onPhone(changed: () => void): () => void {
   if (typeof window === "undefined" || window.matchMedia === undefined)
     return () => undefined;
   const query = window.matchMedia(PHONE);
@@ -15,7 +15,7 @@ function onPhone(changed: () => void): () => void {
   return () => query.removeEventListener("change", changed);
 }
 
-const isPhone = () =>
+export const isPhone = () =>
   typeof window !== "undefined" && window.matchMedia !== undefined
     ? window.matchMedia(PHONE).matches
     : false;

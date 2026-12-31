@@ -18,12 +18,12 @@ export type ListScope = { key: string; selection?: Expression; archived?: Archiv
 
 const Scope = createContext<ListScope | null>(null);
 
-/** Puts every list of an entity under it beneath a cut of its own (`ListScope`). */
+/** Puts every list of an entity under it beneath a cut of its own (`ListScope`); `null`, none. */
 export function ListScopeProvider({
   value,
   children,
 }: {
-  value: ListScope;
+  value: ListScope | null;
   children: ReactNode;
 }) {
   return <Scope.Provider value={value}>{children}</Scope.Provider>;

@@ -261,6 +261,12 @@ export type FrameworkCopy = {
     close: string;
     print: string;
   };
+  /** A page of the application's own (`FrameworkProvider routes`). Optional, as `route`: English
+   *  without it. */
+  page?: {
+    /** Asked before one with something not stored is left. */
+    leaving: string;
+  };
   /**
    * The way a record goes (`Stages`, `NextStage`, `NextStageTag`): what holds it back from the
    * next stage. Optional, as `route`: English without it.
@@ -285,6 +291,11 @@ type RouteCopy = NonNullable<FrameworkCopy["route"]>;
 type UploadCopy = NonNullable<FrameworkCopy["upload"]>;
 type StagesCopy = NonNullable<FrameworkCopy["stages"]>;
 type WorkspaceCopy = NonNullable<FrameworkCopy["workspace"]>;
+type PageCopy = NonNullable<FrameworkCopy["page"]>;
+
+const ENGLISH_PAGE: PageCopy = {
+  leaving: "What was written here is not saved. Leave anyway?",
+};
 
 const ENGLISH_WORKSPACE: WorkspaceCopy = {
   title: "In the workspace",
@@ -499,6 +510,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   upload: ENGLISH_UPLOAD,
   stages: ENGLISH_STAGES,
   workspace: ENGLISH_WORKSPACE,
+  page: ENGLISH_PAGE,
 };
 
 /**
@@ -700,6 +712,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     close: "Cerrar el panel",
     print: "Imprimir lo que se está mirando",
   },
+  page: { leaving: "Lo que escribiste no está guardado. ¿Salir igual?" },
   stages: {
     next: (stage) => `Antes de «${stage}»`,
     progress: (done, total) => `${done} de ${total}`,
@@ -754,6 +767,9 @@ export const stagesCopy = (): StagesCopy => installed.stages ?? ENGLISH_STAGES;
 
 /** The words of the workspace's keys: the installed table's, or English when it has none. */
 export const workspaceCopy = (): WorkspaceCopy => installed.workspace ?? ENGLISH_WORKSPACE;
+
+/** The words of a page of the application's own: the installed table's, or English. */
+export const pageCopy = (): PageCopy => installed.page ?? ENGLISH_PAGE;
 
 /**
  * The framework's Spanish in tú — what most of the region writes (Bolivia, Perú, México…);

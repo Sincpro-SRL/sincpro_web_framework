@@ -1,7 +1,8 @@
 "use client";
 
+import type { ResourceRef } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { useCrumbs, usePhone, useViewOrNull, type WorkspaceApi } from "@sincpro/web-composer";
+import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { filled, type Hole } from "@sincpro/web-framework/core/holes";
 import { AggregatesProvider } from "@sincpro/web-framework/react/aggregates/context";
 import type {
@@ -10,11 +11,13 @@ import type {
 } from "@sincpro/web-framework/react/aggregates/declaration";
 import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
 import { actionsOf, type DockedAction } from "@sincpro/web-framework/web/entity/dock";
+import { opensIn } from "@sincpro/web-framework/web/list/openIn";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import {
   dirtyOfAggregates,
   refusalOfAggregates,
 } from "@sincpro/web-framework/web/record/aggregates";
+import { OpensOnPage } from "@sincpro/web-framework/web/workspace/page";
 import { useWindowPhone } from "@sincpro/web-framework/web/workspace/phone";
 import { Aggregate } from "@sincpro/web-framework/web/workspace/recordScreen/Aggregate";
 import { BlockActions } from "@sincpro/web-framework/web/workspace/recordScreen/blocks";
@@ -47,7 +50,11 @@ import {
   type ScreenState,
 } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Summary } from "@sincpro/web-framework/web/workspace/recordScreen/Summary";
-import { placementIn, useOpen } from "@sincpro/web-framework/web/workspace/view";
+import {
+  placementIn,
+  useOpen,
+  useViewAround,
+} from "@sincpro/web-framework/web/workspace/view";
 import {
   type DockAction,
   type DockMoment,
@@ -87,12 +94,14 @@ type Place = Pick<ScreenState, "columns" | "phone"> &
 function AggregatesScreenRoot<Records extends AggregateRecords>(
   props: AggregatesScreenProps<Records>,
 ) {
-  const view = useViewOrNull();
+  const view = useViewAround();
   const api = props.api ?? view?.api;
   return api === undefined ? (
     <ScreenInAPage {...props} />
   ) : (
-    <ScreenInAView {...props} api={api} />
+    <OpensOnPage api={api}>
+      <ScreenInAView {...props} api={api} />
+    </OpensOnPage>
   );
 }
 
@@ -139,7 +148,10 @@ function Screen<Records extends AggregateRecords>({
 }: Omit<AggregatesScreenProps<Records>, "api"> & { place: Place }) {
   const [offered, offerInDock] = useOffers();
   const open = useOpen();
-  const smart = useSmartLinks(filled(links), open);
+  const around = useViewAround()?.api;
+  // With nowhere to open it the link stays, and says where it must be when it is pressed.
+  const shows = (ref: ResourceRef) => around === undefined || opensIn(around, ref);
+  const smart = useSmartLinks(filled(links), open, shows);
   const formStyle = useFormStyle();
   const cursorFor = useRef(0);
   const addedDrawn = useRef(true);

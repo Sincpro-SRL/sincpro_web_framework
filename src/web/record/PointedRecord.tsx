@@ -4,7 +4,7 @@ import type { Entity } from "@sincpro/client-framework";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { textOf } from "@sincpro/web-framework/core/present";
 import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import { useOpeningOf } from "@sincpro/web-framework/web/entity/opening";
 import { isPersonEntity, PersonValue } from "@sincpro/web-framework/web/entity/person";
 import { type OpenTarget, RelationValue } from "@sincpro/web-ui";
 
@@ -33,7 +33,7 @@ export type Pointed = {
  * reads as the key until it answers, and when nothing does.
  */
 export function PointedRecord({ target, id, meta, locale, relation, held, isHeld }: Pointed) {
-  const opening = useRecordOpening();
+  const opening = useOpeningOf(target);
   const asked = useNameOf(isHeld ? undefined : target, id);
   const own = isHeld ? textOf(meta, relation, held, locale) : asked;
   const name = own ?? id;

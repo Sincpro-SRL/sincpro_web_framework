@@ -21,6 +21,7 @@ import { QueryCache } from "@sincpro/web-framework/core/queries";
 import { entityFor } from "@sincpro/web-framework/core/relation";
 import { withRepeatableReadings } from "@sincpro/web-framework/core/repeatable";
 import type { RichTextSettings } from "@sincpro/web-framework/core/richText";
+import type { ApplicationRoutes } from "@sincpro/web-framework/core/routes";
 import type { SavedViews } from "@sincpro/web-framework/core/savedViews";
 import type { Trail } from "@sincpro/web-framework/core/trail";
 import {
@@ -29,6 +30,7 @@ import {
   installDateStyle,
   installRegion,
 } from "@sincpro/web-framework/core/valueText";
+import { ApplicationRoutesProvider } from "@sincpro/web-framework/react/routes";
 import { useContextValues } from "@sincpro/web-framework/react/useContextValues";
 import {
   createContext,
@@ -155,6 +157,13 @@ export type FrameworkProviderProps = {
    * writes.
    */
   notices?: NoticeHub;
+  /**
+   * The application's own router: which page shows what, where the person is, how to go somewhere.
+   * With it a `RecordScreen` and a `ListScreen` are drawn on a page of the application's, with no
+   * workspace: they open, leave and lead back by its paths, and what no page shows is not offered.
+   * A view of the workspace keeps its own.
+   */
+  routes?: ApplicationRoutes;
   children: ReactNode;
 };
 
@@ -202,6 +211,7 @@ export function FrameworkProvider({
   people,
   changes = processChanges,
   notices,
+  routes,
   children,
 }: FrameworkProviderProps) {
   // Installed before the children draw, and again when it changes (another company): the
@@ -315,7 +325,15 @@ export function FrameworkProvider({
       notices,
     ],
   );
-  return <FrameworkContext.Provider value={value}>{children}</FrameworkContext.Provider>;
+  return (
+    <FrameworkContext.Provider value={value}>
+      {routes === undefined ? (
+        children
+      ) : (
+        <ApplicationRoutesProvider routes={routes}>{children}</ApplicationRoutesProvider>
+      )}
+    </FrameworkContext.Provider>
+  );
 }
 
 const NO_ENTITIES: readonly Entity[] = [];

@@ -10,6 +10,7 @@ import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
 import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
 import type { ScreenActions } from "@sincpro/web-framework/web/entity/dock";
+import { opensIn } from "@sincpro/web-framework/web/list/openIn";
 import { resolveParts } from "@sincpro/web-framework/web/parts";
 import {
   type ConversationSetup,
@@ -17,6 +18,7 @@ import {
 } from "@sincpro/web-framework/web/record/conversation";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { type AutoReload, useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
+import { OpensOnPage } from "@sincpro/web-framework/web/workspace/page";
 import { useRecordScreen } from "@sincpro/web-framework/web/workspace/record";
 import { useRecordActions } from "@sincpro/web-framework/web/workspace/recordScreen/actions";
 import {
@@ -130,7 +132,7 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
 function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   const { entity, links, fields, pages, autoReload } = props;
   const written = readRecordScreen(props.children);
-  const view = useViewOf("RecordScreen", props.api, props.resource);
+  const view = useViewOf("RecordScreen", entity, props.api, props.resource);
   const { api } = view;
   // The other records of the screen (`Aggregate`): whether one holds unsaved work, what they offer.
   const [isBlockUnsaved, holdUnsaved] = useUnsavedBlocks();
@@ -157,6 +159,7 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   const smart = useSmartLinks(
     stored === undefined ? [] : [...filled(links?.(stored) ?? []), ...added.links],
     (ref) => api.open(ref),
+    (ref) => opensIn(api, ref),
   );
   const { hosted, ...offered } = useRecordActions(reading, {
     actions: props.actions,
@@ -214,10 +217,12 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
             <Refused error={refused.error} onRetry={refused.reload} />
           ) : null}
           {/* The next one of a pile starts clean: nothing half written in a control stays. */}
-          <Record key={screen.stored} {...screen.record}>
-            {resolveParts(written.tree, state)}
-          </Record>
-          {hosted}
+          <OpensOnPage api={api}>
+            <Record key={screen.stored} {...screen.record}>
+              {resolveParts(written.tree, state)}
+            </Record>
+            {hosted}
+          </OpensOnPage>
         </RecordScreenContext.Provider>
       </AggregatesContext.Provider>
     </ReadingsBoundary>

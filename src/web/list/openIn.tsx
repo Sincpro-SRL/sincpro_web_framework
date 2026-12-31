@@ -1,6 +1,6 @@
 "use client";
 
-import type { OpenOptions, WorkspaceApi } from "@sincpro/web-composer";
+import type { OpenOptions, ResourceRef, WorkspaceApi } from "@sincpro/web-composer";
 import { Menu, type MenuOption, type OpenTarget, useUiCopy } from "@sincpro/web-ui";
 import {
   AppWindow,
@@ -37,10 +37,30 @@ const FROM_A_MODAL: readonly OpenTarget[] = ["side", "peek", "page", "window"];
 const ON_A_PHONE: readonly OpenTarget[] = ["modal", "peek", "page"];
 const ON_A_PHONE_FROM_A_MODAL: readonly OpenTarget[] = ["peek", "page"];
 
-/** Where a record may open from this view, the default first. */
+/** What a page of the application's own says beside the workspace's interface (`PageApi`). */
+export type PlacesOfPage = {
+  /** Where a record opens from here. */
+  readonly places: readonly OpenTarget[];
+  /** Whether a page shows what a reference names; with nothing but its entity, any record. */
+  readonly holds: (ref: ResourceRef) => boolean;
+  /** Its address, for a link that opens in another tab. */
+  readonly hrefOf: (ref: ResourceRef) => string | undefined;
+};
+
+/** Whether what a reference names opens from here: always in a workspace; on a page, when one
+ *  shows it. */
+export function opensIn(api: WorkspaceApi | undefined, ref: ResourceRef): boolean {
+  return api !== undefined && (api as Partial<PlacesOfPage>).holds?.(ref) !== false;
+}
+
+/** Where a record may open from this view, the default first: a page of the application's own
+ *  says its places. */
 export function targetsFor(
-  api: Pick<WorkspaceApi, "over"> & Partial<Pick<WorkspaceApi, "layout">>,
+  api: Pick<WorkspaceApi, "over"> &
+    Partial<Pick<WorkspaceApi, "layout">> &
+    Partial<Pick<PlacesOfPage, "places">>,
 ): readonly OpenTarget[] {
+  if (api.places !== undefined) return api.places;
   const phone = api.layout?.phone() === true;
   if (api.over === null) return phone ? ON_A_PHONE : EVERYWHERE;
   return phone ? ON_A_PHONE_FROM_A_MODAL : FROM_A_MODAL;

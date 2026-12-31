@@ -11,7 +11,11 @@ import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { useListing } from "@sincpro/web-framework/react/useListing";
 import { excluding, useLookup } from "@sincpro/web-framework/react/useLookup";
 import { useNewChoices } from "@sincpro/web-framework/web/entity/newChoices";
-import { chooserScopeOf, useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
+import {
+  chooserScopeOf,
+  useOpeningOf,
+  useRecordOpening,
+} from "@sincpro/web-framework/web/entity/opening";
 import { over, presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import {
   Dialog,
@@ -164,6 +168,7 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
   const base = isList(entity) ? entity.entity : entity;
   const { metas } = useFramework();
   const opening = useRecordOpening();
+  const shown = useOpeningOf(base);
   const lookup = useLookup(entity, {
     criteria,
     ...(value === undefined || value === null ? {} : { value }),
@@ -180,9 +185,9 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
   const [choosing, setChoosing] = useState(false);
   const opens =
     onOpen ??
-    (opening === null
+    (shown === null
       ? undefined
-      : (id: string, to: OpenTarget) => opening.open(base.ref(id), to));
+      : (id: string, to: OpenTarget) => shown.open(base.ref(id), to));
   const targets = openTargets ?? opening?.targets;
   const choose = ownChooser ? undefined : opening?.choose;
   /** The workspace's chooser answers a key, and so does a new one's form: its record is read before

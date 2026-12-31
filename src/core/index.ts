@@ -262,6 +262,12 @@ export {
   type RichTextSettings,
 } from "@sincpro/web-framework/core/richText";
 export {
+  type ApplicationRoutes,
+  type EntityPages,
+  pathOfReference,
+  referenceAtPath,
+} from "@sincpro/web-framework/core/routes";
+export {
   type SavedFilter,
   type SavedLayout,
   type SavedLook,
