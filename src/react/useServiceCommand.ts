@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  type Call,
-  type Command,
-  type RetryKeys,
-  retryKeys,
-} from "@sincpro/client-framework";
+import { type Call, type Command, retryKeys } from "@sincpro/client-framework";
+import { asGesture } from "@sincpro/web-framework/core/gesture";
 import {
   isMethod,
   type QueryBoundedContext,
@@ -37,24 +33,6 @@ export type ServiceCommand<CommandType, Answer> = {
   reset: () => void;
 };
 
-/** `method` called for one gesture: the same idempotency key while nobody knows whether it ran,
- *  so pressing again after a dropped request is not a second write. */
-async function asGesture(
-  method: Call<unknown, unknown>,
-  input: unknown,
-  keys: RetryKeys,
-): Promise<unknown> {
-  const idempotencyKey = keys.keyFor(input);
-  try {
-    const answer = await method(input, { idempotencyKey });
-    keys.settle(null);
-    return answer;
-  } catch (failure) {
-    keys.settle(failure);
-    throw failure;
-  }
-}
-
 /**
  * An operation or a Command of the application, executed on a gesture — a press, a submit —,
  * never on mount. An operation is its method on the client, given its input; what the
@@ -72,8 +50,11 @@ async function asGesture(
  * screen adds is the state of executing one — busy, the Response, the failure. The class says
  * which Command this is, so the Response is typed by it and executing another is refused; the
  * values are the ones of the moment it is executed. What it changed every screen hears by itself
- * (the operations announce their writes): refetching is never this hook's. An operation carries
- * one idempotency key per gesture, kept while it goes unanswered (`retryKeys`).
+ * (the operations announce their writes): refetching is never this hook's.
+ *
+ * A gesture has one idempotency key, the same until its use case answers or what it is asked
+ * changes: a payment of three dues that failed in the second one is pressed again, and the first
+ * is not paid twice — each step asks with the key it had (`this.execution.idempotencyKey`).
  *
  * The last one wins: a Response that arrives after a newer one started is dropped, so a slow
  * first click never overwrites the second. None is aborted — the server may have done it — but
@@ -92,12 +73,15 @@ export function useServiceCommand(
 ): ServiceCommand<unknown, unknown> {
   const [keys] = useState(() => retryKeys());
   const running = useRunning(async (given: unknown): Promise<unknown> => {
-    if (isMethod(asked)) return asGesture(asked, given, keys);
-    if (command === undefined || !(given instanceof command))
+    if (!isMethod(asked) && (command === undefined || !(given instanceof command)))
       throw new TypeError(
         `This screen executes ${command?.name ?? "a Command it was not told of"}; it was handed another`,
       );
-    return asked.execute(given);
+    return asGesture(keys, given, (gesture) =>
+      isMethod(asked)
+        ? asked(given, gesture)
+        : asked.execute(given as Command<unknown>, gesture),
+    );
   });
   const { run } = running;
   const execute = useCallback((given?: unknown) => run(given), [run]);

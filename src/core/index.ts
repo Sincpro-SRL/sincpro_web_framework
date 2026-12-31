@@ -134,6 +134,7 @@ export {
   type Uploads,
 } from "@sincpro/web-framework/core/files";
 export { type FormLayout, formOf } from "@sincpro/web-framework/core/form";
+export type { Gesture } from "@sincpro/web-framework/core/gesture";
 export {
   areGroups,
   groupKeyOf,

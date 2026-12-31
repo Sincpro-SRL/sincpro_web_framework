@@ -1,4 +1,5 @@
 import type { AnyRecord, Expression } from "@sincpro/criteria";
+import type { Gesture } from "@sincpro/web-framework/core/gesture";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import type { ActionDialog } from "@sincpro/web-framework/web/entity/ActionButton";
 import type { AnswersOf, AskField } from "@sincpro/web-framework/web/entity/ask";
@@ -35,10 +36,15 @@ export type ActionProps<
   when?: ((subject: Subject) => boolean) | Expression<Subject & AnyRecord> | undefined;
   /** Offered but not pressable right now. The server still decides. */
   disabled?: boolean | ((subject: Subject) => boolean) | undefined;
-  /** The use case, on its bounded context — with what was asked, when it asks —, or what the
-   *  screen does at once (open a page, tick some lines): a plain function is run the same. */
+  /** The use case, on its bounded context — with what was asked, when it asks, and the gesture to
+   *  execute it with: pressed again after a failure, it is the same one —, or what the screen does
+   *  at once (open a page, tick some lines): a plain function is run the same. */
   run?:
-    | ((subject: Subject, asked: AnswersOf<Fields, Subject>) => Promise<Answer> | Answer)
+    | ((
+        subject: Subject,
+        asked: AnswersOf<Fields, Subject>,
+        gesture: Gesture,
+      ) => Promise<Answer> | Answer)
     | undefined;
   /** The same use case run dry — what it would do —, asked before `run`. */
   rehearse?:

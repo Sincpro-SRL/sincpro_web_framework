@@ -1,12 +1,18 @@
 import {
   AnsweredByServer,
   apiOf,
+  ApplicationService,
+  bindableOperations,
   BoundedContext,
   boundedContextOperations,
+  Command,
+  commandOf,
   configureProcess,
   memoryTransport,
   operation,
+  type OperationOptions,
   type OperationTransport,
+  type RemoteOperation,
   restOperations,
 } from "@sincpro/client-framework";
 import { memoryTracer } from "@sincpro/client-framework/testing";
@@ -18,6 +24,7 @@ import {
   FrameworkProvider,
   RecordField,
   Refused,
+  ServiceButton,
   SincproApp,
   useListing,
   useRecord,
@@ -259,5 +266,154 @@ export const EnElWorkspaceTambien: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
     await expect(await canvas.findByDisplayValue("Entregar el lunes")).toBeVisible();
+  },
+};
+
+/** What the generator would write of the payments contract. */
+const cobranza = {
+  CommandCobrarCuota: operation<{ cuota: string }, { recibo: string }>({
+    identity: "pagos.CommandCobrarCuota",
+    role: "command",
+    query: false,
+    entities: ["Cuota"],
+    targets: { Cuota: "cuota" },
+  }),
+};
+
+class CuotaRechazada extends Error {
+  static readonly failureKind = "domain";
+}
+
+class CommandPagarCuotas extends Command<string> {
+  constructor(readonly cuotas: readonly string[]) {
+    super();
+  }
+}
+
+/** One after another: what was paid stays paid though the next one is refused. */
+class PagarCuotas extends ApplicationService<CommandPagarCuotas, string> {
+  async execute({ cuotas }: CommandPagarCuotas) {
+    const recibos: string[] = [];
+    for (const cuota of cuotas) {
+      const { recibo } = await this.featureBus.execute(
+        commandOf(cobranza.CommandCobrarCuota, { cuota }),
+      );
+      recibos.push(recibo);
+    }
+    return recibos.join(" y ");
+  }
+}
+
+/** «pagos» over a server that charges once per key, as sincpro_framework's does, and whose bank
+ *  refuses each of `rechazadas` the first time. */
+function pagos(rechazadas: readonly string[], anotar: (que: string) => void) {
+  const pendientes = new Set(rechazadas);
+  const recibos = new Map<string, string>();
+  const server = bindableOperations({
+    call: async <T,>(_asked: RemoteOperation, input: unknown, options?: OperationOptions) => {
+      const { cuota } = input as { cuota: string };
+      const clave = options?.idempotencyKey ?? "";
+      const recibo = recibos.get(clave) ?? `R-${recibos.size + 1}`;
+      if (pendientes.delete(cuota)) {
+        anotar(`${cuota}: rechazada por el banco`);
+        throw new CuotaRechazada(`El banco rechazó la cuota de ${cuota}`);
+      }
+      anotar(`${cuota}: ${recibos.has(clave) ? "ya estaba cobrada" : "cobrada"}, ${recibo}`);
+      recibos.set(clave, recibo);
+      return { recibo } as T;
+    },
+  });
+  return new BoundedContext<{ server: OperationTransport }>("pagos")
+    .addDependency("server", server)
+    .extend(AnsweredByServer.of(cobranza))
+    .appService(CommandPagarCuotas, PagarCuotas);
+}
+
+function Pagos() {
+  const [recibido, setRecibido] = useState<readonly string[]>([]);
+  const [pagosBoundedContext] = useState(() =>
+    pagos(["febrero", "abril"], (que) => setRecibido((antes) => [...antes, que])),
+  );
+  const pagar = useServiceCommand(pagosBoundedContext, CommandPagarCuotas);
+  return (
+    <FrameworkProvider operations={boundedContextOperations(pagosBoundedContext)}>
+      <div className="flex max-w-xl flex-col gap-4 bg-ground p-6">
+        <div className="flex gap-3">
+          <Button
+            size="sm"
+            disabled={pagar.busy}
+            onClick={() => void pagar.execute(new CommandPagarCuotas(["enero", "febrero"]))}
+          >
+            Pagar enero y febrero
+          </Button>
+          <ServiceButton
+            label="Pagar marzo y abril"
+            run={(_asked, gesture) =>
+              pagosBoundedContext.execute(new CommandPagarCuotas(["marzo", "abril"]), gesture)
+            }
+          />
+        </div>
+        {pagar.error ? <Refused error={pagar.error} /> : null}
+        {pagar.response ? <p className="text-meta">Recibos {pagar.response}</p> : null}
+        <ol aria-label="Lo que recibió el servidor" className="list-decimal pl-5 text-meta">
+          {recibido.map((que, at) => (
+            <li key={at}>{que}</li>
+          ))}
+        </ol>
+      </div>
+    </FrameworkProvider>
+  );
+}
+
+export const ApretarDeNuevoNoCobraDosVeces: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Pagar dos cuotas es **un gesto**. El banco rechaza la segunda, y la persona aprieta otra vez: se repite el caso de uso entero, y cada cobro sale con la clave que tuvo — la del gesto, qué paso es y qué se pide —, así que el servidor reconoce la primera y contesta el recibo que ya dio. Vale igual con `useServiceCommand` y con `ServiceButton`, que le pasa el gesto a `run` para dárselo a `execute(command, gesture)`.",
+      },
+    },
+  },
+  render: () => <Pagos />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const recibido = () =>
+      within(canvas.getByRole("list", { name: "Lo que recibió el servidor" }))
+        .queryAllByRole("listitem")
+        .map((one) => one.textContent);
+
+    // By hand: the use case and its state.
+    const enero = await canvas.findByRole("button", { name: "Pagar enero y febrero" });
+    await userEvent.click(enero);
+    await expect(await canvas.findByText(/rechazó la cuota de febrero/)).toBeVisible();
+    await userEvent.click(enero);
+    await expect(await canvas.findByText("Recibos R-1 y R-2")).toBeVisible();
+    await expect(recibido()).toEqual([
+      "enero: cobrada, R-1",
+      "febrero: rechazada por el banco",
+      "enero: ya estaba cobrada, R-1",
+      "febrero: cobrada, R-2",
+    ]);
+
+    // The framework's button, which hands its gesture to `run`.
+    const marzo = canvas.getByRole("button", { name: "Pagar marzo y abril" });
+    await userEvent.click(marzo);
+    await expect(await page.findByText(/rechazó la cuota de abril/)).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await userEvent.click(marzo);
+    await waitFor(() =>
+      expect(recibido().slice(4)).toEqual([
+        "marzo: cobrada, R-3",
+        "abril: rechazada por el banco",
+        "marzo: ya estaba cobrada, R-3",
+        "abril: cobrada, R-4",
+      ]),
+    );
+
+    // It answered: pressing again is another payment.
+    await userEvent.click(enero);
+    await waitFor(() => expect(recibido().slice(8)[0]).toBe("enero: cobrada, R-5"));
   },
 };

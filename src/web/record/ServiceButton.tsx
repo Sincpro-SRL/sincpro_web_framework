@@ -1,7 +1,8 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import { type Entity, retryKeys } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
+import { asGesture, type Gesture } from "@sincpro/web-framework/core/gesture";
 import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import { useRunning } from "@sincpro/web-framework/react/useRunning";
 import {
@@ -18,6 +19,7 @@ import {
   useAskFormOf,
 } from "@sincpro/web-framework/web/entity/ask";
 import type { ActionLook, DockedAction } from "@sincpro/web-framework/web/entity/dock";
+import { useState } from "react";
 
 /** What the button runs when there is no dry run: nothing. */
 const NO_REHEARSAL = async (_asked: Asked): Promise<Rehearsal | undefined> => undefined;
@@ -32,8 +34,9 @@ export type ServiceActionProps<
 > = {
   /** What the button says. */
   label: string;
-  /** The use case, executed on its bounded context — with what was asked, when it asks. */
-  run: (asked: AnswersOf<Fields>) => Promise<Answer>;
+  /** The use case, executed on its bounded context — with what was asked, when it asks —, and
+   *  the gesture to execute it with: pressed again after a failure, it is the same one. */
+  run: (asked: AnswersOf<Fields>, gesture: Gesture) => Promise<Answer>;
   /** The same use case run dry — what it would do, nothing touched —, asked before `run`. */
   rehearse?: (asked: AnswersOf<Fields>) => Promise<Rehearsal>;
   /** Not offered right now. The use case still decides. */
@@ -85,6 +88,12 @@ export type ServiceButtonProps<
  *       run={({ motivo }) => pagos.execute(new CommandRechazarPago(pago.id, motivo))} />
  *
  * What `run` receives is typed by `ask` (`AnswersOf`): `motivo` above is a `string`, given.
+ *
+ * One that writes takes the gesture too: pressed again after a failure, what it did is not done
+ * twice (`asGesture`).
+ *
+ *     <ServiceButton label="Pagar"
+ *       run={(_asked, gesture) => pagos.execute(new CommandPagarCuotas(cuotas), gesture)} />
  */
 export function ServiceButton<
   Answer,
@@ -135,9 +144,11 @@ function useServiceGesture<Answer, Fields extends readonly AskField[]>({
   disabled,
   onDone,
 }: ServiceActionProps<Answer, Fields>): OfferedGesture<Answer> {
-  const running = useRunning((asked?: Asked) =>
-    run(answersOf<Fields>(asked ?? NOTHING_ASKED)),
-  );
+  const [keys] = useState(() => retryKeys());
+  const running = useRunning((asked?: Asked) => {
+    const answers = answersOf<Fields>(asked ?? NOTHING_ASKED);
+    return asGesture(keys, answers, (gesture) => run(answers, gesture));
+  });
   const rehearsing = useRunning((asked?: Asked) =>
     rehearse === undefined
       ? NO_REHEARSAL(NOTHING_ASKED)
