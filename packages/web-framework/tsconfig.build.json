@@ -5,6 +5,11 @@
     "declaration": true,
     "outDir": "./dist",
     "rootDir": "./src",
+    // What is published imports the client as an application does: by its package, built.
+    "paths": {
+      "@sincpro/web-framework": ["./src/index.ts"],
+      "@sincpro/web-framework/*": ["./src/*"]
+    },
     "sourceMap": false,
     "declarationMap": false
   },

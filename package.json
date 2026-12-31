@@ -1,0 +1,19 @@
+{
+  "name": "sincpro-frontend-workspace",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The client of a sincpro_framework service and its web screens, released together: @sincpro/client-framework and @sincpro/web-framework.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "prettier": {
+    "printWidth": 94
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

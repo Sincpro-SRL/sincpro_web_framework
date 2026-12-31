@@ -1385,7 +1385,7 @@ chosen }` — with a lone key they are the same field, and the chosen record end
 ## Split into layers: @sincpro/client-framework (2026-11-06)
 
 What every platform shares left this package for
-[@sincpro/client-framework](https://github.com/Sincpro-SRL/sincpro_client_framework) (0.1.0): the
+[@sincpro/client-framework](../../client-framework) (0.1.0): the
 transport (REST, memory, `readRoute`), `entity()` with its typed commands, the client contract,
 the model definitions (`defineMeta`, `metaFromSchema`, `metaStore`), the ids and the generator
 (`sincpro-client generate`, formerly `sincpro-web`). `Feature` and `ApplicationService` with

@@ -49,13 +49,13 @@ The runtime uses `fetch`, `AbortSignal`, `URL`, `crypto.getRandomValues`, `Proxy
 `BigInt`; React Native must provide URL and random values before ids or transports are used.
 
 Read [`MANIFESTO.md`](MANIFESTO.md) (what this package is and is not), [`AGENTS.md`](AGENTS.md)
-(how to change it), [`CONTRIBUTING.md`](CONTRIBUTING.md),
+(how to change it), [`CONTRIBUTING.md`](../../CONTRIBUTING.md),
 [`docs/UBIQUITOUS_LANGUAGE.md`](docs/UBIQUITOUS_LANGUAGE.md),
 [`docs/WEB.md`](docs/WEB.md) and [`docs/MOBILE.md`](docs/MOBILE.md). Versions are written by the release pipeline.
 
 ## For consumers: the skill
 
-[`.claude/skills/sincpro-client-framework/SKILL.md`](.claude/skills/sincpro-client-framework/SKILL.md)
+[`.claude/skills/sincpro-client-framework/SKILL.md`](../../.claude/skills/sincpro-client-framework/SKILL.md)
 is the guide for whoever builds on this package — an application, @sincpro/web-framework,
 @sincpro/mobile — and for the agents that help them: the rule for what goes here, in a platform's
 framework or in an application; the vocabulary; how an application is laid out; how to start the

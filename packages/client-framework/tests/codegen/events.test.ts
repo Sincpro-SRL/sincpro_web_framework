@@ -12,6 +12,8 @@ import {
 import ts from "typescript";
 import { test } from "vitest";
 
+import { INSTALLED } from "../support/installed";
+
 /** Every file of `domain/generated/` as one text: what a test reads a type in, wherever it went. */
 const domainOf = (metamodel: Metamodel) => Object.values(domainFilesOf(metamodel)).join("\n");
 
@@ -202,7 +204,7 @@ test("two events of one class name are refused, naming both", () => {
 // It runs the compiler: on a loaded machine, more than the five seconds a test is given.
 test("what is generated compiles, and a switch on name narrows the union", () => {
   const root = mkdtempSync(join(tmpdir(), "events-"));
-  symlinkSync(resolve("node_modules"), join(root, "node_modules"));
+  symlinkSync(INSTALLED, join(root, "node_modules"));
   for (const [path, source] of Object.entries(generatedFilesOf(shop))) {
     mkdirSync(join(root, path, ".."), { recursive: true });
     writeFileSync(join(root, path), source);
@@ -240,7 +242,7 @@ test("what is generated compiles, and a switch on name narrows the union", () =>
       "@sincpro/client-framework": ["./src/index.ts"],
       "@sincpro/client-framework/*": ["./src/*"],
     },
-    typeRoots: [resolve("node_modules/@types")],
+    typeRoots: [join(INSTALLED, "@types")],
     types: [],
   });
   const problems = ts

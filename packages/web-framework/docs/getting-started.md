@@ -154,6 +154,6 @@ Three levels, one direction, and optional entries — `make doctor` keeps the ar
 
 Screens import from `@sincpro/web-framework`. What every platform shares — the transport,
 `entity()`, model definitions, `Feature` and `ApplicationService`, the generated client — is
-[@sincpro/client-framework](https://github.com/Sincpro-SRL/sincpro_client_framework)'s, imported
+[@sincpro/client-framework](../../client-framework)'s, imported
 from there and never re-exported here. `@sincpro/web-framework/core` is the screens' plain logic
 (what a value reads as, a form's defaults, lines), loaded without React.

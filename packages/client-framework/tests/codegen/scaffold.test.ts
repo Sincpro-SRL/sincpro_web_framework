@@ -9,6 +9,7 @@ import ts from "typescript";
 import { test } from "vitest";
 
 import contract from "../support/forge-contract/project.contract.json";
+import { INSTALLED } from "../support/installed";
 
 const project = contract as unknown as Metamodel;
 
@@ -91,7 +92,7 @@ test("the constant says it is a bounded context, whatever the alias: never a bar
 test("the skeleton compiles as it is written, beside what the generator writes", () => {
   const root = mkdtempSync(join(tmpdir(), "scaffold-"));
   // The application's own packages: what the generated files import (`@sincpro/criteria`).
-  symlinkSync(resolve("node_modules"), join(root, "node_modules"));
+  symlinkSync(INSTALLED, join(root, "node_modules"));
   const own = join(root, "domains", "project");
   // What `generate` writes, in its layers: `domain/generated/`, `adapters/generated/`.
   cpSync(resolve("tests/support/forge-contract/project"), own, { recursive: true });
@@ -138,7 +139,7 @@ test("the skeleton compiles as it is written, beside what the generator writes",
       "@sincpro/client-framework": ["./src/index.ts"],
       "@sincpro/client-framework/*": ["./src/*"],
     },
-    typeRoots: [resolve("node_modules/@types")],
+    typeRoots: [join(INSTALLED, "@types")],
     types: [],
   });
   const problems = ts

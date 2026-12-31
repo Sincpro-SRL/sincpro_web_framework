@@ -5,32 +5,17 @@ PACKAGE := @sincpro/client-framework
 help:
 	@echo "Usage: make <target>"
 	@echo ""
-	@echo "  prepare-environment  pre-commit + yarn"
-	@echo "  install         yarn install"
-	@echo "  init            prepare-environment + install"
 	@echo "  format          eslint --fix + prettier, then typecheck"
 	@echo "  lint            eslint"
 	@echo "  typecheck       tsc --noEmit"
 	@echo "  doctor          the rules tsc does not catch: platform-neutral, self-imports"
 	@echo "  test            vitest, in Node"
-	@echo "  verify-format   format + lint + doctor, then fail if the tree is dirty (CI)"
+	@echo "  verify-format   format + lint + doctor; the root's fails if they changed something"
 	@echo "  build           compile into dist/"
 	@echo "  codegen-fixtures  regenerate tests/support/forge-contract/ (after changing the generator)"
 	@echo "  update-version  VERSION=x.y.z — release pipeline only, never by hand"
 	@echo "  publish         build + publish to NPM (release pipeline)"
-	@echo "  clean           remove dist/ and node_modules/"
-
-prepare-environment:
-	@pipx install pre-commit
-	@pipx ensurepath
-	@pre-commit install
-	@command -v yarn > /dev/null || npm install -g yarn
-
-install:
-	@echo "Installing Node.js dependencies..."
-	@yarn install
-
-init: prepare-environment install
+	@echo "  clean           remove dist/"
 
 typecheck:
 	@npx tsc --noEmit
@@ -39,7 +24,7 @@ format:
 	@echo "🔤 Sorting imports + auto-fix (eslint)..."
 	@npx eslint . --fix
 	@echo "🎨 Formatting (prettier)..."
-	@npx prettier --experimental-cli --write "**/*.{ts,js,json,md}" ".github/**/*.{yaml,yml}" --ignore-path .prettierignore --ignore-unknown
+	@npx prettier --experimental-cli --write "**/*.{ts,js,json,md}" --ignore-path .prettierignore --ignore-unknown
 	@echo "Checking types after formatting..."
 	@$(MAKE) typecheck
 
@@ -94,12 +79,6 @@ test:
 	@npx vitest run
 
 verify-format: format lint doctor
-	@if ! git diff --quiet; then \
-	  echo >&2 "✘ Formatting changed files. Please add them to the commit."; \
-	  git --no-pager diff --name-only HEAD -- >&2; \
-	  exit 1; \
-	fi
-	@echo "✓ Format verification passed"
 
 build:
 	@echo "🏗️  Building $(PACKAGE) -> dist (tsc)..."
@@ -152,8 +131,8 @@ deploy:
 	@echo "Deploy not applicable for library packages"
 
 clean:
-	@rm -rf dist node_modules
+	@rm -rf dist
 	@echo "✓ Cleaned"
 
-.PHONY: help prepare-environment install init typecheck format lint doctor test verify-format build \
+.PHONY: help typecheck format lint doctor test verify-format build \
 	codegen-fixtures update-version publish deploy clean

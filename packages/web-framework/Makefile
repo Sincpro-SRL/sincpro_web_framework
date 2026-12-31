@@ -5,44 +5,31 @@ PACKAGE := @sincpro/web-framework
 help:
 	@echo "Usage: make <target>"
 	@echo ""
-	@echo "  prepare-environment  pre-commit + yarn"
-	@echo "  install         yarn install"
-	@echo "  init            prepare-environment + install"
 	@echo "  format          eslint --fix + prettier, then typecheck"
 	@echo "  lint            eslint"
 	@echo "  typecheck       tsc --noEmit"
 	@echo "  doctor          the traps tsc does not catch"
 	@echo "  test            vitest: the logic in Node + every use case (story + play) in Chrome"
 	@echo "  test-browser    Playwright: what ./testing gives, on a small whole application"
-	@echo "  verify-format   format + lint + doctor, then fail if the tree is dirty (CI)"
+	@echo "  verify-format   format + lint + doctor; the root's fails if they changed something"
 	@echo "  build           compile into dist/"
 	@echo "  dev             Storybook on :6008 — the use cases"
 	@echo "  storybook       static Storybook into storybook-static/"
 	@echo "  update-version  VERSION=x.y.z — release pipeline only, never by hand"
 	@echo "  publish         build + publish to NPM (release pipeline)"
-	@echo "  clean           remove dist/, storybook-static/ and node_modules/"
+	@echo "  clean           remove dist/ and storybook-static/"
 
-prepare-environment:
-	@pipx install pre-commit
-	@pipx ensurepath
-	@pre-commit install
-	@command -v yarn > /dev/null || npm install -g yarn
-
-install:
-	@echo "Installing Node.js dependencies..."
-	@yarn install
-
-init: prepare-environment install
-
+# The second one is what is published: it reads the client built, as an application does.
 typecheck:
 	@npx tsc --noEmit
+	@$(MAKE) --no-print-directory -C ../client-framework build > /dev/null
 	@npx tsc -p tsconfig.build.json --noEmit
 
 format:
 	@echo "🔤 Sorting imports + auto-fix (eslint)..."
 	@npx eslint . --fix
 	@echo "🎨 Formatting (prettier)..."
-	@npx prettier --experimental-cli --write "**/*.{ts,tsx,css,json,md}" ".github/**/*.{yaml,yml}" --ignore-path .prettierignore --ignore-unknown
+	@npx prettier --experimental-cli --write "**/*.{ts,tsx,css,json,md}" --ignore-path .prettierignore --ignore-unknown
 	@echo "Checking types after formatting..."
 	@$(MAKE) typecheck
 
@@ -117,12 +104,6 @@ test-browser:
 	@npx playwright test --config tests/browser
 
 verify-format: format lint doctor
-	@if ! git diff --quiet; then \
-	  echo >&2 "✘ Formatting changed files. Please add them to the commit."; \
-	  git --no-pager diff --name-only HEAD -- >&2; \
-	  exit 1; \
-	fi
-	@echo "✓ Format verification passed"
 
 build:
 	@echo "🏗️  Building $(PACKAGE) -> dist (tsc)..."
@@ -172,6 +153,8 @@ endif
 		npm version $(VERSION) --no-git-tag-version --package-lock=false && \
 			echo "✓ Version updated to $(VERSION)"; \
 	fi
+	@npm pkg set "peerDependencies.@sincpro/client-framework=^$(firstword $(subst ., ,$(VERSION))).0.0"
+	@echo "✓ over client-framework ^$(firstword $(subst ., ,$(VERSION))).0.0"
 
 publish: build
 	@echo "📦 Publishing $(PACKAGE) to NPM..."
@@ -189,8 +172,8 @@ deploy:
 	@echo "Deploy not applicable for library packages"
 
 clean:
-	@rm -rf dist storybook-static node_modules
+	@rm -rf dist storybook-static
 	@echo "✓ Cleaned"
 
-.PHONY: help prepare-environment install init typecheck format lint doctor test test-browser verify-format build codegen-fixtures \
+.PHONY: help typecheck format lint doctor test test-browser verify-format build codegen-fixtures \
 	dev storybook update-version publish deploy clean

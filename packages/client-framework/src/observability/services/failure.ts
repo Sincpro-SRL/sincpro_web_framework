@@ -10,7 +10,7 @@ const MAX_MESSAGE = 500;
  * was raised is the first frame outside them.
  */
 const FRAMEWORK_FRAME =
-  /@sincpro\/client-framework\/|sincpro_client_framework\/src\/|node:internal/;
+  /@sincpro\/client-framework\/|packages\/client-framework\/src\/|node:internal/;
 
 /**
  * What a failure says on its log line, its span and its report — sincpro_framework's failure

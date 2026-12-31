@@ -7,10 +7,10 @@ server — entities, criteria, commands, drafts, events — and puts it on scree
 [`@sincpro/web-composer`](https://github.com/Sincpro-SRL/sincpro_web_composer) says. What every
 client shares — the transport, the entities, the generated client, the application's use cases
 traced and reported — is
-[`@sincpro/client-framework`](https://github.com/Sincpro-SRL/sincpro_client_framework)'s; this
+[`@sincpro/client-framework`](../client-framework)'s; this
 package is the screens. An application declares its entities and names its fields; the rest
 follows. Every Sincpro framework speaks one
-[ubiquitous language](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/UBIQUITOUS_LANGUAGE.md):
+[ubiquitous language](../client-framework/docs/UBIQUITOUS_LANGUAGE.md):
 a bounded context, a Feature, the process, the context mean the same here, on the phone and on
 the server.
 

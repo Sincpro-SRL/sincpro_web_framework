@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 
 import {
   CheckError,
@@ -12,13 +12,15 @@ import {
 } from "@sincpro/client-framework/codegen";
 import { test } from "vitest";
 
+import { INSTALLED } from "../support/installed";
+
 /** An application's tree, written to a folder of its own, with `@/` as its alias for `src/`. */
 function application(
   files: Readonly<Record<string, string>>,
   configs?: Readonly<Record<string, unknown>>,
 ): string {
   const root = mkdtempSync(join(tmpdir(), "check-"));
-  symlinkSync(resolve("node_modules"), join(root, "node_modules"));
+  symlinkSync(INSTALLED, join(root, "node_modules"));
   for (const [name, config] of Object.entries(configs ?? {}))
     writeFileSync(join(root, name), JSON.stringify(config));
   if (configs === undefined)

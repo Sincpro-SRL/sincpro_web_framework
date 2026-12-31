@@ -5,7 +5,7 @@ A screen is built from below: components, a use case, a record, a whole view, a 
 that solves its screen and goes down only in the part that asks for it. What each level adds and
 which architecture it follows — ports and adapters, commands apart from queries, MVVM, plug-ins —
 is client-framework's page,
-[The levels](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/levels.md);
+[The levels](../../client-framework/docs/levels.md);
 this one is how they are built on the web.
 
 ## The problem

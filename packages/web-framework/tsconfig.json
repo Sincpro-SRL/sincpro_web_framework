@@ -17,7 +17,21 @@
     "resolveJsonModule": true,
     "paths": {
       "@sincpro/web-framework": ["./src/index.ts"],
-      "@sincpro/web-framework/*": ["./src/*"]
+      "@sincpro/web-framework/*": ["./src/*"],
+      "@sincpro/client-framework": ["../client-framework/src/index.ts"],
+      "@sincpro/client-framework/opentelemetry": [
+        "../client-framework/src/observability/adapters/opentelemetry.ts"
+      ],
+      "@sincpro/client-framework/console": [
+        "../client-framework/src/observability/adapters/console.ts"
+      ],
+      "@sincpro/client-framework/sentry": [
+        "../client-framework/src/observability/adapters/sentry.ts"
+      ],
+      "@sincpro/client-framework/parquet": [
+        "../client-framework/src/client/adapters/parquet.ts"
+      ],
+      "@sincpro/client-framework/*": ["../client-framework/src/*"]
     }
   },
   "include": [

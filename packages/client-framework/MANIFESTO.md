@@ -13,7 +13,7 @@ something this page does not say, change this page first, and say why.
 ## Why it exists
 
 Sincpro builds business software with one backend framework and several clients: the web
-([@sincpro/web-framework](https://github.com/Sincpro-SRL/sincpro_web_framework)), mobile
+([@sincpro/web-framework](../web-framework)), mobile
 ([@sincpro/mobile](https://github.com/Sincpro-SRL/sincpro_mobile)), server-side renders, scripts,
 tests. Each one was growing the same core on its own — mobile wrote `Feature` and
 `ApplicationService` with interceptors; the web wrote the transport, the entities and the

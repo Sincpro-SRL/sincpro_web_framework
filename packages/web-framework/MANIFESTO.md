@@ -172,7 +172,7 @@ backoffice shell on composer; filters named `selection`, as criteria 2.0 and the
 them; `useService`, so a screen runs the application's use cases; and optional browser telemetry
 and error reporting (`./telemetry`, `./errors`), built from the application's own settings.
 
-**Split out to [@sincpro/client-framework](https://github.com/Sincpro-SRL/sincpro_client_framework)**,
+**Split out to [@sincpro/client-framework](../client-framework)**,
 because every client needs it, not only the web: the transport, entities with typed commands and
 answers, model definitions, the generator from sincpro_framework's client contract, and `Feature`
 and `ApplicationService` with interceptors that trace and report.

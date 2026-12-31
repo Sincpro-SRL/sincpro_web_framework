@@ -220,7 +220,7 @@ rewrote pieces that were already here. Each of these is one import:
 
 One way: through the bounded context of the operation, where the server answers it until the
 application writes its own service in the same place (client-framework's
-[service layer](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/core/service-layer.md)).
+[service layer](../../client-framework/docs/core/service-layer.md)).
 The provider is given the bounded contexts' operations, so a list and a form the framework draws
 go through it too:
 

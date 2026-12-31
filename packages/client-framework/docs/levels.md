@@ -176,7 +176,7 @@ assert.equal(left.isZero, true);
 ```
 
 The same due, drawn and mounted level by level, is in
-[web-framework's page](https://github.com/Sincpro-SRL/sincpro_web_framework/blob/main/docs/levels.md).
+[web-framework's page](../../web-framework/docs/levels.md).
 
 ## Reference
 

@@ -11,7 +11,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **Read `MANIFESTO.md`, then `docs/PURPOSE.md`.** They are the yardstick: a piece that serves
   nothing there does not go in. If you think it should, change the manifesto first and say why.
 - **Use the shared words.** Every Sincpro framework speaks one vocabulary, kept in
-  @sincpro/client-framework's `docs/UBIQUITOUS_LANGUAGE.md` (`~/dev/sincpro_client_framework`):
+  @sincpro/client-framework's `docs/UBIQUITOUS_LANGUAGE.md` (`packages/client-framework`):
   a bounded context — never «domain», «framework» or «module» for one —, Feature,
   ApplicationService, the process, the context, an execution. A new word goes there first.
 - **Find the use case.** Every change starts from one, and every use case is a story in

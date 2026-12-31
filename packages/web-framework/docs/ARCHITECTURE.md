@@ -19,7 +19,7 @@ gives the base; the application adds, modifies or extends on top of the code, in
 The words are the same in sincpro_framework, @sincpro/client-framework, this package and
 @sincpro/mobile. The canonical table — what each word is, what it is called in each framework,
 which words are not used and where they still differ — is client-framework's
-[`UBIQUITOUS_LANGUAGE.md`](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/UBIQUITOUS_LANGUAGE.md).
+[`UBIQUITOUS_LANGUAGE.md`](../../client-framework/docs/UBIQUITOUS_LANGUAGE.md).
 Prose, in any doc, uses those words as they are: **the bounded context**, **a Feature**, **an
 ApplicationService**, **the process**, **the context** (only the values a use case runs with,
 never a bounded context's name), **the execution**. Nobody says «framework», «runtime», «bus» or

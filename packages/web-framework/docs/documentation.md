@@ -42,5 +42,5 @@ A block without `runnable` is an excerpt and is only read.
 
 - English, affirmative and precise: say what the package does.
 - Keep code identifiers verbatim, and use the backend's words
-  ([ubiquitous language](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/UBIQUITOUS_LANGUAGE.md)).
+  ([ubiquitous language](../../client-framework/docs/UBIQUITOUS_LANGUAGE.md)).
 - Only cite external sources that exist; prefer canonical URLs.

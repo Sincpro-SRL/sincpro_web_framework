@@ -64,11 +64,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Sincpro-SRL/sincpro_client_framework.git"
+    "url": "git+https://github.com/Sincpro-SRL/sincpro_web_framework.git",
+    "directory": "packages/client-framework"
   },
-  "homepage": "https://github.com/Sincpro-SRL/sincpro_client_framework#readme",
+  "homepage": "https://github.com/Sincpro-SRL/sincpro_web_framework/tree/main/packages/client-framework#readme",
   "bugs": {
-    "url": "https://github.com/Sincpro-SRL/sincpro_client_framework/issues"
+    "url": "https://github.com/Sincpro-SRL/sincpro_web_framework/issues"
   },
   "author": "Gutierrez, Andres <andres.gutierrez@sincpro.com.bo>",
   "license": "MIT",
