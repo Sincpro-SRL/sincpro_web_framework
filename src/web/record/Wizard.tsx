@@ -1,12 +1,15 @@
 "use client";
 
 import type { Entity, ResourceRef } from "@sincpro/client-framework";
+import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
+import {
+  errorAt,
+  fieldAliasesOf,
+  isPlaceOf,
+  placeLabelsOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { placeLabelsOf } from "@sincpro/web-framework/core/present";
-import { errorAt } from "@sincpro/web-framework/core/refusals";
-import { fieldAliasesOf, isPlaceOf } from "@sincpro/web-framework/core/relation";
-import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { type Part, part, resolveParts } from "@sincpro/web-framework/web/parts";
 import { EditNotices, UnsaidNotices } from "@sincpro/web-framework/web/record/EditNotices";
 import { RecordField } from "@sincpro/web-framework/web/record/RecordField";

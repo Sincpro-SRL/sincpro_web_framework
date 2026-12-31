@@ -1,11 +1,14 @@
 "use client";
 
+import {
+  fieldNameOf,
+  isPlaceOf,
+  lineIdentityOf,
+  lineKey,
+  placeLabelOf,
+  relatedOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { fieldNameOf } from "@sincpro/web-framework/core/fieldPlace";
-import { lineIdentityOf, lineKey } from "@sincpro/web-framework/core/lines";
-import { placeLabelOf } from "@sincpro/web-framework/core/present";
-import { relatedOf } from "@sincpro/web-framework/core/related";
-import { isPlaceOf } from "@sincpro/web-framework/core/relation";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { FormProblems, goToRow, revealField } from "@sincpro/web-ui";
 import { useEffect, useRef, useState } from "react";

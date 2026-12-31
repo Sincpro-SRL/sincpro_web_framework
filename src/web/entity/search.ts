@@ -1,5 +1,5 @@
+import { fieldLabelOf } from "@sincpro/client-framework/records";
 import { choiceLabelOf, isRelational, type Meta } from "@sincpro/criteria";
-import { fieldLabelOf } from "@sincpro/web-framework/core/present";
 import type { ModelDefinition, SearchFacet } from "@sincpro/web-ui";
 
 /** The comparisons of a text a person types: never asked of a key. */

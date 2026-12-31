@@ -1,8 +1,8 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { EntityListState } from "@sincpro/web-framework/web/list/useEntityList";
 import { part } from "@sincpro/web-framework/web/parts";
 import { createContext, type ReactNode, useContext } from "react";

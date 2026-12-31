@@ -1,5 +1,5 @@
+import type { RecordRead } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { RecordRead } from "@sincpro/web-framework/core/server";
 import type { DockMoment } from "@sincpro/web-ui";
 
 /** Who made a record, or changed it last, and when: `Record.Audit`'s. */

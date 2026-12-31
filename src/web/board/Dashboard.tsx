@@ -27,6 +27,9 @@
  */
 
 import { type Entity, type EntityOperations, isDay } from "@sincpro/client-framework";
+import { type Listing, ReadingsBoundary, useListing } from "@sincpro/client-framework/react";
+import type { GroupLevel } from "@sincpro/client-framework/records";
+import { explain } from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Criteria,
@@ -34,12 +37,8 @@ import {
   merge,
   type Period,
 } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain } from "@sincpro/web-framework/core/explain";
-import type { GroupLevel } from "@sincpro/web-framework/core/list";
-import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
-import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { useFoldedPivot } from "@sincpro/web-framework/web/list/useFoldedPivot";
 import { type AutoReload, useAutoReload } from "@sincpro/web-framework/web/useAutoReload";
 import {

@@ -1,15 +1,15 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
-import type { GroupLevel } from "@sincpro/web-framework/core/list";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+import type { Listing } from "@sincpro/client-framework/react";
 import {
   type PivotAxes,
   type PivotReading,
   usePivot,
-} from "@sincpro/web-framework/react/usePivot";
-import { useSameList } from "@sincpro/web-framework/react/useSameList";
+  useSameList,
+} from "@sincpro/client-framework/react";
+import type { GroupLevel } from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
 import { pivotOf } from "@sincpro/web-framework/web/list/pivot";
 import type { Pivot } from "@sincpro/web-ui";
 import { useMemo } from "react";

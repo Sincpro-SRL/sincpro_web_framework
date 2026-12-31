@@ -1,17 +1,19 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
-import { formOf } from "@sincpro/web-framework/core/form";
-import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
+import type {
+  AggregateReading,
+  ReadyRecord,
+  RecordReading,
+} from "@sincpro/client-framework/react";
 import {
   aggregateIn,
   AggregatesContext,
-} from "@sincpro/web-framework/react/aggregates/context";
-import type { AggregateReading } from "@sincpro/web-framework/react/aggregates/declaration";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
-import type { ReadyRecord, RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
+  useLatest,
+  useSummaryOf,
+} from "@sincpro/client-framework/react";
+import { formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
 import type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
 import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
 import { stateToneOf } from "@sincpro/web-framework/web/entity/presentation";

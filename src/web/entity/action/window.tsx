@@ -1,7 +1,7 @@
 "use client";
 
+import type { Rehearsal } from "@sincpro/client-framework/react";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import { labelOn, rehearses } from "@sincpro/web-framework/web/entity/action/offer";
 import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/web/entity/action/registry";

@@ -1,8 +1,8 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import type { NoProps } from "@sincpro/web-framework/web/parts";
 import { recordPart } from "@sincpro/web-framework/web/workspace/recordScreen/state";
 import { Button, Record } from "@sincpro/web-ui";

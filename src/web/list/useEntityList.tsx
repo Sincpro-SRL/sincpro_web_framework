@@ -1,19 +1,17 @@
 "use client";
 
 import { type EntityOperations, QUERY_PARAM } from "@sincpro/client-framework";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
-import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { ownCrumbs } from "@sincpro/web-framework/core/crumbs";
-import { explain } from "@sincpro/web-framework/core/explain";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
+import type { TreeBranches } from "@sincpro/client-framework/react";
 import {
   type ListSelection,
   useChosenGroups,
-} from "@sincpro/web-framework/react/useSelection";
-import type { TreeBranches } from "@sincpro/web-framework/react/useTree";
+  useGlobalContext,
+} from "@sincpro/client-framework/react";
+import type { SavedLook } from "@sincpro/client-framework/records";
+import { explain, ownCrumbs, recordKeyOf } from "@sincpro/client-framework/records";
+import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { catalogLooksOf } from "@sincpro/web-framework/web/list/entityList/catalogLooks";

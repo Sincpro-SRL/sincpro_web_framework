@@ -357,7 +357,7 @@ can compose them with its own.
 What is public is the cache's `invalidate(entities)` and `changed(change)`, and the process's
 change feed — never a key. Which entities a write touches is the contract's: each operation names
 its entities, and a write forgets every reading of an operation that shares one of them
-(`touchesOperation`, `core/changes`) — its list, its records, its history.
+(client-framework's `changeFeed`) — its list, its records, its history.
 
 **Decided: the framework's own cache, not TanStack Query** (#102, 2026-12-04). This section once
 said TanStack Query would replace the framework's cache (then `cachedTransport`), and a store per instance (Zustand) would hold

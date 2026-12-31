@@ -1,11 +1,11 @@
 "use client";
 
 import type { Download as FileDownload } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { csvOf, exportColumnsOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { csvOf, exportColumnsOf } from "@sincpro/web-framework/core/export";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type DockAction, useToastIfAny } from "@sincpro/web-ui";
 import { Download } from "lucide-react";

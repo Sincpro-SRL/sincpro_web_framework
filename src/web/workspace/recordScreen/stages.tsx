@@ -1,9 +1,14 @@
 "use client";
 
-import { stagesCopy } from "@sincpro/web-framework/core/copy";
-import { changeAt, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyTextOf } from "@sincpro/web-framework/core/identity";
-import { type StageAhead, stagesAhead, stagesOf } from "@sincpro/web-framework/core/stages";
+import {
+  changeAt,
+  keyTextOf,
+  type StageAhead,
+  stagesAhead,
+  stagesOf,
+  valueAt,
+} from "@sincpro/client-framework/records";
+import { stagesCopy } from "@sincpro/web-framework/web/copy";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { Disclosure } from "@sincpro/web-framework/web/workspace/recordScreen/layout";

@@ -6,9 +6,9 @@ import {
   metaStore,
   restOperations,
 } from "@sincpro/client-framework";
+import { nameBook } from "@sincpro/client-framework/records";
 import type { Criteria } from "@sincpro/criteria";
 import { modelLoader, modelOf, recordsBrowser, recordsSearch } from "@sincpro/web-framework";
-import { nameBook } from "@sincpro/web-framework/core/names";
 import { test } from "vitest";
 
 import { metasOfTables } from "../stories/support/entidad";

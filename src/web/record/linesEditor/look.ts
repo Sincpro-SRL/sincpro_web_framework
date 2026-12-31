@@ -1,5 +1,5 @@
+import type { LineAdding } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { LineAdding } from "@sincpro/web-framework/core/lines";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import type { ChoiceTones } from "@sincpro/web-framework/web/entity/presentation";
 import type { LineEditorState } from "@sincpro/web-ui";

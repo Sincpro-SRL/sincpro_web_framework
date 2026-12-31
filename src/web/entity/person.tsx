@@ -1,8 +1,8 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useSummaryOf } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import type { RecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { UserChip } from "@sincpro/web-ui";
 

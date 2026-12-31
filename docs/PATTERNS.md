@@ -186,7 +186,7 @@ A hook exists when it does one of these, and its name says which:
 | reads the root around it                            | `useScreen<Thing>`       | `useScreenRecord`                            |
 
 A hook that only renames another hook, or passes its arguments through, is not written: call the
-one below. The pure function a binding hook wraps is exported from `core/` too, so a server or a
+one below. The pure function a binding hook wraps is `@sincpro/client-framework/records`', so a server or a
 test uses it without React.
 
 A reading answers a union by `status` (`loading | ready | failed`); a screen narrows it once, at
@@ -215,10 +215,10 @@ session it was asked by.
 **A hook that holds a conversation draws a session.** When what a hook keeps has an order — a read
 that may arrive late, a save that waits for a file, a draft, a discard in between —, refs and effects
 that must agree with each other are a state machine nobody can read. It is written as a class of
-`core/` with no React: one immutable `snapshot`, `subscribe`, and a method per gesture; the hook
+the client with no React: one immutable `snapshot`, `subscribe`, and a method per gesture; the hook
 makes one per subject and draws it with `useSyncExternalStore`. `RecordSession` is `useRecord`'s,
-`ListingSession` is `useListing`'s and `GroupsSession` is `useGroups`'; their tests
-(`tests/recordSession.test.ts` and its two siblings) drive them in plain Node. What only follows one
+`ListingSession` is `useListing`'s and `GroupsSession` is `useGroups`'; all are
+@sincpro/client-framework's, where their tests drive them in plain Node. What only follows one
 value, or one request, stays a hook.
 
 What changes under a session that stays — the operations, a size, the question a list hands its groups —
@@ -578,7 +578,7 @@ backend publishes over `can` and a state put together in the front.
 
 A condition is written where the item is. An `<Action>` takes `when={() => can(X)}` or is
 written under `{can(X) && <Action … />}`; a screen's links and actions given as data take
-**holes**, as React's children do (`core/holes.ts`):
+**holes**, as React's children do (`web/holes.ts`):
 
 ```tsx
 links={(c) => [

@@ -1,9 +1,8 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
+import { ReadingsBoundary, useTree } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
-import { useTree } from "@sincpro/web-framework/react/useTree";
 import {
   Actions,
   Bar,

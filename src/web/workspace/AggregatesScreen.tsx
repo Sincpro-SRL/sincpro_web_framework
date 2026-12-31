@@ -1,16 +1,16 @@
 "use client";
 
 import type { ResourceRef } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
-import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
-import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import { AggregatesProvider } from "@sincpro/web-framework/react/aggregates/context";
 import type {
   AggregateReading,
   AggregateRecords,
-} from "@sincpro/web-framework/react/aggregates/declaration";
-import type { Aggregates } from "@sincpro/web-framework/react/aggregates/useAggregates";
+  Aggregates,
+} from "@sincpro/client-framework/react";
+import { AggregatesProvider } from "@sincpro/client-framework/react";
+import type { AnyRecord } from "@sincpro/criteria";
+import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import { actionsOf, type DockedAction } from "@sincpro/web-framework/web/entity/dock";
+import { filled, type Hole } from "@sincpro/web-framework/web/holes";
 import { opensIn } from "@sincpro/web-framework/web/list/openIn";
 import { partsIn, resolveParts, topOf } from "@sincpro/web-framework/web/parts";
 import {

@@ -1,13 +1,15 @@
 "use client";
 
 import { keysOf } from "@sincpro/client-framework";
+import type { LatestWriter } from "@sincpro/client-framework/react";
+import { BATCH_LIMIT, useEntityFor, useGlobalContext } from "@sincpro/client-framework/react";
+import {
+  addManyOf,
+  keyFieldOf,
+  knownModelOf,
+  writtenLine,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { addManyOf, writtenLine } from "@sincpro/web-framework/core/lines";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { useEntityFor, useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
-import type { LatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/look";

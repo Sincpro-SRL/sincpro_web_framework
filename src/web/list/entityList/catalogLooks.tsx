@@ -1,29 +1,29 @@
 "use client";
 
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Listing } from "@sincpro/client-framework/react";
 import {
   boxOf,
   calendarDateOf,
   categoriesOf,
   categoryOf,
+  defaultFields,
+  differenceOf,
+  fieldLabelOf,
   isDayField,
+  keyTextOf,
+  nameFieldOf,
+  numberTextOf,
+  operandOf,
   periodOf,
   pointOf,
-  sameValue,
-} from "@sincpro/web-framework/core/catalog";
-import { differenceOf, operandOf } from "@sincpro/web-framework/core/comparison";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyTextOf, nameFieldOf } from "@sincpro/web-framework/core/identity";
-import {
-  defaultFields,
-  fieldLabelOf,
   recordNameOf,
+  sameValue,
+  summaryFieldsOf,
   textOf,
+  valueAt,
   viewOf,
-} from "@sincpro/web-framework/core/present";
-import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
-import { numberTextOf } from "@sincpro/web-framework/core/valueText";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+} from "@sincpro/client-framework/records";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import {
   askedOf,

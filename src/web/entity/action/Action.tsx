@@ -1,7 +1,7 @@
 "use client";
 
+import { useLatest } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
 import { sameSignature, signatureOf } from "@sincpro/web-framework/web/entity/action/offer";
 import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
 import { ActionScopeContext } from "@sincpro/web-framework/web/entity/action/registry";

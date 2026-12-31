@@ -1,10 +1,8 @@
 "use client";
 
+import { type Listing, useListing, useStages } from "@sincpro/client-framework/react";
+import { detailOf, fieldLabelOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
-import { detailOf } from "@sincpro/web-framework/core/measure";
-import { fieldLabelOf } from "@sincpro/web-framework/core/present";
-import { type Listing, useListing } from "@sincpro/web-framework/react/useListing";
-import { useStages } from "@sincpro/web-framework/react/useStages";
 import { useListState } from "@sincpro/web-framework/web/list/entityList/state";
 import { type StagesProps, wayOf } from "@sincpro/web-framework/web/list/stages";
 import { Metric as MetricFigure, Metrics as MetricsRow, type Tone } from "@sincpro/web-ui";

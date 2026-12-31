@@ -1,7 +1,7 @@
 import type { Operation } from "@sincpro/client-framework";
+import type { Rehearsal } from "@sincpro/client-framework/react";
+import type { Gesture } from "@sincpro/client-framework/records";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
-import type { Gesture } from "@sincpro/web-framework/core/gesture";
-import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import type { ActionDialog } from "@sincpro/web-framework/web/entity/ActionButton";
 import type { AnswersOf, AskField } from "@sincpro/web-framework/web/entity/ask";
 import type { LucideIcon } from "lucide-react";

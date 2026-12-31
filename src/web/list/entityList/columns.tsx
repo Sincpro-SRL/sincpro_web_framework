@@ -1,16 +1,19 @@
 "use client";
 
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
+import { useSameList } from "@sincpro/client-framework/react";
+import type { SavedLook } from "@sincpro/client-framework/records";
+import {
+  fieldStateOf,
+  keyFieldOf,
+  recordKeyOf,
+  textOf,
+  valueAt,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { fieldStateOf } from "@sincpro/web-framework/core/fieldState";
-import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { textOf } from "@sincpro/web-framework/core/present";
-import type { SavedLook } from "@sincpro/web-framework/core/savedViews";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { useSameList } from "@sincpro/web-framework/react/useSameList";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { columnsOf } from "@sincpro/web-framework/web/list/columns";
 import type {

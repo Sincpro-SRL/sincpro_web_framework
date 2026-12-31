@@ -7,12 +7,10 @@ import {
   retryKeys,
   targeted,
 } from "@sincpro/client-framework";
+import type { Rehearsal } from "@sincpro/client-framework/react";
+import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
+import { asGesture, recordKeyOf, withTargetsOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { withTargetsOf } from "@sincpro/web-framework/core/edit";
-import { asGesture } from "@sincpro/web-framework/core/gesture";
-import { recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { useGlobalContextIfAny } from "@sincpro/web-framework/react/globalContext";
-import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
 import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/web/entity/action/registry";
 import type { Asked } from "@sincpro/web-framework/web/entity/ActionButton";

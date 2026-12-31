@@ -10,6 +10,7 @@ import {
   restOperations,
   type Transport,
 } from "@sincpro/client-framework";
+import { readRecordOnServer, type RecordRead } from "@sincpro/client-framework/records";
 import { memoryLogger, memoryTracer } from "@sincpro/client-framework/testing";
 import type { AnyRecord } from "@sincpro/criteria";
 import { createTestApi } from "@sincpro/web-composer";
@@ -22,7 +23,6 @@ import {
   useGlobalContext,
   useRecord,
 } from "@sincpro/web-framework";
-import { readRecordOnServer, type RecordRead } from "@sincpro/web-framework/core";
 import { Record, Skeleton } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";

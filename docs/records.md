@@ -102,7 +102,7 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import { GlobalContext, useRecord } from "@sincpro/web-framework";
-import { formOf, needsToReach, readRecordOnServer } from "@sincpro/web-framework/core";
+import { formOf, needsToReach, readRecordOnServer } from "@sincpro/client-framework/records";
 import { renderToString } from "react-dom/server";
 
 const invoiceMeta = defineMeta({

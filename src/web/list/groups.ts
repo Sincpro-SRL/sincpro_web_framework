@@ -1,12 +1,15 @@
+import type { Groups } from "@sincpro/client-framework/react";
+import type { GroupLevel } from "@sincpro/client-framework/records";
+import {
+  detailOf,
+  explain,
+  fieldLabelOf,
+  groupKeyOf,
+  relationFieldOf,
+  textOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Bucket, FieldMeta, Meta } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain } from "@sincpro/web-framework/core/explain";
-import { groupKeyOf } from "@sincpro/web-framework/core/groups";
-import type { GroupLevel } from "@sincpro/web-framework/core/list";
-import { detailOf } from "@sincpro/web-framework/core/measure";
-import { fieldLabelOf, textOf } from "@sincpro/web-framework/core/present";
-import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import type { Groups } from "@sincpro/web-framework/react/useGroups";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   dateLabel,
   type GroupableField,

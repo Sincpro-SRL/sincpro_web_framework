@@ -1,9 +1,7 @@
 "use client";
 
+import { keyTextOf, textOf, valueAt } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { keyTextOf } from "@sincpro/web-framework/core/identity";
-import { textOf } from "@sincpro/web-framework/core/present";
 import { EntityMap } from "@sincpro/web-framework/web/list/entityList/EntityMap";
 import type {
   EntityCalendar,

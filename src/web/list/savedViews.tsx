@@ -1,15 +1,14 @@
 "use client";
 
-import { frameworkCopy, windowTitle } from "@sincpro/web-framework/core/copy";
+import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
 import {
   type SavedView,
   type SavedViews,
   viewsFrom,
   withInitial,
   withView,
-} from "@sincpro/web-framework/core/savedViews";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
+} from "@sincpro/client-framework/records";
+import { frameworkCopy, windowTitle } from "@sincpro/web-framework/web/copy";
 import { Refused } from "@sincpro/web-framework/web/Refused";
 import { useCursorOnOpen } from "@sincpro/web-framework/web/useCursorOnOpen";
 import { Button, Checkbox, Dialog, Field, type MenuGroup, TextInput } from "@sincpro/web-ui";

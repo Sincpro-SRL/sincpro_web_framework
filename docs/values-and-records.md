@@ -69,7 +69,7 @@ summary names it by its number:
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
-import { summaryOf, textOf } from "@sincpro/web-framework/core";
+import { summaryOf, textOf } from "@sincpro/client-framework/records";
 
 const invoiceMeta = defineMeta({
   aggregate: "Invoice",

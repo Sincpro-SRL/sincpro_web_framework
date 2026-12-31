@@ -1,12 +1,12 @@
 "use client";
 
 import { type EntityOperations, PICK_PARAM } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
+import { type ListSelection, useSelection } from "@sincpro/client-framework/react";
+import { choosesMany } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { choosesMany } from "@sincpro/web-framework/core/list";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import { type ListSelection, useSelection } from "@sincpro/web-framework/react/useSelection";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   dockActionOf,
   type OfferedAction,

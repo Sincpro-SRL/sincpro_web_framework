@@ -1,6 +1,6 @@
 "use client";
 
-import { withoutEchoes } from "@sincpro/web-framework/core/conversation";
+import { withoutEchoes } from "@sincpro/client-framework/records";
 import { Isolated } from "@sincpro/web-framework/web/Isolated";
 import { type NoProps, resolveParts, written } from "@sincpro/web-framework/web/parts";
 import type { RecordMetricsProps } from "@sincpro/web-framework/web/workspace/recordScreen/addition";

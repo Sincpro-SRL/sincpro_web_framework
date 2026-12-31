@@ -1,10 +1,9 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
+import type { FieldName, GroupLevel } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
-import type { GroupLevel } from "@sincpro/web-framework/core/list";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
 import {
   type FoldedPivotReading,

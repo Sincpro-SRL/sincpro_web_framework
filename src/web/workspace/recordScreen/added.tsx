@@ -1,14 +1,14 @@
 "use client";
 
 import { type Entity, reportError } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import { useAdded } from "@sincpro/client-framework/react";
 import {
   type ExtensionPoint,
   extensionPoint,
   type Piece,
-} from "@sincpro/web-framework/core/extension";
-import { filled } from "@sincpro/web-framework/core/holes";
-import { useAdded } from "@sincpro/web-framework/react/additions";
+} from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
+import { filled } from "@sincpro/web-framework/web/holes";
 import { Isolated } from "@sincpro/web-framework/web/Isolated";
 import type { RecordAddition } from "@sincpro/web-framework/web/workspace/recordScreen/addition";
 import type { RelatedLink } from "@sincpro/web-framework/web/workspace/recordScreen/links";

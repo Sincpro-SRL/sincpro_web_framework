@@ -8,16 +8,16 @@ import {
   Money,
   restOperations,
 } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
-import {
-  installFrameworkCopy,
-  SPANISH_FRAMEWORK_COPY,
-} from "@sincpro/web-framework/core/copy";
 import {
   installCurrency,
   installRegion,
   numberTextOf,
-} from "@sincpro/web-framework/core/valueText";
+} from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
+import {
+  installFrameworkCopy,
+  SPANISH_FRAMEWORK_COPY,
+} from "@sincpro/web-framework/web/copy";
 import {
   readPastedLines,
   recordNamed,

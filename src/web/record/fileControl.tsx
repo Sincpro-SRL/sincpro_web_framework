@@ -1,7 +1,7 @@
 "use client";
 
-import type { Published } from "@sincpro/web-framework/core/files";
-import { useUpload } from "@sincpro/web-framework/react/useUpload";
+import { useUpload } from "@sincpro/client-framework/react";
+import type { Published } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { attachmentOf } from "@sincpro/web-framework/web/files";
 import { FileShown } from "@sincpro/web-framework/web/FileShown";

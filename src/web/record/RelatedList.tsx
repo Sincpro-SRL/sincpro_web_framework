@@ -1,18 +1,22 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useGlobalContext, useRelated } from "@sincpro/client-framework/react";
+import type { FieldName } from "@sincpro/client-framework/records";
+import {
+  backReference,
+  canCreate,
+  defaultFields,
+  fieldStateOf,
+  isKeyValue,
+  keyFieldOf,
+  knownModelOf,
+  recordKeyOf,
+  STAMPS,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { canCreate } from "@sincpro/web-framework/core/edit";
-import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
-import { fieldStateOf } from "@sincpro/web-framework/core/fieldState";
-import { keyFieldOf, recordKeyOf } from "@sincpro/web-framework/core/identity";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { defaultFields, STAMPS } from "@sincpro/web-framework/core/present";
-import { backReference, isKeyValue } from "@sincpro/web-framework/core/relation";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { useRelated } from "@sincpro/web-framework/react/useRelated";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { useRecordOpening } from "@sincpro/web-framework/web/entity/opening";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { EntityList } from "@sincpro/web-framework/web/list/EntityList";

@@ -1,10 +1,10 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useSummaryOf } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
-import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import type { RecordScreenOptions } from "@sincpro/web-framework/web/workspace/recordScreen/options";
 import { useToastIfAny } from "@sincpro/web-ui";

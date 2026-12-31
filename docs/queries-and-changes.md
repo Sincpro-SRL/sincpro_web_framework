@@ -80,7 +80,7 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import { cachedOperations, queryKeyOf } from "@sincpro/web-framework/core";
+import { cachedOperations, queryKeyOf } from "@sincpro/client-framework/records";
 
 const invoiceMeta = defineMeta({
   aggregate: "Invoice",

@@ -24,7 +24,6 @@ export default defineConfig({
         find: /^@sincpro\/web-framework$/,
         replacement: `${src}/index.ts`,
       },
-      { find: /^@sincpro\/web-framework\/core$/, replacement: `${src}/core/index.ts` },
       { find: /^@sincpro\/web-framework\/react$/, replacement: `${src}/react/index.ts` },
       { find: /^@sincpro\/web-framework\//, replacement: `${src}/` },
     ],

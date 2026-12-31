@@ -1,16 +1,12 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Listing, ListSelection } from "@sincpro/client-framework/react";
+import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
+import { canCreate, keyFieldOf, trailKeyOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { canCreate } from "@sincpro/web-framework/core/edit";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { trailKeyOf } from "@sincpro/web-framework/core/trail";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
-import type { ListSelection } from "@sincpro/web-framework/react/useSelection";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   dockActionOf,
   type OfferedAction,

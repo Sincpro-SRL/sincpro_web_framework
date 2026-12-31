@@ -41,29 +41,30 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 
 ## Where things go
 
-| Folder                 | What                                                                                                                                                                    | May import                                                                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `src/core/`            | the screens' plain logic: text of a value, form defaults, lines, trail, `explain`, the cache                                                                            | `@sincpro/criteria`, `@sincpro/client-framework`                                           |
-| `src/react/`           | hooks and the provider — state, no drawing                                                                                                                              | `core/`, React, `@sincpro/criteria-react`                                                  |
-| `src/web/entity/`      | what a list and a record both need of an entity: its presentation, its actions, its controls and pickers, its records to choose                                         | everything above, web-ui — NOT composer                                                    |
-| `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model; `entityList/`: its parts and a hook per concern, a file each                                      | everything above, web-ui, composer                                                         |
-| `src/web/record/`      | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                    |
-| `src/web/interaction/` | a process of the server, shared: `InteractionScreen` and its parts                                                                                                      | everything above, web-ui — NOT composer                                                    |
-| `src/web/board/`       | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer                                                    |
-| `src/web/workspace/`   | the composer: views, skin, `useRecordInWorkspace`, `<UserWorkspace>`; `recordScreen/`: `RecordScreen`'s parts, a file each by what they do                              | everything above, web-ui, composer                                                         |
-| `src/testing/`         | `./testing`: an application's browser tests — people, records by the words on screen                                                                                    | `core/copy`, `@playwright/test`; types of `@sincpro/client-framework` — nothing that draws |
-| `stories/`             | the use cases, one scenario per story, with `play`                                                                                                                      | the package's public entry only                                                            |
-| `stories/support/`     | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                  | —                                                                                          |
-| `tests/`               | vitest (`model` project, Node) over `core/` and `react/`                                                                                                                | —                                                                                          |
-| `tests/browser/`       | Playwright's own runner over `src/testing/`, on a small whole application (`application/`)                                                                              | the package's public entries                                                               |
-| `docs/`                | one page per component (`README.md` is the index, `documentation.md` the template), `PURPOSE.md`, `ROADMAP.md`, `ADOPTION.md`, `ARCHITECTURE.md`, `PATTERNS.md`, `prd/` | —                                                                                          |
+| Folder                 | What                                                                                                                                                                    | May import                                                                                |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/web/entity/`      | what a list and a record both need of an entity: its presentation, its actions, its controls and pickers, its records to choose                                         | the client, web-ui — NOT composer                                                         |
+| `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model; `entityList/`: its parts and a hook per concern, a file each                                      | everything above, web-ui, composer                                                        |
+| `src/web/record/`      | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                   |
+| `src/web/interaction/` | a process of the server, shared: `InteractionScreen` and its parts                                                                                                      | everything above, web-ui — NOT composer                                                   |
+| `src/web/board/`       | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer                                                   |
+| `src/web/workspace/`   | the composer: views, skin, `useRecordInWorkspace`, `<UserWorkspace>`; `recordScreen/`: `RecordScreen`'s parts, a file each by what they do                              | everything above, web-ui, composer                                                        |
+| `src/testing/`         | `./testing`: an application's browser tests — people, records by the words on screen                                                                                    | `web/copy`, `@playwright/test`; types of `@sincpro/client-framework` — nothing that draws |
+| `stories/`             | the use cases, one scenario per story, with `play`                                                                                                                      | the package's public entry only                                                           |
+| `stories/support/`     | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                  | —                                                                                         |
+| `tests/`               | vitest (`model` project, Node) over what draws, rendered with no browser                                                                                                | —                                                                                         |
+| `tests/browser/`       | Playwright's own runner over `src/testing/`, on a small whole application (`application/`)                                                                              | the package's public entries                                                              |
+| `docs/`                | one page per component (`README.md` is the index, `documentation.md` the template), `PURPOSE.md`, `ROADMAP.md`, `ADOPTION.md`, `ARCHITECTURE.md`, `PATTERNS.md`, `prd/` | —                                                                                         |
 
 ## Hard rules (the build enforces them)
 
-- **Levels do not climb** (`make doctor`): `core/` imports no React, no DOM, no UI and touches
-  no `window`/`document`; `react/` imports no `react-dom` and no `@sincpro/web-ui`; `web/record/`, `web/board/` and `web/interaction/` import no composer (a form, a board and a process work outside a workspace). Nothing in `src/` imports `node:`,
-  and @sincpro/client-framework is imported by its public entry only, never a path inside it.
-- **Nor do the folders of `web/`, and nothing goes round in a circle** (`tests/architecture.test.ts`,
+- **What draws is here; what is drawn is the client's** (`@sincpro/client-framework/records` and `/react`): a
+  record and its draft, a list and its groups, the text of a value, the hooks over them. A rule that a phone
+  would need too is written THERE, tested with no React. Here a hook only joins what a component draws.
+- **`web/record/`, `web/board/` and `web/interaction/` import no composer** (`make doctor`): a form, a board and
+  a process work outside a workspace. Nothing in `src/` imports `node:`, and @sincpro/client-framework is
+  imported by its public entries only, never a path inside it.
+- **The folders of `web/` do not climb, and nothing goes round in a circle** (`tests/architecture.test.ts`,
   types included): `entity`, `list`, `record`, `board`, `interaction`, `workspace`, each importing only
   the ones before it. What two of them need goes DOWN, to `web/entity/`. A piece that opens one from
   further on — a picker's chooser is a whole list — loads it when it opens (web-ui's `lazyComponent`).
@@ -73,21 +74,19 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **A name has one door, its folder's `index.ts`, and no value goes untyped** (eslint, in `src/`): no
   other module re-exports one; an `any` — what `JSON.parse`, `Array.isArray` or a loose `Map` answers —
   is given its type where it comes in; a promise nobody waits for says so (`void`).
-- **Built for millions.** Never filter, order, count or group on the page; never grow a page
-  without a ceiling (`pages` is the default paging); never fetch a whole table to search it.
-  A new collection piece proves it on story 15's 200 000 rows.
 - **Self-imports, no extensions.** Inside `src/`, import `@sincpro/web-framework/<path>` —
   never a relative path, never `.ts`/`.tsx` (`make doctor`).
 - **No copy in components.** Every word the framework writes comes from the copy table
-  (`frameworkCopy()`); a new one goes into `ENGLISH_FRAMEWORK_COPY` and
-  `SPANISH_FRAMEWORK_COPY` together. Words about the domain come from the model (`labelOf`,
+  (`frameworkCopy()`, in `web/copy.ts`); a new one goes into `ENGLISH_FRAMEWORK_COPY` and
+  `SPANISH_FRAMEWORK_COPY` together. What the logic says by itself — why a save was refused — is the
+  client's (`ClientCopy`), and one table installs the two. Words about the domain come from the model (`labelOf`,
   `choiceLabelOf`), never from a dictionary written here.
 - **Tokens only** for the little styling that exists: web-ui's classes (`text-meta`,
   `text-muted`), no arbitrary values, no hex. A screen that needs styling needs a web-ui piece.
 - **Client boundary.** A module with hooks or context starts with `"use client";`. Pure logic
   stays without it.
-- **Public means exported from its folder's `index.ts`**, and the root entry re-exports the
-  three folders.
+- **Public means exported from its folder's `index.ts`**, and the root entry re-exports
+  `web/` and what it draws, the client's `./records` and `./react`.
 
 ## Conventions
 
@@ -139,10 +138,6 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   screen, a screen about several (`AggregatesScreen`) or a page with only an `AggregatesProvider` reads
   `useBlocksState` / `screenPart`; one that needs a single record is a `recordPart`, and says so where
   there is none. Never read the workspace in a block, nor assume a dock (`offerInDock` may be `null`).
-- **`useAggregates` saves each aggregate by itself, in order.** Do not make it look like a transaction:
-  all or nothing is one Command of the backend (`store`). Whatever it awaits, it asks after it whether
-  the opening is still the same one (`opening`): what a save left is of the sale it stored, never of the
-  one opened meanwhile. Change it with `AGGREGATES_SEEDS=60` in `tests/aggregatesAtRandom.test.tsx`.
 - **Never await inside `act` a save that creates**: it waits for the created record to be on screen, and
   React draws nothing until the `act` ends.
 - **A contribution adds, a region replaces.** A root whose top-level children are all
@@ -157,13 +152,6 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   350 ms after the page went quiet and let three failing plays pass — that is why it is gone.)
 - **Typed criteria refuse unknown fields at compile time**, which is right for code and wrong
   for a reading that came from a URL or a saved filter: those are read untyped.
-- **The model definition is the contract's, never a read's.** An answer carries only
-  `model_version`; a generated entity carries its model (`meta`), the provider starts its store
-  with its entities' (`modelsOf`), and a screen reads `knownModelOf(metas, entity)` — the store's,
-  else the entity's —, never `metas.get(entity.key)` alone. `metas` only replaces one. No reading
-  asks the server for one — a page read to learn a model learned nothing. ⌘K reads the view's
-  `meta`, else the workspace's store (`WorkspaceModels`), else its entity's. A story's models are its
-  tables' (`metasOfTables`, `stories/support/entidad.ts`), as an app's are its contract's.
 - **`EntityList` keeps `cells` and `editable` stable by itself** (by their fields): a screen
   writes them inline, closing over state. A new prop with functions does the same — never «memoise
   it» in its doc.
@@ -185,7 +173,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   asks for is read over what is typed; which stage it is and what comes later, over the STORED
   record — else a field leaves «Further on» under the hand that types it.
 - **How a record LOOKS is declared with `presented(entity, { option, row, card })`**
-  (`web/entity/presentation.ts`), not in `entity()`: `core/` cannot name a React node. Each size
+  (`web/entity/presentation.ts`), not in `entity()`: the client cannot name a React node. Each size
   answers web-ui's PROPS for it, merged over the default (`over`) — a place that draws a record
   of an entity reads `presentationOf(entity)` and applies it, or it is not «everywhere».
 - **A part's look is its record's** (`presented(issues, { parts: { runs: { tones, columns } } })`):
@@ -213,26 +201,10 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   a create that answers `{project_id}` under a meta whose identity is `id` is that service's bug
   (sincpro_framework#228, closed). The front reads the identity by `get_id`/`identity`.
 
-- **A server's word points with a JSON pointer, `#/values/lines/1/qty`** (sincpro_framework):
-  read it with `pathOf` / `errorsByField` — whole path kept — and place it with `errorAt` /
-  `adviceAt`. A warning is `{message, field, path}` (not `text`); a preview answers `states` and
-  `warnings` (sincpro_framework 3.28.2 — `fields`/`advice` before). The fake server in
-  `stories/support/servidor.ts` must speak the REAL contract: when it spoke its own (`text`,
-  `expected`), the stories passed while the real backend drew empty warnings and refused drafts.
-- **A relation to one and its key are ONE field with two names** (`fieldAliasesOf`): the model asks
-  for `customer_id`, a screen writes `customer`, the server refuses either. Never compare names with
-  `===` or `includes`: `isPlaceOf(meta, name, place)` answers it, for a part of an embedded value and
-  a line's cell too; hand every name to `errorAt` / `adviceAt`. A wizard that compared them held
-  «Next» for a customer already chosen. A field's word is `fieldLabelOf`, never criteria's `labelOf`
-  (it knows no paths, and a key with no label is its own name).
 - **An edit outside a record's frame says what happened to it with `EditNotices`** (a kept draft, a
   conflict), and what no field on it says with `UnsaidNotices drawn={…}`: a refusal of the whole
   record or of a field nobody draws there. A cell, a wizard or a block that says only its fields'
   refusals looks saved when it is not.
-- **Lines travel whole and in order; a new line has NO id** (`core/lines`). Its key lives apart
-  (`lineKey`, carried with `sameLine`, matched by position with `linesAnswered`). Never invent a
-  per-line command: add, remove, undo and reorder are the screen's. A page of lines is never
-  editable — written back whole it deletes what it did not bring (`editableLines`).
 - **A `LineItems` callback can run seconds after its render** («Deshacer» in a toast): start from
   the list on screen NOW (a ref), never the render's.
 
@@ -273,11 +245,6 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   «Buscar más…» chooser too. `search="box"` is a screen's explicit choice. With Enter the bar
   takes its FIRST suggestion, which may be a field filter (web-ui): a play picks the literal
   option by name.
-- **Each level of a grouping is its own question** (`levelQuestion`, sincpro_framework#391): a
-  page of groups of ONE level, `groups_count` beside it, no record (`pagination: { limit: 0 }`).
-  The level below is asked when its group opens, with the group's criteria — never all levels in
-  one request (the backend pages only the first, the rest came whole). An open group is kept by
-  the values of its path, never its criteria: the criteria carries the search.
 - **A pivot is folded by the SERVER** (`usePivot`: grouped by both axes, and by the columns
   alone), handed to web-ui as `folded`. Never web-ui's `spec`: it folds the rows IN HAND.
 - **Order is a list** (`listing.order: Sort[]`, `orderBy(one | many | null)`), and so is web-ui's
@@ -300,22 +267,6 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   a web-ui `Dialog` of the screen's own goes in `OwnChooser`.
 - **A chooser answers a KEY; the picker reads its record before saying it** (`useLookup().recordsOf`),
   and drops the answer when the person chose again meanwhile. Say it late, never without its record.
-- **A new record of an entity with `edit`, keyed by `id`, gets its id HERE** (`newEntityId`, a
-  UUID v7 as 32 hex, sincpro_framework's format): its draft and its save go through the `Edit`
-  route under it. Without `edit` no id is sent — a `create` DTO is the application's.
-- **A stored record's `Edit` carries what changed, never the record whole** (`editedOf`): a
-  relation read as a page and written back is refused (it would remove what the page did not
-  bring), and up to sincpro_framework 3.36 so was any field the framework writes (3.37 leaves
-  that echo out). The server puts the edit over what it stored and the caller's draft. The fake
-  server reads `values` as the real `Edit` does (`applied` in `stories/support/servidor.ts`):
-  when it filtered them by `changed`, stories passed while a stored record could not be edited
-  against the real backend. Its `Preview` starts from the stored record too: when it decided over
-  the sent values alone, typing a note hid the card's reference of an invoice paid by card.
-- **An archived record is out of every reading but the trash** (sincpro_framework 3.37,
-  `ArchivableMixin`): the trash is the entity's own list asking `archived: "only"` (`trashOf`,
-  sincpro_framework 3.52), never a route of its own; a read by identity finds an archived record.
-  A fake server must apply the same rule — `archived`, else a selection naming `archived_at`
-  (story 53's transport) — or a story passes while the real list still shows them.
 - **web-ui's `Picker` offers «see all…» only while it holds rows it does not draw** — never when
   given `onLoadMore`. `EntityPicker` does not pass it, so the chooser (the server search) is
   always reachable.
@@ -355,7 +306,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   client-framework). What is per process goes on `globalThis`, as OpenTelemetry's provider does
   (`registerServerTracing`); `configureProcess` is per realm, once (`configureServerProcess`,
   never in a browser). A server piece never imports React or the root entry: `prefetchQueries` is
-  `core/`'s, the server's telemetry `./telemetry/server` — the root loads only through a bundler.
+  `@sincpro/client-framework/records`', the server's telemetry `./telemetry/server` — the root loads only through a bundler.
 - **What a screen reads and writes is a use case of `screens`, and a change of context reads
   again — never starts over.** `GlobalContext` reads and writes through `screensOperations`
   (each call traced, with the context, reported when it failed); the operations stay the same
@@ -373,53 +324,11 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   says on `useGlobalContext().changes` that the entities may have changed, as `useAutoReload` does.
   A new reading hook calls `useWrites(entity)`: that is also how it joins the `ReadingsBoundary`
   around it and is read again with its screen (story 114).
-- **An answer never erases what was typed while it was on its way** (`useRecord`, `core/typed.ts`).
-  ANY Command that names the record reads it again — asking for an upload id is one —, and a person,
-  or the upload itself, writes meanwhile. After the caller's OWN save it is never a conflict: what
-  was typed since goes over the answer, and a new line takes the id the server gave it (sent again
-  without one it is stored twice). No preview is asked while a save travels; `saving` lasts until
-  the record is read back. A story that types before the reading or after it does not see any of it:
-  hold the answers back with `compuerta()` (`stories/support/compuerta.ts`), as stories 31, 108 and
-  118 do.
-- **What `useRecord` holds belongs to an `Opening`** — one record opened in the hook: its entity, its
-  id, what a new one started with. Every answer checks `isOpen()` before it touches the state, and
-  another record starts from nothing while rendering. A new `await` in that hook without the check
-  is a save of one record landing on the next one. Read what is on the form from the refs
-  (`typedNow`, `computedNow`, `opening.shown`) after an `await`, never from the render.
-- **A change to `useRecord` goes through `tests/recordAtRandom.test.tsx`**: hundreds of sequences of
-  gestures and late answers, the same ones every time, against four rules (nothing typed is lost,
-  nobody is written over unseen, at rest nothing hangs, a person alone has no conflict). Before
-  handing one back run many more — `RECORD_SEQUENCES=2000 npx vitest run --project model
-tests/recordAtRandom.test.tsx` — and one that fails alone, with `RECORD_SEED=<its number>
-RECORD_SEQUENCES=1`.
-- **A list is `ListingSession` and its groups `GroupsSession`** (`core/`); `useListing` and `useGroups`
-  only draw them. The entity, its input and the scope are the session's: when one changes it is another
-  session, made from the one before (`after`) — from the scope alone, the bar said a filter the rows
-  did not have. Other `operations` are `given` to the same one, which reads again: never a new source.
-- **A `page` read on a server is of the scope it was read for.** The screen hands the same one for as
-  long as it lives: a session takes it only when it is not the one the session before was handed.
-- **`listing.text` is what is typed; `narrowing.text` is what was asked.** Whatever derives a
-  question — groups, stages, a pivot — reads the second, or it asks once per letter.
-- **A cursor belongs to one question.** What `useGroups` holds of a group remembers the bucket it was
-  read `of`: with another bucket there is nothing to add to it, it is read whole. And a reading asked
-  «again» takes the place of the one on its way (`awaited`): skipped because «one is already being
-  read», the group stayed with the search of before. A closed group forgets what was on its way too.
-- **A change to `useListing`, `useGroups` or `useSelection` goes through
-  `tests/listingAtRandom.test.tsx` and `tests/groupsAtRandom.test.tsx`**, as `useRecord` does through
-  its own: `LISTING_SEQUENCES=2000`, and `LISTING_SEED=<its number> LISTING_SEQUENCES=1` for one that
-  fails. What must hold is worked out from the rows and the gestures, never from the hook.
-- **A failure does not say whether it was a reading; who asked does.** The provider marks what a
-  Query fails with (`withRepeatableReadings`, `core/repeatable.ts`), so with the network down a
-  reading offers «Retry» and a write does not (`explain`). A piece that reads outside the provider's
-  `operations` marks its own (`markRepeatable`), or it leaves the person with nothing to press.
 - **user-event fires `change` when a focused field leaves the document**, in the middle of React's
   commit, and React stops there («Should not already be working»). A play that makes a form go away
   — a failed reading — leaves the field first (`{Tab}`).
 - **Not every 409 is «somebody was first».** sincpro_framework answers it for a receipt used twice, a
   step not allowed and a turn that is taken too: `InteractionScreen` says it only when the state moved.
-- **Reading the same record again keeps it on screen** (`useRecord`): after a save or a
-  `reload()` the record stays until the answer; only another id starts as «loading». A record
-  that blinked through a skeleton lost its focus and the click that landed then.
 - **A file half way is unsaved work, of one edit.** A control says it with `edit.hold(work, name)`
   (on its way) and `edit.notSent(name, is)` (did not get there); leaving, paging and «save and new»
   read `edit.unsaved`, never `edit.dirty` alone; and what a control keeps beside its value is keyed
@@ -469,10 +378,6 @@ RECORD_SEQUENCES=1`.
   zone puts it back (`afterEach(() => installTimeZone(undefined))`).
 - **A custom record view passes `resource` to `useRecord`, not `resource.id`**: a new record
   opened with `newRef(values)` («Agregar» on a one2many) starts with those values only that way.
-- **A record's editing is `RecordSession`** (`core/recordSession.ts`), and `useRecord` only draws it:
-  what a reading, a save, a draft or a discard does to the record is written THERE, and tested without
-  React. Another record is another session. A save that waits — for a file, for a preview — or travels
-  is the ONE save there is: asking again answers it, never a second one from the same version.
 - **`useHistory`, not `useActivity`**: web-ui already exports `useActivity` (the panel's open
   state). Do not shadow a name of the stack.
 - **No screen names a route.** A screen calls an entity's operation (`entity.operations.edit`,
@@ -578,15 +483,6 @@ transport`, `uploadTo`): the operations — and their cache — carry no bytes. 
   called on the client itself (`sentryReporter`): what depends on the error (its `digest`) is
   added where the error is in hand — a wrapper of the client's `captureException`.
 
-- **`listing.question` is what the rows on screen answer; `listing.searched` is the set.** Of a tree
-  the first is one level of it, and a figure, a stage or an export of it speaks of every level:
-  they read `searched`. A new piece that counts or adds up over a listing does the same.
-- **A branch is read by its own question and its answer may come late**: another order, another
-  scope, a write. `useTree` drops an answer nobody waits for and closes what is no longer on screen;
-  a branch left open with nothing in hand is «reading» for ever. `tests/treeAtRandom.test.tsx` is
-  where that shows, not a story.
-- **A record's collection may be `{ items, … }` in `edit.values`** until somebody edits it: read it
-  with `relatedOf`, never as an array.
 - **A window drawn by a cell bubbles to its row through React**, though the page holds it elsewhere:
   a press inside it opened the record. Whoever opens one from a cell stops the event (`FileShown`).
 - **A field is found on the page by `data-field-name`** (web-ui's `Field name`), which `RecordField`

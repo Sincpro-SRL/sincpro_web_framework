@@ -1,13 +1,15 @@
 "use client";
 
+import type { Editing, LatestWriter } from "@sincpro/client-framework/react";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import {
+  entityFor,
+  knownModelOf,
+  sameLine,
+  writtenLine,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { sameLine, writtenLine } from "@sincpro/web-framework/core/lines";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { entityFor } from "@sincpro/web-framework/core/relation";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { LatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
-import type { Editing } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import type { LineColumn } from "@sincpro/web-framework/web/record/linesEditor/look";
 import type { LinesModel } from "@sincpro/web-framework/web/record/linesEditor/model";

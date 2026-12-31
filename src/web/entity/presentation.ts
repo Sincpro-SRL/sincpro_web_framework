@@ -1,8 +1,11 @@
 import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import {
+  isList,
+  type ListDefinition,
+  summaryFieldsOf,
+  valueAt,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
-import { summaryFieldsOf } from "@sincpro/web-framework/core/summary";
 import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
 import type { ComponentProps } from "react";
 

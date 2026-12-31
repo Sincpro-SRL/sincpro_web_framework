@@ -1,11 +1,9 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useHistory, usePeopleOf } from "@sincpro/client-framework/react";
+import type { HistoryEntry, RecordSummary } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { HistoryEntry } from "@sincpro/web-framework/core/history";
-import type { RecordSummary } from "@sincpro/web-framework/core/summary";
-import { useHistory } from "@sincpro/web-framework/react/useHistory";
-import { usePeopleOf } from "@sincpro/web-framework/react/usePeopleOf";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import type { Stamp } from "@sincpro/web-framework/web/workspace/recordScreen/options";
 

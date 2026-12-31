@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
+import * as react from "@sincpro/client-framework/react";
+import * as records from "@sincpro/client-framework/records";
 import * as entry from "@sincpro/web-framework";
-import * as core from "@sincpro/web-framework/core";
 import { test } from "vitest";
 
 // Imported statically, not with `await import()` inside the test: loading the whole package
@@ -14,17 +15,18 @@ test("the package entry loads", () => {
   assert.equal(typeof entry.useListing, "function");
 });
 
-test("the core entry holds the screens' plain logic, for code that draws nothing", () => {
-  assert.equal(typeof core.textOf, "function");
-  assert.equal(typeof core.explain, "function");
+test("a record, a list and the hooks over them are offered here too, and are the client's own", () => {
+  // One module instance: a context of one copy is not seen by the hooks of another.
+  assert.equal(entry.useRecord, react.useRecord);
+  assert.equal(entry.GlobalContext, react.GlobalContext);
+  assert.equal(entry.textOf, records.textOf);
 });
 
-test("what every platform shares is @sincpro/client-framework's, never re-exported here", () => {
+test("what an application runs is @sincpro/client-framework's, never re-exported here", () => {
   // One place for the transport and the entity: an application imports them from there, and a
   // second door here would let two versions meet in one screen.
   assert.equal("entity" in entry, false);
-  assert.equal("restTransport" in core, false);
+  assert.equal("restTransport" in entry, false);
   // The same for the day/instant conversions: one zone installed, in one place.
   assert.equal("installTimeZone" in entry, false);
-  assert.equal("installTimeZone" in core, false);
 });

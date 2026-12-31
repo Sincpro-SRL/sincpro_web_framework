@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { archivedOfRef, scopeOfRef } from "@sincpro/client-framework";
+import { ListScopeProvider, useListScope } from "@sincpro/client-framework/react";
 import {
   defineList,
   EntityPicker,
@@ -10,7 +11,6 @@ import {
   namedListOf,
   trashOf,
 } from "@sincpro/web-framework";
-import { ListScopeProvider, useListScope } from "@sincpro/web-framework/react/scope";
 import { chooserScopeOf } from "@sincpro/web-framework/web/entity/opening";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { renderToString } from "react-dom/server";

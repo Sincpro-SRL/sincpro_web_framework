@@ -1,15 +1,15 @@
 "use client";
 
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Listing } from "@sincpro/client-framework/react";
+import { explain } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain } from "@sincpro/web-framework/core/explain";
-import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import {
   type OfferedAction,
   rowActionOf,
 } from "@sincpro/web-framework/web/entity/action/offer";
+import { filled, type Hole } from "@sincpro/web-framework/web/holes";
 import { useReorder } from "@sincpro/web-framework/web/list/reorder";
 import {
   RESTORE,

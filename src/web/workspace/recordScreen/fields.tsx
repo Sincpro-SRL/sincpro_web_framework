@@ -1,9 +1,8 @@
 "use client";
 
+import type { ReadyRecord } from "@sincpro/client-framework/react";
+import { fieldLabelOf, isEmptyField } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { isEmptyField } from "@sincpro/web-framework/core/missing";
-import { fieldLabelOf } from "@sincpro/web-framework/core/present";
-import type { ReadyRecord } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { RecordField } from "@sincpro/web-framework/web/record/RecordField";
 import { useScreenState } from "@sincpro/web-framework/web/workspace/recordScreen/state";

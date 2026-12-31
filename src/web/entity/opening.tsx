@@ -1,6 +1,7 @@
 "use client";
 
 import type { Entity, ResourceRef, Selection } from "@sincpro/client-framework";
+import { isList, type ListDefinition, scopeOf } from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Archived,
@@ -8,7 +9,6 @@ import {
   type Expression,
   merge,
 } from "@sincpro/criteria";
-import { isList, type ListDefinition, scopeOf } from "@sincpro/web-framework/core/list";
 import type { Chooser } from "@sincpro/web-framework/web/entity/records";
 import type { OpenTarget } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext, useMemo } from "react";

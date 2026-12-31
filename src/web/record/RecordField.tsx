@@ -1,11 +1,10 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useEntityFor } from "@sincpro/client-framework/react";
+import type { FieldName } from "@sincpro/client-framework/records";
+import { fieldKindOf, relationFieldOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { fieldKindOf } from "@sincpro/web-framework/core/fieldKind";
-import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
-import { relationFieldOf } from "@sincpro/web-framework/core/relation";
-import { useEntityFor } from "@sincpro/web-framework/react/globalContext";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import type { EntityListProps } from "@sincpro/web-framework/web/list/entityList/props";
 import type { FilesLook } from "@sincpro/web-framework/web/record/filesControl";

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 
 import { entity, operation } from "@sincpro/client-framework";
+import { AdditionsProvider } from "@sincpro/client-framework/react";
+import { joinedModules } from "@sincpro/client-framework/records";
 import {
+  type ApplicationModule,
   defineList,
   defineView,
   RecordInView,
@@ -9,8 +12,7 @@ import {
   type RecordView,
   useRecordViews,
 } from "@sincpro/web-framework";
-import { AdditionsProvider } from "@sincpro/web-framework/react/additions";
-import { joinedModules } from "@sincpro/web-framework/web/workspace/applicationModules";
+import { workspaceViewsOf } from "@sincpro/web-framework/web/workspace/applicationModules";
 import { inSameView } from "@sincpro/web-framework/web/workspace/recordView";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
@@ -82,7 +84,7 @@ test("a new record starts with what its view says, under what whoever opens it d
 });
 
 /** The names of the views an application with these modules has, as a screen reads them. */
-function viewsWith(modules: Parameters<typeof joinedModules>[0]): string {
+function viewsWith(modules: readonly ApplicationModule[]): string {
   const Names = () => (
     <>
       {useRecordViews(payments)
@@ -104,7 +106,7 @@ test("any module brings a view of another's record, in its place among the other
   assert.equal(viewsWith([own]), "Receipt, Cash register", "a module that is not there");
 
   // A view is not a composer's: the workspace is given the others, and both are written together.
-  assert.deepEqual(joinedModules([own, accounting]).views, []);
+  assert.deepEqual(workspaceViewsOf(joinedModules([own, accounting]).views), []);
   assert.throws(
     () =>
       joinedModules([

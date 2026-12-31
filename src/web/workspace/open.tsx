@@ -1,10 +1,9 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useNameOf, useSummaryOf } from "@sincpro/client-framework/react";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { type ResourceRef, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
-import { useNameOf } from "@sincpro/web-framework/react/useNameOf";
-import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { openOptions, targetsFor } from "@sincpro/web-framework/web/list/openIn";
 import { relationOf } from "@sincpro/web-framework/web/record/summary";
 import { useViewApi } from "@sincpro/web-framework/web/workspace/view";

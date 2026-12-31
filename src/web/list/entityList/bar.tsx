@@ -1,7 +1,7 @@
 "use client";
 
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { listPart } from "@sincpro/web-framework/web/list/entityList/state";
 import { EntitySearchBar } from "@sincpro/web-framework/web/list/EntitySearchBar";
 import { type NoProps, resolveParts } from "@sincpro/web-framework/web/parts";

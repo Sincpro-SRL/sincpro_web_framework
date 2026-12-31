@@ -6,6 +6,18 @@ import {
   readPage,
   timeZoneNow,
 } from "@sincpro/client-framework";
+import type { RelationField } from "@sincpro/client-framework/records";
+import {
+  currencyNow,
+  fieldLabelOf,
+  fieldMetaOf,
+  lookupOf,
+  namesOfCurrency,
+  regionNow,
+  valueAt,
+  type ValueModel,
+  valueModelOf,
+} from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Criteria,
@@ -14,17 +26,7 @@ import {
   type Meta,
   searchOver,
 } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { fieldMetaOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import { lookupOf } from "@sincpro/web-framework/core/lookup";
-import { fieldLabelOf } from "@sincpro/web-framework/core/present";
-import type { RelationField } from "@sincpro/web-framework/core/relation";
-import { type ValueModel, valueModelOf } from "@sincpro/web-framework/core/valueModel";
-import {
-  currencyNow,
-  namesOfCurrency,
-  regionNow,
-} from "@sincpro/web-framework/core/valueText";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { type PastedLine, readDate, readNumber } from "@sincpro/web-ui";
 
 /**

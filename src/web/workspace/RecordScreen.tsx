@@ -1,16 +1,15 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { AggregatesContext, ReadingsBoundary } from "@sincpro/client-framework/react";
+import type { FieldName } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
-import { filled, type Hole } from "@sincpro/web-framework/core/holes";
-import { AggregatesContext } from "@sincpro/web-framework/react/aggregates/context";
-import { ReadingsBoundary } from "@sincpro/web-framework/react/readings";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { reloadControlOf } from "@sincpro/web-framework/web/AutoReloadControl";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import type { ScreenActions } from "@sincpro/web-framework/web/entity/dock";
+import { filled, type Hole } from "@sincpro/web-framework/web/holes";
 import { opensIn } from "@sincpro/web-framework/web/list/openIn";
 import { resolveParts } from "@sincpro/web-framework/web/parts";
 import {

@@ -1,19 +1,17 @@
 "use client";
 
-import { sendFile, uploadRefusalOf } from "@sincpro/web-framework/core/files";
-import {
-  useGlobalContext,
-  useGlobalContextIfAny,
-} from "@sincpro/web-framework/react/globalContext";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { sendFile, uploadRefusalOf } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
+import { useRichTextSettings } from "@sincpro/web-framework/web/record/richTextSettings";
 import { type RichTextImages, RichTextInput, RichTextValue } from "@sincpro/web-ui";
 import { useMemo } from "react";
 
 /**
  * A field of formatted text: web-ui's editor while it is written, the HTML cleaned of anything
  * that runs when it is read. How much the editor offers, the video hosts it embeds and whether
- * the backend cleans what it stores are the application's, said once (`GlobalContext
- * richText`); pictures go where the application sends files (`uploads`), filed under the record
+ * the backend cleans what it stores are the application's, said once
+ * (`RichTextSettingsProvider`); pictures go where the application sends files (`uploads`), filed under the record
  * they belong to (`control.about`).
  *
  *     <RecordField record={aviso} name="cuerpo" />                      // widget "html": by itself
@@ -26,7 +24,8 @@ import { useMemo } from "react";
  * know whose they would be, and takes none either.
  */
 export function RichTextControl({ control }: { control: FieldControl }) {
-  const { richText, uploads, transport } = useGlobalContext();
+  const { uploads, transport } = useGlobalContext();
+  const richText = useRichTextSettings();
   const { about } = control;
   const html = typeof control.value === "string" ? control.value : "";
   const images = useMemo<RichTextImages | undefined>(
@@ -80,9 +79,9 @@ export const richTextControl = (control: FieldControl) => (
 );
 
 /** Formatted text read — a record's fact: the HTML cleaned of what runs, with the players of the
- *  application's video hosts (`GlobalContext richText`). */
+ *  application's video hosts (`RichTextSettingsProvider`). */
 export function RichTextFact({ value }: { value: unknown }) {
-  const settings = useGlobalContextIfAny()?.richText ?? {};
+  const settings = useRichTextSettings();
   return (
     <RichTextValue
       value={typeof value === "string" ? value : null}

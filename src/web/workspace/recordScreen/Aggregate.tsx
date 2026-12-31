@@ -1,13 +1,14 @@
 "use client";
 
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import {
   AggregatesContext,
+  type RecordReading,
   useJoinedAggregate,
-} from "@sincpro/web-framework/react/aggregates/context";
-import { useLatest } from "@sincpro/web-framework/react/useLatest";
-import { type RecordReading, useRecord } from "@sincpro/web-framework/react/useRecord";
+  useLatest,
+  useRecord,
+} from "@sincpro/client-framework/react";
+import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { dockActionOf } from "@sincpro/web-framework/web/entity/action/offer";
 import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
 import { EditNotices } from "@sincpro/web-framework/web/record/EditNotices";

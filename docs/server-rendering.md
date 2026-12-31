@@ -75,7 +75,7 @@ import {
   servicesWith,
 } from "@sincpro/client-framework";
 import { GlobalContext, HydrationBoundary, useServiceQuery } from "@sincpro/web-framework";
-import { prefetchQueries } from "@sincpro/web-framework/core";
+import { prefetchQueries } from "@sincpro/client-framework/records";
 import { renderToString } from "react-dom/server";
 
 class QueryBalance extends Query<{ member: string; balance: string }> {
@@ -133,7 +133,7 @@ query — no `initial` prop:
 
 ```tsx
 // a route's loader or a Server Component — plain logic, no screen loaded
-import { prefetchQueries } from "@sincpro/web-framework/core";
+import { prefetchQueries } from "@sincpro/client-framework/records";
 const state = await prefetchQueries([[membersBoundedContext, new QueryBalance(memberId)]]);
 return (
   <HydrationBoundary state={state}>
@@ -156,7 +156,7 @@ does not match:
 
 ```tsx
 // the Server Component
-import { readRecordOnServer } from "@sincpro/web-framework/core";
+import { readRecordOnServer } from "@sincpro/client-framework/records";
 const invoice = await readRecordOnServer(operations, invoices, params.id, { meta });
 return <InvoicePage id={params.id} initial={invoice} />;
 

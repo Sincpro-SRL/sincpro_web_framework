@@ -10,10 +10,6 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./core": {
-      "types": "./dist/core/index.d.ts",
-      "default": "./dist/core/index.js"
-    },
     "./telemetry": {
       "types": "./dist/telemetry/index.d.ts",
       "default": "./dist/telemetry/index.js"
@@ -56,7 +52,7 @@
     "@playwright/test": ">=1.56.0",
     "@sentry/browser": "^11.11.0",
     "@sentry/core": "^11.11.0",
-    "@sincpro/client-framework": "^3.15.0",
+    "@sincpro/client-framework": "^4.0.0",
     "@sincpro/criteria": "^2.8.3",
     "@sincpro/criteria-react": "^2.5.1",
     "@sincpro/web-composer": "^1.10.1",
@@ -108,7 +104,7 @@
     "@playwright/test": "1.64.1",
     "@sentry/browser": "11.11.0",
     "@sentry/core": "11.11.0",
-    "@sincpro/client-framework": "^3.15.0",
+    "@sincpro/client-framework": "^4.0.0",
     "@sincpro/criteria": "^2.8.3",
     "@sincpro/criteria-react": "^2.7.0",
     "@sincpro/web-composer": "^1.10.1",

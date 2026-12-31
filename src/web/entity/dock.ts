@@ -1,4 +1,4 @@
-import { filled, type Hole } from "@sincpro/web-framework/core/holes";
+import { filled, type Hole } from "@sincpro/web-framework/web/holes";
 import type { DockAction } from "@sincpro/web-ui";
 import {
   createElement,

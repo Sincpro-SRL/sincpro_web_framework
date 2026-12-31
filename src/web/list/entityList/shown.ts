@@ -1,8 +1,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
+import type { Groups, Listing } from "@sincpro/client-framework/react";
+import { explain } from "@sincpro/client-framework/records";
 import type { AnyRecord, ReadingStatus } from "@sincpro/criteria";
-import { explain } from "@sincpro/web-framework/core/explain";
-import type { Groups } from "@sincpro/web-framework/react/useGroups";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
 import type { FoldedPivotReading } from "@sincpro/web-framework/web/list/useFoldedPivot";
 
 /** What a list has on screen, whatever it is: how it is being read, whether any of it is in hand,

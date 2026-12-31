@@ -1,6 +1,6 @@
 "use client";
 
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import type { AutoReload, AutoReloadState } from "@sincpro/web-framework/web/useAutoReload";
 import { ReloadControl, type ReloadControlProps } from "@sincpro/web-ui";
 

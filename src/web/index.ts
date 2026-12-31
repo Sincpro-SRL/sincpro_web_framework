@@ -3,6 +3,15 @@
  */
 export { AutoReloadControl } from "@sincpro/web-framework/web/AutoReloadControl";
 export * from "@sincpro/web-framework/web/board";
+export {
+  ENGLISH_FRAMEWORK_COPY,
+  type FrameworkCopy,
+  frameworkCopy,
+  type FrameworkWords,
+  installFrameworkCopy,
+  SPANISH_FRAMEWORK_COPY,
+  SPANISH_FRAMEWORK_COPY_TU,
+} from "@sincpro/web-framework/web/copy";
 export { Action } from "@sincpro/web-framework/web/entity/action/Action";
 export type { OfferedAction } from "@sincpro/web-framework/web/entity/action/offer";
 export type {
@@ -93,6 +102,7 @@ export {
   attachmentsOf,
 } from "@sincpro/web-framework/web/files";
 export { FileShown, type FileShownProps } from "@sincpro/web-framework/web/FileShown";
+export { filled, type Hole } from "@sincpro/web-framework/web/holes";
 export * from "@sincpro/web-framework/web/interaction";
 export { Isolated, type IsolatedProps } from "@sincpro/web-framework/web/Isolated";
 export {
@@ -226,6 +236,10 @@ export {
   richTextControl,
   RichTextFact,
 } from "@sincpro/web-framework/web/record/richText";
+export {
+  type RichTextSettings,
+  RichTextSettingsProvider,
+} from "@sincpro/web-framework/web/record/richTextSettings";
 export {
   type ServiceActionProps,
   ServiceButton,

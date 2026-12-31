@@ -1,8 +1,8 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { editableLines } from "@sincpro/client-framework/records";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
-import { editableLines } from "@sincpro/web-framework/core/lines";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
 import { RecordLinesEditor } from "@sincpro/web-framework/web/record/lines";
 import type { LinesLook } from "@sincpro/web-framework/web/record/linesEditor/look";
 import { RecordLines } from "@sincpro/web-framework/web/record/record";

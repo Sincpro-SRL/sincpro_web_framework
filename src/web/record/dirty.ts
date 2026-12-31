@@ -1,6 +1,6 @@
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { placeLabelsOf } from "@sincpro/web-framework/core/present";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { placeLabelsOf } from "@sincpro/client-framework/records";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { handInTyped } from "@sincpro/web-framework/web/record/handIn";
 import type { DirtyState } from "@sincpro/web-ui";
 

@@ -1,11 +1,10 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useRecord, useSummaryOf } from "@sincpro/client-framework/react";
+import { refusalOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
-import { refusalOf } from "@sincpro/web-framework/core/explain";
-import { useRecord } from "@sincpro/web-framework/react/useRecord";
-import { useSummaryOf } from "@sincpro/web-framework/react/useSummary";
 import { dirtyOf } from "@sincpro/web-framework/web/record/dirty";
 import { useAuthorship } from "@sincpro/web-framework/web/workspace/recordScreen/authorship";
 import {

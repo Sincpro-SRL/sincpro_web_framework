@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 
 import { memoryTransport } from "@sincpro/client-framework";
 import type { AnyRecord, Bucket } from "@sincpro/criteria";
-import { aggregateOf, detailOf, measuresOf, sumsOf, totalOf } from "@sincpro/web-framework";
+import {
+  aggregateOf,
+  detailOf,
+  fieldTotalOf,
+  measuresOf,
+  sumsOf,
+} from "@sincpro/web-framework";
 import { test } from "vitest";
 
 import { cuotaMeta, pagoMeta } from "../stories/support/pagos";
@@ -38,8 +44,8 @@ test("a group's measures read in the model's words and the value's format", () =
 test("what the model says adds up comes first — the figure, and its function", () => {
   // `monto` is typed and published with `total: "sum"`: the model's word wins the heuristic.
   assert.deepEqual(sumsOf(pagoMeta), ["monto"]);
-  assert.equal(totalOf(cuotaMeta, "monto"), "sum");
-  assert.equal(totalOf(cuotaMeta, "periodo"), undefined);
+  assert.equal(fieldTotalOf(cuotaMeta, "monto"), "sum");
+  assert.equal(fieldTotalOf(cuotaMeta, "periodo"), undefined);
   // A list's foot draws it with web-ui's names; a group asks the server with the same function.
   const average = { ...cuotaMeta, fields: { ...cuotaMeta.fields } };
   average.fields["monto"] = { ...cuotaMeta.fields["monto"]!, total: "avg" };

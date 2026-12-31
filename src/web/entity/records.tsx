@@ -9,6 +9,19 @@ import {
   type Selection,
   SelectionTooLarge,
 } from "@sincpro/client-framework";
+import { BATCH_LIMIT, useGlobalContext } from "@sincpro/client-framework/react";
+import type { ListDefinition } from "@sincpro/client-framework/records";
+import {
+  entityFor,
+  explain,
+  fieldErrorsOf,
+  keyFieldOf,
+  knownModelOf,
+  lookupOf,
+  type NameBook,
+  searchedAlone,
+  summaryOf,
+} from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Archived,
@@ -16,17 +29,7 @@ import {
   matching,
   type Meta,
 } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { explain, fieldErrorsOf } from "@sincpro/web-framework/core/explain";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import type { ListDefinition } from "@sincpro/web-framework/core/list";
-import { lookupOf } from "@sincpro/web-framework/core/lookup";
-import { knownModelOf } from "@sincpro/web-framework/core/models";
-import { type NameBook, searchedAlone } from "@sincpro/web-framework/core/names";
-import { entityFor } from "@sincpro/web-framework/core/relation";
-import { summaryOf } from "@sincpro/web-framework/core/summary";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import { BATCH_LIMIT } from "@sincpro/web-framework/react/useBatch";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { presentationOf } from "@sincpro/web-framework/web/entity/presentation";
 import { modelOf } from "@sincpro/web-framework/web/entity/search";
 import type {

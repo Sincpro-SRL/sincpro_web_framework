@@ -1,16 +1,16 @@
 "use client";
 
 import { targeted } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
-import { withTargetsOf } from "@sincpro/web-framework/core/edit";
+import type { Listing } from "@sincpro/client-framework/react";
+import { useGlobalContext } from "@sincpro/client-framework/react";
 import {
   movesFor,
   placed,
   type Reordering,
   reorderingOf,
-} from "@sincpro/web-framework/core/reorder";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { Listing } from "@sincpro/web-framework/react/useListing";
+  withTargetsOf,
+} from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
 import { useEffect, useMemo, useState } from "react";
 
 /**

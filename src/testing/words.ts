@@ -2,7 +2,7 @@ import {
   ENGLISH_FRAMEWORK_COPY,
   type FrameworkCopy,
   SPANISH_FRAMEWORK_COPY,
-} from "@sincpro/web-framework/core/copy";
+} from "@sincpro/web-framework/web/copy";
 
 /**
  * The words of the buttons the stack draws by itself — not the application's —, which a browser

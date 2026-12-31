@@ -1,7 +1,7 @@
 "use client";
 
 import { Money } from "@sincpro/client-framework";
-import { currencyNow, isCurrency } from "@sincpro/web-framework/core/valueText";
+import { currencyNow, isCurrency } from "@sincpro/client-framework/records";
 import { type FieldControl, ownWordsOf } from "@sincpro/web-framework/web/entity/control";
 import { NumberInput } from "@sincpro/web-ui";
 import { useState } from "react";

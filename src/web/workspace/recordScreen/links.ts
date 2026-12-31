@@ -1,9 +1,9 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
+import { useCounts } from "@sincpro/client-framework/react";
 import type { Expression } from "@sincpro/criteria";
 import type { ResourceRef, WorkspaceApi } from "@sincpro/web-composer";
-import { useCounts } from "@sincpro/web-framework/react/useCounts";
 import type { SmartLink } from "@sincpro/web-ui";
 
 /**

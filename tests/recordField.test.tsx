@@ -8,10 +8,10 @@ import {
   memoryTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { readRecordOnServer } from "@sincpro/client-framework/records";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
 import { GlobalContext, RecordField, useRecord } from "@sincpro/web-framework";
-import { readRecordOnServer } from "@sincpro/web-framework/core";
 import { FormStyleProvider } from "@sincpro/web-ui";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";

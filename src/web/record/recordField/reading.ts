@@ -1,10 +1,13 @@
+import type { Editing, RecordReading } from "@sincpro/client-framework/react";
+import type { FieldState } from "@sincpro/client-framework/records";
+import {
+  errorAt,
+  fieldAliasesOf,
+  fieldPathOf,
+  keyFieldOf,
+  valueAt,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { fieldPathOf, valueAt } from "@sincpro/web-framework/core/fieldPlace";
-import type { FieldState } from "@sincpro/web-framework/core/fieldState";
-import { keyFieldOf } from "@sincpro/web-framework/core/identity";
-import { errorAt } from "@sincpro/web-framework/core/refusals";
-import { fieldAliasesOf } from "@sincpro/web-framework/core/relation";
-import type { Editing, RecordReading } from "@sincpro/web-framework/react/useRecord";
 
 /**
  * What holds the fields of a form: a record being edited, or one of its lines in its dialog.

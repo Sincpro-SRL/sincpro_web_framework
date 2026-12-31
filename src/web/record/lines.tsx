@@ -1,12 +1,11 @@
 "use client";
 
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useLatestWriter } from "@sincpro/client-framework/react";
+import type { FieldName } from "@sincpro/client-framework/records";
+import { blankLine, defaultsOf, moved, sameLine } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/core/copy";
-import { defaultsOf } from "@sincpro/web-framework/core/edit";
-import type { FieldName } from "@sincpro/web-framework/core/fieldPlace";
-import { blankLine, moved, sameLine } from "@sincpro/web-framework/core/lines";
-import { useLatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
-import type { RecordReading } from "@sincpro/web-framework/react/useRecord";
+import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { OwnChooser } from "@sincpro/web-framework/web/entity/opening";
 import { lineColumnsOf } from "@sincpro/web-framework/web/record/linesEditor/columns";
 import { LineForm } from "@sincpro/web-framework/web/record/linesEditor/LineForm";

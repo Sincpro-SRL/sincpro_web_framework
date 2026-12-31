@@ -1,9 +1,8 @@
 "use client";
 
-import type { Published } from "@sincpro/web-framework/core/files";
-import { relatedOf } from "@sincpro/web-framework/core/related";
-import { useLatestWriter } from "@sincpro/web-framework/react/useLatestWriter";
-import { useUploads } from "@sincpro/web-framework/react/useUploads";
+import { useLatestWriter, useUploads } from "@sincpro/client-framework/react";
+import type { Published } from "@sincpro/client-framework/records";
+import { relatedOf } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/web/entity/control";
 import { attachmentOf, attachmentOfSending } from "@sincpro/web-framework/web/files";
 import type { FileLook } from "@sincpro/web-framework/web/record/fileControl";

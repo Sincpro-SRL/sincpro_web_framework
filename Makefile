@@ -63,12 +63,6 @@ doctor:
 	if $(SCAN) 'from "[^"]+\.tsx?"' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ .ts/.tsx extension in an import — the build emits it as-is and breaks"; found=1; \
 	fi; \
-	if $(SCAN) 'from "(react|react-dom|@sincpro/web-ui|@sincpro/criteria-react)["/]|from "$(PACKAGE)/(react|web)/' src/core | $(NOT_COMMENT); then \
-		echo >&2 "✘ core/ importing React, the DOM or a UI — core/ is plain logic, tested in Node"; found=1; \
-	fi; \
-	if $(SCAN) 'from "(react-dom|@sincpro/web-ui)["/]|from "$(PACKAGE)/web/' src/react | $(NOT_COMMENT); then \
-		echo >&2 "✘ react/ importing the DOM or web-ui — react/ holds state, web/ draws"; found=1; \
-	fi; \
 	if $(SCAN) 'from "@sincpro/web-composer' src/web/record | $(NOT_COMMENT); then \
 		echo >&2 "✘ web/record/ importing the composer — a form works outside a workspace"; found=1; \
 	fi; \
@@ -80,9 +74,6 @@ doctor:
 	fi; \
 	if $(SCAN) 'from "@sincpro/web-composer' src/web/interaction | $(NOT_COMMENT); then \
 		echo >&2 "✘ web/interaction/ importing the composer — a process works outside a workspace"; found=1; \
-	fi; \
-	if $(SCAN) '(^|[^.A-Za-z_])(document|window)\.' src/core src/react | $(NOT_COMMENT); then \
-		echo >&2 "✘ document/window outside web/ — only web/ may touch the DOM"; found=1; \
 	fi; \
 	if $(SCAN) 'from "node:' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ node: in src/ — the runtime runs in a browser"; found=1; \
@@ -96,11 +87,11 @@ doctor:
 	if $(SCAN) 'from "@playwright/|from "$(PACKAGE)/testing' src | grep -v '^src/testing/' | $(NOT_COMMENT); then \
 		echo >&2 "✘ testing/ imported by the package — only an application's browser tests load it"; found=1; \
 	fi; \
-	if $(SCAN) 'from "(react|react-dom|@sincpro/web-ui|@sincpro/web-composer)["/]|from "$(PACKAGE)/(react|web)/' src/testing | $(NOT_COMMENT); then \
+	if $(SCAN) 'from "(react|react-dom|@sincpro/web-ui|@sincpro/web-composer)["/]|from "$(PACKAGE)/web/' src/testing | grep -v '/web/copy"' | $(NOT_COMMENT); then \
 		echo >&2 "✘ testing/ importing what draws — it runs in Node, where a stylesheet does not load"; found=1; \
 	fi; \
-	if $(SCAN) 'from "@sincpro/client-framework/' src | $(NOT_COMMENT); then \
-		echo >&2 "✘ a path inside @sincpro/client-framework — import its public entry"; found=1; \
+	if $(SCAN) 'from "@sincpro/client-framework/' src | grep -vE 'client-framework/(records|react|sentry|opentelemetry)"' | $(NOT_COMMENT); then \
+		echo >&2 "✘ a path inside @sincpro/client-framework — import one of its entries"; found=1; \
 	fi; \
 	if [ "$$found" = "1" ]; then exit 1; fi; \
 	echo "✓ no traps found"

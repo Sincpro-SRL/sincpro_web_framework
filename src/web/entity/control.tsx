@@ -1,4 +1,4 @@
-import type { UploadAbout } from "@sincpro/web-framework/core/files";
+import type { UploadAbout } from "@sincpro/client-framework/records";
 
 /** What a control of a field receives: its value, how to change it, and its state now. */
 export type FieldControl = {

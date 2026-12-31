@@ -1,8 +1,8 @@
 "use client";
 
 import type { Entity } from "@sincpro/client-framework";
-import { useGlobalContext } from "@sincpro/web-framework/react/globalContext";
-import type { Editing, RecordReading } from "@sincpro/web-framework/react/useRecord";
+import type { Editing, RecordReading } from "@sincpro/client-framework/react";
+import { useGlobalContext } from "@sincpro/client-framework/react";
 import { attachmentOf, attachmentsOf } from "@sincpro/web-framework/web/files";
 import { FilesShown } from "@sincpro/web-framework/web/FileShown";
 import { FileControl } from "@sincpro/web-framework/web/record/fileControl";

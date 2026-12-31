@@ -1,10 +1,10 @@
 "use client";
 
 import { type Entity, retryKeys } from "@sincpro/client-framework";
+import type { Rehearsal } from "@sincpro/client-framework/react";
+import { useRunning } from "@sincpro/client-framework/react";
+import { asGesture, type Gesture } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { asGesture, type Gesture } from "@sincpro/web-framework/core/gesture";
-import type { Rehearsal } from "@sincpro/web-framework/react/useCommand";
-import { useRunning } from "@sincpro/web-framework/react/useRunning";
 import {
   ActionButton,
   type ActionDialog,
