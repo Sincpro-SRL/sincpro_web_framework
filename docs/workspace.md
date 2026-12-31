@@ -220,7 +220,10 @@ create it without leaving the invoice, as Odoo's `name_create` does. Story 133.
 Both follow the rule of the «New» of the entity's list: the entity has a `create`, or the
 framework's `Edit`. Whether a name is enough is read off the hints a form reads: with a required
 field that has no default, only the form is offered. A rule only the server knows is its refusal:
-the person reads why, and the form opens to put it right.
+the person reads why, and the form opens to put it right. An answer that never came is not a
+refusal: it may be stored, so no form opens — the person is told, and finds it by searching again.
+
+What is chosen while it is being stored stands: the new one does not take its place.
 
 The new record holds what narrows the field. A contact created in a picker under
 `{ field: "customer_id", operator: "=", value: "C-4" }` is that customer's.

@@ -1,7 +1,8 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import { type Entity, failureOf } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/core/copy";
 import { canCreate } from "@sincpro/web-framework/core/edit";
 import { isList, type ListDefinition } from "@sincpro/web-framework/core/list";
 import { knownModelOf } from "@sincpro/web-framework/core/models";
@@ -19,8 +20,9 @@ import { useToastIfAny } from "@sincpro/web-ui";
 
 /** What a picker can do when nobody is called what was typed. */
 export type NewChoices = {
-  /** «Crear «Globex»»: stored from its name alone. It answers its key; refused, it says why, opens
-   *  its form when there is one, and is left unanswered. */
+  /** «Crear «Globex»»: stored from its name alone. It answers its key. Refused, it says why and
+   *  opens its form when there is one; with no answer at all it only says so. Then, and when another
+   *  was chosen meanwhile, it is left unanswered. */
   store?: (typed: string) => Promise<string>;
   /** «Crear y editar…»: its form, with what was typed as its name. Absent where nothing opens. */
   open?: (typed: string) => void;
@@ -46,6 +48,7 @@ export function useNewChoices<T extends AnyRecord>(
     lookup,
     isOffered,
     byDefault,
+    begin,
     onCreated,
   }: {
     /** What narrows the choices: the new one holds it too. */
@@ -54,6 +57,9 @@ export function useNewChoices<T extends AnyRecord>(
     /** Whether it is offered: what the screen says, else its entity, else what the field is. */
     isOffered: boolean | undefined;
     byDefault: boolean;
+    /** Called as a creation starts. It answers whether what it makes is still awaited: another
+     *  choice made meanwhile is the one that stands. */
+    begin: () => () => boolean;
     /** The record its form stored, later. */
     onCreated: (id: string) => void;
   },
@@ -73,18 +79,31 @@ export function useNewChoices<T extends AnyRecord>(
   const open =
     create === undefined
       ? undefined
-      : (typed: string) =>
-          create(base, newChoiceOf(meta, typed, cut.selection).values, onCreated);
+      : (typed: string) => {
+          const isAwaited = begin();
+          create(base, newChoiceOf(meta, typed, cut.selection).values, (id) => {
+            if (isAwaited()) onCreated(id);
+          });
+        };
   const isKnown = lookup.searchable && lookup.answered;
   if (!isKnown || !newChoiceOf(meta, lookup.text, cut.selection).isWhole) return { open };
   const store = async (typed: string) => {
+    const isAwaited = begin();
     try {
       const { values } = newChoiceOf(meta, typed, cut.selection);
       const id = await storeNew({ entity: base, operations, metas }, values);
-      if (id !== null) return id;
+      if (id !== null && isAwaited()) return id;
+      // Nobody said which one it is: it is there, to be searched and chosen.
+      if (id === null)
+        toast?.show({
+          tone: "good",
+          message: frameworkCopy().summary.created,
+          detail: typed,
+        });
     } catch (refusal) {
       toast?.show(refusalNotice(refusal));
-      open?.(typed);
+      // With no answer it may have been stored: a second one from its form would be its twin.
+      if (failureOf(refusal).kind !== "unknown_outcome") open?.(typed);
     }
     return new Promise<string>(() => undefined);
   };

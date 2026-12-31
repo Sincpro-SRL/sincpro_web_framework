@@ -157,6 +157,8 @@ export function EntityTags<T extends AnyRecord>({
     lookup,
     isOffered: create,
     byDefault: false,
+    // One more takes nothing from the others.
+    begin: () => () => true,
     onCreated: (id) => void add([id]),
   });
   const person = base.summary.person === true;
@@ -181,13 +183,15 @@ export function EntityTags<T extends AnyRecord>({
     ...lookup.options.map(asTag),
     ...lookup.chosenAll.filter((one) => !offered.has(one.id)).map(asTag),
   ];
-  /** Chosen or taken off here: every record is one the field is showing. */
+  /** Chosen or taken off here: every record is one the field is showing, but one just created. */
   const change = (next: string[]) => {
     const records = new Map<string, T>();
     for (const one of [...lookup.options, ...lookup.chosenAll])
       if (one.record !== undefined && next.includes(one.id))
         records.set(one.id, one.record as T);
-    onChange(next, records);
+    const created = next.filter((id) => !records.has(id) && !value.includes(id));
+    if (created.length > 0) void add(created);
+    else onChange(next, records);
   };
   return (
     <TagsField

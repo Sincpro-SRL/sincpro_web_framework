@@ -199,6 +199,10 @@ export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
     lookup,
     isOffered: ownChooser ? false : create,
     byDefault: true,
+    begin: () => {
+      const mine = (answers.current += 1);
+      return () => mine === answers.current;
+    },
     onCreated: answered,
   });
   const browseAll: (query: string) => void =

@@ -667,6 +667,7 @@ test("a line nobody wrote in is not a line: it is left out of what is saved", ()
   const lines = [
     { quantity: 3, price: "0" },
     { id: "L-1", quantity: 1, price: "0" },
+    "up-1", // a file is its key alone
   ];
   const values = { note: "", lines };
   assert.equal(withoutBlankLines(saleMeta, values), values);

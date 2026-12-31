@@ -40,7 +40,9 @@ function saidBy(cut: Expression | undefined, meta: Meta): AnyRecord {
   if (cut === undefined) return {};
   if (isAll(cut))
     return cut.all.reduce((said, one) => ({ ...said, ...saidBy(one, meta) }), {});
-  if (!isCondition(cut) || cut.operator !== "=" || isDynamic(cut.value)) return {};
+  if (!isCondition(cut) || cut.operator !== "=") return {};
+  // «None» is not written in a new record: its default would take the place of it.
+  if (cut.value === null || isDynamic(cut.value)) return {};
   const field = meta.fields[cut.field];
   return field === undefined || field.readonly === true ? {} : { [cut.field]: cut.value };
 }

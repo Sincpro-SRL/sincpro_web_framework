@@ -183,8 +183,9 @@ const etiquetas = presented(
   { create: true },
 );
 
-/** A service that stores by `Edit` and asks a supplier for its tax id, whatever it published. */
-function servidorDeCompras(meta = proveedorMeta) {
+/** A service that stores by `Edit` and asks a supplier for its tax id, whatever it published;
+ *  `sinRespuesta` stores what it is sent and the answer is lost on the way. */
+function servidorDeCompras(meta = proveedorMeta, sinRespuesta = false) {
   const tables: Record<string, { meta: typeof proveedorMeta; rows: AnyRecord[] }> = {
     "/proveedores": { meta, rows: [{ id: "P-1", name: "Aceros del Sur", tax_id: "10101" }] },
     "/contactos": {
@@ -215,6 +216,7 @@ function servidorDeCompras(meta = proveedorMeta) {
     const record = { ...values, id: decodeURIComponent(id) };
     tables[`/${list}`]?.rows.push(record);
     written.push(record);
+    if (sinRespuesta) throw new TransportError(route, null, null);
     return { record, draft: null };
   };
   return { tables, handle, written };
@@ -236,6 +238,7 @@ function Compras({
     () => [
       entityView(proveedores as Entity, { operations, name: "Proveedores" }),
       entityView(contactos as Entity, { operations, name: "Contactos" }),
+      entityView(etiquetas as Entity, { operations, name: "Etiquetas" }),
       screenView({
         domain: "compras",
         kind: "carga",
@@ -319,16 +322,56 @@ export const ElServidorPideAlgoMas: Story = {
   },
 };
 
+/* ── An answer that never came ───────────────────────────────────────────────────────────────── */
+
+let deEtiquetas = servidorDeCompras();
+/** The labels as something chosen one at a time: they need nothing but their name. */
+function UnaEtiqueta() {
+  const [etiqueta, setEtiqueta] = useState("");
+  return (
+    <Field label="Etiqueta">
+      <EntityPicker entity={etiquetas} value={etiqueta} onChange={setEtiqueta} />
+    </Field>
+  );
+}
+
+export const LaRespuestaSePerdio: Story = {
+  render: function Render() {
+    const [servidor] = useState(() => (deEtiquetas = servidorDeCompras(proveedorMeta, true)));
+    return <Compras servidor={servidor}>{() => <UnaEtiqueta />}</Compras>;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const campo = await canvas.findByRole("combobox", { name: /Etiqueta/ });
+    await userEvent.type(campo, "Frágil");
+    await userEvent.click(await page.findByRole("option", { name: "Crear «Frágil»" }));
+    // It may have been stored: nobody is handed a form that would make its twin.
+    await expect(await page.findByText(/No se sabe si se hizo/)).toBeInTheDocument();
+    await expect(page.queryByRole("dialog")).toBeNull();
+    await expect(deEtiquetas.written).toHaveLength(1);
+    // And it was: looked for again, it is there to be chosen.
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "Frágil");
+    await userEvent.click(await page.findByRole("option", { name: /^Frágil/ }));
+    await waitFor(() => expect(campo).toHaveValue("Frágil"));
+  },
+};
+
 /* ── What narrows the field ────────────────────────────────────────────────────────────────── */
 
-const deAceros = servidorDeCompras();
+/** The service of the story on screen: each run starts its own. */
+let deAceros = servidorDeCompras();
 
 export const LoQueAcotaAlCampo: Story = {
-  render: () => (
-    <Escenario tables={deAceros.tables} latency={40} handle={deAceros.handle}>
-      <LaCompra />
-    </Escenario>
-  ),
+  render: function Render() {
+    const [servidor] = useState(() => (deAceros = servidorDeCompras()));
+    return (
+      <Escenario tables={servidor.tables} latency={40} handle={servidor.handle}>
+        <LaCompra />
+      </Escenario>
+    );
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);

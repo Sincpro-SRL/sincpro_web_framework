@@ -82,8 +82,11 @@ function figureOf(value: unknown): number {
 function isBlankLine(
   definition: Meta,
   { identity, back }: { identity: string; back: string | null | undefined },
-  line: AnyRecord,
+  given: unknown,
 ): boolean {
+  // A file of a list is held by its key alone: it says all it has to say.
+  if (typeof given !== "object" || given === null) return false;
+  const line = given as AnyRecord;
   if (keyTextOf(line[identity]) !== "") return false;
   const started = defaultsOf(definition);
   const isUntouched = (name: string) => {
@@ -121,9 +124,7 @@ export function withoutBlankLines(
     if (isReference(field) || identity === "") continue;
     const { definition } = field;
     const keys = { identity, back: field.related_field ?? field.identified_by };
-    const lines = (value as AnyRecord[]).filter(
-      (line) => !isBlankLine(definition, keys, line),
-    );
+    const lines = value.filter((line: unknown) => !isBlankLine(definition, keys, line));
     if (lines.length < value.length) written = { ...written, [name]: lines };
   }
   return written;

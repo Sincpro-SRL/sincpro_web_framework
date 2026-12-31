@@ -193,6 +193,8 @@ export class RecordSession<T extends AnyRecord> {
    *  that needs it, and kept for every draft save and the save. */
   private minted: string | null = null;
   private sent: Sent | null = null;
+  /** A new one was stored from here, and nobody said its key. */
+  private hasStored = false;
   /** The save pressed, until it is stored or refused; and whether it still waits for a file. */
   private storing: Promise<boolean> | null = null;
   private isWaiting = false;
@@ -281,10 +283,11 @@ export class RecordSession<T extends AnyRecord> {
   }
 
   /** Whether it is new and its reference gave it values: the name typed in a picker, the customer it
-   *  is added to. Not one that took the place of another just stored (`saveAndNew`): that one waits
-   *  to be written. */
+   *  is added to. Not one that took the place of another just stored — by `saveAndNew`, or because
+   *  nobody said the key of the one that was —: that one waits to be written. */
   get startsWritten(): boolean {
-    return this.isNew && this.start !== undefined && this.carried === NOTHING;
+    const isFirst = this.carried === NOTHING && !this.hasStored;
+    return this.isNew && this.start !== undefined && isFirst;
   }
 
   private get meta(): Meta | null {
@@ -705,6 +708,7 @@ export class RecordSession<T extends AnyRecord> {
   private become(own: Sent, key: string | null, answer: unknown): void {
     if (key === null) {
       this.sent = null;
+      this.hasStored = true;
       this.forget();
       this.put({ created: answer, saving: false });
       return;
