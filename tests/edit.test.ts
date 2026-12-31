@@ -637,6 +637,7 @@ test("a line nobody wrote in is not a line: it is left out of what is saved", ()
       quantity: field.integer({ default: 1 }),
       price: field.number({ exact: true, default: "0" }),
       amount: field.number({ exact: true, readonly: true }),
+      labels: field.many2many("Label", { identifiedBy: "line_id" }),
       sale_id: field.text(),
     },
   });
@@ -667,6 +668,8 @@ test("a line nobody wrote in is not a line: it is left out of what is saved", ()
   const lines = [
     { quantity: 3, price: "0" },
     { id: "L-1", quantity: 1, price: "0" },
+    { product: "0", quantity: 1, price: "0" }, // a product called so, not a figure
+    { quantity: 1, price: "0", labels: [{ id: "T-1" }] }, // of a column the application draws
     "up-1", // a file is its key alone
   ];
   const values = { note: "", lines };

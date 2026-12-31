@@ -102,8 +102,9 @@ export function useNewChoices<T extends AnyRecord>(
         });
     } catch (refusal) {
       toast?.show(refusalNotice(refusal));
-      // With no answer it may have been stored: a second one from its form would be its twin.
-      if (failureOf(refusal).kind !== "unknown_outcome") open?.(typed);
+      // With no answer it may have been stored: a second one from its form would be its twin. And
+      // one nobody waits for any more is not written again over what was chosen.
+      if (isAwaited() && failureOf(refusal).kind !== "unknown_outcome") open?.(typed);
     }
     return new Promise<string>(() => undefined);
   };

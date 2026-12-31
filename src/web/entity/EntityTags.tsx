@@ -103,7 +103,15 @@ export function EntityTags<T extends AnyRecord>({
   /** Added after the chips on screen THEN, each once, in the order they came. A chooser answers
    *  keys: their records are read before they are said, the read their chips' names needed anyway. */
   const add = async (keys: readonly string[]) => {
-    const records = await lookup.recordsOf([...now.current.value, ...keys]);
+    const records = new Map<string, AnyRecord>();
+    const asked = new Set<string>();
+    // Another may be chosen while these are read: the record of every one that is said, too.
+    for (;;) {
+      const missing = [...now.current.value, ...keys].filter((key) => !asked.has(key));
+      if (missing.length === 0) break;
+      for (const key of missing) asked.add(key);
+      for (const [key, record] of await lookup.recordsOf(missing)) records.set(key, record);
+    }
     const { value: chosen, onChange: say } = now.current;
     const fresh = keys.filter((key) => !chosen.includes(key));
     if (fresh.length > 0) say([...chosen, ...fresh], records as ReadonlyMap<string, T>);

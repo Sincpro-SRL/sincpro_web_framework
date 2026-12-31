@@ -1,11 +1,9 @@
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { identityFieldOf, keyFieldOf, keyTextOf } from "@sincpro/web-framework/core/identity";
-import {
-  isReference,
-  lineFormFields,
-  lineIdentityOf,
-} from "@sincpro/web-framework/core/lines";
+import { isReference, lineIdentityOf } from "@sincpro/web-framework/core/lines";
 import { isEmptyField } from "@sincpro/web-framework/core/missing";
+import { isMoneyDefinition, STAMPS } from "@sincpro/web-framework/core/present";
+import { relationFieldOf } from "@sincpro/web-framework/core/relation";
 
 /*
  * What a form sends: what changed of a stored record, what a new one starts with and carries. The state
@@ -76,9 +74,20 @@ function figureOf(value: unknown): number {
   return amount === undefined ? Number.NaN : figureOf(amount);
 }
 
-/** Whether nobody wrote in a line that was added: it is not stored, and each field a person writes
- *  in it is empty, zero, or as its model starts it — «0» there, «0.00» where it was computed. The
- *  key that points `back` at the record is not written by anybody: a preview fills it. */
+/** Whether a field holds a figure: a number, or an amount with its currency. Never a key nor a code
+ *  written with digits: the product «0» is one that was chosen. */
+function isFigure(definition: Meta, name: string): boolean {
+  const field = definition.fields[name];
+  if (field === undefined || relationFieldOf(definition, name) !== undefined) return false;
+  return (
+    field.type === "number" || field.type === "integer" || isMoneyDefinition(field.definition)
+  );
+}
+
+/** Whether nobody wrote in a line that was added: it is not stored, and each field a person may
+ *  write in it — also one only the application draws, its labels — is empty, zero, or as its model
+ *  starts it: «0» there, «0.00» where it was computed. The key that points `back` at the record is
+ *  not written by anybody: a preview fills it. */
 function isBlankLine(
   definition: Meta,
   { identity, back }: { identity: string; back: string | null | undefined },
@@ -91,14 +100,14 @@ function isBlankLine(
   const started = defaultsOf(definition);
   const isUntouched = (name: string) => {
     if (isEmptyField(definition, name, line)) return true;
+    if (JSON.stringify(line[name]) === JSON.stringify(started[name])) return true;
+    if (!isFigure(definition, name)) return false;
     const figure = figureOf(line[name]);
-    return figure === 0 || figure === figureOf(started[name])
-      ? true
-      : JSON.stringify(line[name]) === JSON.stringify(started[name]);
+    return figure === 0 || figure === figureOf(started[name]);
   };
-  return lineFormFields(definition)
-    .filter((name) => name !== back && definition.fields[name]?.readonly !== true)
-    .every(isUntouched);
+  return Object.entries(definition.fields)
+    .filter(([name, field]) => field.readonly !== true && !STAMPS.has(name))
+    .every(([name]) => name === identity || name === back || isUntouched(name));
 }
 
 /**

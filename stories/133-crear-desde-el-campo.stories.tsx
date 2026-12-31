@@ -322,6 +322,36 @@ export const ElServidorPideAlgoMas: Story = {
   },
 };
 
+/** The refusal comes late, when another supplier was already chosen: it is told, and that choice
+ *  stands. Nobody is taken away to finish one they no longer want. */
+export const MientrasTantoSeEligioOtro: Story = {
+  render: function Render() {
+    const [servidor] = useState(() => {
+      const uno = servidorDeCompras(proveedorCalladoMeta);
+      const tarde: typeof uno.handle = async (method, route, body) => {
+        await new Promise((done) => setTimeout(done, 900));
+        return uno.handle(method, route, body);
+      };
+      return { ...uno, handle: tarde };
+    });
+    return <Compras servidor={servidor}>{() => <ElProveedor />}</Compras>;
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const campo = await canvas.findByRole("combobox", { name: /Proveedor/ });
+    await userEvent.type(campo, "Maderas");
+    await userEvent.click(await page.findByRole("option", { name: "Crear «Maderas»" }));
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "Aceros");
+    await userEvent.click(await page.findByRole("option", { name: /^Aceros del Sur/ }));
+    await expect(await canvas.findByText("Con proveedor")).toBeInTheDocument();
+    await expect(await page.findByText(/Falta el NIT del proveedor/)).toBeInTheDocument();
+    await expect(page.queryByRole("dialog")).toBeNull();
+    await expect(campo).toHaveValue("Aceros del Sur");
+  },
+};
+
 /* ── An answer that never came ───────────────────────────────────────────────────────────────── */
 
 let deEtiquetas = servidorDeCompras();
