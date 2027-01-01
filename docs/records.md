@@ -396,7 +396,7 @@ const CONTROLS: FieldControls = {
 </FieldControlsProvider>;
 ```
 
-The kinds are a closed list the compiler reads (`ValueKind`): `text`, `textarea`, `number`, `money`, `date`,
+The kinds are a closed list the compiler reads (`ValueKind`, the client's): `text`, `textarea`, `number`, `money`, `date`,
 `datetime`, `boolean`, `words`, `choice` and `choices`. A control receives what `as` does, and beside it what the
 model says of the value (`valueKindOf` says which kind one is). A field with its own `as` keeps it, and a provider
 inside another goes over it, kind by kind. `ValueControl` is the framework's own, for a control drawn outside a

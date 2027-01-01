@@ -1,6 +1,10 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
+import {
+  fieldsOfRecord,
+  readField,
+  type RecordReading,
+} from "@sincpro/client-framework/react";
 import type { FieldName } from "@sincpro/client-framework/records";
 import { fieldKindOf, fieldMetaOf, relationFieldOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -17,10 +21,6 @@ import {
 } from "@sincpro/web-framework/domains/records/components/recordField/files";
 import { LinesField } from "@sincpro/web-framework/domains/records/components/recordField/lines";
 import { FieldBlock } from "@sincpro/web-framework/domains/records/components/recordField/place";
-import {
-  fieldsOfRecord,
-  readField,
-} from "@sincpro/web-framework/domains/records/components/recordField/reading";
 import { OwnField } from "@sincpro/web-framework/domains/records/components/recordField/values";
 import {
   RelatedList,

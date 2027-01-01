@@ -1,7 +1,11 @@
 "use client";
 
-import type { Editing } from "@sincpro/client-framework/react";
-import { useLatestWriter } from "@sincpro/client-framework/react";
+import {
+  type Editing,
+  type FieldsHolder,
+  readField,
+  useLatestWriter,
+} from "@sincpro/client-framework/react";
 import {
   fieldKindOf,
   fieldPathOf,
@@ -12,10 +16,6 @@ import type { AnyRecord } from "@sincpro/criteria";
 import type { LinesModel } from "@sincpro/web-framework/domains/records/components/linesEditor/model";
 import { cellRefusalOf } from "@sincpro/web-framework/domains/records/components/linesEditor/said";
 import { fieldByKind } from "@sincpro/web-framework/domains/records/components/recordField/byKind";
-import {
-  type FieldsHolder,
-  readField,
-} from "@sincpro/web-framework/domains/records/components/recordField/reading";
 import { OwnField } from "@sincpro/web-framework/domains/records/components/recordField/values";
 import { useCallback } from "react";
 

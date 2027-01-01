@@ -1,10 +1,7 @@
 "use client";
 
+import type { ValueKind, ValueSaid } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
-import type {
-  ValueKind,
-  ValueSaid,
-} from "@sincpro/web-framework/domains/fields/domain/valueKind";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
 /** The control an application draws for a kind of value: what a `RecordField`'s `as` is for one field,

@@ -47,11 +47,6 @@ export {
 } from "@sincpro/web-framework/domains/fields/domain/look";
 export { facetsOf, modelOf } from "@sincpro/web-framework/domains/fields/domain/search";
 export {
-  type ValueKind,
-  valueKindOf,
-  type ValueSaid,
-} from "@sincpro/web-framework/domains/fields/domain/valueKind";
-export {
   type FieldControls,
   FieldControlsProvider,
   type OwnControl,

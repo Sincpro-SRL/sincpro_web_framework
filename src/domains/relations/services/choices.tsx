@@ -12,13 +12,13 @@ import {
   knownModelOf,
   lookupOf,
   type NameBook,
-  readCollection,
+  readMatching,
   searchedAlone,
   type Selection,
   SelectionTooLarge,
   summaryOf,
 } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Expression, matching, type Meta } from "@sincpro/criteria";
+import type { Expression, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { Chooser } from "@sincpro/web-framework/domains/relations/services/opening";
@@ -37,17 +37,16 @@ export type Choice = { id: string; name: string; detail?: string };
 
 /**
  * The ones of a collection that match a typed text, as a person picks them by name — a ⌘K hit,
- * a relation's record in the search bar: the structure's LITERAL search (`matching`: its search
- * template and a short page), each record whole, read as its name and, beside it, what tells it
- * apart — its `option` look, else its summary's description or type. Never its key.
+ * a relation's record in the search bar: the collection's literal search (`readMatching`), each
+ * record whole, read as its name and, beside it, what tells it apart — its `option` look, else its
+ * summary's description or type. Never its key.
  *
  *     await findChoices(customers, customerMeta, "andres", "es", { operations })
  *       -> [{ id: "C-7", name: "Andrés Pérez", detail: "NIT 4455667" }, …]
  *
- * Context: `matching` asks for references (identity and display), and the `option` look and the
- * summary read fields a reference does not carry: ⌘K's detail was always empty against the real
- * backend (#48). The question keeps `matching`'s template and its page, and brings each record
- * whole. ⌘K and the search bar's records (web-ui 2.7) read a record the same way, here.
+ * Context: each record comes whole and not as a reference (identity and display), for the `option`
+ * look and the summary read fields a reference does not carry. ⌘K and the search bar's records read
+ * a record the same way, here.
  */
 export async function findChoices<T extends object>(
   collection: CollectionDefinition<T>,
@@ -56,8 +55,10 @@ export async function findChoices<T extends object>(
   locale: string | undefined,
   call: UseCaseCall = {},
 ): Promise<Choice[]> {
-  const { specification: _reference, ...question } = matching(meta, text);
-  const page = await readCollection<T, AnyRecord>(collection, question, { ...call, meta });
+  const page = await readMatching(collection as CollectionDefinition, text, {
+    ...call,
+    meta,
+  });
   const look = lookOf<T>(collection).option;
   const { summary: fields } = collection;
   return lookupOf(meta, page.rows, fields, locale).map((one) => {
