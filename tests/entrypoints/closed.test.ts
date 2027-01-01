@@ -39,16 +39,12 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   FilesShown: { by: ["FileShown"] },
   KeyName: { by: ["useNameOf"] },
   over: { by: ["presented"] },
-  partLookOf: { by: ["presentationOf"] },
-  RichTextFact: { by: ["factsOf"] },
-  facetsOf: { by: ["EntitySearchBar"] },
   stateToneOf: { by: ["presentationOf", "choiceTagOf"] },
   // lists
   opensIn: { by: ["targetsFor"] },
   PlacesOfPage: { detail: "what a page answers of a workspace's places" },
   reloadControlOf: { by: ["AutoReloadControl", "useAutoReload"] },
-  openOptions: { by: ["useOpen", "targetsFor"] },
-  wayOf: { by: ["useOpen"] },
+  wayOf: { by: ["openOptions"] },
   // records
   handInTyped: { by: ["dirtyOf"] },
   LifecycleButtons: { by: ["RecordLifecycle", "useRecordLifecycleActions"] },

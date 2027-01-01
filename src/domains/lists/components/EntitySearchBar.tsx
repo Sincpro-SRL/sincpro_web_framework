@@ -10,8 +10,7 @@ import type {
 import { filterInInstants, filterInWallTime } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Expression, matching } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
-import { modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
-import { facetsOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
+import { facetsOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { useSavedViews } from "@sincpro/web-framework/domains/lists/components/savedViews";
 import { groupableOf } from "@sincpro/web-framework/domains/lists/services/groups";
 import {

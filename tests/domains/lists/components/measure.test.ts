@@ -2,8 +2,13 @@ import assert from "node:assert/strict";
 
 import { memoryTransport } from "@sincpro/client-framework";
 import type { AnyRecord, Bucket } from "@sincpro/criteria";
-import { detailOf, fieldTotalOf, measuresOf, sumsOf } from "@sincpro/web-framework";
-import { aggregateOf } from "@sincpro/web-framework/domains/lists/components/columns";
+import {
+  aggregateOf,
+  detailOf,
+  fieldTotalOf,
+  measuresOf,
+  sumsOf,
+} from "@sincpro/web-framework";
 import { test } from "vitest";
 
 import { cuotaMeta, pagoMeta } from "../../../../stories/support/pagos";
