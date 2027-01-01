@@ -1,6 +1,6 @@
 # Browser tests
 
-`@sincpro/web-framework/testing` · [`src/testing/`](../src/testing) · proved in
+`@sincpro/web-framework/testing` · [`src/domains/testing/`](../src/domains/testing) · proved in
 [`tests/browser/`](../tests/browser)
 
 ## The problem

@@ -16,7 +16,15 @@
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
     "paths": {
-      "@sincpro/web-framework": ["./src/index.ts"],
+      "@sincpro/web-framework": ["./src/entrypoints/index.ts"],
+      "@sincpro/web-framework/records": ["./src/entrypoints/records.ts"],
+      "@sincpro/web-framework/views": ["./src/entrypoints/views.ts"],
+      "@sincpro/web-framework/workspace": ["./src/entrypoints/workspace.ts"],
+      "@sincpro/web-framework/telemetry": ["./src/entrypoints/telemetry.ts"],
+      "@sincpro/web-framework/telemetry/server": ["./src/entrypoints/telemetryServer.ts"],
+      "@sincpro/web-framework/errors": ["./src/entrypoints/errors.ts"],
+      "@sincpro/web-framework/errors/server": ["./src/entrypoints/errorsServer.ts"],
+      "@sincpro/web-framework/testing": ["./src/entrypoints/testing.ts"],
       "@sincpro/web-framework/*": ["./src/*"]
     }
   },

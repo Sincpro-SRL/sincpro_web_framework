@@ -41,35 +41,52 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 
 ## Where things go
 
-| Folder                 | What                                                                                                                                                                    | May import                                                                                |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `src/web/entity/`      | what a list and a record both need of an entity: its presentation, its actions, its controls and pickers, its records to choose                                         | the client, web-ui — NOT composer                                                         |
-| `src/web/list/`        | a collection: `EntityList`, `EntitySearchBar`, columns, search model; `entityList/`: its parts and a hook per concern, a file each                                      | everything above, web-ui, composer                                                        |
-| `src/web/record/`      | one record: fields, facts, relations, picker, commands                                                                                                                  | everything above, web-ui — NOT composer                                                   |
-| `src/web/interaction/` | a process of the server, shared: `InteractionScreen` and its parts                                                                                                      | everything above, web-ui — NOT composer                                                   |
-| `src/web/board/`       | a dashboard: `Dashboard` — one period over every tile — and its parts                                                                                                   | everything above, web-ui — NOT composer                                                   |
-| `src/web/workspace/`   | the composer: views, skin, `useRecordInWorkspace`, `<UserWorkspace>`; `recordScreen/`: `RecordScreen`'s parts, a file each by what they do                              | everything above, web-ui, composer                                                        |
-| `src/testing/`         | `./testing`: an application's browser tests — people, records by the words on screen                                                                                    | `web/copy`, `@playwright/test`; types of `@sincpro/client-framework` — nothing that draws |
-| `stories/`             | the use cases, one scenario per story, with `play`                                                                                                                      | the package's public entry only                                                           |
-| `stories/support/`     | fake domains: `ventas` (by hand), `forge` (copied from a real service)                                                                                                  | —                                                                                         |
-| `tests/`               | vitest (`model` project, Node) over what draws, rendered with no browser                                                                                                | —                                                                                         |
-| `tests/browser/`       | Playwright's own runner over `src/testing/`, on a small whole application (`application/`)                                                                              | the package's public entries                                                              |
-| `docs/`                | one page per component (`README.md` is the index, `documentation.md` the template), `PURPOSE.md`, `ROADMAP.md`, `ADOPTION.md`, `ARCHITECTURE.md`, `PATTERNS.md`, `prd/` | —                                                                                         |
+Each domain is laid out as an application's bounded context is, and as `@sincpro/client-framework`'s are:
+`domain/` (rules, with no React), `adapters/` (the browser), `infrastructure/` (what is held around a screen:
+words, contexts), `services/` (hooks that stand by themselves), `components/` (what draws) and `entrypoints/`
+(its door). A domain has only the layers it needs. What it offers to an application is in
+`entrypoints/index.ts`; what only the other domains take, in `entrypoints/internal.ts` — exports only, never
+logic. A compound piece (`components/entityList/`, `components/recordScreen/`) keeps what is only its own
+together, a file each by what it does, its hooks included.
+
+| Folder                       | What                                                                                             | Level |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | ----- |
+| `src/domains/common/`        | The words (`frameworkCopy`), a tree of parts (`part`, `resolveParts`), `Isolated`, `Refused`     | —     |
+| `src/domains/device/`        | The browser as the client's device: a download, a notice, a preference, the network              | 2     |
+| `src/domains/observability/` | What happened and what broke, sent from a browser and from a server: optional entries            | 2     |
+| `src/domains/fields/`        | A value: `ValueControl`, files, rich text, a choice's tag, how an entity looks (`presented`)     | 3     |
+| `src/domains/relations/`     | Another record: `EntityPicker`, `EntityTags`, `RelationPicker`, where it opens                   | 3     |
+| `src/domains/actions/`       | What may be done: `Action`, `defineAction`, `CommandButton`, `ServiceButton`, what one asks      | 3     |
+| `src/domains/records/`       | One record: `RecordField`, its facts, its lines, its lists, its lifecycle, its conversation      | 3     |
+| `src/domains/lists/`         | Many: `EntityList`, `EntitySearchBar`, columns, groups, saved views, the export                  | 4     |
+| `src/domains/boards/`        | A dashboard: `Dashboard`, one period over every tile                                             | 4     |
+| `src/domains/interactions/`  | A process of the server, shared: `InteractionScreen`                                             | 4     |
+| `src/domains/views/`         | Where a screen is drawn: a view of the workspace or a page; a record in one of its views         | 4     |
+| `src/domains/screens/`       | `RecordScreen`, `ListScreen`, `AggregatesScreen` and their parts                                 | 4     |
+| `src/domains/workspace/`     | `UserWorkspace`, `entityView`, `listView`, `screenView`, `ApplicationModule`, ⌘K                 | 5     |
+| `src/domains/testing/`       | An application's browser tests: people, records by the words on screen                           | —     |
+| `src/entrypoints/`           | The package's entries: the whole, `records`, `views`, `workspace`, and the optional ones         | —     |
+| `stories/`                   | The use cases, one scenario per story, with `play`, over the package's public entry              | —     |
+| `tests/domains/`             | vitest in Node, each test beside what it tests: `<domain>/<layer>/`                              | —     |
+| `tests/browser/`             | Playwright's own runner over `./testing`, on a small whole application (`application/`)          | —     |
+| `docs/`                      | One page per component (`README.md` is the index, `documentation.md` the template), and the rest | —     |
 
 ## Hard rules (the build enforces them)
 
 - **What draws is here; what is drawn is the client's** (`@sincpro/client-framework/records` and `/react`): a
   record and its draft, a list and its groups, the text of a value, the hooks over them. A rule that a phone
   would need too is written THERE, tested with no React. Here a hook only joins what a component draws.
-- **What a use case asks of the browser is in `device/`**, an adapter of each port of the client's: a download, a
+- **What a use case asks of the browser is in `domains/device/`**, an adapter of each port of the client's: a download, a
   notice, a preference, the network. What draws uses them too, and takes the browser by itself for nothing of these.
-- **`web/record/`, `web/board/` and `web/interaction/` import no composer** (`make doctor`): a form, a board and
-  a process work outside a workspace. Nothing in `src/` imports `node:`, and @sincpro/client-framework is
-  imported by its public entries only, never a path inside it.
-- **The folders of `web/` do not climb, and nothing goes round in a circle** (`tests/architecture.test.ts`,
-  types included): `entity`, `list`, `record`, `board`, `interaction`, `workspace`, each importing only
-  the ones before it. What two of them need goes DOWN, to `web/entity/`. A piece that opens one from
-  further on — a picker's chooser is a whole list — loads it when it opens (web-ui's `lazyComponent`).
+- **No composer below a view** (`make doctor`): a form, a picker, a board and a process work outside a
+  workspace. Nothing in `src/` imports `node:`, and @sincpro/client-framework is imported by its public
+  entries only, never a path inside it.
+- **One direction** (`tests/architecture.test.ts`, types included). A domain knows only the ones below it, by
+  their `entrypoints/`; inside one, no layer knows one that stands on it. Two that need each other share
+  something below both: find it, and put it there. A piece that opens one from further on — a picker's chooser
+  is a whole list — loads it when it is drawn (web-ui's `lazyComponent`), and the test names it.
+- **A door brings its level and the ones below** (the same test): `/records` loads no list, no view and no
+  workspace, and `/views` no workspace.
 - **An assertion never silences the compiler** (eslint, in `src/`): no `as unknown as` — type what is
   built, or say in an `eslint-disable` why it cannot be. A type is imported and re-exported as one
   (`import type {…}`): with `verbatimModuleSyntax`, `import { type X }` still loads the module.
@@ -79,7 +96,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **Self-imports, no extensions.** Inside `src/`, import `@sincpro/web-framework/<path>` —
   never a relative path, never `.ts`/`.tsx` (`make doctor`).
 - **No copy in components.** Every word the framework writes comes from the copy table
-  (`frameworkCopy()`, in `web/copy.ts`); a new one goes into `ENGLISH_FRAMEWORK_COPY` and
+  (`frameworkCopy()`, in `common/infrastructure/copy.ts`); a new one goes into `ENGLISH_FRAMEWORK_COPY` and
   `SPANISH_FRAMEWORK_COPY` together. What the logic says by itself — why a save was refused — is the
   client's (`ClientCopy`), and one table installs the two. Words about the domain come from the model (`labelOf`,
   `choiceLabelOf`), never from a dictionary written here.
@@ -87,8 +104,8 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   `text-muted`), no arbitrary values, no hex. A screen that needs styling needs a web-ui piece.
 - **Client boundary.** A module with hooks or context starts with `"use client";`. Pure logic
   stays without it.
-- **Public means exported from its folder's `index.ts`**, and the root entry re-exports
-  `web/` and what it draws, the client's `./records` and `./react`.
+- **Public means exported from its domain's `entrypoints/index.ts`**: the door of its level offers it, and the
+  main entry offers them all, with what they draw, the client's `./records` and `./react`.
 
 ## Conventions
 
@@ -122,7 +139,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 
 - **web-ui's `Record.*` and `List.*` are slot trees.** A slot wrapped in a component of ours is
   not found. That is why `factsOf`/`columnsOf` return PROPS, and why a part of `RecordScreen`
-  that becomes a slot — and of `EntityList` — is a MARK the root resolves (`web/parts.tsx`), never
+  that becomes a slot — and of `EntityList` — is a MARK the root resolves (`common/services/parts.tsx`), never
   a component that draws it; do not «simplify» either into wrapper components.
 - **An `<Action>` is NOT a part: it registers.** It is a real component — wrapped, with hooks,
   under a condition — rendered in a hidden host under its scope's context, where it registers its
@@ -132,13 +149,13 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   Registration is a layout effect: nothing registers on a server render. Do not turn it into a
   part (it would lose wrapping and hooks), nor read it from `children` (same).
 - **What another bounded context adds is drawn by the root, each piece alone** (`recordPoint`,
-  `web/workspace/recordScreen/added.tsx`): blocks where `RecordScreen.Added` is — an ordinary
+  `screens/components/recordScreen/added.tsx`): blocks where `RecordScreen.Added` is — an ordinary
   component, not a mark —, `<Action>`s in a scope of their own (`RecordScreen.Added`), so an id a
   context repeats is not the screen's error. A `key` of the entity is the place: never ask the owner
   to export one.
 - **What a module publishes registers in the scope as any `<Action>`** (`PublishedActions`), and gives its
-  place to one written there with its `id`: that rule is the registry's (`entity/action/registry.ts`), never a
-  filter of who draws. ⌘K reads what the dock offers (`workspace/viewActions.ts`), not what is published.
+  place to one written there with its `id`: that rule is the registry's (`actions/components/action/registry.ts`), never a
+  filter of who draws. ⌘K reads what the dock offers (`views/services/viewActions.ts`), not what is published.
 - **A block is about the record around it, never about the screen.** A part drawn inside a record's
   screen, a screen about several (`AggregatesScreen`) or a page with only an `AggregatesProvider` reads
   `useBlocksState` / `screenPart`; one that needs a single record is a `recordPart`, and says so where
@@ -178,7 +195,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   asks for is read over what is typed; which stage it is and what comes later, over the STORED
   record — else a field leaves «Further on» under the hand that types it.
 - **How a record LOOKS is declared with `presented(entity, { option, row, card })`**
-  (`web/entity/presentation.ts`), not in `entity()`: the client cannot name a React node. Each size
+  (`fields/infrastructure/presentation.ts`), not in `entity()`: the client cannot name a React node. Each size
   answers web-ui's PROPS for it, merged over the default (`over`) — a place that draws a record
   of an entity reads `presentationOf(entity)` and applies it, or it is not «everywhere».
 - **A part's look is its record's** (`presented(issues, { parts: { runs: { tones, columns } } })`):
@@ -353,7 +370,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   many2one fits only when its entity is declared, and it resolves by the entity's `aggregate` or its
   meta already read: declare `aggregate` in `entity()` or preload the meta, or the line falls to the
   dialog.
-- **A field of a form is drawn by ONE function, `fieldByKind`** (`web/record/recordField`), over what
+- **A field of a form is drawn by ONE function, `fieldByKind`** (`records/components/recordField/`), over what
   holds it (`FieldsHolder`): a record's form and a line's dialog. What only a record has — its
   lines, a related list, a file sent apart — is `RecordField`'s. The dialog had a chain of its own
   and drew a photo as «[object Object]» in a text box, where a letter replaced it.

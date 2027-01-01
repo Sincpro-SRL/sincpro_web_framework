@@ -28,13 +28,13 @@ const RESTRICTED = [
   },
 ];
 
-/** A name has one home, the module that declares it, and one door, its folder's `index.ts`.
+/** A name has one home, the module that declares it, and one door, its domain's `entrypoints/`.
  *  A second door in between hides which module a name is, and loads it for whoever only wanted
  *  the other. */
 const ONE_DOOR = {
   selector: "ExportNamedDeclaration[declaration=null], ExportAllDeclaration",
   message:
-    "Only an `index.ts` re-exports: export it where it is declared, and import it from there.",
+    "Only a domain's `entrypoints/` re-export: export it where it is declared, and import it from there.",
 };
 
 /** An `undefined` prop is an absent prop: `icon: one.icon` says what
@@ -137,7 +137,7 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/**/index.ts"],
+    ignores: ["src/domains/*/entrypoints/*.ts", "src/entrypoints/*.ts"],
     rules: { "no-restricted-syntax": ["error", ...RESTRICTED, ONE_DOOR] },
   },
   {

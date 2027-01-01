@@ -269,7 +269,7 @@ What is not shipped yet: a memory server that speaks sincpro_framework's `Edit` 
 ## A public site with an application inside
 
 What works today: readings without the composer (`GlobalContext` + `useListing` /
-`useRecord`; `web/record/` never imports it, `make doctor`), operations without a
+`useRecord`; nothing below a view imports it, `make doctor`), operations without a
 token for anonymous reads, and modules that touch no `window` or `document` when imported, so an
 SSR framework can render them.
 

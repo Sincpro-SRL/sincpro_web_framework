@@ -20,11 +20,15 @@ export default defineConfig({
   resolve: {
     dedupe: ["react", "react-dom"],
     alias: [
+      { find: /^@sincpro\/web-framework$/, replacement: `${src}/entrypoints/index.ts` },
       {
-        find: /^@sincpro\/web-framework$/,
-        replacement: `${src}/index.ts`,
+        find: /^@sincpro\/web-framework\/(records|views|workspace|testing|telemetry|errors)$/,
+        replacement: `${src}/entrypoints/$1.ts`,
       },
-      { find: /^@sincpro\/web-framework\/react$/, replacement: `${src}/react/index.ts` },
+      {
+        find: /^@sincpro\/web-framework\/(telemetry|errors)\/server$/,
+        replacement: `${src}/entrypoints/$1Server.ts`,
+      },
       { find: /^@sincpro\/web-framework\//, replacement: `${src}/` },
     ],
   },

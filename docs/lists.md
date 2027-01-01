@@ -306,6 +306,17 @@ own: `changeMany={["receipt.number"]}`.
 A screen with its own gesture uses the hook: `useBatchEdit(invoices).run(selection, { due_date })`.
 Story 112.
 
+On a list drawn by hand it is the same gesture, its button and its window:
+
+```tsx
+const chosen = useSelection(listing);
+const changing = useChangeMany(listing, chosen, ["due_date", "payment"]);
+<List.Dock actions={changing.dock} />;
+{
+  changing.window;
+}
+```
+
 ### What a record holds, under its row
 
 ```tsx
@@ -385,6 +396,9 @@ written as a text.
 
 A page of its own names its columns: `csvOf(jsonLines, columns, region)`, where a column's `textOf`
 says how its value is written. Story 87.
+
+A list drawn by hand has it with `useListExport(listing)`: the action for its dock, or `null` when the entity
+publishes no export. Story 142.
 
 ### Reading it again every so often
 

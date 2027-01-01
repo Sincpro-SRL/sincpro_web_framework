@@ -139,18 +139,20 @@ moves to the generated one — is [ADOPTION.md](ADOPTION.md).
 
 ## Inside
 
-Three levels, one direction, and optional entries — `make doctor` keeps the arrows:
+One door per level, each with the ones below it, and the main one with them all:
 
-| Folder                | Knows                                                                            | Why apart                                                                |
-| --------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `core`                | what a value and a record read as, forms, lines, the trail, `explain`, the cache | plain logic, tested in Node in milliseconds                              |
-| `react`               | `useListing`, `useRecord`, `useRelated`, `useSummaryOf`…, the provider           | state that draws nothing: usable without `EntityList`                    |
-| `web/list`            | a collection: `EntityList`, `EntitySearchBar`, `columnsOf`                       | N records, any size                                                      |
-| `web/record`          | one record: `RecordField`, `factsOf`, `RelatedList`, `EntityPicker`, `cardOf`    | works outside a workspace (no composer)                                  |
-| `web/workspace`       | the composer: `entityView`, `openIn`, `RelatedRecord`, `<UserWorkspace>`         | where it opens, the application context                                  |
-| `telemetry`, `errors` | `browserTracer`, `glitchtipReporter`: built from the application's settings      | optional peers, loaded after the first render; nothing else imports them |
-| `telemetry/server`    | `registerServerTracing`, `configureServerProcess`: a server's use cases traced   | optional peers too; Node only — a browser never loads it                 |
-| `errors/server`       | `registerServerErrors`, `serverReporter`, `reportRequestError`: to GlitchTip     | optional peer `@sentry/core`; a browser never loads it                   |
+| Import from                        | Level            | What it gives                                                                          | It does not load      |
+| ---------------------------------- | ---------------- | -------------------------------------------------------------------------------------- | --------------------- |
+| `@sincpro/client-framework/react`  | 2 and 3, undrawn | `useRecord`, `useListing`, `useServiceCommand`: the state, for a drawing of one's own  | web-ui nor any design |
+| `@sincpro/web-framework/records`   | 3 · Records      | `RecordField`, `EntityPicker`, `Action`, `CommandButton`, `factsOf`, `RelatedList`     | a view or a workspace |
+| `@sincpro/web-framework/views`     | 4 · Views        | `EntityList`, `RecordScreen`, `ListScreen`, `Dashboard`, `InteractionScreen`           | a workspace           |
+| `@sincpro/web-framework/workspace` | 5 · Modules      | `UserWorkspace`, `entityView`, `listView`, `screenView`, `ApplicationModule`           | —                     |
+| `@sincpro/web-framework`           | all              | The same, and the client's `./records` and `./react`                                   | —                     |
+| `…/telemetry`, `…/errors`          | optional         | `browserTracer`, `glitchtipReporter`; `/server`, a server's, never loaded by a browser | until they are asked  |
+| `…/testing`                        | optional         | Browser tests, as what a person does ([browser tests](browser-testing.md))             | anything that draws   |
+
+The folders are the same domains (`src/domains/`), each with its layers and its door;
+`tests/architecture.test.ts` keeps who knows whom ([AGENTS.md](../AGENTS.md)).
 
 Screens import from `@sincpro/web-framework`. What every platform shares — the transport,
 `entity()`, model definitions, `Feature` and `ApplicationService`, the generated client — is
