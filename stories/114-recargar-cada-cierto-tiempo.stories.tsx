@@ -93,7 +93,7 @@ function TodaysBoard() {
     <Dashboard
       title="Cobranza"
       autoReload={{ seconds: 1 }}
-      stats={
+      metrics={
         <Dashboard.Count
           entity={cobros}
           label="Aprobados"

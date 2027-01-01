@@ -5,7 +5,7 @@
  * — figures, charts —, each saying in its own place whether it is reading, ready or refused.
  *
  *     <Dashboard title="Ventas y cobros" periods={PERIODS}
- *       stats={<>
+ *       metrics={<>
  *         <Dashboard.Count entity={invoices} over="invoice_date" label="Facturas emitidas" />
  *         <Dashboard.Count entity={payments} over="sent_on" label="Pagos recibidos" />
  *       </>}>
@@ -193,7 +193,7 @@ export type DashboardProps = {
    */
   autoReload?: AutoReload | undefined;
   /** The headline figures: `Dashboard.Count`s, read before the tiles. */
-  stats?: ReactNode;
+  metrics?: ReactNode;
   /** The tiles: `Dashboard.Chart`, or a web-ui `BoardTile` the screen reads itself. */
   children: ReactNode;
 };
@@ -207,7 +207,7 @@ export function Dashboard({
   period: controlled,
   onPeriodChange,
   autoReload,
-  stats,
+  metrics,
   children,
 }: DashboardProps) {
   const reloading = useAutoReload(autoReload);
@@ -246,7 +246,7 @@ export function Dashboard({
               </>
             )
           }
-          metrics={stats === undefined ? undefined : <BoardStats>{stats}</BoardStats>}
+          metrics={metrics === undefined ? undefined : <BoardStats>{metrics}</BoardStats>}
         >
           {children}
         </Board>

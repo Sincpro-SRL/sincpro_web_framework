@@ -70,7 +70,7 @@ function Tablero({ preguntas }: { preguntas: Pregunta[] }) {
         title="Ventas y cobros"
         description="lo facturado y lo cobrado en el período"
         periods={PERIODOS}
-        stats={
+        metrics={
           <>
             <Dashboard.Count
               entity={facturas}
