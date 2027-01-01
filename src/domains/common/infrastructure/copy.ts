@@ -50,9 +50,6 @@ export type FrameworkCopy = ClientCopy & {
     reorderElsewhere: string;
     /** A group whose record the caller may not read: it is counted, and it has no name. */
     noAccess: string;
-    /** More groups than shown: narrow the set instead of scrolling them.
-     *  @deprecated The groups are paged («Ver N grupos más», web-ui's); nothing says this now. */
-    groupsCapped: (shown: number) => string;
     /** «12 groups · 187 records»: what the grouping split. */
     groups: (groups: number, records: number) => string;
     /** The foot adds up the rows in hand, and they are not the whole set. */
@@ -309,7 +306,6 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
     reorderElsewhere: "A row only moves among the rows of its own group.",
     noAccess: "No access",
-    groupsCapped: (shown) => `The first ${shown} groups. Narrow the search to see the rest.`,
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "group" : "groups"} · ${records} ${records === 1 ? "record" : "records"}`,
     pageTotals: "Totals of this page",
@@ -447,8 +443,6 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
       `El servidor ignoró una condición sobre ${fields.join(", ")}: la lista muestra más de lo pedido.`,
     reorderElsewhere: "Una fila solo se mueve entre las de su mismo grupo.",
     noAccess: "Sin acceso",
-    groupsCapped: (shown) =>
-      `Los primeros ${shown} grupos. Acotá la búsqueda para ver el resto.`,
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "grupo" : "grupos"} · ${records} ${records === 1 ? "registro" : "registros"}`,
     pageTotals: "Totales de esta página",
@@ -628,8 +622,6 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
       `Se muestran los primeros ${shown}. Refina la búsqueda para ver el resto.`,
     branchCapped:
       "Una de las filas abiertas tiene más de las que caben aquí: busca el resto.",
-    groupsCapped: (shown) =>
-      `Los primeros ${shown} grupos. Acota la búsqueda para ver el resto.`,
   },
   record: {
     ...SPANISH_FRAMEWORK_COPY.record,
