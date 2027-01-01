@@ -4,7 +4,6 @@ import {
   EntityTags,
   entityView,
   ListScreen,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import { Field } from "@sincpro/web-ui";
@@ -59,7 +58,7 @@ function Asignar() {
 }
 
 function Clientes() {
-  return <ListScreen listing={useListing(clientes)} />;
+  return <ListScreen entity={clientes} />;
 }
 
 function App() {

@@ -6,7 +6,7 @@ import {
   TransportError,
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { GlobalContext, Wizard } from "@sincpro/web-framework";
+import { GlobalContext, useRecord, Wizard } from "@sincpro/web-framework";
 import { ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -19,6 +19,7 @@ import {
   clienteMeta,
   CLIENTES,
   clientes,
+  type Factura,
   facturaMeta,
   FACTURAS,
   facturas,
@@ -38,6 +39,28 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+/** A new invoice, filled in steps. The screen holds it: the wizard only draws it. */
+function FacturaNueva({ onDone }: { onDone: (factura: Factura) => void }) {
+  const factura = useRecord(facturas.record, { new: {} });
+  return (
+    <Wizard record={factura} onDone={onDone}>
+      <Wizard.Step
+        id="cliente"
+        title="Cliente"
+        description="A quién se le factura y cuándo."
+        fields={["customer_id", "invoice_date"]}
+      />
+      <Wizard.Step
+        id="cobro"
+        title="Cobro"
+        description="Cómo va a pagar."
+        fields={["payment", "card_reference"]}
+        nextLabel="Registrar factura"
+      />
+    </Wizard>
+  );
+}
+
 function Asistente() {
   const transport = useMemo(() => {
     const servidor = servidorVentas();
@@ -49,7 +72,6 @@ function Asistente() {
   }, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   const [registrada, setRegistrada] = useState<string | null>(null);
-  const nueva = useMemo(() => facturas.newRef(), []);
   return (
     <GlobalContext
       operations={operations}
@@ -58,27 +80,7 @@ function Asistente() {
       metas={{ [facturas.key]: facturaMeta, [clientes.key]: clienteMeta }}
     >
       {registrada === null ? (
-        <Wizard
-          entity={facturas}
-          resource={nueva}
-          onDone={(created: unknown) =>
-            setRegistrada(String((created as AnyRecord)["number"]))
-          }
-        >
-          <Wizard.Step
-            id="cliente"
-            title="Cliente"
-            description="A quién se le factura y cuándo."
-            fields={["customer_id", "invoice_date"]}
-          />
-          <Wizard.Step
-            id="cobro"
-            title="Cobro"
-            description="Cómo va a pagar."
-            fields={["payment", "card_reference"]}
-            nextLabel="Registrar factura"
-          />
-        </Wizard>
+        <FacturaNueva onDone={({ number }) => setRegistrada(number)} />
       ) : (
         <p>{`Se registró la factura ${registrada}`}</p>
       )}
@@ -146,21 +148,24 @@ export const LoQueElServidorRechazaVuelveASuPaso: Story = {
   },
 };
 
+function FacturaPorCorregir({ id }: { id: string }) {
+  const factura = useRecord(facturas.record, id);
+  return (
+    <Wizard record={factura}>
+      <Wizard.Step id="lines" title="Detalle" fields={["lines"]} />
+      <Wizard.Step id="check" title="Revisar" nextLabel="Guardar factura">
+        <p>Revisa los cambios.</p>
+      </Wizard.Step>
+    </Wizard>
+  );
+}
+
 export const CorregirUnaLinea: Story = {
   render: () => {
     const draft = FACTURAS.find((f) => f.state === "draft" && f.lines.cursor === null)!;
     return (
       <ToastProvider>
-        <EscenarioRest>
-          {() => (
-            <Wizard entity={facturas} resource={draft.number}>
-              <Wizard.Step id="lines" title="Detalle" fields={["lines"]} />
-              <Wizard.Step id="check" title="Revisar" nextLabel="Guardar factura">
-                <p>Revisa los cambios.</p>
-              </Wizard.Step>
-            </Wizard>
-          )}
-        </EscenarioRest>
+        <EscenarioRest>{() => <FacturaPorCorregir id={draft.number} />}</EscenarioRest>
       </ToastProvider>
     );
   },
@@ -250,11 +255,31 @@ function servidorDeCobros() {
   );
 }
 
+function CobroPorPasos({
+  id,
+  onDone,
+}: {
+  id: string | undefined;
+  onDone: (cobro: AnyRecord) => void;
+}) {
+  const cobro = useRecord(cobros.record, id ?? { new: {} });
+  return (
+    <Wizard record={cobro} onDone={onDone}>
+      <Wizard.Step id="cliente" title="Cliente" fields={["cliente"]} />
+      <Wizard.Step
+        id="recibo"
+        title="Recibo"
+        fields={["recibo"]}
+        nextLabel="Registrar cobro"
+      />
+    </Wizard>
+  );
+}
+
 function AsistenteDeCobro({ id }: { id?: string }) {
   const transport = useMemo(servidorDeCobros, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
   const [registrado, setRegistrado] = useState<AnyRecord | null>(null);
-  const nuevo = useMemo(() => cobros.newRef(), []);
   return (
     <GlobalContext
       operations={operations}
@@ -264,19 +289,7 @@ function AsistenteDeCobro({ id }: { id?: string }) {
       metas={{ [cobros.key]: cobroMeta, [clientes.key]: clienteMeta }}
     >
       {registrado === null ? (
-        <Wizard
-          entity={cobros}
-          resource={id ?? nuevo}
-          onDone={(created) => setRegistrado(created as AnyRecord)}
-        >
-          <Wizard.Step id="cliente" title="Cliente" fields={["cliente"]} />
-          <Wizard.Step
-            id="recibo"
-            title="Recibo"
-            fields={["recibo"]}
-            nextLabel="Registrar cobro"
-          />
-        </Wizard>
+        <CobroPorPasos id={id} onDone={setRegistrado} />
       ) : (
         <p>{`Registrado: ${JSON.stringify(registrado)}`}</p>
       )}

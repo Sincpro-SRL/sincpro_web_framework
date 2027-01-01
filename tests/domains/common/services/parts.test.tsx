@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { EntityList, RecordScreen } from "@sincpro/web-framework";
+import { CollectionList, RecordScreen } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
@@ -16,7 +16,7 @@ test("a part written where no root resolves it says so, instead of drawing nothi
     /RecordScreen\.Audit is drawn by its root/,
   );
   assert.throws(
-    () => renderToString(<EntityList.Pager />),
-    /EntityList\.Pager is drawn by its root/,
+    () => renderToString(<CollectionList.Pager />),
+    /CollectionList\.Pager is drawn by its root/,
   );
 });

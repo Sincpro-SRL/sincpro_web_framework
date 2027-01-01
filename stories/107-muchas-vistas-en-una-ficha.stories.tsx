@@ -3,7 +3,7 @@ import {
   EntityList,
   entityView,
   RecordScreen,
-  useListing,
+  useCollection,
   UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
@@ -71,7 +71,8 @@ function Pagos() {
   );
   return (
     <EntityList
-      listing={useListing(cobros, { criteria })}
+      entity={cobros}
+      collection={useCollection(cobros.collection, { criteria })}
       embedded
       search={false}
       columns={["detalle", "estado", "total"]}
@@ -82,7 +83,7 @@ function Pagos() {
 function Cuotas() {
   return (
     <EntityList
-      listing={useListing(mensualidades)}
+      entity={mensualidades}
       embedded
       search={false}
       columns={["mes", "estado", "monto"]}

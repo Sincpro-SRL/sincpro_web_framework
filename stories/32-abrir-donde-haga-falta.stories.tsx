@@ -1,5 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { EntityList, entityView, useListing, UserWorkspace } from "@sincpro/web-framework";
+import { EntityList, entityView, useCollection, UserWorkspace } from "@sincpro/web-framework";
 import type { OpenTarget } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -129,12 +129,13 @@ export const DesdeUnOne2many: Story = {
 };
 
 function Restringida() {
-  const listing = useListing(facturas, { pageSize: 5 });
+  const collection = useCollection(facturas.collection, { pageSize: 5 });
   const [abierto, setAbierto] = useState("");
   return (
     <div className="grid gap-2">
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         search={false}
         columns={["number", "customer_name"]}
         openTargets={["side"]}

@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * A dashboard: ONE period chosen above everything, and every tile reading its own entity over it
+ * A dashboard: ONE period chosen above everything, and every tile reading its own collection over it
  * — figures, charts —, each saying in its own place whether it is reading, ready or refused.
  *
  *     <Dashboard title="Ventas y cobros" periods={PERIODS}
  *       metrics={<>
- *         <Dashboard.Count entity={invoices} over="invoice_date" label="Facturas emitidas" />
- *         <Dashboard.Count entity={payments} over="sent_on" label="Pagos recibidos" />
+ *         <Dashboard.Count from={invoices} over="invoice_date" label="Facturas emitidas" />
+ *         <Dashboard.Count from={payments} over="sent_on" label="Pagos recibidos" />
  *       </>}>
- *       <Dashboard.Chart entity={invoices} over="invoice_date" title="Facturas por mes"
+ *       <Dashboard.Chart from={invoices} over="invoice_date" title="Facturas por mes"
  *         rows={{ field: "invoice_date", grain: "month" }} columns={{ field: "state" }} />
  *     </Dashboard>
  *
@@ -17,22 +17,22 @@
  * one filter row that scopes EVERY tile, one state per tile — is what every board wrote by hand,
  * N readings that each built its own cut and mapped its own status (#30). Here the root holds the
  * period and gives it to its parts by context; a tile names the field the period cuts on (`over`,
- * each entity has its own date), and its reading ANDs that cut under its own criteria. A tile
+ * each has its own date), and its reading ANDs that cut under its own criteria. A tile
  * that names no `over` is not cut — said in code, never by accident. What a tile reads is counted
- * and summed by the SERVER (`useListing`'s count, `usePivot`): never a page folded here.
+ * and summed by whoever has the rows — a server, a file, rows in hand —: never a page folded here.
  *
- * Three levels, as every root here: the root and its parts; the hooks (`useBoardListing`,
+ * Three levels, as every root here: the root and its parts; the hooks (`useBoardCollection`,
  * `useBoardPeriod`, `boardStateOf`) for a tile of the application's own — a table, a list, a
  * map — inside the same board; and web-ui's `Board` below them, for a board with no period.
  */
 
+import { isDay } from "@sincpro/client-framework";
 import {
-  isDay,
-  type OperationsWith,
-  type Records,
-  type RecordsWith,
-} from "@sincpro/client-framework";
-import { type Listing, ReadingsBoundary, useListing } from "@sincpro/client-framework/react";
+  type Collection,
+  type CollectionFrom,
+  ReadingsBoundary,
+  useCollection,
+} from "@sincpro/client-framework/react";
 import type { GroupLevel } from "@sincpro/client-framework/records";
 import { explain } from "@sincpro/client-framework/records";
 import {
@@ -42,13 +42,13 @@ import {
   merge,
   type Period,
 } from "@sincpro/criteria";
-import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   type AutoReload,
   AutoReloadControl,
   useAutoReload,
   useFoldedPivot,
-} from "@sincpro/web-framework/domains/lists/entrypoints";
+} from "@sincpro/web-framework/domains/collections/entrypoints";
+import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   Board,
   BoardStat,
@@ -119,16 +119,13 @@ export type BoardReadingOptions<T> = {
 };
 
 /**
- * A listing of `entity` as a board tile reads it: one row a page (the count and the question are
+ * A collection of `entity` as a board tile reads it: one row a page (the count and the question are
  * what a tile wants), cut by the board's period over `over`.
  */
-export function useBoardListing<
-  T extends AnyRecord,
-  Operations extends OperationsWith<"search"> = OperationsWith<"search">,
->(
-  entity: Records<T, Operations>,
+export function useBoardCollection<T extends AnyRecord>(
+  from: CollectionFrom<T>,
   { over, criteria }: BoardReadingOptions<T> = {},
-): Listing<T, Operations> {
+): Collection<T> {
   const period = useBoardPeriod();
   const cut: Criteria<T> | undefined =
     period === null || over === undefined
@@ -136,7 +133,7 @@ export function useBoardListing<
       : { selection: periodCut<T>(period, over) };
   const asked =
     cut === undefined ? criteria : criteria === undefined ? cut : merge<T>(criteria, cut);
-  return useListing(entity, {
+  return useCollection(from, {
     pageSize: 1,
     criteria: asked,
   });
@@ -265,7 +262,8 @@ type TileLook = { icon?: LucideIcon; hint?: ReactNode };
 /** What a `<Dashboard.Count>` takes: what is counted, and how the figure reads. */
 export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
   TileLook & {
-    entity: RecordsWith<"search", T>;
+    /** What is counted: a collection, rows, or whatever answers for them. */
+    from: CollectionFrom<T>;
     label: string;
     /** The one figure the board leads with. */
     hero?: boolean;
@@ -273,9 +271,9 @@ export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
     tone?: Tone;
   };
 
-/** A headline figure: how many records of `entity` the period holds, counted by the server. */
+/** A headline figure: how many the period holds, counted by whoever has them. */
 function Count<T extends AnyRecord>({
-  entity,
+  from,
   over,
   criteria,
   label,
@@ -284,20 +282,20 @@ function Count<T extends AnyRecord>({
   hero,
   tone,
 }: DashboardCountProps<T>) {
-  const listing = useBoardListing(entity, {
+  const collection = useBoardCollection(from, {
     over,
     criteria,
   });
-  const again = useReadingAgain(listing.status, listing.question);
+  const again = useReadingAgain(collection.status, collection.question);
   const state = boardStateOf(
-    again ? { ...listing, status: "ready" } : listing,
-    listing.reload,
+    again ? { ...collection, status: "ready" } : collection,
+    collection.reload,
   );
   return (
     <BoardStat
       label={label}
       state={state}
-      value={listing.count?.value}
+      value={collection.count?.value}
       icon={icon}
       hint={hint ?? undefined}
       hero={hero}
@@ -309,7 +307,8 @@ function Count<T extends AnyRecord>({
 /** What a `<Dashboard.Chart>` takes: what is crossed by what, and how it is drawn. */
 export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
   TileLook & {
-    entity: RecordsWith<"search", T>;
+    /** What is crossed: a collection, rows, or whatever answers for them. */
+    from: CollectionFrom<T>;
     title: string;
     description?: ReactNode;
     rows: GroupLevel;
@@ -325,7 +324,7 @@ export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
  * or added up by `measure`, by the server over the board's period.
  */
 function ChartTile<T extends AnyRecord>({
-  entity,
+  from,
   over,
   criteria,
   title,
@@ -338,20 +337,20 @@ function ChartTile<T extends AnyRecord>({
   kind,
   span,
 }: DashboardChartProps<T>) {
-  const listing = useBoardListing(entity, {
+  const collection = useBoardCollection(from, {
     over,
     criteria,
   });
-  const { status, error, reload, pivot } = useFoldedPivot(listing, {
+  const { status, error, reload, pivot } = useFoldedPivot(collection, {
     rows,
     columns,
     measures: measure === undefined ? [] : [measure],
   });
-  const again = useReadingAgain(status, listing.question);
-  // The listing refused is the tile refused: the crossing never asks then.
+  const again = useReadingAgain(status, collection.question);
+  // The collection refused is the tile refused: the crossing never asks then.
   const state =
-    listing.status === "failed"
-      ? boardStateOf(listing, listing.reload)
+    collection.status === "failed"
+      ? boardStateOf(collection, collection.reload)
       : boardStateOf({ status: again ? "ready" : status, error }, reload);
   const data = useMemo(
     () =>

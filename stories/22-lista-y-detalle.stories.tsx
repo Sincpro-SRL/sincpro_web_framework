@@ -5,7 +5,6 @@ import {
   factsOf,
   ListScreen,
   useFollowed,
-  useListing,
   useRecord,
   UserWorkspace,
 } from "@sincpro/web-framework";
@@ -37,7 +36,8 @@ const DETALLE: ResourceRef = { domain: "ventas", kind: "detalle" };
 function Facturas({ api }: ViewProps) {
   return (
     <ListScreen
-      listing={useListing(facturas, { pageSize: 10 })}
+      entity={facturas}
+      pageSize={10}
       selectable
       create={false}
       columns={["number", "customer", "state", "amount_total"]}
@@ -55,7 +55,7 @@ function Facturas({ api }: ViewProps) {
 }
 
 function Ficha({ id }: { id: string }) {
-  const factura = useRecord(facturas, id);
+  const factura = useRecord(facturas.record, id);
   if (factura.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
     <Record

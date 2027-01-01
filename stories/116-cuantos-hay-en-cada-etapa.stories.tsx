@@ -7,7 +7,6 @@ import {
   ListScreen,
   NextStageTag,
   RecordScreen,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -41,8 +40,8 @@ type Story = StoryObj;
 function Etapa({ row }: { row: Importacion }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      <ChoiceTag entity={importaciones} field="state" value={row.state} />
-      <NextStageTag entity={importaciones} record={row} />
+      <ChoiceTag of={importaciones} field="state" value={row.state} />
+      <NextStageTag of={importaciones} record={row} />
     </span>
   );
 }
@@ -50,7 +49,7 @@ function Etapa({ row }: { row: Importacion }) {
 /** The list: how many wait in each stage over the rows, and the same set as a board. */
 function Importaciones() {
   return (
-    <ListScreen listing={useListing(importaciones)} views={["table", "rows", "board"]}>
+    <ListScreen entity={importaciones} views={["table", "rows", "board"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages />
       </ListScreen.Metrics>
@@ -62,7 +61,7 @@ function Importaciones() {
 /** The same figures with what they add up to: how many, and how much. */
 function ImportacionesConSuValor() {
   return (
-    <ListScreen listing={useListing(importaciones)}>
+    <ListScreen entity={importaciones}>
       <ListScreen.Metrics>
         <ListScreen.Stages sums={["value"]} />
       </ListScreen.Metrics>
@@ -81,14 +80,14 @@ function UnaImportacion() {
           label="Pasar a la siguiente"
           icon={ArrowRight}
           primary
-          command={importaciones.operations.commands.avanzar}
+          command={importaciones.record.commands.avanzar}
           when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
         />
         <Action<Importacion>
           id="anular"
           label="Anular"
           icon={Ban}
-          command={importaciones.operations.commands.anular}
+          command={importaciones.record.commands.anular}
           when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
         />
       </RecordScreen.Actions>
@@ -104,7 +103,7 @@ const PASAR = (
       label="Pasar a la siguiente"
       icon={ArrowRight}
       primary
-      command={importaciones.operations.commands.avanzar}
+      command={importaciones.record.commands.avanzar}
     />
   </RecordScreen.Actions>
 );
@@ -162,7 +161,7 @@ function FichaSinRail() {
 /** The way written alone, with no `Metrics` around it: it adds itself to the list. */
 function ImportacionesConSuCamino() {
   return (
-    <ListScreen listing={useListing(importaciones, { pageSize: 50 })}>
+    <ListScreen entity={importaciones} pageSize={50}>
       <ListScreen.Stages />
     </ListScreen>
   );

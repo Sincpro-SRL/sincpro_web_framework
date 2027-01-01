@@ -1,9 +1,7 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
-import { useEntityFor, useGlobalContextIfAny } from "@sincpro/client-framework/react";
+import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
-  entityFor,
   fieldMetaOf,
   type FieldName,
   holdsRichText,
@@ -18,17 +16,22 @@ import {
   viewOf,
 } from "@sincpro/client-framework/records";
 import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
+import { columnsOf } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   type ChoiceTones,
+  lookOf,
   type PartLook,
-  presentationOf,
+  type RecordLook,
   RichTextFact,
   tonesOver,
 } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { partLookOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
-import { columnsOf } from "@sincpro/web-framework/domains/lists/entrypoints";
 import { PointedRecord } from "@sincpro/web-framework/domains/records/components/PointedRecord";
+import {
+  targetFor,
+  useTarget,
+} from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import { type DockAction, List, type RowAction, type SheetField } from "@sincpro/web-ui";
 import { type ReactNode, useState } from "react";
 
@@ -97,8 +100,7 @@ export function factsOf<T extends AnyRecord>(
 
 /**
  * A many2one read as a fact: the record it points at, as a link that opens it where the view says
- * — when the application declared its entity. Of an entity nobody declared, it is the text it
- * always was.
+ * — when the application declared what it points at. Otherwise it is the text it always was.
  *
  * Context: a fact a person read as «Globex Bolivia» led nowhere, so an application wrote its own
  * link for «this payment's member», or misused a smart button for it. A component inside the
@@ -117,13 +119,13 @@ function RelationFact({
   relation: RelationField;
   locale: string | undefined;
 }) {
-  const target = useEntityFor(aggregate);
+  const target = useTarget(aggregate);
   const id = valueAt(meta, record, key);
   if (target === undefined || !isKeyValue(id))
     return <>{textOf(meta, name, valueAt(meta, record, name), locale) ?? EMPTY}</>;
   return (
     <PointedRecord
-      target={target}
+      from={target}
       id={String(id)}
       meta={meta}
       locale={locale}
@@ -140,36 +142,33 @@ export function countOf(record: AnyRecord, name: string): number {
 }
 
 /**
- * How the rows of `name` look, layer over layer: the related entity's own presentation (when the
- * relation points at a declared one), the parts the record's entity declared
- * (`presented(issues, { parts: { runs: … } })`), and what the screen passes — each over the one
- * before, so a screen changes one colour and keeps the rest.
+ * How the rows of `name` look, layer over layer: as what the relation points at was presented (when
+ * the application declared it), the parts the record's own look says (`RecordLook.parts`), and what
+ * the screen passes — each over the one before, so a screen changes one colour and keeps the rest.
  *
- * The record's entity is the one given, or the provider's entity of the model's aggregate.
+ * The record's look is the one given, over the one of what the application declared for it.
  */
 export function usePartLook<T extends AnyRecord>(
   meta: Meta | null | undefined,
   name: string,
   own: {
-    entity?: Records | undefined;
+    look?: RecordLook<AnyRecord> | undefined;
     columns?: readonly string[] | undefined;
     tones?: ChoiceTones<T> | undefined;
   },
 ): PartLook<T> {
   const framework = useGlobalContextIfAny();
-  const find = (target: string | undefined) =>
-    target === undefined || framework === null
-      ? undefined
-      : entityFor(framework.entities, target, framework.metas.get);
-  const declared = partLookOf(own.entity ?? find(meta?.aggregate), name);
+  const lookFor = (target: string | undefined) =>
+    target === undefined || target === "" || framework === null
+      ? {}
+      : lookOf(targetFor(framework, target));
+  const declared = partLookOf(lookFor(meta?.aggregate), name);
+  const said = partLookOf(own.look ?? {}, name);
   const relation = relationFieldOf(meta, name);
-  const related = relation?.many === true ? find(relation.target) : undefined;
-  const itself = related === undefined ? {} : presentationOf(related);
-  const columns = own.columns ?? declared.columns ?? itself.columns;
-  const tones = tonesOver<T>(itself.tones, declared.tones, own.tones);
+  const itself = lookFor(relation?.many === true ? relation.target : undefined);
   return {
-    columns,
-    tones,
+    columns: own.columns ?? said.columns ?? declared.columns ?? itself.columns,
+    tones: tonesOver<T>(itself.tones, declared.tones, said.tones, own.tones),
   };
 }
 
@@ -184,11 +183,10 @@ export type RecordLinesProps<T extends AnyRecord> = {
   meta: Meta | null | undefined;
   /** Which of its relations. */
   name: string;
-  /** The record's entity, whose presentation says how these rows look (`parts`). Without it,
-   *  the provider's entity of the model's aggregate. */
-  entity?: Records | undefined;
+  /** How the record looks, whose `parts` say how these rows do: over what was declared for it. */
+  look?: RecordLook<AnyRecord> | undefined;
   /** The fields of a part shown, in this order. Without it, the ones declared for them
-   *  (`presented(entity, { parts })`), or the model's. */
+   *  (`RecordLook.parts`), or the structure's. */
   columns?: readonly FieldName<T>[];
   /** The cells that are not plain text, by field name. */
   cells?: Readonly<Partial<Record<FieldName<T>, (row: T) => ReactNode>>>;
@@ -213,7 +211,7 @@ export type RecordLinesProps<T extends AnyRecord> = {
  * «se muestran 50 de 1000» — instead of drawing 50 as if they were all.
  *
  * A choice of a row — a run's state, a member's role — is a tag in the colour declared ONCE
- * with the record's entity (`presented(issues, { parts: { runs: { tones } } })`); `tones` here
+ * in the record's look (`{ parts: { runs: { tones } } }`); `tones` here
  * changes it for this screen, value by value.
  *
  * `rowActions` acts on a part from its row — a group's member, a project's share — with a
@@ -236,7 +234,7 @@ export function RecordLines<T extends AnyRecord>({
   record,
   meta,
   name,
-  entity,
+  look: own,
   columns,
   cells,
   tones,
@@ -245,7 +243,7 @@ export function RecordLines<T extends AnyRecord>({
   rowActions,
   selectionActions,
 }: RecordLinesProps<T>) {
-  const look = usePartLook<T>(meta, name, { entity, columns, tones });
+  const look = usePartLook<T>(meta, name, { look: own, columns, tones });
   const related = relatedOf<T>(valueAt(meta, record, name));
   const field = fieldMetaOf(meta, name);
   const definition = field?.definition ?? describeRows(related.items);

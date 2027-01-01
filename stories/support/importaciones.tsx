@@ -138,9 +138,9 @@ export const importaciones = presented(rutas, {
   card: (one) => ({
     subtitle: one.supplier,
     meta: one.country,
-    tags: <NextStageTag entity={importaciones} record={one} />,
+    tags: <NextStageTag of={importaciones} record={one} />,
   }),
-  row: (one) => ({ tags: <NextStageTag entity={importaciones} record={one} /> }),
+  row: (one) => ({ tags: <NextStageTag of={importaciones} record={one} /> }),
 });
 
 const PROVEEDORES = [

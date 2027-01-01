@@ -38,7 +38,7 @@ function SusFacturas() {
     () => ({ field: "customer_id", operator: "=", value: record.id }) as const,
     [record.id],
   );
-  const cuantas = useCount(facturas, { selection: suyas });
+  const cuantas = useCount(facturas.collection, { selection: suyas });
   return (
     <SmartButton
       icon={FileText}

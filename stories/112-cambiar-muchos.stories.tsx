@@ -4,7 +4,7 @@ import {
   type AskField,
   EntityList,
   type FieldControl,
-  useListing,
+  useCollection,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -40,7 +40,7 @@ const COLUMNAS = [
 const CAMPOS: readonly AskField[] = ["notes", "due_date", "payment", "urgent"];
 
 function Facturas({ campos }: { campos: readonly AskField[] }) {
-  return <EntityList listing={useListing(facturas)} columns={COLUMNAS} changeMany={campos} />;
+  return <EntityList entity={facturas} columns={COLUMNAS} changeMany={campos} />;
 }
 
 function Ventas({
@@ -175,10 +175,11 @@ const cobroMeta = defineMeta({
 const cobros = restEntity("caja:cobro", { list: "/cobros", edit: "PUT /cobros/{id}" });
 
 function Cobros() {
-  const listing = useListing(cobros);
+  const collection = useCollection(cobros.collection);
   return (
     <EntityList
-      listing={listing}
+      entity={cobros}
+      collection={collection}
       columns={["id", "recibo.numero", "recibo.banco"]}
       changeMany={["recibo.numero"]}
     />

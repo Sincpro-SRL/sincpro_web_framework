@@ -89,7 +89,7 @@ const ConUnaAccion = () => (
         id="levantar"
         label="Levantar observación"
         primary
-        command={socios.operations.commands.levantar}
+        command={socios.record.commands.levantar}
       />
     </RecordScreen.Actions>
     <RecordScreen.Rail />
@@ -107,7 +107,7 @@ const Observable = () => (
         id="observar"
         label="Observar"
         primary
-        command={socios.operations.commands.observar}
+        command={socios.record.commands.observar}
       />
     </RecordScreen.Actions>
     <RecordScreen.Rail />
@@ -126,7 +126,7 @@ const SuPropioBloque = () => (
           <Action
             id="restablecer"
             label="Restablecer contraseña"
-            command={cuentas.operations.commands.restablecer}
+            command={cuentas.record.commands.restablecer}
           />
         </RecordScreen.BlockActions>
         <RecordScreen.Fields names={["usuario", "clave"]} />
@@ -395,7 +395,7 @@ let sinServicio = false;
 const OTRO_SOCIO = "JPM00145";
 
 function UnSocio({ id }: { id: string }) {
-  const socio = useRecord(socios, id);
+  const socio = useRecord(socios.record, id);
   if (socio.status === "loading") return <Skeleton rows={3} label="Cargando el socio" />;
   if (socio.status === "failed")
     return <Refused error={socio.error} onRetry={socio.reload} />;

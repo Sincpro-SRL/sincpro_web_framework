@@ -12,7 +12,7 @@ import {
   RecordScreen,
   screenView,
   useActions,
-  useListing,
+  useCollection,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button, type ViewStyle, ViewStyleProvider } from "@sincpro/web-ui";
@@ -52,7 +52,7 @@ const LAS_DOS: Expression<Factura> = {
 const publicar = defineAction<Factura>(facturas, {
   id: "contabilidad.publicar",
   label: "Publicar",
-  command: facturas.operations.commands.confirmar,
+  command: facturas.record.commands.confirmar,
   when: { field: "state", operator: "=", value: "draft" },
   primary: true,
   hint: "Entra al libro de ventas",
@@ -63,7 +63,7 @@ const publicar = defineAction<Factura>(facturas, {
 const anular = defineAction<Factura>(facturas, {
   id: "contabilidad.anular",
   label: "Anular en el libro…",
-  command: facturas.operations.commands.anular,
+  command: facturas.record.commands.anular,
   when: (factura) => factura.state === "draft" || factura.state === "posted",
   destructive: true,
   look: {
@@ -80,13 +80,13 @@ const contabilidad: ApplicationModule = {
 
 // What it is drawn with is the web's, checked where it is written.
 // @ts-expect-error a look has no `icno`
-defineAction<Factura>(facturas, { id: "contabilidad.mal", label: "Mal", command: facturas.operations.commands.anular, look: { icno: BookX } }); // prettier-ignore
+defineAction<Factura>(facturas, { id: "contabilidad.mal", label: "Mal", command: facturas.record.commands.anular, look: { icno: BookX } }); // prettier-ignore
 
 /* ── La aplicación: Ventas, con su ficha o la del framework, y quien publica ───────────────── */
 
 const Facturas = () => (
   <ListScreen
-    listing={useListing(facturas)}
+    entity={facturas}
     columns={["number", "customer_name", "state", "amount_total"]}
   />
 );
@@ -317,7 +317,7 @@ const FichaQueLaDiceASuManera = () => (
         label="Publicar y avisar al cliente"
         primary
         when={(factura) => factura.state === "draft"}
-        command={facturas.operations.commands.confirmar}
+        command={facturas.record.commands.confirmar}
       />
     </RecordScreen.Actions>
   </RecordScreen>
@@ -351,18 +351,18 @@ export const LaPantallaLaDiceASuManera: Story = {
 /* ── Un dibujo propio: las mismas acciones, en unas tarjetas de la aplicación ──────────────── */
 
 function Tarjetas() {
-  const listing = useListing(facturas, { criteria: { selection: LAS_DOS } });
+  const collection = useCollection(facturas.collection, { criteria: { selection: LAS_DOS } });
   const actions = useActions<Factura>({
     name: "Tarjetas",
-    children: <PublishedActions entity={facturas} />,
-    subjects: listing.rows,
+    children: <PublishedActions on={facturas} />,
+    subjects: collection.rows,
     keyOf: (factura) => factura.number,
-    entity: facturas,
-    afterRun: listing.reload,
+    definition: facturas.record,
+    afterRun: collection.reload,
   });
   return (
     <ul className="flex flex-col gap-2 p-4">
-      {listing.rows.map((factura) => (
+      {collection.rows.map((factura) => (
         <li key={factura.number} className="flex items-center gap-3">
           <span>
             {factura.number} · {factura.state}

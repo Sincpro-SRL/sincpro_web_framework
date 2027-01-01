@@ -104,8 +104,8 @@ export const CompartirConQuienFalta: Story = {
           />
         </Field>
         <CommandButton
-          entity={compartibles}
-          command="compartir"
+          definition={compartibles.record}
+          command={compartibles.record.commands.compartir}
           id={ORIGEN.id}
           body={{ destino_id: destino }}
           label="Compartir"

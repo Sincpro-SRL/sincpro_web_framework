@@ -1,23 +1,27 @@
 export {
-  EntityPicker,
-  type EntityPickerProps,
-  type RecordChoice,
-} from "@sincpro/web-framework/domains/relations/components/EntityPicker";
-export {
-  EntityTags,
-  type EntityTagsProps,
-} from "@sincpro/web-framework/domains/relations/components/EntityTags";
-export {
-  isPersonEntity,
+  isPerson,
   PersonValue,
 } from "@sincpro/web-framework/domains/relations/components/person";
+export {
+  type RecordChoice,
+  RecordPicker,
+  type RecordPickerProps,
+} from "@sincpro/web-framework/domains/relations/components/RecordPicker";
+export {
+  RecordTags,
+  type RecordTagsProps,
+} from "@sincpro/web-framework/domains/relations/components/RecordTags";
 export {
   RelationPicker,
   type RelationPickerProps,
 } from "@sincpro/web-framework/domains/relations/components/RelationPicker";
+export type {
+  ChosenFrom,
+  RelationTarget,
+  SearchedTarget,
+} from "@sincpro/web-framework/domains/relations/domain/target";
 export {
   type Choice,
-  type Chooser,
   findChoices,
   type FrameworkReads,
   modelLoader,
@@ -30,10 +34,12 @@ export {
   useSearchRecords,
 } from "@sincpro/web-framework/domains/relations/services/choices";
 export {
+  type Born,
   type NewChoices,
   useNewChoices,
 } from "@sincpro/web-framework/domains/relations/services/newChoices";
 export {
+  type Chooser,
   OwnChooser,
   type RecordOpening,
   RecordOpeningProvider,

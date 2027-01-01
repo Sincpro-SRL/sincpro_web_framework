@@ -60,7 +60,7 @@ const ACCOUNTS = [
 ];
 
 function Account() {
-  const account = useRecord(accounts, "a1");
+  const account = useRecord(accounts.record, "a1");
   if (account.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <Record identity={{ title: "info" }} placement="page">

@@ -1,12 +1,16 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { AggregatesContext, ReadingsBoundary } from "@sincpro/client-framework/react";
-import type { FieldName } from "@sincpro/client-framework/records";
+import type { FieldName, OpenedEntity } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import type { ScreenActions } from "@sincpro/web-framework/domains/actions/entrypoints";
+import {
+  type AutoReload,
+  useAutoReload,
+} from "@sincpro/web-framework/domains/collections/entrypoints";
+import { reloadControlOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";
 import {
   filled,
   frameworkCopy,
@@ -14,14 +18,7 @@ import {
   Refused,
   resolveParts,
 } from "@sincpro/web-framework/domains/common/entrypoints";
-import {
-  type AutoReload,
-  useAutoReload,
-} from "@sincpro/web-framework/domains/lists/entrypoints";
-import {
-  opensIn,
-  reloadControlOf,
-} from "@sincpro/web-framework/domains/lists/entrypoints/internal";
+import { opensIn } from "@sincpro/web-framework/domains/entities/entrypoints/internal";
 import {
   type ConversationSetup,
   useConversationActivity,
@@ -107,7 +104,7 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
   "unsaved"
 > & {
   /** Whose record it is. */
-  entity: Records<T>;
+  entity: OpenedEntity<T>;
   /** The record it shows. Without it, the view's it is drawn in (`useView()`): a view's
    *  screen writes `<RecordScreen entity={…} />`, nothing handed down. */
   resource?: ViewProps["resource"] | undefined;
@@ -165,7 +162,7 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   );
   const { reading } = screen;
   const isUnsaved = (reading.status === "ready" && reading.edit.unsaved) || isBlockUnsaved;
-  const reloading = useAutoReload(autoReload, { entity, paused: isUnsaved });
+  const reloading = useAutoReload(autoReload, { of: entity.record, paused: isUnsaved });
   const talk = useConversationActivity(props.conversation, reading.isNew ? "" : reading.id);
   const openPage = useOpenPage(screen.stored);
   const phone = usePhone(api);
@@ -328,10 +325,11 @@ export type EntityRecordProps<T extends AnyRecord> = Omit<
  * application writes none: in the page, a modal, the preview or a panel, the same. It is
  * `RecordScreen` with no tree of its own.
  *
- *     entityView(invoices, { transport, name: "Facturas" })          // this screen
+ *     entityView(invoices, { name: "Facturas" })                     // this screen
  *     entityView(invoices, { …, record: (props) =>
  *       <EntityRecord {...props} entity={invoices} fields={["customer_id", "due_date"]}
- *         actions={(invoice) => <CommandButton entity={invoices} command="post" … />} /> })
+ *         actions={(invoice) => <CommandButton definition={invoices.record}
+ *           command={invoices.record.commands.post} … />} /> })
  */
 export function EntityRecord<T extends AnyRecord>(props: EntityRecordProps<T>) {
   return <RecordScreen {...props} />;

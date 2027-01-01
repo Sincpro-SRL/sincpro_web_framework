@@ -3,7 +3,7 @@ import {
   EntityList,
   Refused,
   useBatchCommand,
-  useListing,
+  useCollection,
   useRecord,
   useSelection,
 } from "@sincpro/web-framework";
@@ -22,7 +22,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Lo **elegido** en una lista es un valor que la pantalla sostiene (`useSelection(listing)`, la `Selection` de client-framework): las facturas marcadas, o **todas las que coinciden** con lo que la lista pregunta («Elegir los 64 que coinciden»). Un **comando corre una vez por registro elegido** (`useBatchCommand(facturas, "confirmar")`, el `for rec in self`): cada uno es su propio caso de uso, con su clave de idempotencia, y un fallo es **de ese registro**, nunca del lote. `BatchProgress` dibuja cuánto va y después qué pasó con cada una — las que fallaron, por su número y con el motivo del servidor —, con «Reintentar los que fallaron». Más elegidos de los que un comando toma a la vez no ejecuta nada y lo dice.',
+          "Lo **elegido** en una lista es un valor que la pantalla sostiene (`useSelection(collection)`, la `Selection` de client-framework): las facturas marcadas, o **todas las que coinciden** con lo que la lista pregunta («Elegir los 64 que coinciden»). Un **comando corre una vez por registro elegido** (`useBatchCommand(facturas.collection, facturas.record, facturas.record.commands.confirmar)`, el `for rec in self`): cada uno es su propio caso de uso, con su clave de idempotencia, y un fallo es **de ese registro**, nunca del lote. `BatchProgress` dibuja cuánto va y después qué pasó con cada una — las que fallaron, por su número y con el motivo del servidor —, con «Reintentar los que fallaron». Más elegidos de los que un comando toma a la vez no ejecuta nada y lo dice.",
       },
     },
   },
@@ -31,7 +31,7 @@ export default meta;
 type Story = StoryObj;
 
 function Detalle({ number }: { number: string }) {
-  const invoice = useRecord(facturas, number);
+  const invoice = useRecord(facturas.record, number);
   if (invoice.status === "loading") return <Skeleton label="Cargando la factura" />;
   if (invoice.status === "failed")
     return <Refused error={invoice.error} onRetry={invoice.reload} />;
@@ -40,10 +40,15 @@ function Detalle({ number }: { number: string }) {
 
 /** The screen holds what is chosen and the Command over it: reachable outside the list. */
 function Facturas({ limit, concurrency }: { limit?: number; concurrency?: number }) {
-  const listing = useListing(facturas);
+  const collection = useCollection(facturas.collection);
   const [opened, setOpened] = useState<string>();
-  const elegidas = useSelection(listing);
-  const confirmar = useBatchCommand(facturas, "confirmar", { limit, concurrency });
+  const elegidas = useSelection(collection);
+  const confirmar = useBatchCommand(
+    facturas.collection,
+    facturas.record,
+    facturas.record.commands.confirmar,
+    { limit, concurrency },
+  );
   return (
     <div className="flex flex-col gap-3">
       <div className="px-5 pt-3">
@@ -59,7 +64,8 @@ function Facturas({ limit, concurrency }: { limit?: number; concurrency?: number
         )}
       </div>
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         // No `selectable`: actions for the chosen rows make the rows choosable.
         selection={elegidas}
         // As data: the view style draws it — in the bar here, floating in the modern style.

@@ -49,7 +49,7 @@ function Cliente({
 }: {
   columns?: readonly FieldName<Factura>[];
 }) {
-  const cliente = useRecord(clientes, GLOBEX);
+  const cliente = useRecord(clientes.record, GLOBEX);
   if (cliente.status === "loading") return <Skeleton rows={4} label="Cargando" />;
   if (cliente.status === "failed")
     return <Refused error={cliente.error} onRetry={cliente.reload} />;
@@ -60,7 +60,7 @@ function Cliente({
           <RelatedList
             record={cliente}
             name="invoices"
-            entity={facturas}
+            from={facturas}
             pageSize={5}
             columns={columns}
           />
@@ -177,7 +177,7 @@ function SusFacturas() {
     <RelatedList
       record={cliente}
       name="invoices"
-      entity={facturas}
+      from={facturas}
       columns={["number", "state", "amount_total"]}
     />
   );

@@ -1,15 +1,13 @@
 "use client";
 
 import type { RecordReading } from "@sincpro/client-framework/react";
-import { useEntityFor } from "@sincpro/client-framework/react";
 import type { FieldName } from "@sincpro/client-framework/records";
-import { fieldKindOf, relationFieldOf } from "@sincpro/client-framework/records";
+import { fieldKindOf, fieldMetaOf, relationFieldOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
   FieldControl,
   FilesLook,
 } from "@sincpro/web-framework/domains/fields/entrypoints";
-import type { EntityListProps } from "@sincpro/web-framework/domains/lists/entrypoints";
 import type { LinesLook } from "@sincpro/web-framework/domains/records/components/linesEditor/look";
 import { fieldByKind } from "@sincpro/web-framework/domains/records/components/recordField/byKind";
 import {
@@ -24,7 +22,16 @@ import {
   readField,
 } from "@sincpro/web-framework/domains/records/components/recordField/reading";
 import { OwnField } from "@sincpro/web-framework/domains/records/components/recordField/values";
-import { RelatedList } from "@sincpro/web-framework/domains/records/components/RelatedList";
+import {
+  RelatedList,
+  type RelatedListLook,
+} from "@sincpro/web-framework/domains/records/components/RelatedList";
+import type { ChosenFrom } from "@sincpro/web-framework/domains/relations/entrypoints";
+import {
+  isSearched,
+  keyAlone,
+  useTarget,
+} from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import type { ReactNode } from "react";
 
 /**
@@ -35,16 +42,23 @@ export type RecordFieldProps<T extends Record<string, unknown>> = {
   record: RecordReading<T>;
   /** The field, or a part of an embedded value by its path: `receipt.number`. */
   name: FieldName<T>;
-  /** The control, the screen's way, in place of the one the model asks for. */
+  /** The control, the screen's way, in place of the one the structure asks for. */
   as?: (control: FieldControl) => ReactNode;
+  /**
+   * What it is chosen from — rows, a source, a collection —, or, of a field that holds many, what
+   * lists them. Without it, what the application declared for what the field points at.
+   *
+   *     <RecordField record={due} name="customer_id" from={customers} />
+   */
+  from?: ChosenFrom;
   /** The control without its label — inside a page or a section that already names it. */
   bare?: boolean;
-  /** Lines (a one2many of no entity of its own), the screen's way: where a line is written,
+  /** Lines (a one2many that the record holds and saves), the screen's way: where a line is written,
    *  which columns, a cell or a control of its own, columns that are not fields, the dialog. */
   lines?: LinesLook;
-  /** A one2many of a declared entity, the screen's way: anything `EntityList` takes — its
+  /** A one2many of records somewhere else, the screen's way: anything `CollectionList` takes — its
    *  cells, row actions, commands, faces of its own. What it passes wins over the defaults. */
-  list?: Omit<EntityListProps<AnyRecord>, "listing" | "embedded">;
+  list?: RelatedListLook<AnyRecord>;
   /** A file, or several, the screen's way: whether the camera or the microphone is offered beside
    *  the file dialog, what the dialog offers first; and of several, whether they are a grid of
    *  pictures or a list. */
@@ -53,10 +67,10 @@ export type RecordFieldProps<T extends Record<string, unknown>> = {
 
 /** What a file field needs besides itself: the record it is sent apart from. */
 const sentApartOf = (
-  { entity, id, edit, record, refresh }: RecordReading<AnyRecord>,
+  { definition, id, edit, record, refresh }: RecordReading<AnyRecord>,
   name: string,
 ): Omit<SentApart, "isImage"> => ({
-  entity,
+  definition,
   recordId: id,
   stored: record?.[name],
   hold: edit.hold,
@@ -66,21 +80,22 @@ const sentApartOf = (
 });
 
 /**
- * One field of a record being edited, from the model: its word, whether it is required or
- * read-only now (the hints, evaluated over what is on screen), the server's error for it, and a
- * control chosen by its type.
+ * One field of a record being edited, from its structure: its word, whether it is required or
+ * read-only now (the hints, evaluated over what is on screen), what was refused of it, and a
+ * control chosen by its type. The record is whatever `useRecord` opened: an object written by hand,
+ * what a use case answers, a server's.
  *
  * Context: forge's forms wrote `<Field label="Nombre" required><TextInput … /></Field>` once per
- * field, with the label, the «required» and the value plumbing by hand, while the server already
+ * field, with the label, the «required» and the value plumbing by hand, while the structure already
  * said all three. Here a field is a NAME. The control by type is a default, never the only way:
  * `as` draws any control — a rich text, a domain widget — and still receives the value, the
  * setter and the state.
  *
- * A many2one needs no `as`: the model says what it points at (`relation: "Cliente"`, the key
- * `customer_id` it is written by), the application declared that entity
- * (`UserWorkspace entities`), so the field is an `EntityPicker` of it — the server's literal
- * search, the ten first, «Buscar más…» — and, read-only, the record's name as a link. Where it
- * opens is the view's (`RecordOpening`: a modal in a workspace, nothing outside one).
+ * A many2one needs no `as`: it is chosen from what the screen says (`from`), or from what the
+ * application declared for what it points at (`relation: "Customer"`, the key `customer_id` it is
+ * written by): a `RecordPicker` — the literal search, the ten first, «Buscar más…» — and, read-only,
+ * the record's name. Where it opens is the view's (`RecordOpening`: a modal in a workspace, nothing
+ * outside one).
  *
  * A one2many is a block: its lines (`lines`) or its related list (`list`), each with every piece
  * replaceable the screen's way.
@@ -91,6 +106,7 @@ const sentApartOf = (
  *
  *     <RecordField record={invoice} name="due_date" />
  *     <RecordField record={invoice} name="customer_id" />
+ *     <RecordField record={expense} name="country" from={[{ id: "bo", name: "Bolivia" }, …]} />
  *     <RecordField record={invoice} name="lines" lines={{ controls: { qty: Stepper } }} />
  *     <RecordField record={pago} name="recibo.numero" />
  *     <RecordField record={visit} name="note" file={{ microphone: true, accept: "audio/*" }} />
@@ -99,6 +115,7 @@ export function RecordField<T extends Record<string, unknown>>({
   record: given,
   name,
   as,
+  from,
   bare = false,
   lines,
   list,
@@ -106,23 +123,30 @@ export function RecordField<T extends Record<string, unknown>>({
 }: RecordFieldProps<T>) {
   const record = given as RecordReading<AnyRecord>;
   const { meta } = record;
-  const target = useEntityFor(relationFieldOf(meta, name)?.target);
+  const pointed = useTarget(relationFieldOf(meta, name)?.target);
+  const target = from ?? (isSearched(pointed) ? pointed : undefined);
   const holder = fieldsOfRecord(record);
   const { isVisible, ...reading } = readField(holder, name);
   if (!isVisible) return null;
   const field = { ...reading, bare };
   if (as !== undefined) return <OwnField {...field} as={as} />;
 
-  const model = fieldKindOf(meta, name, target);
+  const said = fieldKindOf(meta, name, target);
+  // Chosen from what the screen says, a field that only holds a value holds the key of one of them.
+  const own = fieldMetaOf(meta, name);
+  const model =
+    from !== undefined && own !== undefined && said.kind === "plain"
+      ? ({ kind: "relation", target: from, relation: keyAlone(name, own) } as const)
+      : said;
   switch (model.kind) {
     case "lines":
       return <LinesField {...field} record={record} model={model.field} look={lines} />;
     case "related":
-      // That entity's own list, filtered to this record by the server — never the page the
+      // Their own list, filtered to this record by whoever has them — never the page the
       // record happened to bring — and a row opens its record.
       return (
         <FieldBlock field={field}>
-          <RelatedList record={record} name={name} entity={model.target} {...list} />
+          <RelatedList record={record} name={name} from={model.target} {...list} />
         </FieldBlock>
       );
     case "file":

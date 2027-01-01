@@ -7,7 +7,7 @@ import {
   restOperations,
   type Transport,
 } from "@sincpro/client-framework";
-import { EntityList, GlobalContext, useListing } from "@sincpro/web-framework";
+import { EntityList, GlobalContext, useCollection } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -69,8 +69,10 @@ function serverByCompany() {
 const server = serverByCompany();
 
 function Invoices() {
-  const listing = useListing(facturas, { pageSize: 20 });
-  return <EntityList listing={listing} columns={["number", "state"]} />;
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
+  return (
+    <EntityList entity={facturas} collection={collection} columns={["number", "state"]} />
+  );
 }
 
 function Screen() {

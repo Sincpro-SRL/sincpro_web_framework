@@ -1,5 +1,5 @@
 import type { Criteria } from "@sincpro/criteria";
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -31,8 +31,14 @@ const porTotal = [...FACTURAS].sort(
 
 export const PorUnaColumna: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 20 });
-    return <EntityList listing={listing} columns={["number", "state", "amount_total"]} />;
+    const collection = useCollection(facturas.collection, { pageSize: 20 });
+    return (
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={["number", "state", "amount_total"]}
+      />
+    );
   },
   decorators: [
     (Story) => (
@@ -77,8 +83,14 @@ const porEstadoYTotal = [...FACTURAS].sort(
 
 export const VariosDesdeLosEncabezados: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 20 });
-    return <EntityList listing={listing} columns={["number", "state", "amount_total"]} />;
+    const collection = useCollection(facturas.collection, { pageSize: 20 });
+    return (
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={["number", "state", "amount_total"]}
+      />
+    );
   },
   decorators: [
     (Story) => (
@@ -130,8 +142,14 @@ const pagadasPorEstadoYTotal = FACTURAS.filter((f) => f.state === "paid").sort(
 
 export const PorVariosCampos: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 20 });
-    return <EntityList listing={listing} columns={["number", "state", "amount_total"]} />;
+    const collection = useCollection(facturas.collection, { pageSize: 20 });
+    return (
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={["number", "state", "amount_total"]}
+      />
+    );
   },
   decorators: [
     (Story) => (

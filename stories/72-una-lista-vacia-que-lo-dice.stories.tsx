@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ReceiptText } from "lucide-react";
@@ -28,10 +28,11 @@ const SIN_FACTURAS = {
 };
 
 function Facturas() {
-  const listing = useListing(facturas);
+  const collection = useCollection(facturas.collection);
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       empty={{
         title: "Todavía no hay facturas",
         icon: ReceiptText,

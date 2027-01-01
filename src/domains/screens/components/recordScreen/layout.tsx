@@ -137,7 +137,7 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
 }: RecordDisclosureProps<T>) {
   const state = useBlocksState("Disclosure");
   const { reading } = state;
-  const kept = `sincpro/record/${reading?.entity.key ?? "several"}/${id}`;
+  const kept = `sincpro/record/${reading?.definition.key ?? "several"}/${id}`;
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState(false);
   // After the first drawing: a server draws it closed, and so must the browser's first.

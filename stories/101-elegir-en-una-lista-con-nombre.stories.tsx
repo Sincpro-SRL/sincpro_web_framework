@@ -6,7 +6,6 @@ import {
   entityView,
   ListScreen,
   listView,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -34,7 +33,7 @@ type Story = StoryObj;
 const clientesDeLaPaz = defineList(clientes, {
   id: "de-la-paz",
   title: "Clientes de La Paz",
-  scope: { selection: { field: "city", operator: "=", value: "La Paz" } },
+  criteria: { selection: { field: "city", operator: "=", value: "La Paz" } },
   columns: ["name", "tax_id"],
 });
 
@@ -54,12 +53,12 @@ function Elegir() {
   );
 }
 
-/** The application's own screen for the list: anything it wants, over the same listing. */
+/** The application's own screen for the list: anything it wants, over the same collection. */
 function ElegirDeLaPaz() {
   return (
     <>
       <p>Pantalla propia para elegir en La Paz</p>
-      <ListScreen listing={useListing(clientesDeLaPaz)} columns={["name", "city"]} />
+      <ListScreen entity={clientesDeLaPaz} columns={["name", "city"]} />
     </>
   );
 }

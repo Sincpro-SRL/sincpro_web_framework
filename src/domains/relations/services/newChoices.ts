@@ -1,22 +1,19 @@
 "use client";
 
-import { failureOf, type Records } from "@sincpro/client-framework";
+import { failureOf } from "@sincpro/client-framework";
 import type { Lookup } from "@sincpro/client-framework/react";
 import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
 import {
   canCreate,
-  isList,
-  knownModelOf,
-  type ListDefinition,
   newChoiceOf,
+  type RecordDefinition,
   storeNew,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import type { Archived, Expression, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
-import { presentationOf } from "@sincpro/web-framework/domains/fields/entrypoints";
+import type { RelationTarget } from "@sincpro/web-framework/domains/relations/domain/target";
 import { refusalNotice } from "@sincpro/web-framework/domains/relations/services/choices";
 import {
-  chooserScopeOf,
   useOwnChooser,
   useRecordOpening,
 } from "@sincpro/web-framework/domains/relations/services/opening";
@@ -37,35 +34,42 @@ export type NewChoices = {
   open?: (typed: string) => void;
 };
 
+/** Who stores one that nobody is called, and where its form opens. */
+export type Born = {
+  /** Who stores a new one. Without it, none is made. */
+  record: RecordDefinition | undefined;
+  /** What it opens as, when it opens anywhere. */
+  target: RelationTarget | undefined;
+  /** Its structure, as it is known now. */
+  meta: Meta | null | undefined;
+  /** What narrows the choices: the new one holds it too. */
+  cut: { selection?: Expression; archived?: Archived };
+};
+
 /**
  * What a picker offers when nobody is called what was typed: to create it. For a many2one and a
  * many2many alike.
  *
  * Context: a sale for a customer who is not in the system was left halfway to go and create them.
- * It is offered by the same rule as the «Nuevo» of the entity's list (`canCreate`), where the
- * screen (`create`) or the entity (`presented(entity, { create })`) does not say otherwise, and
+ * It is offered by the same rule as the «Nuevo» of their list (`canCreate`), where the
+ * screen (`create`) or their look (`RecordLook.create`) does not say otherwise, and
  * never where an answer that arrives later lands nowhere (`OwnChooser`).
  *
  * From the name alone only when it is enough, by the hints its model publishes (`newChoiceOf`), and
  * once the server answered that nobody is called so: before, it would make a twin. A rule only the
  * server knows is its refusal, and the form it opens is where that is put right.
  */
-export function useNewChoices<T extends AnyRecord>(
-  entity: Records<T> | ListDefinition<T>,
+export function useNewChoices(
+  { record, target, meta, cut }: Born,
   {
-    criteria,
     lookup,
     isOffered,
-    byDefault = true,
     begin = () => () => true,
     onCreated,
   }: {
-    /** What narrows the choices: the new one holds it too. */
-    criteria: Criteria<T> | undefined;
     lookup: Pick<Lookup, "text" | "searchable" | "answered">;
-    /** Whether it is offered: what the screen says, else its entity, else `byDefault`. */
-    isOffered?: boolean | undefined;
-    byDefault?: boolean;
+    /** Whether it is offered at all. */
+    isOffered: boolean;
     /** Called as a creation starts. It answers whether what it makes is still awaited: another
      *  choice made meanwhile is the one that stands. Without it, it always is. */
     begin?: () => () => boolean;
@@ -73,26 +77,24 @@ export function useNewChoices<T extends AnyRecord>(
     onCreated: (id: string) => void;
   },
 ): NewChoices {
-  const { operations, metas } = useGlobalContext();
+  const { operations, changes } = useGlobalContext();
   const opening = useRecordOpening();
   const isApart = useOwnChooser();
   const toast = useToastIfAny();
   const [underway] = useState(() => new Map<string, Storing>());
   const written = useLatest(lookup.text);
-  const base = isList(entity) ? entity.entity : entity;
-  const meta = knownModelOf(metas, base);
-  const cut = chooserScopeOf(entity, criteria);
-  const isCreated = (isOffered ?? presentationOf(entity).create ?? byDefault) && !isApart;
   // A trash lists what is archived: a new one is not.
-  if (!isCreated || cut.archived === "only" || !canCreate(base, meta)) return {};
+  const isStored = record !== undefined && canCreate(record, meta);
+  if (!isOffered || isApart || cut.archived === "only" || !isStored) return {};
 
-  const create = opening?.holds?.(base.ref("")) === false ? undefined : opening?.create;
+  const isHeld = target !== undefined && opening?.holds?.(target.ref("")) !== false;
+  const create = isHeld ? opening?.create : undefined;
   const open =
-    create === undefined
+    create === undefined || target === undefined
       ? undefined
       : (typed: string) => {
           const isAwaited = begin();
-          create(base, newChoiceOf(meta, typed, cut.selection).values, (id) => {
+          create(target, newChoiceOf(meta, typed, cut.selection).values, (id) => {
             if (isAwaited()) onCreated(id);
           });
         };
@@ -103,7 +105,7 @@ export function useNewChoices<T extends AnyRecord>(
     const { values } = newChoiceOf(meta, typed, cut.selection);
     const name = JSON.stringify(values);
     const storing: Storing = underway.get(name) ?? {
-      answer: storeNew({ entity: base, operations, metas }, values),
+      answer: storeNew(record, values, { operations, changes, meta }),
       isTold: false,
       isOpened: false,
     };

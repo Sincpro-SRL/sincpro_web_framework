@@ -1,6 +1,5 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
 import type {
   AggregateReading,
   ReadyRecord,
@@ -12,12 +11,17 @@ import {
   useLatest,
   useSummaryOf,
 } from "@sincpro/client-framework/react";
-import { formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
+import {
+  formOf,
+  type RecordDefinition,
+  summaryFieldsOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { OfferedAction } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { useActionScope } from "@sincpro/web-framework/domains/actions/entrypoints/internal";
 import { part } from "@sincpro/web-framework/domains/common/entrypoints";
 import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { stateToneOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import { Actions } from "@sincpro/web-framework/domains/screens/components/recordScreen/rail";
 import {
@@ -82,10 +86,16 @@ export function aggregateParts(children: ReactNode): {
   };
 }
 
+/** An entity as a block needs it: who answers for one of its records. */
+export type BlockEntity<T extends AnyRecord> = {
+  readonly key: string;
+  readonly record: RecordDefinition<T>;
+};
+
 /** Which record a block is about, as `Aggregate` and `Summary` are told. */
 export type BlockRecord<T extends AnyRecord> = {
   /** Whose record it is. */
-  entity: Records<T>;
+  entity: BlockEntity<T>;
   /** Which one: its key, or the key read off the record around. `null`: there is none. Among the
    *  aggregates of a screen (`useAggregates`) it is theirs, and needs none. */
   id?: string | null | ((record: never) => string | null | undefined) | undefined;
@@ -111,9 +121,9 @@ export function useBlockRecord<T extends AnyRecord>(
     const held =
       typeof id === "string"
         ? Object.values(aggregates.records).find(
-            (one) => one.entity.key === entity.key && one.id === id,
+            (one) => one.definition.key === entity.key && one.id === id,
           )
-        : aggregateIn(aggregates.records, entity, name);
+        : aggregateIn(aggregates.records, entity.record, name);
     if (held !== undefined) return { held: held as AggregateReading<T> };
     if (typeof id !== "string" && (id === undefined || reading === null))
       throw new Error(
@@ -129,14 +139,14 @@ export function useBlockRecord<T extends AnyRecord>(
 
 /** The scope of a record's `BlockActions`, and their buttons. */
 export function useBlockActions<T extends AnyRecord>(reading: RecordReading<T>) {
-  const { entity } = reading;
+  const { definition } = reading;
   const subject = reading.status === "ready" && !reading.isNew ? reading.record : undefined;
   const scope = useActionScope<T>({
-    name: `RecordScreen.BlockActions(${entity.key})`,
+    name: `RecordScreen.BlockActions(${definition.key})`,
     keyOf: () => "record",
     subjects: subject === undefined ? [] : [subject],
     meta: reading.meta,
-    entity,
+    definition: definition,
     record: true,
     afterRun: useReloadUntyped(reading),
   });
@@ -172,13 +182,20 @@ export function buttonsOf(
 export function useStatus<T extends AnyRecord>(
   reading: RecordReading<T>,
 ): { label: string; tone?: Tone | undefined } | undefined {
-  const { entity, record, meta } = reading;
-  const summarize = useSummaryOf(entity);
+  const { definition, record, meta } = reading;
+  const summarize = useSummaryOf(definition);
   if (reading.status !== "ready" || record === null) return undefined;
   const { state } = summarize(record, meta);
   return state === null
     ? undefined
-    : { label: state, tone: stateToneOf(entity, meta, record) };
+    : {
+        label: state,
+        tone: stateToneOf(
+          { look: lookOf<T>(definition), summary: definition.summary },
+          meta,
+          record,
+        ),
+      };
 }
 
 /** The screen's state as a block about ANOTHER record gives it to what is written in it: a
@@ -187,10 +204,10 @@ export function stateWithin<T extends AnyRecord>(
   state: ScreenState,
   reading: ReadyRecord<T>,
 ): ScreenState {
-  const { entity, meta, record } = reading;
-  const layout = formOf(meta, entity.summary);
+  const { definition, meta, record } = reading;
+  const layout = formOf(meta, definition.summary);
   // Its state is said beside its name.
-  const { state: said } = summaryFieldsOf(meta, record, entity.summary);
+  const { state: said } = summaryFieldsOf(meta, record, definition.summary);
   return {
     ...state,
     around: state,

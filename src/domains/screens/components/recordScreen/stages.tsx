@@ -8,9 +8,10 @@ import {
   stagesOf,
   valueAt,
 } from "@sincpro/client-framework/records";
+import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
+import { wayOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";
 import { stagesCopy } from "@sincpro/web-framework/domains/common/entrypoints/internal";
-import type { StagesProps } from "@sincpro/web-framework/domains/lists/entrypoints";
-import { wayOf } from "@sincpro/web-framework/domains/lists/entrypoints/internal";
+import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { RecordField } from "@sincpro/web-framework/domains/records/entrypoints";
 import { Disclosure } from "@sincpro/web-framework/domains/screens/components/recordScreen/layout";
 import {
@@ -35,9 +36,11 @@ export function stillAskedOf(
   reading: RecordScreenState["reading"],
   asked: StagesProps,
 ): StillAsked {
-  const { meta, locale, entity, record, edit } = reading;
+  const { meta, locale, definition, record, edit } = reading;
   // A record that does not exist yet goes nowhere: its form asks for what it needs to exist.
-  const way = reading.isNew ? undefined : wayOf("RecordScreen", entity, meta, asked);
+  const way = reading.isNew
+    ? undefined
+    : wayOf("RecordScreen", { ...definition, look: lookOf(definition) }, meta, asked);
   if (way === undefined) return { next: undefined, later: [] };
   const options = { ...way.path, locale };
   const stage = valueAt(meta, record, way.field);
@@ -77,12 +80,13 @@ export function askedFields({ next, later }: StillAsked): ReadonlySet<string> {
  * hand says where, with `NextStage`.
  *
  * Context: every application declared the list of stages again beside the model to draw web-ui's
- * bar (forge's `ISSUE_STAGES`). Which values are ways out is said once with the entity
- * (`presented(entity, { exits })`); the stages, their names and their order are the model's.
+ * bar (forge's `ISSUE_STAGES`). Which values are ways out is said once with how they look
+ * (`RecordLook.exits`); the stages, their names and their order are the structure's.
  */
 export const Stages = recordPart<StagesProps>("Stages", (asked, { reading }) => {
-  const { meta, locale, entity, record } = reading;
-  const way = wayOf("RecordScreen.Stages", entity, meta, asked);
+  const { meta, locale, definition, record } = reading;
+  const going = { ...definition, look: lookOf(definition) };
+  const way = wayOf("RecordScreen.Stages", going, meta, asked);
   if (way === undefined) return null;
   const stages = stagesOf(meta, way.field, { ...way.path, locale });
   const current = keyTextOf(valueAt(meta, record, way.field));

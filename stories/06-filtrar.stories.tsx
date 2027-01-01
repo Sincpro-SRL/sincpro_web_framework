@@ -1,4 +1,4 @@
-import { EntityList, type NamedFilter, useListing } from "@sincpro/web-framework";
+import { EntityList, type NamedFilter, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -55,10 +55,11 @@ const PAGADAS = FACTURAS.filter((f) => f.state === "paid");
 const PAGADAS_GLOBEX = PAGADAS.filter((f) => f.customer_name.includes("Globex"));
 
 function Facturas() {
-  const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+  const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       filters={FILTROS}
       columns={["number", "customer", "state", "invoice_date", "amount_total"]}
     />
@@ -126,10 +127,11 @@ const FILTROS_RAPIDOS: NamedFilter<Factura>[] = FILTROS.map((one) =>
 );
 
 function FacturasConRapidos() {
-  const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+  const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       filters={FILTROS_RAPIDOS}
       columns={["number", "customer", "state", "invoice_date", "amount_total"]}
     />
@@ -174,8 +176,10 @@ const CLIENTES_FILTROS: NamedFilter<Cliente>[] = [
 
 export const ClientesPorNombreONit: Story = {
   render: function Render() {
-    const listing = useListing(clientes, { paging: "more" });
-    return <EntityList listing={listing} filters={CLIENTES_FILTROS} />;
+    const collection = useCollection(clientes.collection, { paging: "more" });
+    return (
+      <EntityList entity={clientes} collection={collection} filters={CLIENTES_FILTROS} />
+    );
   },
   decorators: [
     (Story) => (

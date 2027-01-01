@@ -41,11 +41,11 @@ async function tabOf(
     record: { id: ID, ...record },
     meta,
     locale: "en",
-    entity: invoices,
+    definition: invoices.record,
     edit: { unsaved: false },
   } as unknown as RecordReading<AnyRecord>;
   function Screen() {
-    useRecordInWorkspace(api, reading, { title });
+    useRecordInWorkspace(api, invoices, reading, { title });
     return null;
   }
   const { container } = installDocument();

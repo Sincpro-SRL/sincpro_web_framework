@@ -1,12 +1,12 @@
 "use client";
 
-import type { Records, ResourceRef } from "@sincpro/client-framework";
 import {
   type ReadyRecord,
   type RecordReading,
   useRecord,
   useSummaryOf,
 } from "@sincpro/client-framework/react";
+import type { OpenedEntity, ResourceRef } from "@sincpro/client-framework/records";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import { factsOf } from "@sincpro/web-framework/domains/records/entrypoints";
@@ -60,13 +60,15 @@ export function Summary<T extends AnyRecord>(props: RecordSummaryProps<T>): Reac
 }
 
 /** What a `<RecordScreen.Summary>` takes: which record it is, and what is said of it. */
-export type RecordSummaryProps<T extends AnyRecord> = BlockRecord<T> &
+export type RecordSummaryProps<T extends AnyRecord> = Omit<BlockRecord<T>, "entity"> &
   CardProps<T> & {
     /** What is drawn when there is none; without it, nothing. */
     absent?: ReactNode;
   };
 
 type CardProps<T extends AnyRecord> = {
+  /** Whose record it is, and where it opens. */
+  entity: OpenedEntity<T>;
   /** What it is to this record: «Account», «Last payment». Without it, its model's name. */
   title?: string | undefined;
   /** The fields that answer the usual question about it. More than four is the record. */
@@ -81,11 +83,8 @@ type CardProps<T extends AnyRecord> = {
 };
 
 /** One the card reads by itself. */
-function ReadSummary<T extends AnyRecord>({
-  id,
-  ...card
-}: CardProps<T> & { entity: Records<T>; id: string }) {
-  return <SummaryCard {...card} reading={useRecord(card.entity, id)} />;
+function ReadSummary<T extends AnyRecord>({ id, ...card }: CardProps<T> & { id: string }) {
+  return <SummaryCard {...card} reading={useRecord(card.entity.record, id)} />;
 }
 
 function SummaryCard<T extends AnyRecord>({
@@ -95,7 +94,7 @@ function SummaryCard<T extends AnyRecord>({
   facts = [],
   opens,
   children,
-}: CardProps<T> & { entity: Records<T>; reading: RecordReading<T> }) {
+}: CardProps<T> & { reading: RecordReading<T> }) {
   const state = useBlocksState("Summary");
   const status = useStatus(reading);
   const own = useBlockActions(reading);

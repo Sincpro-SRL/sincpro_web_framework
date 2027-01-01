@@ -7,7 +7,6 @@ import {
   type ListDefinition,
   type SavedView,
   type SavedViews,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -41,7 +40,7 @@ function Facturas({
 }: {
   lista?: typeof facturas | ListDefinition<Factura>;
 }) {
-  return <EntityList listing={useListing(lista)} />;
+  return <EntityList entity={lista} />;
 }
 
 function Ventas({

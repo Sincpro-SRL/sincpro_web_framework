@@ -187,7 +187,7 @@ const FichaConSuPaso = () => (
         label="Confirmar"
         primary
         when={(factura) => factura.state === "draft"}
-        command={facturas.operations.commands.confirmar}
+        command={facturas.record.commands.confirmar}
       />
     </RecordScreen.Actions>
   </RecordScreen>

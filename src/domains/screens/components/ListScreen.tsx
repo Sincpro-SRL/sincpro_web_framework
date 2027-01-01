@@ -1,9 +1,11 @@
 "use client";
 
-import type { EntityOperations } from "@sincpro/client-framework";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { EntityListProps } from "@sincpro/web-framework/domains/lists/entrypoints";
-import { EntityList } from "@sincpro/web-framework/domains/lists/entrypoints";
+import {
+  EntityList,
+  type EntityListProps,
+} from "@sincpro/web-framework/domains/entities/entrypoints";
 import {
   OpensOnPage,
   useViewApi,
@@ -13,10 +15,10 @@ import type { ReactNode } from "react";
 /**
  * What a `<ListScreen>` takes: an `EntityList`'s props, without what it reads from its view.
  */
-export type ListScreenProps<
-  T extends AnyRecord,
-  Operations extends EntityOperations = EntityOperations,
-> = EntityListProps<T, Operations> & {
+export type ListScreenProps<T extends AnyRecord, Commands = RecordCommands> = EntityListProps<
+  T,
+  Commands
+> & {
   /** The list's tree, as `EntityList`'s. Without it, the default. */
   children?: ReactNode;
 };
@@ -26,7 +28,7 @@ export type ListScreenProps<
  * the view it is drawn in (`useView()`), so a list screen writes only what is its own:
  *
  *     export function Invoices() {
- *       return <ListScreen listing={useListing(invoiceList)} empty="Todavía no hay facturas." />;
+ *       return <ListScreen entity={invoiceEntity} empty="Todavía no hay facturas." />;
  *     }
  *
  * Everything else is `EntityList`'s: the same props, the same parts (`ListScreen.RowActions`,
@@ -37,14 +39,13 @@ export type ListScreenProps<
  * (its lines, its payments) must not become that silently. Saying which one is the screen is
  * the application's: `ListScreen` for the view, `EntityList` for a list inside something.
  */
-function ListScreenRoot<
-  T extends AnyRecord,
-  Operations extends EntityOperations = EntityOperations,
->(props: ListScreenProps<T, Operations>) {
+function ListScreenRoot<T extends AnyRecord, Commands = RecordCommands>(
+  props: ListScreenProps<T, Commands>,
+) {
   const api = useViewApi("ListScreen", props.api);
   return (
     <OpensOnPage api={api}>
-      <EntityList<T, Operations> {...props} api={api} />
+      <EntityList<T, Commands> {...props} api={api} />
     </OpensOnPage>
   );
 }

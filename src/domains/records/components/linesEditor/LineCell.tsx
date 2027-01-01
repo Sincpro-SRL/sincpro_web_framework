@@ -1,7 +1,5 @@
 "use client";
 
-import { hasRole } from "@sincpro/client-framework";
-import { useEntityFor } from "@sincpro/client-framework/react";
 import {
   fieldMetaOf,
   sameLine,
@@ -26,7 +24,7 @@ import type { ReactNode } from "react";
  * mid-word.
  */
 export function LineCell({
-  model: { definition, locale, relationOf, controls },
+  model: { definition, locale, relationOf, chosenFromOf, controls },
   field,
   line,
   set,
@@ -37,7 +35,7 @@ export function LineCell({
   set: (next: AnyRecord) => void;
 }): ReactNode {
   const relation = relationOf(field);
-  const target = useEntityFor(relation?.target);
+  const from = chosenFromOf(field);
   const { label } = viewOf(definition, field, locale);
   const write = (changes: AnyRecord) => set(writtenLine(definition, line, changes));
   const control: FieldControl = {
@@ -53,14 +51,14 @@ export function LineCell({
   if (own !== undefined)
     return own({ ...control, line, setLine: (next) => set(sameLine(line, next)) });
   // Nobody chooses among records that are not searched: the key is written as the value it is.
-  if (relation === undefined || target === undefined || !hasRole(target, "search"))
+  if (relation === undefined || from === undefined)
     return <ValueControl control={control} {...valueModelOf(definition, field, locale)} />;
 
   const key = valueAt(definition, line, relation.key);
   const written = fieldMetaOf(definition, relation.key);
   return (
     <RelationPicker
-      target={target}
+      from={from}
       value={key === null || key === undefined ? null : String(key)}
       label={label}
       standalone

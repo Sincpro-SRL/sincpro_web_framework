@@ -11,6 +11,7 @@ import {
   RichTextField,
   WholeField,
 } from "@sincpro/web-framework/domains/records/components/recordField/values";
+import type { ChosenFrom } from "@sincpro/web-framework/domains/relations/entrypoints";
 import { FormSection } from "@sincpro/web-ui";
 import { Fragment, type ReactElement } from "react";
 
@@ -24,7 +25,7 @@ const isStructure = (value: unknown): boolean => typeof value === "object" && va
  * `partOf` draws a field of a value that is embedded: with the piece that drew this one.
  */
 export function fieldByKind(
-  model: FieldKind,
+  model: FieldKind<ChosenFrom>,
   field: FieldPiece,
   holder: FieldsHolder,
   partOf: (path: string) => ReactElement,
@@ -45,7 +46,7 @@ export function fieldByKind(
       return (
         <RelationField
           {...field}
-          target={model.target}
+          from={model.target}
           relation={relation}
           id={keyTextOf(valueAt(meta, holder.values, key))}
           held={valueAt(meta, holder.values, relation)}

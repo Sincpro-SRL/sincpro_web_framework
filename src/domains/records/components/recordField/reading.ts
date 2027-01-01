@@ -41,11 +41,11 @@ export function fieldsOfRecord({
   meta,
   locale,
   edit,
-  entity,
+  definition,
   id: storedId,
 }: RecordReading<AnyRecord>): FieldsHolder {
   // A new one has an id before it is stored, the one it was given here (`newEntityId`).
-  const id = storedId === "" ? edit.values[keyFieldOf(meta ?? entity)] : storedId;
+  const id = storedId === "" ? edit.values[keyFieldOf(meta ?? definition)] : storedId;
   return {
     meta,
     locale,
@@ -55,7 +55,7 @@ export function fieldsOfRecord({
     pathOf: fieldPathOf,
     set: edit.set,
     keepsChosen: false,
-    owner: meta?.aggregate ?? entity.key,
+    owner: meta?.aggregate || (definition.name ?? definition.key),
     ownerId: id === null || id === undefined || id === "" ? null : String(id),
   };
 }

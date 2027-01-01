@@ -42,7 +42,7 @@ const noticias = restEntity("portal:noticia", {
 const NOTICIAS = [{ id: "n1", title: "Asamblea de diciembre", body: "" }];
 
 function Noticia() {
-  const noticia = useRecord(noticias, "n1");
+  const noticia = useRecord(noticias.record, "n1");
   if (noticia.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">

@@ -64,7 +64,7 @@ const PROJECTS = [
 ];
 
 function Project() {
-  const project = useRecord(projects, "p1");
+  const project = useRecord(projects.record, "p1");
   if (project.record === null) return <p className="text-meta text-muted">…</p>;
   const channels = project.edit.values["channels"];
   return (
@@ -167,7 +167,7 @@ function refuseTheSave(method: Method, route: string): unknown {
 }
 
 function Delivery() {
-  const delivery = useRecord(deliveries, "E-1");
+  const delivery = useRecord(deliveries.record, "E-1");
   if (delivery.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-2xl flex-col gap-4 p-6">

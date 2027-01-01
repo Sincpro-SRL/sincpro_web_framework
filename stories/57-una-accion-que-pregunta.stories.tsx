@@ -21,7 +21,7 @@ export default meta;
 type Story = StoryObj;
 
 function Cuenta() {
-  const cuenta = useRecord(cuentas, CUENTA);
+  const cuenta = useRecord(cuentas.record, CUENTA);
   const [hecho, setHecho] = useState<string | null>(null);
   if (cuenta.record === null) return <p className="text-meta text-muted">…</p>;
   const areas = cuenta.record["areas"];
@@ -32,8 +32,8 @@ function Cuenta() {
         áreas: {Array.isArray(areas) ? areas.join(", ") : ""}
       </p>
       <CommandButton
-        entity={cuentas}
-        command="delegar_areas"
+        definition={cuentas.record}
+        command={cuentas.record.commands.delegar_areas}
         id={CUENTA}
         record={cuenta.record}
         label="Delegar áreas"
@@ -47,7 +47,7 @@ function Cuenta() {
 
 /** An action of the application that asks for a role: where it starts, what each field is for. */
 function Invitar() {
-  const cuenta = useRecord(cuentas, CUENTA);
+  const cuenta = useRecord(cuentas.record, CUENTA);
   const [hecho, setHecho] = useState<string | null>(null);
   if (cuenta.record === null) return <p className="text-meta text-muted">…</p>;
   return (
@@ -55,7 +55,7 @@ function Invitar() {
       <p>{String(cuenta.record["nombre"])}</p>
       <ServiceButton
         label="Invitar al panel…"
-        entity={cuentas}
+        of={cuentas}
         record={cuenta.record}
         dialog={{ subtitle: "Le llega un correo con el enlace." }}
         ask={[
@@ -82,7 +82,7 @@ function Invitar() {
 
 /** An action whose reason is required: «Confirmar» waits for it. */
 function Suspender() {
-  const cuenta = useRecord(cuentas, CUENTA);
+  const cuenta = useRecord(cuentas.record, CUENTA);
   const [hecho, setHecho] = useState<string | null>(null);
   if (cuenta.record === null) return <p className="text-meta text-muted">…</p>;
   return (
@@ -90,7 +90,7 @@ function Suspender() {
       <p>{String(cuenta.record["nombre"])}</p>
       <ServiceButton
         label="Suspender…"
-        entity={cuentas}
+        of={cuentas}
         record={cuenta.record}
         ask={[{ name: "motivo", label: "Motivo", widget: "textarea", required: true }]}
         run={async (asked) => asked}

@@ -4,6 +4,7 @@ import type {
   ChoiceTones,
   FieldControl,
 } from "@sincpro/web-framework/domains/fields/entrypoints";
+import type { ChosenFrom } from "@sincpro/web-framework/domains/relations/entrypoints";
 import type { LineEditorState } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
@@ -45,9 +46,12 @@ export type LinesLook = {
   columns?: readonly string[];
   /** A field's cell drawn the screen's way, while it reads. */
   cells?: Readonly<Partial<Record<string, (line: AnyRecord) => ReactNode>>>;
-  /** The colour of each value of a choice, read as a tag — over what the record's entity
-   *  declared for these lines (`presented(…, { parts })`). */
+  /** The colour of each value of a choice, read as a tag — over what the record's look says of
+   *  these lines (`RecordLook.parts`). */
   tones?: ChoiceTones<AnyRecord>;
+  /** What a field of a line is chosen from — rows, a source, a collection —, by the field. Without
+   *  it, what the application declared for what the field points at. */
+  from?: Readonly<Partial<Record<string, ChosenFrom>>>;
   /** A field written with the screen's own widget — in its cell and in the dialog. */
   controls?: Readonly<Partial<Record<string, (control: LineControl) => ReactNode>>>;
   /** Columns that are not fields, after the fields. */

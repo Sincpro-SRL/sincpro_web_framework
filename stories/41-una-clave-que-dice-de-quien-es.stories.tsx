@@ -66,7 +66,7 @@ function tablesFor(writable: boolean) {
 }
 
 function Issue() {
-  const issue = useRecord(issues, "i1");
+  const issue = useRecord(issues.record, "i1");
   if (issue.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-md flex-col gap-3 p-6">

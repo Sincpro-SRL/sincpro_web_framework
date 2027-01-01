@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -52,10 +52,11 @@ const toTheEnd = (root: HTMLElement) => {
 
 export const PorPaginas: Story = {
   render: function Render() {
-    const listing = useListing(movimientos, { pageSize: 50 });
+    const collection = useCollection(movimientos.collection, { pageSize: 50 });
     return (
       <EntityList
-        listing={listing}
+        entity={movimientos}
+        collection={collection}
         search="box"
         columns={["id", "concept", "account", "amount", "posted_on"]}
       />
@@ -103,9 +104,18 @@ export const PorPaginas: Story = {
 
 export const CargarMasTieneTecho: Story = {
   render: function Render() {
-    const listing = useListing(movimientos, { paging: "more", pageSize: 100, maxRows: 300 });
+    const collection = useCollection(movimientos.collection, {
+      paging: "more",
+      pageSize: 100,
+      maxRows: 300,
+    });
     return (
-      <EntityList listing={listing} search={false} columns={["id", "concept", "amount"]} />
+      <EntityList
+        entity={movimientos}
+        collection={collection}
+        search={false}
+        columns={["id", "concept", "amount"]}
+      />
     );
   },
   decorators: [
@@ -131,10 +141,11 @@ export const CargarMasTieneTecho: Story = {
 
 export const ElMismoConjuntoEnVariasVistas: Story = {
   render: function Render() {
-    const listing = useListing(movimientos, { pageSize: 12 });
+    const collection = useCollection(movimientos.collection, { pageSize: 12 });
     return (
       <EntityList
-        listing={listing}
+        entity={movimientos}
+        collection={collection}
         views={["rows", "table", "board"]}
         columns={["id", "concept", "account", "amount"]}
       />
@@ -159,8 +170,14 @@ export const ElMismoConjuntoEnVariasVistas: Story = {
 
 export const AgruparDoscientosMil: Story = {
   render: function Render() {
-    const listing = useListing(movimientos, { pageSize: 50 });
-    return <EntityList listing={listing} columns={["id", "concept", "account", "amount"]} />;
+    const collection = useCollection(movimientos.collection, { pageSize: 50 });
+    return (
+      <EntityList
+        entity={movimientos}
+        collection={collection}
+        columns={["id", "concept", "account", "amount"]}
+      />
+    );
   },
   decorators: [
     (Story) => (
@@ -220,9 +237,13 @@ export const AgruparDoscientosMil: Story = {
 
 export const CuantosEnCadaEtapa: Story = {
   render: function Render() {
-    const listing = useListing(movimientos, { pageSize: 50 });
+    const collection = useCollection(movimientos.collection, { pageSize: 50 });
     return (
-      <EntityList listing={listing} columns={["id", "concept", "account", "amount"]}>
+      <EntityList
+        entity={movimientos}
+        collection={collection}
+        columns={["id", "concept", "account", "amount"]}
+      >
         <EntityList.Metrics>
           <EntityList.Stages field="account" />
         </EntityList.Metrics>

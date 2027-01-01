@@ -1,5 +1,5 @@
 import type { Criteria } from "@sincpro/criteria";
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -26,10 +26,11 @@ const observar = (_route: string, criteria: Criteria) => pedidos.push(criteria);
 const agrupados = () => pedidos.filter((one) => (one.grouping?.group_by?.length ?? 0) > 0);
 
 function Padron() {
-  const listing = useListing(colegiados, { pageSize: 20 });
+  const collection = useCollection(colegiados.collection, { pageSize: 20 });
   return (
     <EntityList
-      listing={listing}
+      entity={colegiados}
+      collection={collection}
       columns={["id", "nombre", "apellido_paterno", "departamento"]}
     />
   );

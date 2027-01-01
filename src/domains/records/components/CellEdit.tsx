@@ -1,8 +1,6 @@
 "use client";
-import type { Records } from "@sincpro/client-framework";
-import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
-import { isPlaceOf } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
+import { useRecord } from "@sincpro/client-framework/react";
+import { isPlaceOf, type RecordDefinition } from "@sincpro/client-framework/records";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
@@ -36,22 +34,22 @@ const CONTROLS = [
  * asked: a field that vanished as it was filled could not be corrected. A kept draft of the record
  * is said, since saving stores its other fields too; only «Discard» drops it, never «Cancel».
  */
-export function CellEdit<T extends AnyRecord>({
-  entity,
+export function CellEdit({
+  definition,
   id,
   name,
   as,
   done,
 }: {
-  entity: Records<T>;
+  /** Who reads and stores the record. */
+  definition: RecordDefinition;
   id: string;
   name: string;
   /** The application's control in place of the one the field's type asks for. */
   as?: ((control: FieldControl) => ReactNode) | undefined;
   done: () => void;
 }) {
-  // Named by a column or by the model, not by a screen: it is read as any record's.
-  const reading = useRecord(entity, id) as RecordReading<AnyRecord>;
+  const reading = useRecord(definition, id);
   const { edit } = reading;
   const copy = frameworkCopy().record;
   const [asked, setAsked] = useState<readonly string[]>([]);

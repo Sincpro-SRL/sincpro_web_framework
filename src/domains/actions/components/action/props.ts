@@ -1,5 +1,5 @@
-import type { Operation, Rehearsal } from "@sincpro/client-framework";
-import type { Gesture } from "@sincpro/client-framework/records";
+import type { Operation } from "@sincpro/client-framework";
+import type { CommandOfRecord, Gesture, Rehearsal } from "@sincpro/client-framework/records";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
 import type { ActionDialog } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import type {
@@ -9,10 +9,10 @@ import type {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** The operation an action sends: a method of the client, that says which one it calls, or the
- *  operation as its entity declares it. Never its name: one misspelled would compile. */
-export type ActionCommand =
-  Operation | (((...given: never[]) => unknown) & { readonly operation?: Operation });
+/** What an action does with its record: a command of it — a use case of the application, or an
+ *  operation of a server —, or the method of a generated client that calls one. Never its name: one
+ *  misspelled would compile. */
+export type ActionCommand = CommandOfRecord | { readonly operation: Operation };
 
 /** What an `<Action>` takes: its words and look, when it is offered, and what it runs. */
 export type ActionProps<
@@ -62,18 +62,18 @@ export type ActionProps<
       ) => Promise<Rehearsal | undefined>)
     | undefined;
   /**
-   * In place of `run`: the operation itself, sent on the record with its idempotency key (row and
-   * record scopes) — a method of the client, or a Command of the entity.
+   * In place of `run`: a command of the record, run on it with the idempotency key of its gesture
+   * (row and record scopes).
    *
+   *     command={due.commands.charge}
    *     command={paymentsClient.due.charge}
-   *     command={dues.operations.commands.charge}
    */
   command?: ActionCommand | undefined;
-  /** What the Command is sent with beside what was asked. */
+  /** What the command is asked with beside what was asked. */
   body?: ((subject: Subject) => AnyRecord) | undefined;
-  /** The Command destroys: its dry run is asked first and shown. */
+  /** The command destroys: its dry run is asked first and shown. */
   destructive?: boolean | undefined;
-  /** The fields it asks for before it runs, read as the scope's entity's fields of that name.
+  /** The fields it asks for before it runs, read as the record's fields of that name.
    *  What `run` receives is typed by them (`AnswersOf`). */
   ask?: Fields | undefined;
   /** What its window says over the default (the label without «…»). */

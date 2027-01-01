@@ -2,7 +2,7 @@ import type { RecordReading } from "@sincpro/client-framework/react";
 import type { RecordSummary } from "@sincpro/client-framework/records";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
-import { presentationOf } from "@sincpro/web-framework/domains/fields/entrypoints";
+import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { stateToneOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import type {
   RecordScreenOptions,
@@ -27,7 +27,7 @@ export function headingOf<T extends AnyRecord>(
   summary: RecordSummary | undefined,
   options: Pick<RecordScreenOptions<T>, "title" | "subtitle" | "tag" | "creating">,
 ): RecordHeading {
-  const { entity, meta, locale } = reading;
+  const { definition, meta, locale } = reading;
   if (summary === undefined || reading.status !== "ready") {
     const creating = () =>
       options.creating ?? frameworkCopy().record.creating(nameOf(meta, locale) || "");
@@ -41,7 +41,14 @@ export function headingOf<T extends AnyRecord>(
   const tag: RecordTag | undefined =
     summary.state === null
       ? undefined
-      : { label: summary.state, tone: stateToneOf(entity, meta, record) };
+      : {
+          label: summary.state,
+          tone: stateToneOf(
+            { look: lookOf<T>(definition), summary: definition.summary },
+            meta,
+            record,
+          ),
+        };
   return {
     title: options.title?.(record, summary.name ?? undefined) ?? summary.name ?? "",
     subtitle:
@@ -50,11 +57,11 @@ export function headingOf<T extends AnyRecord>(
   };
 }
 
-/** The application's word on a record's moment, for the dock: the screen's, else the entity's. */
+/** The application's word on a record's moment, for the dock: the screen's, else its look's. */
 export function momentOf<T extends AnyRecord>(
   reading: RecordReading<T>,
   own: RecordScreenOptions<T>["moment"],
 ): DockMoment | undefined {
   if (reading.status !== "ready") return undefined;
-  return own?.(reading.record) ?? presentationOf(reading.entity).moment?.(reading.record);
+  return own?.(reading.record) ?? lookOf<T>(reading.definition).moment?.(reading.record);
 }

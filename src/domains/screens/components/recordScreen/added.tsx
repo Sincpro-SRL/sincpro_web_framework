@@ -1,8 +1,9 @@
 "use client";
 
-import { type Records, reportError } from "@sincpro/client-framework";
+import { reportError } from "@sincpro/client-framework";
 import { useAdded } from "@sincpro/client-framework/react";
 import {
+  type Entity,
   type ExtensionPoint,
   extensionPoint,
   type Piece,
@@ -35,7 +36,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
  * knows nothing about it.
  */
 export function recordPoint<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: Pick<Entity<T>, "key" | "_record">,
 ): ExtensionPoint<RecordAddition<T>> {
   return extensionPoint<RecordAddition<T>>(`record:${entity.key}`);
 }
@@ -47,7 +48,7 @@ const NOTHING: readonly Piece<RecordAddition<never>>[] = [];
  * hang off it. A `links` that throws loses its own links only, and is reported.
  */
 export function useRecordAdditions<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: Pick<Entity<T>, "key" | "_record">,
   stored: T | undefined,
 ): {
   pieces: readonly Piece<RecordAddition<T>>[];
@@ -99,7 +100,7 @@ export function AddedActions({
  */
 export function Added() {
   const { reading, addedDrawn } = useScreenState("Added");
-  const pieces = useAdded(recordPoint(reading.entity));
+  const pieces = useAdded(recordPoint(reading.definition));
   useLayoutEffect(() => {
     addedDrawn.current = true;
   }, [addedDrawn]);
@@ -120,7 +121,7 @@ const PLACE = { Block: "Added", Metrics: "Metrics" } as const;
 
 /** Says once whose `kind` a screen written by hand leaves out: it writes no place for it. */
 export function useLeftOut(
-  entity: Records,
+  entity: Pick<Entity, "key">,
   pieces: readonly Piece<RecordAddition<never>>[],
   written: boolean,
   kind: keyof typeof PLACE = "Block",

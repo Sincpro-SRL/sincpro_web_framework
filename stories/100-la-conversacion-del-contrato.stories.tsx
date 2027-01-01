@@ -1,4 +1,5 @@
 import {
+  defineEntity,
   memoryTransport,
   operation,
   type OperationTransport,
@@ -24,7 +25,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Cuando el backend guarda la conversación de un registro (sincpro_framework `EntityConversation`), su entidad generada trae `timeline`, `post_message`, `edit_message`, `change_message` y `react_to_message`, y la conversación sale de ahí: **`useEntityConversation(entidad, { viewer, notes })`**. La aplicación no escribe ninguna fuente: solo dice quién lee y si escribe notas. Se lee sin los hechos del historial, por páginas; editar es `edit_message`, borrar y fijar `change_message`, reaccionar `react_to_message`. Con `notices` en el proveedor, se vuelve a leer cuando otro escribe.",
+          "Cuando el backend guarda la conversación de un registro (sincpro_framework `RecordConversation`), su entidad generada trae `timeline`, `post_message`, `edit_message`, `change_message` y `react_to_message`, y la conversación sale de ahí: **`useEntityConversation(entidad, { viewer, notes })`**. La aplicación no escribe ninguna fuente: solo dice quién lee y si escribe notas. Se lee sin los hechos del historial, por páginas; editar es `edit_message`, borrar y fijar `change_message`, reaccionar `react_to_message`. Con `notices` en el proveedor, se vuelve a leer cuando otro escribe.",
       },
     },
   },
@@ -43,17 +44,19 @@ const of = (identity: string, role: string, query = false) =>
   });
 
 /** The invoices, with the conversation a generated entity carries. */
-const facturasConversadas = {
-  ...facturas,
-  operations: {
-    ...facturas.operations,
+const facturasConversadas = defineEntity({
+  name: "Factura",
+  boundedContext: "ventas",
+  collection: facturas.collection,
+  record: facturas.record,
+  conversation: {
     timeline: of("ventas.QueryFacturaTimeline", "timeline", true),
     post_message: of("ventas.CommandPublicarMensajeFactura", "post_message"),
     edit_message: of("ventas.CommandEditarMensajeFactura", "edit_message"),
     change_message: of("ventas.CommandCambiarMensajeFactura", "change_message"),
     react_to_message: of("ventas.CommandReaccionarMensajeFactura", "react_to_message"),
   },
-};
+});
 
 const CONVERSACION = new Set([
   "ventas.QueryFacturaTimeline",

@@ -1,16 +1,16 @@
 "use client";
 
-import type { Records, RecordsWith } from "@sincpro/client-framework";
-import { type Listing, useListing } from "@sincpro/client-framework/react";
-import { nameHeldBy, recordKeyOf } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
-import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
+import { type Collection, useCollection } from "@sincpro/client-framework/react";
 import {
-  presentationOf,
-  presented,
-  type RowLook,
-} from "@sincpro/web-framework/domains/fields/entrypoints";
-import { EntityList } from "@sincpro/web-framework/domains/lists/entrypoints";
+  type ListedEntity,
+  nameHeldBy,
+  recordKeyOf,
+} from "@sincpro/client-framework/records";
+import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
+import { CollectionList } from "@sincpro/web-framework/domains/collections/entrypoints";
+import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
+import { presentationOf } from "@sincpro/web-framework/domains/entities/entrypoints";
+import type { RecordLook, RowLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { useRecordOpening } from "@sincpro/web-framework/domains/relations/entrypoints";
 import {
   aggregateParts,
@@ -22,7 +22,7 @@ import { createContext, type ReactNode, useContext, useMemo, useRef } from "reac
 
 /** The records of the card around it: their reading, and how one is opened where it can be. */
 export type RelatedRecords<T extends AnyRecord> = {
-  listing: Listing<T>;
+  collection: Collection<T>;
   open: ((record: T) => void) | undefined;
 };
 
@@ -30,11 +30,11 @@ const RelatedContext = createContext<RelatedRecords<AnyRecord> | null>(null);
 
 /**
  * The records a `RecordScreen.Related` read, for a component of the application's written in it.
- * The entity is only its type: which ones they are is the card's.
+ * What it is handed is only its type: which ones they are is the card's.
  */
-export function useRelatedRecords<T extends AnyRecord>(
-  _entity?: Records<T>,
-): RelatedRecords<T> {
+export function useRelatedRecords<T extends AnyRecord>(_of?: {
+  readonly _record?: T;
+}): RelatedRecords<T> {
   const related = useContext(RelatedContext);
   if (related === null)
     throw new Error("useRelatedRecords is read inside a RecordScreen.Related.");
@@ -58,8 +58,8 @@ export function useRelatedRecords<T extends AnyRecord>(
  * Drawn another way — a chart of what was paid, a table —, the same card holds what is written in it:
  *
  *     function DuesByMonth() {
- *       const { listing, open } = useRelatedRecords(dues);
- *       return <Bars rows={listing.rows} onPress={open} />;
+ *       const { collection, open } = useRelatedRecords(dues);
+ *       return <Bars rows={collection.rows} onPress={open} />;
  *     }
  *     <RecordScreen.Related entity={dues} where={…} latest={12}><DuesByMonth /></RecordScreen.Related>
  */
@@ -71,14 +71,15 @@ export function Related<T extends AnyRecord>(props: RecordRelatedProps<T>) {
 
 /** What a `<RecordScreen.Related>` takes: which records, and how each one reads here. */
 export type RecordRelatedProps<T extends AnyRecord> = {
-  entity: RecordsWith<"search", T>;
+  /** Whose records they are. */
+  entity: ListedEntity<T>;
   /** Which ones: read off the screen's record. */
   where: Expression | ((record: never) => Expression);
   /** What they are to this record. Without it, their model's name. */
   title?: string | undefined;
   /** How many are shown, the first ones of their own order. */
   latest?: number | undefined;
-  /** How each one reads HERE, over its entity's row: under a member, a due need not say whose. */
+  /** How each one reads HERE, over its own row: under a member, a due need not say whose. */
   row?: ((record: T) => RowLook) | undefined;
   /** What it says when there are none. */
   empty?: string | undefined;
@@ -104,28 +105,28 @@ function RelatedCard<T extends AnyRecord>({
     [asked],
   );
   // The latest `row`, read when a row is drawn: a function written inline must not make another
-  // entity on every render, which would read the list again.
+  // look on every render, which would draw the rows again.
   const latestRow = useRef(row);
   latestRow.current = row;
-  const drawn = useMemo(() => {
-    const look = presentationOf(entity);
-    return presented(entity, {
-      ...look,
-      row: (record: T) => ({ ...look.row?.(record), ...latestRow.current?.(record) }),
-    });
+  const look = useMemo((): RecordLook<T> => {
+    const own = presentationOf<T>(entity);
+    return {
+      ...own,
+      row: (record: T) => ({ ...own.row?.(record), ...latestRow.current?.(record) }),
+    };
   }, [entity]);
-  const listing = useListing<T>(drawn, { criteria, pageSize: latest });
+  const collection = useCollection<T>(entity.collection, { criteria, pageSize: latest });
   const opening = useRecordOpening();
   const own = useBlockActions(reading);
-  const named = title ?? nameOf(listing.meta, listing.locale);
+  const named = title ?? nameOf(collection.meta, collection.locale);
   // Whose they are, for the list opened from here.
   const ownName = nameHeldBy(reading.meta, reading.record, reading.locale) ?? undefined;
-  const total = listing.count?.value;
+  const total = collection.count?.value;
   const place = opening?.targets[0] ?? "page";
   const opens = opening !== null && opening.holds?.(entity.ref("")) !== false;
   const open = opens
     ? (record: T) =>
-        opening.open(entity.ref(recordKeyOf(listing.meta ?? entity, record)), place)
+        opening.open(entity.ref(recordKeyOf(collection.meta ?? entity, record)), place)
     : undefined;
   const all = entity.listRef(selection, ownName);
   const { actions, beside, blocks } = aggregateParts(children);
@@ -150,13 +151,19 @@ function RelatedCard<T extends AnyRecord>({
       {total === 0 ? (
         <p className="text-meta text-muted">{empty ?? frameworkCopy().record.noneRelated}</p>
       ) : (
-        <RelatedContext.Provider value={{ listing, open } as RelatedRecords<AnyRecord>}>
+        <RelatedContext.Provider value={{ collection, open } as RelatedRecords<AnyRecord>}>
           {blocks.length === 0 ? (
-            <EntityList listing={listing} embedded search={false} onOpen={open}>
-              <EntityList.Rows />
-            </EntityList>
-          ) : listing.status === "failed" ? (
-            <Refused error={listing.error} onRetry={listing.reload} />
+            <CollectionList
+              collection={collection}
+              look={look}
+              embedded
+              search={false}
+              onOpen={open}
+            >
+              <CollectionList.Rows />
+            </CollectionList>
+          ) : collection.status === "failed" ? (
+            <Refused error={collection.error} onRetry={collection.reload} />
           ) : total === undefined ? (
             <Skeleton rows={latest} label={frameworkCopy().record.loading} />
           ) : (

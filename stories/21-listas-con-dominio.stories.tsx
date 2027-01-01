@@ -2,15 +2,16 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
+  CollectionSearchBar,
   defineList,
   EntityList,
-  EntitySearchBar,
   entityView,
   factsOf,
   ListScreen,
   listView,
+  openedBy,
   textOf,
-  useListing,
+  useCollection,
   useRecord,
   useRecordInWorkspace,
   UserWorkspace,
@@ -30,7 +31,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una entidad se mira de varias maneras: las facturas **por cobrar**, los **borradores**, **por cliente**. `defineList(entidad, { id, title, scope, columns, filters, groupBy })` lo declara una vez, como dato: el `scope` es un corte fijo que se suma (AND) debajo de todo lo que se busca, filtra o agrupa, y la barra no lo puede quitar. `useListing(lista)` lo lee, `EntityList` dibuja lo que declara y `listView(lista)` la abre en el workspace con su propio «Ir a» en ⌘K — sus filas abren el registro que registró `entityView`.\n\nY una pantalla que necesita su propia forma — tarjetas, otra tabla — usa la misma `Listing` con `EntitySearchBar`: el scope, la búsqueda y el servidor son los mismos (nivel 2).",
+          "Una entidad se mira de varias maneras: las facturas **por cobrar**, los **borradores**, **por cliente**. `defineList(entidad, { id, title, scope, columns, filters, groupBy })` lo declara una vez, como dato: el `scope` es un corte fijo que se suma (AND) debajo de todo lo que se busca, filtra o agrupa, y la barra no lo puede quitar. `useCollection(lista.collection)` lo lee, `EntityList` dibuja lo que declara y `listView(lista)` la abre en el workspace con su propio «Ir a» en ⌘K — sus filas abren el registro que registró `entityView`.\n\nY una pantalla que necesita su propia forma — tarjetas, otra tabla — usa la misma `Listing` con `CollectionSearchBar`: el scope, la búsqueda y el servidor son los mismos (nivel 2).",
       },
     },
   },
@@ -43,7 +44,7 @@ const porCobrar = defineList(facturas, {
   id: "por-cobrar",
   title: "Por cobrar",
   description: "publicadas, todavía sin pagar",
-  scope: { selection: { field: "state", operator: "=", value: "posted" } },
+  criteria: { selection: { field: "state", operator: "=", value: "posted" } },
   columns: ["number", "customer", "due_date", "amount_total"],
   filters: [
     {
@@ -91,7 +92,7 @@ const estados = (root: HTMLElement) =>
   [...root.querySelectorAll("tbody tr")].map((tr) => tr.textContent ?? "");
 
 export const UnCorteQueNoSeQuita: Story = {
-  render: () => <EntityList listing={useListing(porCobrar, { pageSize: 50 })} />,
+  render: () => <EntityList entity={porCobrar} pageSize={50} />,
   decorators: escenarioCon(pedidosCorte),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -101,7 +102,7 @@ export const UnCorteQueNoSeQuita: Story = {
     // Only what the scope lets through: the 21 posted invoices of 64.
     await expect(await canvas.findByText("1–21")).toBeVisible();
     await waitFor(() =>
-      expect(pedidosCorte.at(-1)?.selection).toEqual(porCobrar.scope?.selection),
+      expect(pedidosCorte.at(-1)?.selection).toEqual(porCobrar.opening.criteria?.selection),
     );
     // A search ANDs UNDER the scope — it never widens it.
     await buscarCliente(canvasElement, "Globex");
@@ -119,7 +120,7 @@ export const UnCorteQueNoSeQuita: Story = {
 };
 
 export const AgrupadaDesdeElPrincipio: Story = {
-  render: () => <EntityList listing={useListing(porCliente)} />,
+  render: () => <EntityList entity={porCliente} />,
   decorators: escenarioCon([]),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -130,26 +131,26 @@ export const AgrupadaDesdeElPrincipio: Story = {
   },
 };
 
-/** A screen of its own over the same listing: cards, not a table — and the same search bar. */
+/** A screen of its own over the same collection: cards, not a table — and the same search bar. */
 function Tarjetas() {
-  const listing = useListing(porCobrar, { pageSize: 50 });
+  const collection = useCollection(porCobrar, { pageSize: 50 });
   return (
     <List<Factura>
-      items={listing.rows}
+      items={collection.rows}
       keyOf={(f) => f.number}
       present="rows"
-      state={{ loading: listing.status === "loading" }}
+      state={{ loading: collection.status === "loading" }}
     >
       <List.Bar>
         <List.Identity title="Mis cobros" description="la vista de un cobrador" />
         <List.Search>
-          <EntitySearchBar listing={listing} filters={porCobrar.filters ?? []} />
+          <CollectionSearchBar collection={collection} filters={porCobrar.filters ?? []} />
         </List.Search>
       </List.Bar>
       <List.Rows<Factura>
         row={(f) => ({
           name: f.customer.name,
-          meta: `${f.number} · ${textOf(listing.meta, "amount_total", f.amount_total, listing.locale)}`,
+          meta: `${f.number} · ${textOf(collection.meta, "amount_total", f.amount_total, collection.locale)}`,
         })}
       />
     </List>
@@ -163,7 +164,7 @@ export const UnaVistaPropia: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole("heading", { name: "Mis cobros" });
     await waitFor(() =>
-      expect(pedidosPropia.at(-1)?.selection).toEqual(porCobrar.scope?.selection),
+      expect(pedidosPropia.at(-1)?.selection).toEqual(porCobrar.opening.criteria?.selection),
     );
     await buscarCliente(canvasElement, "Globex");
     // The same question reaches the server: the scope, and under it what was typed.
@@ -179,8 +180,8 @@ export const UnaVistaPropia: Story = {
 };
 
 function Factura({ api, resource }: ViewProps) {
-  const factura = useRecord(facturas, resource.id ?? "");
-  useRecordInWorkspace(api, factura);
+  const factura = useRecord(facturas.record, openedBy(resource));
+  useRecordInWorkspace(api, facturas, factura);
   const crumbs = useCrumbs(api);
   if (factura.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
@@ -211,7 +212,7 @@ function App() {
         operations,
         name: "Facturas",
         meta: facturaMeta,
-        list: () => <ListScreen listing={useListing(facturas)} />,
+        list: () => <ListScreen entity={facturas} />,
         record: Factura,
       }),
       listView(porCobrar),

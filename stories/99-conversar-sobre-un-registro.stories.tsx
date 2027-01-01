@@ -2,8 +2,8 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import {
   type ConversationMessage,
   type ConversationSource,
-  EntityConversation,
   entityView,
+  RecordConversation,
   RecordScreen,
   UserWorkspace,
 } from "@sincpro/web-framework";
@@ -186,7 +186,7 @@ export const EnLaFicha: Story = {
 function Portal() {
   return (
     <div className="mx-auto max-w-(--container-activity) p-4">
-      <EntityConversation
+      <RecordConversation
         source={CONVERSACION.source}
         id="F-2026-0007"
         author="Vos"
@@ -223,7 +223,7 @@ function AppPortal() {
 
 /**
  * **Sola, en un portal.** Donde no se muestra el historial — el portal de un cliente —, la
- * conversación sola: `EntityConversation` con la misma fuente, y el mensaje en las palabras de
+ * conversación sola: `RecordConversation` con la misma fuente, y el mensaje en las palabras de
  * la aplicación (`message`): a quién llega y quién lo lee.
  */
 export const SolaEnUnPortal: Story = {

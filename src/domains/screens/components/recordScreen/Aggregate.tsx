@@ -119,7 +119,7 @@ export function Aggregate<T extends AnyRecord>(props: RecordAggregateProps<T>): 
     ) : (
       <AggregateBlock {...props} reading={which.held} isBeingTyped={which.held.edit.dirty} />
     );
-  if (!isAmongSeveral && entity.key === reading?.entity.key)
+  if (!isAmongSeveral && entity.key === reading?.definition.key)
     return <OwnAggregate {...props} />;
   // Another one opened starts its block over — once what is typed in this one is saved or
   // discarded: a refresh that points elsewhere never drops it.
@@ -209,7 +209,7 @@ function JoinedAggregate<T extends AnyRecord>({
   onTyped,
   ...props
 }: ReadAggregateProps<T>) {
-  const reading = useRecord(props.entity, id);
+  const reading = useRecord(props.entity.record, id);
   useJoinedAggregate(reading);
   const { dirty } = reading.edit;
   useEffect(() => onTyped(dirty ? id : null), [onTyped, id, dirty]);
@@ -222,7 +222,7 @@ function OtherAggregate<T extends AnyRecord>({
   onTyped,
   ...props
 }: ReadAggregateProps<T>) {
-  const read = useRecord(props.entity, id);
+  const read = useRecord(props.entity.record, id);
   const [editing, setEditing] = useState(false);
   const { edit } = read;
   useEffect(() => onTyped(edit.dirty ? id : null), [onTyped, id, edit.dirty]);
@@ -295,7 +295,7 @@ function AggregateBlock<T extends AnyRecord>({
     keyOf: () => id,
     subjects: stored === undefined ? [] : [stored],
     meta: reading.meta,
-    entity,
+    definition: entity.record,
     record: true,
     afterRun: useReloadUntyped(reading),
   });
@@ -364,7 +364,7 @@ function AggregateBlock<T extends AnyRecord>({
               {scope.host(
                 <>
                   {actions}
-                  <PublishedActions entity={entity} />
+                  <PublishedActions on={entity} />
                 </>,
               )}
               {scope.window}

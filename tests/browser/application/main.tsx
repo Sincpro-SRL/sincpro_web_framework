@@ -47,7 +47,7 @@ function Invoice() {
         <Action<Factura>
           id="confirmar"
           label="Emitir"
-          command={facturas.operations.commands.confirmar}
+          command={facturas.record.commands.confirmar}
         />
         <Action<Factura>
           id="observar"

@@ -1,5 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { EntityList, entityView, useListing, UserWorkspace } from "@sincpro/web-framework";
+import { EntityList, entityView, useCollection, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -146,11 +146,12 @@ export const UnaListaDentroDeUnModalEmpiezaEnFilas: Story = {
 };
 
 function Angosta() {
-  const listing = useListing(facturas, { pageSize: 5 });
+  const collection = useCollection(facturas.collection, { pageSize: 5 });
   return (
     <div className="max-w-2xl">
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         search={false}
         columns={[
           "number",

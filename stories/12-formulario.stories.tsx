@@ -131,7 +131,7 @@ function Escena({ numero }: { numero?: string }) {
 }
 
 function Conectado({ numero = NUMERO }: { numero?: string }) {
-  const factura = useRecord(facturas, numero);
+  const factura = useRecord(facturas.record, numero);
   return <Formulario factura={factura} />;
 }
 
@@ -290,7 +290,7 @@ function Acciones({ calls }: { calls: readonly Call[] }) {
 }
 
 function PorEdit() {
-  const factura = useRecord(facturasPorEdit, NUMERO);
+  const factura = useRecord(facturasPorEdit.record, NUMERO);
   return <Formulario factura={factura} />;
 }
 
@@ -355,7 +355,7 @@ export const DescartarBorraElBorradorDelServidor: Story = {
 };
 
 function SinEtiqueta() {
-  const factura = useRecord(facturas, NUMERO);
+  const factura = useRecord(facturas.record, NUMERO);
   if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
   return (
     <section aria-label="La nota">
@@ -387,7 +387,7 @@ export const UnCampoSinSuEtiqueta: Story = {
 };
 
 function SinEtiquetaDelModelo() {
-  const factura = useRecord(facturas, NUMERO);
+  const factura = useRecord(facturas.record, NUMERO);
   if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
   return (
     <section aria-label="La nota">
@@ -408,7 +408,7 @@ export const SinEtiquetaSigueNombrado: Story = {
 };
 
 function DescuentoSinEtiqueta() {
-  const factura = useRecord(facturas, NUMERO);
+  const factura = useRecord(facturas.record, NUMERO);
   const dirty = dirtyOf(factura);
   if (factura.status !== "ready") return <Skeleton rows={2} label="Cargando la factura" />;
   return (

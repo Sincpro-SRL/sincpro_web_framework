@@ -1,4 +1,9 @@
-import { Action, EntityList, useListing, useScreenListing } from "@sincpro/web-framework";
+import {
+  Action,
+  EntityList,
+  useCollection,
+  useScreenCollection,
+} from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Mail } from "lucide-react";
 import { expect, within } from "storybook/test";
@@ -12,7 +17,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una lista propia se escribe con **las partes** de `EntityList`: `Bar` (migas, nombre, búsqueda, acciones, paginador) y las caras — `Table`, `Rows`, `Sheet`, `Pivot`, `Board`, `Tiles`. Las caras que se ofrecen son las que se escriben, en ese orden; un bloque de la aplicación lee el mismo conjunto con `useScreenListing`. Sin hijos — o si lo único escrito está bajo una condición que no se cumple —, la lista es la de siempre.",
+          "Una lista propia se escribe con **las partes** de `EntityList`: `Bar` (migas, nombre, búsqueda, acciones, paginador) y las caras — `Table`, `Rows`, `Sheet`, `Pivot`, `Board`, `Tiles`. Las caras que se ofrecen son las que se escriben, en ese orden; un bloque de la aplicación lee el mismo conjunto con `useScreenCollection`. Sin hijos — o si lo único escrito está bajo una condición que no se cumple —, la lista es la de siempre.",
       },
     },
   },
@@ -22,15 +27,15 @@ type Story = StoryObj;
 
 /** The application's own block inside the list: it reads the page the list holds. */
 function Resumen() {
-  const listado = useScreenListing(facturas);
+  const listado = useScreenCollection(facturas);
   return <p className="text-meta">En pantalla: {listado.rows.length} facturas</p>;
 }
 
 /** Cards first, then the table, and a block of its own: no sheet, since it was not written. */
 function FacturasPorPartes() {
-  const listado = useListing(facturas);
+  const listado = useCollection(facturas.collection);
   return (
-    <EntityList listing={listado}>
+    <EntityList entity={facturas} collection={listado}>
       <EntityList.Bar />
       <EntityList.Board />
       <EntityList.Table />
@@ -61,9 +66,9 @@ export const LaListaSeEscribePorPartes: Story = {
 
 /** A bar of the screen's choosing: the search and the pager, no name. */
 function FacturasSinNombre() {
-  const listado = useListing(facturas);
+  const listado = useCollection(facturas.collection);
   return (
-    <EntityList listing={listado}>
+    <EntityList entity={facturas} collection={listado}>
       <EntityList.Bar>
         <EntityList.Search />
         <EntityList.Pager />
@@ -90,9 +95,9 @@ export const LoQueNoSeEscribeNoEsta: Story = {
 
 /** A list that adds an action of its rows only where the application sends mail. */
 function FacturasQueSeAvisan({ conCorreo }: { conCorreo: boolean }) {
-  const listado = useListing(facturas);
+  const listado = useCollection(facturas.collection);
   return (
-    <EntityList listing={listado}>
+    <EntityList entity={facturas} collection={listado}>
       {conCorreo && (
         <EntityList.RowActions>
           <Action id="avisar" label="Avisar" icon={Mail} run={() => Promise.resolve()} />

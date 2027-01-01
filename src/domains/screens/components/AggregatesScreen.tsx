@@ -1,12 +1,12 @@
 "use client";
 
-import type { ResourceRef } from "@sincpro/client-framework";
 import type {
   AggregateReading,
   AggregateRecords,
   Aggregates,
 } from "@sincpro/client-framework/react";
 import { AggregatesProvider } from "@sincpro/client-framework/react";
+import type { ResourceRef } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import {
@@ -20,7 +20,7 @@ import {
   resolveParts,
 } from "@sincpro/web-framework/domains/common/entrypoints";
 import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
-import { opensIn } from "@sincpro/web-framework/domains/lists/entrypoints/internal";
+import { opensIn } from "@sincpro/web-framework/domains/entities/entrypoints/internal";
 import {
   dirtyOfAggregates,
   refusalOfAggregates,
@@ -188,7 +188,13 @@ function Screen<Records extends AggregateRecords>({
     },
     reading: null,
     paper: Object.entries<AggregateReading<AnyRecord>>(aggregates.records).map(
-      ([name, { entity }]) => <Aggregate key={name} entity={entity} name={name} />,
+      ([name, { definition }]) => (
+        <Aggregate
+          key={name}
+          entity={{ key: definition.key, record: definition }}
+          name={name}
+        />
+      ),
     ),
     fields: [],
     sections: [],

@@ -73,30 +73,34 @@ function Tablero({ preguntas }: { preguntas: Pregunta[] }) {
         metrics={
           <>
             <Dashboard.Count
-              entity={facturas}
+              from={facturas.collection}
               over="invoice_date"
               label="Facturas emitidas"
             />
-            <Dashboard.Count entity={pagos} over="enviado_el" label="Pagos recibidos" />
+            <Dashboard.Count
+              from={pagos.collection}
+              over="enviado_el"
+              label="Pagos recibidos"
+            />
           </>
         }
       >
         <Dashboard.Chart
-          entity={facturas}
+          from={facturas.collection}
           over="invoice_date"
           title="Facturas por mes"
           rows={{ field: "invoice_date", grain: "month" }}
           columns={{ field: "state" }}
         />
         <Dashboard.Chart
-          entity={pagos}
+          from={pagos.collection}
           over="enviado_el"
           title="Pagos por estado"
           rows={{ field: "enviado_el", grain: "month" }}
           columns={{ field: "estado" }}
         />
         <Dashboard.Chart
-          entity={informes}
+          from={informes.collection}
           over="fecha"
           title="Informe del contador"
           rows={{ field: "fecha", grain: "month" }}

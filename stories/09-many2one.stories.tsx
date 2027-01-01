@@ -139,7 +139,7 @@ export const AcotadoPorOtroCampo: Story = {
 const clientesActivos = defineList(clientes, {
   id: "activos",
   title: "Clientes activos",
-  scope: { selection: { field: "active", operator: "=", value: true } },
+  criteria: { selection: { field: "active", operator: "=", value: true } },
   columns: ["name", "tax_id", "city"],
 });
 const INACTIVO = CLIENTES.find((c) => !c.active)!;
@@ -297,7 +297,7 @@ export const DesdeUnaListaConDominio: Story = {
 
 /** A chooser of its own (level 2): `useLookup` asks the server as one types. */
 function SelectorPropio({ onChoose }: { onChoose: (id: string) => void }) {
-  const lookup = useLookup(clientes, { pageSize: 5 });
+  const lookup = useLookup(clientes.collection, { pageSize: 5 });
   return (
     <List<{ id: string; label: string; detail?: string }>
       items={lookup.options}

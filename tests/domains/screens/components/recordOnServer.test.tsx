@@ -6,11 +6,14 @@ import {
   installTimeZone,
   memoryTransport,
   type OperationTransport,
-  type ResourceRef,
   restOperations,
   type Transport,
 } from "@sincpro/client-framework";
-import { readRecordOnServer, type RecordRead } from "@sincpro/client-framework/records";
+import {
+  type NewRecord,
+  readRecordOnServer,
+  type RecordRead,
+} from "@sincpro/client-framework/records";
 import { memoryLogger, memoryTracer } from "@sincpro/client-framework/testing";
 import type { AnyRecord } from "@sincpro/criteria";
 import { createTestApi } from "@sincpro/web-composer";
@@ -88,10 +91,10 @@ function FacturaPage({
   opened,
   initial,
 }: {
-  opened: string | ResourceRef;
+  opened: string | NewRecord<Factura>;
   initial?: RecordRead<Factura> | undefined;
 }) {
-  const factura = useRecord(facturas, opened, { initial });
+  const factura = useRecord(facturas.record, opened, { initial });
   if (factura.status !== "ready") return <Skeleton rows={4} label="Cargando la factura" />;
   return (
     <Record identity={{ title: factura.record.number || "Nueva factura" }}>
@@ -126,10 +129,13 @@ test("a record read on the server crosses as plain JSON: the record, its model, 
     },
   });
 
-  const read = await readRecordOnServer(transport, facturas, NUMERO, known);
+  const read = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
 
   assert.ok(read !== undefined);
-  assert.equal(read.entity, "ventas:factura");
+  assert.equal(read.key, "ventas:factura");
   assert.equal(read.id, NUMERO);
   assert.equal(read.record?.number, NUMERO);
   assert.equal(read.record?.customer.name, "Agroindustrial Chiquitano");
@@ -145,10 +151,13 @@ test("a record read on the server crosses as plain JSON: the record, its model, 
   assert.equal(Object.getPrototypeOf(read.meta), Object.prototype);
 });
 
-test("a record opened by its reference is read by the reference's id", async () => {
+test("a record is read once, by its key", async () => {
   const { transport, asked } = spied();
 
-  const read = await readRecordOnServer(transport, facturas, facturas.ref(NUMERO), known);
+  const read = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
 
   assert.equal(read?.id, NUMERO);
   assert.deepEqual(asked.one, [`/facturas/${NUMERO}`]);
@@ -157,7 +166,10 @@ test("a record opened by its reference is read by the reference's id", async () 
 test("a new record reads nothing: it starts from its model, the contract's — as useRecord does", async () => {
   const { transport, asked } = spied();
 
-  const read = await readRecordOnServer(transport, facturas, "", known);
+  const read = await readRecordOnServer(facturas.record, "", {
+    operations: transport,
+    ...known,
+  });
 
   assert.equal(read?.id, "");
   assert.equal(read?.record, null);
@@ -169,7 +181,9 @@ test("it reads through the screens' use case: traced like the browser's reads", 
   const tracer = memoryTracer();
   configureProcess({ tracer });
 
-  await readRecordOnServer(restOperations(memoryTransport(VENTAS)), facturas, NUMERO);
+  await readRecordOnServer(facturas.record, NUMERO, {
+    operations: restOperations(memoryTransport(VENTAS)),
+  });
 
   const screens = tracer.spans.filter((span) => span.name.startsWith("screens/"));
   assert.equal(screens.length, 1, tracer.spans.map((span) => span.name).join(", "));
@@ -180,7 +194,9 @@ test("a refusal answers nothing and one line that says its kind, never its messa
   configureProcess({ logger: { engine: logs } });
 
   assert.equal(
-    await readRecordOnServer(restOperations(memoryTransport(VENTAS)), facturas, "F-404"),
+    await readRecordOnServer(facturas.record, "F-404", {
+      operations: restOperations(memoryTransport(VENTAS)),
+    }),
     undefined,
   );
 
@@ -188,7 +204,7 @@ test("a refusal answers nothing and one line that says its kind, never its messa
   assert.equal(lines.length, 1);
   assert.equal(lines[0]?.level, "warn");
   assert.deepEqual(lines[0]?.attributes, {
-    what: "ventas:factura",
+    what: "Factura",
     "error.type": "TransportError",
     "error.kind": "not_found",
   });
@@ -202,7 +218,8 @@ test("an unexpected failure says its message, under the name the page gave it", 
     read: () => Promise.reject(new TypeError("fetch failed")),
   });
 
-  const read = await readRecordOnServer(broken, facturas, NUMERO, {
+  const read = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: broken,
     what: "the invoice page",
   });
 
@@ -221,12 +238,10 @@ test("a read the caller aborted answers nothing, without a line: nobody waits fo
   const aborter = new AbortController();
   setTimeout(() => aborter.abort(), 5);
 
-  const read = await readRecordOnServer(
-    restOperations(memoryTransport(VENTAS, { latency: 50 })),
-    facturas,
-    NUMERO,
-    { signal: aborter.signal },
-  );
+  const read = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: restOperations(memoryTransport(VENTAS, { latency: 50 })),
+    signal: aborter.signal,
+  });
 
   assert.equal(read, undefined);
   assert.deepEqual(notRead(logs), []);
@@ -234,7 +249,10 @@ test("a read the caller aborted answers nothing, without a line: nobody waits fo
 
 test("started from it, the record screen renders on the server FILLED — its values, not a skeleton — and asks nothing", async () => {
   const { transport, asked } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
+  const initial = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
 
   const html = onServer(transport, <FacturaPage opened={NUMERO} initial={initial} />);
 
@@ -262,11 +280,14 @@ test("without it, a record screen renders on the server as today: a skeleton, no
 
 test("what was read for another record is never shown — another id, another entity", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
+  const initial = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
   // The same table under another key: the same id, but not what the screen opens.
   const otras = restEntity<Factura>("ventas:otra", { list: "/facturas" });
   function OtraPage() {
-    const otra = useRecord(otras, NUMERO, { initial: initial as RecordRead<Factura> });
+    const otra = useRecord(otras.record, NUMERO, { initial: initial as RecordRead<Factura> });
     return <p>{otra.status}</p>;
   }
 
@@ -284,9 +305,12 @@ test("a kept draft comes back with it, as the browser's read brings it: restored
       draft: () => ({ version: 2, origin_version: 1, values: { notes: "A medias" } }),
     }),
   );
-  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
+  const initial = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
   function Restaurada() {
-    const factura = useRecord(facturas, NUMERO, { initial });
+    const factura = useRecord(facturas.record, NUMERO, { initial });
     const { edit } = factura;
     return (
       <p>{`${factura.status}:${edit.restored}:${edit.dirty}:${String(edit.values["notes"])}`}</p>
@@ -296,25 +320,31 @@ test("a kept draft comes back with it, as the browser's read brings it: restored
   assert.equal(onServer(transport, <Restaurada />), "<p>ready:true:true:A medias</p>");
 });
 
-test("a new record starts from its model's defaults and what its reference carries", async () => {
+test("a new record starts from its model's defaults and what it is opened with", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, "", known);
+  const initial = await readRecordOnServer(facturas.record, "", {
+    operations: transport,
+    ...known,
+  });
 
   const html = onServer(
     transport,
-    <FacturaPage opened={facturas.newRef({ notes: "Pedido de la web" })} initial={initial} />,
+    <FacturaPage opened={{ new: { notes: "Pedido de la web" } }} initial={initial} />,
   );
 
   assert.ok(!html.includes("Cargando la factura"));
   assert.ok(html.includes("Nueva factura"));
   assert.ok(html.includes("Borrador"), "the state's default, in the model's words");
   assert.ok(html.includes("Efectivo"), "the payment's default");
-  assert.ok(html.includes("Pedido de la web"), "what the reference carries");
+  assert.ok(html.includes("Pedido de la web"), "what it is opened with");
 });
 
 test("its model goes into the provider's metas: what renders after it knows the entity", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
+  const initial = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
   function Known() {
     const { metas } = useGlobalContext();
     return <p>{metas.get(facturas.key)?.aggregate ?? "unknown"}</p>;
@@ -341,7 +371,10 @@ test("its model goes into the provider's metas: what renders after it knows the 
 
 test("the framework's record screen starts from it too: EntityRecord drawn filled on the server", async () => {
   const { transport, asked } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
+  const initial = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
   const page = createTestApi(facturas.ref(NUMERO));
   const screen = (read?: RecordRead<Factura>) => (
     <EntityRecord api={page.api} resource={page.api.self} entity={facturas} initial={read} />
@@ -361,7 +394,10 @@ test("the framework's record screen starts from it too: EntityRecord drawn fille
 
 test("with the business's zone installed, the server's HTML is the same whatever zone it runs in", async () => {
   const { transport } = spied();
-  const initial = await readRecordOnServer(transport, facturas, NUMERO, known);
+  const initial = await readRecordOnServer(facturas.record, NUMERO, {
+    operations: transport,
+    ...known,
+  });
   const page = createTestApi(facturas.ref(NUMERO));
   const host = process.env["TZ"];
   const screen = (

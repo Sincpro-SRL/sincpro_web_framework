@@ -1,11 +1,5 @@
 import type { Problem } from "@sincpro/criteria";
-import {
-  defineList,
-  EntityList,
-  Refused,
-  useListing,
-  useRecord,
-} from "@sincpro/web-framework";
+import { defineList, EntityList, Refused, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -30,7 +24,7 @@ type Story = StoryObj;
 
 /** The application's: it reads the whole invoice once its row opens. */
 function InvoiceLines({ invoice }: { invoice: Factura }) {
-  const reading = useRecord(facturas, invoice.number);
+  const reading = useRecord(facturas.record, invoice.number);
   if (reading.status === "failed")
     return <Refused error={reading.error} onRetry={reading.reload} />;
   if (reading.record === null) return <p className="text-meta text-muted">Leyendo…</p>;
@@ -47,7 +41,7 @@ function InvoiceLines({ invoice }: { invoice: Factura }) {
 function Invoices() {
   return (
     <EntityList
-      listing={useListing(facturas)}
+      entity={facturas}
       columns={["number", "customer_name", "state", "amount_total"]}
       detail={(invoice) =>
         invoice.state === "draft" ? null : <InvoiceLines invoice={invoice} />
@@ -126,7 +120,7 @@ const BY_STATE = defineList(facturas, {
 });
 
 function InvoicesByState() {
-  return <EntityList listing={useListing(BY_STATE)} columns={["number", "state"]} />;
+  return <EntityList entity={BY_STATE} columns={["number", "state"]} />;
 }
 
 async function retried(canvasElement: HTMLElement) {

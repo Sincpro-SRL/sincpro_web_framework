@@ -1,4 +1,4 @@
-import { defineList, EntityList, useListing } from "@sincpro/web-framework";
+import { defineList, EntityList } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, within } from "storybook/test";
@@ -31,7 +31,7 @@ const directorio = defineList(miembros, {
 });
 
 function Directorio() {
-  return <EntityList listing={useListing(directorio)} />;
+  return <EntityList entity={directorio} />;
 }
 
 export const LosOrganosAbiertosConSusMiembros: Story = {

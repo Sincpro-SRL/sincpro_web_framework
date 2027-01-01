@@ -1,12 +1,11 @@
 import type { AnyRecord } from "@sincpro/criteria";
 import {
+  type CollectionFace,
   dirtyOf,
-  type EntityFace,
   EntityList,
   type LineControl,
   type LinesLook,
   RecordField,
-  useListing,
   useRecord,
 } from "@sincpro/web-framework";
 import {
@@ -97,7 +96,7 @@ const LINEAS_A_MI_MANERA: LinesLook = {
 };
 
 function Lineas() {
-  const factura = useRecord(facturas, EDITABLE.number);
+  const factura = useRecord(facturas.record, EDITABLE.number);
   const dirty = dirtyOf(factura);
   if (factura.status !== "ready") return <Skeleton rows={4} label="Cargando la factura" />;
   return (
@@ -162,7 +161,7 @@ export const LineasConCeldasYControlesPropios: Story = {
 };
 
 /** An invoice with its lines and a button: a face of the list written by the screen. */
-const CON_SUS_LINEAS: EntityFace<Factura> = {
+const CON_SUS_LINEAS: CollectionFace<Factura> = {
   id: "con-lineas",
   label: "Con sus líneas",
   icon: Rows3,
@@ -196,7 +195,8 @@ function ListaConCaraPropia() {
   return (
     <>
       <EntityList
-        listing={useListing(facturas, { pageSize: 5 })}
+        entity={facturas}
+        pageSize={5}
         views={["con-lineas", "table"]}
         faces={CARAS}
         onOpen={(row) => setAbierta(row.number)}
@@ -236,7 +236,7 @@ const FACTURAS_PROPIAS = {
 };
 
 function ClienteConSusFacturas() {
-  const cliente = useRecord(clientes, "C-004");
+  const cliente = useRecord(clientes.record, "C-004");
   if (cliente.status !== "ready") return <Skeleton rows={3} label="Cargando el cliente" />;
   return (
     <Record identity={{ title: cliente.record.name }}>

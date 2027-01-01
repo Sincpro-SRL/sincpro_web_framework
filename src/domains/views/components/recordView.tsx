@@ -1,16 +1,17 @@
 "use client";
 
-import type { Entity, Records, ResourceRef } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useAdded } from "@sincpro/client-framework/react";
 import {
   type Addition,
+  type Entity,
   type ExtensionPoint,
   extensionPoint,
   holdsOn,
   type OfferedWhen,
   type Piece,
   type Placement,
+  type ResourceRef,
 } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Expression, type Meta, nameOf } from "@sincpro/criteria";
 import type { ViewProps } from "@sincpro/web-composer";
@@ -62,7 +63,7 @@ export type RecordViewSpec<T extends AnyRecord> = Placement & {
 /** A way of looking at one record, as a module brings it (`ApplicationModule.views`). */
 export type RecordView = {
   /** Whose records it shows. */
-  readonly entity: Records;
+  readonly entity: Entity;
   readonly id: string;
   readonly title: string;
   /** One record in this view: what opens it, what a link keeps. */
@@ -110,7 +111,7 @@ const viewPoint = (entity: Pick<Entity, "key">): ExtensionPoint<ViewPiece> =>
  *     export const accounting: ApplicationModule = { name: "accounting", views: [journalEntry] };
  *     api.open(journalEntry.ref("P-0001"));
  *
- * Context: what a record IS — its key, its operations — and how it is looked at are two things. A
+ * Context: what a record IS — its key, who answers for it — and how it is looked at are two things. A
  * list already had both: `defineList` names a way of looking at N of them. A record had one screen,
  * so a receipt was another resource with the payment's id copied in it: found twice by ⌘K, and
  * its own to whoever drew the payment. Here the record is one, found once, and each view is a
@@ -120,7 +121,7 @@ const viewPoint = (entity: Pick<Entity, "key">): ExtensionPoint<ViewPiece> =>
  * record opens nothing and imports nobody, and a module that is not installed brings no view.
  */
 export function defineView<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: Entity<T>,
   spec: RecordViewSpec<T>,
 ): RecordView {
   const { id, title, icon, when, starting, before, after } = spec;
@@ -195,16 +196,16 @@ const ShownRecord = createContext<((shown: Shown | null) => void) | null>(null);
 /** Tells the view around which record its screen shows, once it is read (`useRecordInWorkspace`). */
 export function useTellShown(reading: RecordReading<AnyRecord>): void {
   const tell = useContext(ShownRecord);
-  const { entity, id, meta, locale } = reading;
+  const { definition, id, meta, locale } = reading;
   const record = reading.status === "ready" && !reading.isNew ? reading.record : null;
   useEffect(() => {
-    tell?.(record === null ? null : { key: entity.key, id, record, meta, locale });
-  }, [tell, entity, id, meta, locale, record]);
+    tell?.(record === null ? null : { key: definition.key, id, record, meta, locale });
+  }, [tell, definition, id, meta, locale, record]);
 }
 
 /** What a `<RecordInView>` takes: whose record it is, its own screen, and where it is drawn. */
 export type RecordInViewProps = Partial<ViewProps> & {
-  entity: Records;
+  entity: Entity;
   /** The entity's own screen: what is shown when the reference names no view. */
   record: ComponentType<ViewProps>;
 };

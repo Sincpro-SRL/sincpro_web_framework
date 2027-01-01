@@ -3,7 +3,7 @@ import {
   EntityPicker,
   EntityTags,
   presented,
-  useListing,
+  useCollection,
   type View,
 } from "@sincpro/web-framework";
 import { Field, Tag } from "@sincpro/web-ui";
@@ -110,11 +110,16 @@ function Lista({
   entity: typeof clientes;
   views?: readonly View[];
 }) {
-  const listing = useListing(entity, { paging: "more" });
+  const collection = useCollection(entity.collection, { paging: "more" });
   const [abierto, setAbierto] = useState("");
   return (
     <div className="grid gap-2">
-      <EntityList listing={listing} views={views} onOpen={(c) => setAbierto(String(c.id))} />
+      <EntityList
+        entity={entity}
+        collection={collection}
+        views={views}
+        onOpen={(c) => setAbierto(String(c.id))}
+      />
       <p aria-label="Abierto">{abierto}</p>
     </div>
   );

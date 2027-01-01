@@ -6,10 +6,7 @@ import {
   writtenLine,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import {
-  FilesShown,
-  KeyName,
-} from "@sincpro/web-framework/domains/fields/entrypoints/internal";
+import { FilesShown } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import { LineCell } from "@sincpro/web-framework/domains/records/components/linesEditor/LineCell";
 import type { LineColumn } from "@sincpro/web-framework/domains/records/components/linesEditor/look";
 import type { LinesModel } from "@sincpro/web-framework/domains/records/components/linesEditor/model";
@@ -17,16 +14,17 @@ import {
   lineTextOf,
   unnamedKeyOf,
 } from "@sincpro/web-framework/domains/records/components/linesEditor/text";
+import { KeyName } from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import { type LineItemColumn, Tag } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /**
- * How a field of a line is drawn while it reads: the screen's cell; a choice the entity coloured,
+ * How a field of a line is drawn while it reads: the screen's cell; a choice that was given a colour,
  * as its tag; a file, by its picture and name; a key whose record is not beside it, by the name
  * asked for; anything else, its text — «Cemento 50 kg», not «CEM-50»; «1.552,00», not «1552.00».
  */
 function readCellOf(model: LinesModel, field: string): (line: AnyRecord) => ReactNode {
-  const { definition, cells, tones, relationOf, declared } = model;
+  const { definition, cells, tones, relationOf, chosenFromOf, declared } = model;
   const own = cells[field];
   if (own !== undefined) return own;
   const said = fieldMetaOf(definition, field);
@@ -47,7 +45,11 @@ function readCellOf(model: LinesModel, field: string): (line: AnyRecord) => Reac
   if (relation === undefined || !declared(relation.target)) return text;
   return (line) => {
     const key = unnamedKeyOf(model, field, line);
-    return key === undefined ? text(line) : <KeyName target={relation.target} id={key} />;
+    return key === undefined ? (
+      text(line)
+    ) : (
+      <KeyName target={relation.target} from={chosenFromOf(field)} id={key} />
+    );
   };
 }
 

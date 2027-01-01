@@ -1,5 +1,5 @@
 import { defineMeta, field } from "@sincpro/client-framework";
-import { EntityList, RecordField, useListing, useRecord } from "@sincpro/web-framework";
+import { EntityList, RecordField, useCollection, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -103,12 +103,13 @@ const organos = restEntity("contenido:organo", { list: "/organos" });
 const TABLES = { "/organos": { meta: organoMeta, rows: ORGANOS } };
 
 function Organos() {
-  const listing = useListing(organos);
+  const collection = useCollection(organos.collection);
   const [abierto, setAbierto] = useState("ninguno");
   return (
     <>
       <EntityList
-        listing={listing}
+        entity={organos}
+        collection={collection}
         search={false}
         onOpen={(organo) => setAbierto(String(organo["nombre"]))}
       />
@@ -127,7 +128,7 @@ async function mirar(canvasElement: HTMLElement, name: string) {
 }
 
 function Directorio() {
-  const organo = useRecord(organos, "o1");
+  const organo = useRecord(organos.record, "o1");
   if (organo.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">

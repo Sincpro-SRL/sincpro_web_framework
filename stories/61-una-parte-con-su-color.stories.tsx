@@ -95,7 +95,7 @@ function Issues({ children }: { children: React.ReactNode }) {
 }
 
 function Ejecuciones({ id }: { id: string }) {
-  const issue = useRecord(issues, id);
+  const issue = useRecord(issues.record, id);
   if (issue.status !== "ready") return <Skeleton rows={3} label="Cargando el issue" />;
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">

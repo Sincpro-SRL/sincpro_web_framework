@@ -59,14 +59,11 @@ export const cuotas = presented(
 
 /** What the generator writes of the contract of «pagos». */
 export const operations = {
-  QueryListarCuotas: cuotas.operations.search,
-  QueryLeerCuota: operation<{ id: string }, Cuota>({
-    ...cuotas.operations.get!,
-    query: true,
-  }),
-  CommandEditarCuota: cuotas.operations.edit!,
+  QueryListarCuotas: cuotas.collection.search,
+  QueryLeerCuota: operation<{ id: string }, Cuota>({ ...cuotas.record.get, query: true }),
+  CommandEditarCuota: cuotas.record.save,
   CommandCobrarCuota: operation<{ id: string }, { recibo: string }>({
-    ...cuotas.operations.commands.cobrar,
+    ...cuotas.record.commands.cobrar,
     query: false,
   }),
 };

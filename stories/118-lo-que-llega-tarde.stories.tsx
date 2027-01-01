@@ -1,6 +1,6 @@
-import type { Records } from "@sincpro/client-framework";
 import {
   GlobalContext,
+  type OpenedEntity,
   RecordField,
   type RecordReading,
   Refused,
@@ -81,7 +81,7 @@ function Hoja({ compra }: { compra: RecordReading<Compra> }) {
   );
 }
 
-const ABIERTAS: Readonly<Record<string, { entidad: Records<Compra>; id: string }>> = {
+const ABIERTAS: Readonly<Record<string, { entidad: OpenedEntity<Compra>; id: string }>> = {
   "Compra 1": { entidad: compras, id: "1" },
   "Compra 2": { entidad: compras, id: "2" },
   "Compra nueva": { entidad: compras, id: "" },
@@ -92,7 +92,7 @@ const ABIERTAS: Readonly<Record<string, { entidad: Records<Compra>; id: string }
 function Mesa({ empieza = "Compra 1" }: { empieza?: string }) {
   const [abierta, setAbierta] = useState(empieza);
   const { entidad, id } = ABIERTAS[abierta]!;
-  const compra = useRecord(entidad, id);
+  const compra = useRecord(entidad.record, id);
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">
       <nav aria-label="Registros" className="flex flex-wrap gap-2">

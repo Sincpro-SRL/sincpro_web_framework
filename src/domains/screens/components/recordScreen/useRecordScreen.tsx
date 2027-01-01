@@ -1,8 +1,7 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
 import { useRecord, useSummaryOf } from "@sincpro/client-framework/react";
-import { refusalOf } from "@sincpro/client-framework/records";
+import { openedBy, type OpenedEntity, refusalOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { dirtyOf } from "@sincpro/web-framework/domains/records/entrypoints";
@@ -29,8 +28,8 @@ type ScreenView = Pick<ViewProps, "api" | "resource">;
  * workspace its name and its unsaved work, read its history, step to its neighbours in the list
  * it was opened from, and say its name, state, unsaved work, refusal and authorship the way
  * web-ui's `Record` takes them. A screen that draws its own history passes `history: false`, and
- * nothing asks for it. The state's tag and each fact of the history take the colours the entity
- * was presented with (`presented(entity, { tones, facts })`).
+ * nothing asks for it. The state's tag and each fact of the history take the colours of their look
+ * (`RecordLook.tones`, `RecordLook.facts`).
  *
  *     function InvoiceScreen() {
  *       const screen = useRecordScreen(invoices);   // the view's record — or (invoices, { title })
@@ -53,7 +52,7 @@ type ScreenView = Pick<ViewProps, "api" | "resource">;
  * carried these 150 lines itself (`shared/record_screen.tsx`).
  */
 export function useRecordScreen<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: OpenedEntity<T>,
   viewOrOptions: Partial<ScreenView> | RecordScreenOptions<T> = {},
   givenOptions: RecordScreenOptions<T> = {},
 ) {
@@ -63,9 +62,9 @@ export function useRecordScreen<T extends AnyRecord>(
   const options = given ? givenOptions : (viewOrOptions as RecordScreenOptions<T>);
   const view = useViewOf("useRecordScreen", entity, own.api, own.resource);
   const { api, resource } = view;
-  const reading = useRecord(entity, resource, { initial: options.initial });
+  const reading = useRecord(entity.record, openedBy(resource), { initial: options.initial });
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, reading, options);
+  useRecordInWorkspace(api, entity, reading, options);
   const { edit } = reading;
   const ready = reading.status === "ready";
 
@@ -77,7 +76,7 @@ export function useRecordScreen<T extends AnyRecord>(
     id: reading.id,
     held: reading.isNew || edit.unsaved || options.unsaved === true,
   });
-  const saveAndNew = useSaveAndNew(reading, api, options);
+  const saveAndNew = useSaveAndNew(entity, reading, api, options);
   const unsaved = ready ? dirtyOf(reading) : undefined;
   const dirty = unsaved && { ...unsaved, onSaveAndNew: saveAndNew.run };
 

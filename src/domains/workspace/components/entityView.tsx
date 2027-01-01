@@ -1,28 +1,25 @@
 "use client";
 
 import {
-  archivedOfRef,
-  hasRole,
   isEntityId,
-  NEW_PARAM,
   type OperationTransport,
   processContext,
-  type Records,
+  screensOperations,
+} from "@sincpro/client-framework";
+import { ListScopeProvider, useGlobalContext } from "@sincpro/client-framework/react";
+import {
+  archivedOfRef,
+  CHOOSE_MANY,
+  type Entity,
+  isListed,
+  knownModelOf,
+  type ListDefinition,
+  NEW_PARAM,
+  type OpenedEntity,
+  type ResourceRef,
   scopeNameOf,
   scopeOfRef,
-  screensOperations,
   type Selection,
-} from "@sincpro/client-framework";
-import {
-  ListScopeProvider,
-  useGlobalContext,
-  useListing,
-} from "@sincpro/client-framework/react";
-import {
-  CHOOSE_MANY,
-  knownModelOf,
-  listChooserRef,
-  type ListDefinition,
 } from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
@@ -33,7 +30,6 @@ import {
 } from "@sincpro/criteria";
 import {
   type Registry,
-  type ResourceRef,
   usePhone,
   useWorkspaceContext,
   type ViewProps,
@@ -45,7 +41,7 @@ import {
   EntityList,
   RECORD_SIZE,
   targetsFor,
-} from "@sincpro/web-framework/domains/lists/entrypoints";
+} from "@sincpro/web-framework/domains/entities/entrypoints";
 import {
   findChoices,
   type RecordOpening,
@@ -53,6 +49,7 @@ import {
   recordsBrowser,
   RecordsBrowserProvider,
   refusalNotice,
+  type RelationTarget,
   useSearchRecords,
 } from "@sincpro/web-framework/domains/relations/entrypoints";
 import { EntityRecord } from "@sincpro/web-framework/domains/screens/entrypoints";
@@ -130,22 +127,21 @@ export function WorkspaceViewsProvider({
 }
 
 /**
- * Where «Buscar más…» chooses: the named list's own view when it is given one and the workspace
- * registered it (`listView`), else the entity's list — both on what was typed and under the cut.
+ * Where «Buscar más…» chooses: in the view of what is chosen from — a named list's own (`listView`),
+ * when the workspace registered it —, else in the list of what it is a cut of: both on what was typed
+ * and under the cut.
  */
 function chooserRefIn(
   views: Registry | null,
-  entity: Records,
+  of: RelationTarget,
   query: string,
   scope: Expression | undefined,
   archived: Archived | undefined,
-  list: ListDefinition | undefined,
 ): ResourceRef {
-  if (list !== undefined) {
-    const own = listChooserRef(list, query, scope, archived);
-    if (views?.resolve(own) != null) return own;
-  }
-  return entity.chooserRef(query, scope, archived);
+  const own = of.chooserRef(query, scope, archived);
+  return of.whole === undefined || views?.resolve(own) != null
+    ? own
+    : of.whole.chooserRef(query, scope, archived);
 }
 
 /**
@@ -171,24 +167,20 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
       holds: (ref) => views === null || views.resolve(ref) != null,
       targets,
       narrow: api.surface !== "page",
-      choose: (entity, answer, query, scope, archived, list) =>
+      choose: (of, answer, query, scope, archived) =>
         api.pick(
-          chooserRefIn(views, entity, query, scope, archived, list),
+          chooserRefIn(views, of, query, scope, archived),
           (ref) => ref.id === undefined || answer(ref.id),
           answering,
         ),
-      chooseMany: (entity, answer, query, scope, archived, list) =>
-        api.pick<Selection>(
-          chooserRefIn(views, entity, query, scope, archived, list),
-          answer,
-          {
-            ...answering,
-            question: CHOOSE_MANY,
-          },
-        ),
-      create: (entity, values, created) =>
+      chooseMany: (of, answer, query, scope, archived) =>
+        api.pick<Selection>(chooserRefIn(views, of, query, scope, archived), answer, {
+          ...answering,
+          question: CHOOSE_MANY,
+        }),
+      create: (of, values, created) =>
         api.pick(
-          entity.newRef(values),
+          of.newRef(values),
           (ref) => ref.id === undefined || created(ref.id),
           answering,
         ),
@@ -221,20 +213,20 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
 /** The entity's list when the application writes none: opened under a named cut, it says
  *  whose it is («Facturas · Globex Bolivia»). One whose records nobody can search has none. */
 function listOf<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: Entity<T>,
   name: string,
 ): ComponentType<ViewProps> {
-  if (!hasRole(entity, "search"))
+  if (!isListed(entity))
     return function NoList(): never {
       throw new TypeError(
-        `${entity.key} has no search, so it has no list: give its view one (\`list\`), or open one of its records`,
+        `Nobody searches "${entity.key}", so it has no list: give its view one (\`list\`), or open one of its records`,
       );
     };
   return function DefaultList({ api, resource }: ViewProps) {
     const of = scopeNameOf(resource);
     return (
       <EntityList
-        listing={useListing(entity)}
+        entity={entity}
         api={api}
         title={of === undefined ? undefined : `${name} · ${of}`}
       />
@@ -253,7 +245,7 @@ function UnderItsCut({
   resource,
   children,
 }: {
-  entity: Records;
+  entity: Entity;
   resource: ResourceRef;
   children: ReactNode;
 }) {
@@ -275,11 +267,17 @@ function UnderItsCut({
 
 /** The entity's record when the application writes none. */
 function recordOf<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: Entity<T>,
   title: ((record: AnyRecord) => string | null) | undefined,
 ): ComponentType<ViewProps> {
+  if (entity.record === undefined)
+    return function NoRecord(): never {
+      throw new TypeError(
+        `Nobody reads one of "${entity.key}", so it has no screen: give its view one (\`record\`)`,
+      );
+    };
   return function DefaultRecord(props: ViewProps) {
-    return <EntityRecord {...props} entity={entity} title={title} />;
+    return <EntityRecord {...props} entity={entity as OpenedEntity<T>} title={title} />;
   };
 }
 
@@ -347,13 +345,14 @@ function titleOf(ref: ResourceRef, name: string): string {
  *       load: () => import("./invoice_views").then((m) => ({ list: m.Invoices, record: m.Invoice })) })
  */
 export function entityView<T extends AnyRecord>(
-  entity: Records<T>,
+  entity: Entity<T>,
   options: EntityViewOptions,
 ): ViewSpec {
   let meta: Meta | null = options.meta ?? null;
   const own = options.operations === undefined ? null : screensOperations(options.operations);
-  const input = options.search?.input ?? {};
-  const isSearched = hasRole(entity, "search");
+  const params = options.search?.input ?? {};
+  const { collection } = entity;
+  const isSearched = collection !== undefined;
   const isListed = isSearched || options.list !== undefined || options.load !== undefined;
 
   async function screens(): Promise<ComponentType<ViewProps>> {
@@ -381,7 +380,7 @@ export function entityView<T extends AnyRecord>(
   let view: Promise<ComponentType<ViewProps>> | null = null;
 
   const spec: Omit<ViewSpec, "search"> = {
-    domain: entity.domain,
+    domain: entity.boundedContext,
     kind: entity.kind,
     // Read when ⌘K draws a hit, so the model's own name is there once a search brought it.
     get noun() {
@@ -401,20 +400,19 @@ export function entityView<T extends AnyRecord>(
     },
   };
   return searchedByWorkspace(spec, async (query, workspace) => {
-    if (query.trim() === "" || !isSearched) return [];
+    if (query.trim() === "" || collection === undefined) return [];
     meta ??=
       (workspace.metas === null ? entity.meta : knownModelOf(workspace.metas, entity)) ??
       null;
     if (meta?.search == null) return [];
-    const operations = own ?? workspace.operations;
-    if (operations === null)
-      throw new Error(
-        `Nobody answers the search of "${entity.key}": mount its view in a UserWorkspace, or give entityView its operations`,
-      );
+    // None is needed by a use case of the application's own: an operation of a server says whose
+    // it is when nobody carries it.
+    const operations = own ?? workspace.operations ?? undefined;
     // A hit reads as a choice anywhere a record is picked by name: its name and what tells it
     // apart, never its key (`findChoices`).
-    const choices = await findChoices(operations, entity, meta, query, localeNow(), {
-      input,
+    const choices = await findChoices(collection, meta, query, localeNow(), {
+      operations,
+      params,
     });
     return choices.map((one) => ({
       ref: entity.ref(one.id),
@@ -464,7 +462,7 @@ export function listView<T extends AnyRecord>(
   }
   View.displayName = `ListView(${list.key})`;
   return {
-    domain: list.entity.domain,
+    domain: list.entity.boundedContext,
     kind: list.ref().kind,
     title: () => list.title,
     goto: options.goto ?? true,
@@ -475,7 +473,7 @@ export function listView<T extends AnyRecord>(
 
 function definedList<T extends AnyRecord>(list: ListDefinition<T>): ComponentType<ViewProps> {
   function DefinedList({ api }: ViewProps) {
-    return <EntityList listing={useListing(list)} api={api} />;
+    return <EntityList entity={list} api={api} />;
   }
   DefinedList.displayName = `List(${list.key})`;
   return DefinedList;

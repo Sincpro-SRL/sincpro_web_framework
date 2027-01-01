@@ -1,24 +1,23 @@
 import {
   BoundedContext,
   Command,
+  defineEntity,
   defineMeta,
-  entity,
   field,
-  MemoryRepository,
   type OperationTransport,
-  type RecordRepository,
-  records,
+  Query,
+  type RecordOf,
+  type RowsAnswer,
   servicesWith,
 } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
-import type { ResourceRef } from "@sincpro/web-composer";
 import {
   type ApplicationModule,
   defineAction,
   entityView,
   ListScreen,
-  useListing,
+  type ResourceRef,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -32,7 +31,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una lista y una ficha no piden un servidor: piden **registros**. Cuando están en otra parte —una tabla del teléfono, la API de un banco, filas que ya tenés— se escribe una clase con lo que sabe contestar y se la das a la entidad: `records(cuotaEntity, new CuotasDelBanco(banco))`. Todo lo demás es lo mismo: `EntityList`, `EntityRecord`, el buscador, las acciones. Lo que la clase no tiene no se ofrece: sin `save`, la ficha sólo se lee; sin `create`, no hay «Nuevo». Y cada pregunta pasa por un caso de uso de tu aplicación (`cobros.SearchCuota`, `cobros.SaveCuota`), donde se escribe una regla. En estas historias **nadie contesta del otro lado**: si algo preguntara a un servidor, fallaría.",
+          "Una lista y una ficha no piden un servidor: piden **quién contesta**. Cuando los registros están en otra parte —una tabla del teléfono, la API de un banco, filas que ya tenés— la entidad se define con los casos de uso de tu aplicación, a la vista y uno por uno: `collection: { search }` y `record: { get, save, remove, commands }`. Todo lo demás es lo mismo: `EntityList`, `EntityRecord`, el buscador, las acciones. Lo que no se escribe no se ofrece: sin `save`, la ficha sólo se lee; sin `create`, no hay «Nuevo». En estas historias **nadie contesta del otro lado**: si algo preguntara a un servidor, fallaría.",
       },
     },
   },
@@ -41,15 +40,6 @@ export default meta;
 type Story = StoryObj;
 
 /* ── Qué es una cuota, la tenga quien la tenga ─────────────────────────────────────────────── */
-
-type Cuota = {
-  id: string;
-  concepto: string;
-  monto: string;
-  vence: string;
-  estado: string;
-  version: number;
-};
 
 const cuotaMeta = defineMeta({
   aggregate: "Cuota",
@@ -68,15 +58,14 @@ const cuotaMeta = defineMeta({
       readonly: true,
       labels: { abierta: "Abierta", pagada: "Pagada", condonada: "Condonada" },
     }),
-    version: field.integer({ readonly: true }),
   },
 });
-const cuotaEntity = entity<Cuota>("cobros:cuota", { model: "Cuota", meta: cuotaMeta });
+type Cuota = RecordOf<typeof cuotaMeta>;
 
 const CUOTAS: Cuota[] = [
-  { id: "c-1", concepto: "Cuota de enero", monto: "60.00", vence: "2027-01-31", estado: "abierta", version: 1 }, // prettier-ignore
-  { id: "c-2", concepto: "Cuota de febrero", monto: "60.00", vence: "2027-02-28", estado: "abierta", version: 1 }, // prettier-ignore
-  { id: "c-3", concepto: "Curso de estructuras", monto: "450.00", vence: "2027-03-15", estado: "pagada", version: 1 }, // prettier-ignore
+  { id: "c-1", concepto: "Cuota de enero", monto: "60.00", vence: "2027-01-31", estado: "abierta" }, // prettier-ignore
+  { id: "c-2", concepto: "Cuota de febrero", monto: "60.00", vence: "2027-02-28", estado: "abierta" }, // prettier-ignore
+  { id: "c-3", concepto: "Curso de estructuras", monto: "450.00", vence: "2027-03-15", estado: "pagada" }, // prettier-ignore
 ];
 
 /** Whoever asked a server would be told so. */
@@ -84,60 +73,133 @@ const nadie: OperationTransport = {
   call: ({ identity }) => Promise.reject(new Error(`Se preguntó a un servidor: ${identity}`)),
 };
 
-const COLUMNAS = ["concepto", "monto", "vence", "estado"] as const;
+/* ── Quién las tiene, y qué se puede hacer con ellas: los casos de uso de «cobros» ─────────── */
 
-/* ── Filas que la aplicación ya tiene, con una acción suya ─────────────────────────────────── */
+/** Here they are in memory; on a phone it would be a table, and nothing below would change. */
+class CuotasEnMemoria {
+  private readonly guardadas = new Map(CUOTAS.map((cuota) => [cuota.id, cuota]));
 
-class CommandCondonar extends Command<Cuota> {
+  search(pregunta: Criteria<Cuota>): RowsAnswer<Cuota> {
+    return answer([...this.guardadas.values()], pregunta, cuotaMeta);
+  }
+  get(id: string): Cuota | null {
+    return this.guardadas.get(id) ?? null;
+  }
+  save(id: string, cambios: Partial<Cuota>): Cuota {
+    const cuota = { ...this.guardadas.get(id)!, ...cambios };
+    this.guardadas.set(id, cuota);
+    return cuota;
+  }
+  remove(id: string): void {
+    this.guardadas.delete(id);
+  }
+}
+
+class QueryBuscarCuotas extends Query<RowsAnswer<Cuota>> {
+  constructor(readonly pregunta: Criteria<Cuota>) {
+    super();
+  }
+}
+class QueryLeerCuota extends Query<Cuota | null> {
   constructor(readonly id: string) {
     super();
   }
 }
-class CommandOlvidar extends Command<null> {
+class CommandGuardarCuota extends Command<Cuota> {
+  constructor(
+    readonly id: string,
+    readonly cambios: Partial<Cuota>,
+  ) {
+    super();
+  }
+}
+class CommandCondonarCuota extends Command<Cuota> {
   constructor(readonly id: string) {
     super();
   }
 }
-type Dependencias = { cuotas: MemoryRepository<Cuota> };
+class CommandOlvidarCuota extends Command<null> {
+  constructor(readonly id: string) {
+    super();
+  }
+}
+
+type Dependencias = { cuotas: CuotasEnMemoria };
 const { Feature } = servicesWith<Dependencias>();
 
-class Condonar extends Feature<CommandCondonar, Cuota> {
-  async execute({ id }: CommandCondonar) {
-    const original = this.cuotas.get(id)!;
-    return this.cuotas.save({ key: id, original, values: { estado: "condonada" } });
+class BuscarCuotas extends Feature<QueryBuscarCuotas, RowsAnswer<Cuota>> {
+  async execute({ pregunta }: QueryBuscarCuotas) {
+    return this.cuotas.search(pregunta);
   }
 }
-class Olvidar extends Feature<CommandOlvidar, null> {
-  async execute({ id }: CommandOlvidar) {
-    this.cuotas.delete(id);
+class LeerCuota extends Feature<QueryLeerCuota, Cuota | null> {
+  async execute({ id }: QueryLeerCuota) {
+    return this.cuotas.get(id);
+  }
+}
+class GuardarCuota extends Feature<CommandGuardarCuota, Cuota> {
+  async execute({ id, cambios }: CommandGuardarCuota) {
+    return this.cuotas.save(id, cambios);
+  }
+}
+class CondonarCuota extends Feature<CommandCondonarCuota, Cuota> {
+  async execute({ id }: CommandCondonarCuota) {
+    return this.cuotas.save(id, { estado: "condonada" });
+  }
+}
+class OlvidarCuota extends Feature<CommandOlvidarCuota, null> {
+  async execute({ id }: CommandOlvidarCuota) {
+    this.cuotas.remove(id);
     return null;
   }
 }
 
-/** What the area brings: its dues, in memory, and what may be done with them. */
-function cobros(): { modulo: ApplicationModule; cuotas: MemoryRepository<Cuota> } {
-  const cuotas = new MemoryRepository(cuotaEntity, CUOTAS);
+/** What the area brings: its dues, who answers each thing of them, and two actions. */
+function cobros(): ApplicationModule {
   const cobrosBoundedContext = new BoundedContext<Dependencias>("cobros")
-    .addDependency("cuotas", cuotas)
-    .feature(CommandCondonar, Condonar)
-    .feature(CommandOlvidar, Olvidar);
-  const cuotasDeAca = records(cuotaEntity, cuotas, { boundedContext: cobrosBoundedContext });
+    .addDependency("cuotas", new CuotasEnMemoria())
+    .feature(QueryBuscarCuotas, BuscarCuotas)
+    .feature(QueryLeerCuota, LeerCuota)
+    .feature(CommandGuardarCuota, GuardarCuota)
+    .feature(CommandCondonarCuota, CondonarCuota)
+    .feature(CommandOlvidarCuota, OlvidarCuota);
 
-  const condonar = defineAction(cuotasDeAca, {
+  const cuotaEntity = defineEntity({
+    name: "Cuota",
+    boundedContext: cobrosBoundedContext,
+    meta: cuotaMeta,
+    collection: {
+      search: (pregunta, call) =>
+        cobrosBoundedContext.execute(new QueryBuscarCuotas(pregunta), call),
+    },
+    record: {
+      get: (id, call) => cobrosBoundedContext.execute(new QueryLeerCuota(id), call),
+      save: ({ id, values }, call) =>
+        cobrosBoundedContext.execute(new CommandGuardarCuota(id, values), call),
+      remove: ({ id }, call) =>
+        cobrosBoundedContext.execute(new CommandOlvidarCuota(id), call),
+      commands: {
+        condonar: ({ id }, _asked, call) =>
+          cobrosBoundedContext.execute(new CommandCondonarCuota(id), call),
+        olvidar: ({ id }, _asked, call) =>
+          cobrosBoundedContext.execute(new CommandOlvidarCuota(id), call),
+      },
+    },
+  });
+
+  const condonar = defineAction(cuotaEntity, {
     id: "cobros.condonar",
     label: "Condonar",
-    boundedContext: cobrosBoundedContext,
-    command: (cuota) => new CommandCondonar(cuota.id),
+    command: cuotaEntity.record.commands.condonar,
     when: { field: "estado", operator: "=", value: "abierta" },
     primary: true,
     look: { icon: HandCoins },
   });
   /** It takes away: what it would do is said first, in the words of the application. */
-  const olvidar = defineAction(cuotasDeAca, {
+  const olvidar = defineAction(cuotaEntity, {
     id: "cobros.olvidar",
     label: "Olvidar la cuota",
-    boundedContext: cobrosBoundedContext,
-    command: (cuota) => new CommandOlvidar(cuota.id),
+    command: cuotaEntity.record.commands.olvidar,
     rehearsal: (cuota) => ({
       text: `«${cuota.concepto}» deja de cobrarse, y no queda registro de ella.`,
       data: {},
@@ -146,21 +208,18 @@ function cobros(): { modulo: ApplicationModule; cuotas: MemoryRepository<Cuota> 
     look: { icon: Trash2 },
   });
   const Cuotas = () => (
-    <ListScreen listing={useListing(cuotasDeAca)} columns={[...COLUMNAS]} />
+    <ListScreen entity={cuotaEntity} columns={["concepto", "monto", "vence", "estado"]} />
   );
   return {
-    cuotas,
-    modulo: {
-      name: "cobros",
-      entities: [cuotasDeAca],
-      views: [entityView(cuotasDeAca, { name: "Cuotas", list: Cuotas })],
-      actions: [condonar, olvidar],
-    },
+    name: "cobros",
+    entities: [cuotaEntity],
+    views: [entityView(cuotaEntity, { name: "Cuotas", list: Cuotas })],
+    actions: [condonar, olvidar],
   };
 }
 
 function Aplicacion({ start }: { start: ResourceRef }) {
-  const { modulo } = useMemo(cobros, []);
+  const modulo = useMemo(cobros, []);
   return <UserWorkspace operations={nadie} modules={[modulo]} start={start} />;
 }
 
@@ -202,7 +261,7 @@ export const UnaAccionDeLaAplicacion: Story = {
     docs: {
       description: {
         story:
-          "«Condonar» es un caso de uso de la aplicación: un `Command` y su `Feature`, no un pedido a un servidor. Se publica con `defineAction`, dando el `boundedContext` que lo ejecuta, y sale en la fila, en la ficha y en ⌘K como cualquier otra. La lista se vuelve a leer sola.",
+          "«Condonar» es un caso de uso de la aplicación: un `Command` y su `Feature`, no un pedido a un servidor. Está entre los `commands` del registro y se publica con `defineAction`: sale en la fila, en la ficha y en ⌘K como cualquier otra. La lista se vuelve a leer sola.",
       },
     },
   },
@@ -268,44 +327,37 @@ export const SeEliminaDiciendoCual: Story = {
 /* ── La API de otra empresa: lista y abre, y no guarda nada ────────────────────────────────── */
 
 type Movimiento = { referencia: string; glosa: string; total: number; fecha: string };
+
+/** The bank's API: it speaks in cents and in its own words, and it filters nothing. */
 const MOVIMIENTOS: Movimiento[] = [
   { referencia: "B-77", glosa: "Depósito de María", total: 6000, fecha: "2027-01-04" },
   { referencia: "B-78", glosa: "Depósito de Juan", total: 12050, fecha: "2027-01-06" },
 ];
 
-class CuotasDelBanco implements RecordRepository<Cuota> {
-  constructor(private readonly movimientos: readonly Movimiento[]) {}
+/** Its movements as dues: the words of the bank stop here. */
+const pagadasEnElBanco = async (): Promise<Cuota[]> =>
+  MOVIMIENTOS.map(({ referencia, glosa, total, fecha }) => ({
+    id: referencia,
+    concepto: glosa,
+    monto: (total / 100).toFixed(2),
+    vence: fecha,
+    estado: "pagada",
+  }));
 
-  /** The bank speaks in cents and in its own words: here they are dues. */
-  private cuota({ referencia, glosa, total, fecha }: Movimiento): Cuota {
-    return {
-      id: referencia,
-      concepto: glosa,
-      monto: (total / 100).toFixed(2),
-      vence: fecha,
-      estado: "pagada",
-      version: 1,
-    };
-  }
-  /** It filters nothing: what it brings is filtered, ordered and paged here. */
-  async search(criteria: Criteria<Cuota>) {
-    return answer(
-      this.movimientos.map((one) => this.cuota(one)),
-      criteria,
-      cuotaMeta,
-    );
-  }
-  async get(id: string) {
-    const movimiento = this.movimientos.find(({ referencia }) => referencia === id);
-    return movimiento === undefined ? null : this.cuota(movimiento);
-  }
-}
-
-const enElBanco = records(cuotaEntity, new CuotasDelBanco(MOVIMIENTOS));
+const pagoEntity = defineEntity({
+  name: "Pago",
+  boundedContext: "banco",
+  meta: cuotaMeta,
+  // What it brings whole is filtered, ordered and paged here.
+  collection: { search: pagadasEnElBanco },
+  record: {
+    get: async (id) => (await pagadasEnElBanco()).find((pago) => pago.id === id) ?? null,
+  },
+});
 const banco: ApplicationModule = {
   name: "banco",
-  entities: [enElBanco],
-  views: [entityView(enElBanco, { name: "Pagado en el banco" })],
+  entities: [pagoEntity],
+  views: [entityView(pagoEntity, { name: "Pagado en el banco" })],
 };
 
 export const LoQueNoTieneNoSeOfrece: Story = {
@@ -313,11 +365,13 @@ export const LoQueNoTieneNoSeOfrece: Story = {
     docs: {
       description: {
         story:
-          "El banco lista sus movimientos y abre uno; no deja guardar ni crear. La clase tiene esos dos métodos y nada más, así que la lista no ofrece «Nuevo» y la ficha se lee, sin que nadie lo configure.",
+          "El banco lista sus movimientos y abre uno; no deja guardar ni crear. Se escriben esas dos funciones y nada más, así que la lista no ofrece «Nuevo» y la ficha se lee, sin que nadie lo configure.",
       },
     },
   },
-  render: () => <UserWorkspace operations={nadie} modules={[banco]} start={LISTA} />,
+  render: () => (
+    <UserWorkspace operations={nadie} modules={[banco]} start={pagoEntity.ref()} />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);

@@ -119,12 +119,12 @@ function Escena({ numero, adding }: { numero: string; adding?: LineAdding }) {
 }
 
 function Conectado({ numero, adding }: { numero: string; adding?: LineAdding }) {
-  const factura = useRecord(facturas, numero);
+  const factura = useRecord(facturas.record, numero);
   return <Formulario factura={factura} adding={adding} />;
 }
 
 function Pedido() {
-  const pedido = useRecord(pedidos, PEDIDO);
+  const pedido = useRecord(pedidos.record, PEDIDO);
   const dirty = dirtyOf(pedido);
   if (pedido.status !== "ready") return <Skeleton rows={3} label="Cargando el pedido" />;
   return (

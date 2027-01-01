@@ -35,8 +35,8 @@ type Story = StoryObj;
 type Servidor = ReturnType<typeof servidorVentas>;
 
 function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
-  const factura = useRecord(facturas, number);
-  const historia = useHistory(facturas, number, [factura.record]);
+  const factura = useRecord(facturas.record, number);
+  const historia = useHistory(facturas.record, number, [factura.record]);
   const copy = frameworkCopy().record;
 
   if (factura.status === "loading") return <Skeleton rows={6} label="Cargando la factura" />;
@@ -63,8 +63,8 @@ function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
         <Record.Actions>
           {record.state === "draft" ? (
             <CommandButton
-              entity={facturas}
-              command="confirmar"
+              definition={facturas.record}
+              command={facturas.record.commands.confirmar}
               id={number}
               label="Confirmar"
               role="primary"
@@ -73,8 +73,8 @@ function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
           ) : null}
           {record.state === "cancelled" ? null : (
             <CommandButton
-              entity={facturas}
-              command="anular"
+              definition={facturas.record}
+              command={facturas.record.commands.anular}
               id={number}
               label="Anular"
               destructive

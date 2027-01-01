@@ -2,19 +2,20 @@ import assert from "node:assert/strict";
 
 import {
   chosen,
-  entity,
+  defineCollection,
+  defineEntity,
+  defineRecord,
   operation,
   type OperationTransport,
-  records,
 } from "@sincpro/client-framework";
+import { runOnRecord } from "@sincpro/client-framework/records";
 import {
-  callFor,
   CommandButton,
   type CommandState,
   GlobalContext,
   useBatchCommand,
-  useCommand,
-  useListing,
+  useCollection,
+  useRecordCommand,
   useRowCommands,
 } from "@sincpro/web-framework";
 import { Send } from "lucide-react";
@@ -36,32 +37,36 @@ const commandOf = <I, O>(identity: string, path: string) =>
     rest: { method: "POST", path },
   });
 
-const issues = records(entity<Issue>("project:issue", { model: "Issue" }), {
-  search: operation<{ criteria?: unknown }, { issues: Issue[] }>({
-    identity: "project.QueryListIssues",
-    role: "search",
-    query: true,
-    entities: ["Issue"],
-    targets: {},
-    rest: { method: "GET", path: "/issues" },
-  }),
-  commands: {
-    send: commandOf<{ issue_id: string; message: string }, { run_id: string }>(
-      "project.CommandSendIssue",
-      "/issues/{issue_id}/messages",
-    ),
-    stop: commandOf<{ issue_id: string }, null>(
-      "project.CommandStopIssue",
-      "/issues/{issue_id}/stop",
-    ),
-  },
+const search = operation<{ criteria?: unknown }, { issues: Issue[] }>({
+  identity: "project.QueryListIssues",
+  role: "search",
+  query: true,
+  entities: ["Issue"],
+  targets: {},
+  rest: { method: "GET", path: "/issues" },
+});
+const commands = {
+  send: commandOf<{ issue_id: string; message: string }, { run_id: string }>(
+    "project.CommandSendIssue",
+    "/issues/{issue_id}/messages",
+  ),
+  stop: commandOf<{ issue_id: string }, null>(
+    "project.CommandStopIssue",
+    "/issues/{issue_id}/stop",
+  ),
+};
+const issueEntity = defineEntity({
+  name: "Issue",
+  boundedContext: "project",
+  collection: { search },
+  record: { commands },
 });
 
 // Never called: what it holds is checked by the compiler (`make typecheck`). Each
 // `@ts-expect-error` is a mistake the server used to find at runtime; if the types stopped
 // catching it, the directive itself would fail the build.
 function useMistakesTheCompilerCatches() {
-  const send = useCommand(issues, "send");
+  const send = useRecordCommand(issueEntity.record, issueEntity.record.commands.send);
   void send.run("i1", { message: "y el reporte también" });
   void send.rehearse("i1", { message: "y el reporte también" });
   void send.run("i1");
@@ -70,46 +75,70 @@ function useMistakesTheCompilerCatches() {
   void send.run("i1", { mesage: "y el reporte también" });
   // What a Command answers is its operation's, with no type argument written.
   void send.run("i1", { message: "…" }).then((answer) => answer?.run_id);
-  // @ts-expect-error — a Command the entity does not declare
-  useCommand(issues, "sned");
+  // @ts-expect-error — a Command the record does not declare
+  useRecordCommand(issueEntity.record, issueEntity.record.commands.sned);
 
-  // Written type arguments keep the loose shape every screen had: forge's
-  // `useCommand<Issue, Answer>(issues, "open")` still compiles.
-  void useCommand<Issue, { id: string }>(issues, "anything").run("i1", { any: 1 });
-
-  // A row's Commands are its entity's: their names, and the body each one takes.
-  const listing = useListing(issues);
-  useRowCommands(listing, [
-    { command: "send", label: "Enviar", icon: Send, body: () => ({ message: "…" }) },
-    { command: "stop", label: "Detener", icon: Send },
+  // A row's Commands are its record's, and the body each one takes.
+  const collection = useCollection(issueEntity.collection);
+  useRowCommands(collection, issueEntity.record, [
+    {
+      command: issueEntity.record.commands.send,
+      label: "Enviar",
+      icon: Send,
+      body: () => ({ message: "…" }),
+    },
+    { command: issueEntity.record.commands.stop, label: "Detener", icon: Send },
   ]);
   // A Command over many records takes the same names and bodies as over one.
-  const sendAll = useBatchCommand(issues, "send");
+  const sendAll = useBatchCommand(
+    issueEntity.collection,
+    issueEntity.record,
+    issueEntity.record.commands.send,
+  );
   void sendAll.run(chosen(["i1", "i2"]), { message: "a todos" });
   // @ts-expect-error — a field the Command does not take, run over many
   void sendAll.run(chosen(["i1"]), { mesage: "a todos" });
-  // @ts-expect-error — a Command the entity does not declare, run over many
-  useBatchCommand(issues, "sned");
+  useBatchCommand(
+    issueEntity.collection,
+    issueEntity.record,
+    // @ts-expect-error — a Command the record does not declare, run over many
+    issueEntity.record.commands.sned,
+  );
 
-  // @ts-expect-error — a Command the entity does not declare, on a row
-  useRowCommands(listing, [{ command: "sned", label: "Enviar", icon: Send }]);
-  useRowCommands(listing, [
-    // @ts-expect-error — a row's body checked against its own Command
-    { command: "send", label: "Enviar", icon: Send, body: () => ({ mesage: "…" }) },
+  // @ts-expect-error — never by its name: one misspelled would compile
+  useRowCommands(collection, issueEntity.record, [{ command: "send", label: "Enviar" }]);
+  useRowCommands(collection, issueEntity.record, [
+    {
+      command: issueEntity.record.commands.send,
+      label: "Enviar",
+      icon: Send,
+      // @ts-expect-error — a row's body checked against its own Command
+      body: () => ({ mesage: "…" }),
+    },
   ]);
 
   return (
     <>
-      <CommandButton entity={issues} command="send" body={{ message: "…" }} label="Enviar" />
-      {/* @ts-expect-error — the button checks the body against its Command too */}
-      <CommandButton entity={issues} command="send" body={{ mesage: "…" }} label="Enviar" />
+      <CommandButton
+        definition={issueEntity.record}
+        command={issueEntity.record.commands.send}
+        body={{ message: "…" }}
+        label="Enviar"
+      />
+      <CommandButton
+        definition={issueEntity.record}
+        command={issueEntity.record.commands.send}
+        // @ts-expect-error — the button checks the body against its Command too
+        body={{ mesage: "…" }}
+        label="Enviar"
+      />
     </>
   );
 }
 
 test("an entity's Commands are its contract's operations, by name", () => {
-  assert.equal(issues.operations.commands.send.identity, "project.CommandSendIssue");
-  assert.equal(issues.operations.commands.stop.rest?.path, "/issues/{issue_id}/stop");
+  assert.equal(issueEntity.record.commands.send.identity, "project.CommandSendIssue");
+  assert.equal(issueEntity.record.commands.stop.rest?.path, "/issues/{issue_id}/stop");
 });
 
 test("what a typed Command takes is the compiler's to check: this file only has to compile", () => {
@@ -124,14 +153,13 @@ test("a Command for one record names it where its operation says, with the gestu
       return { ok: true } as never;
     },
   };
-  const send = issues.operations.commands.send;
-  const answer = await callFor(
-    operations,
-    issues,
+  const send = issueEntity.record.commands.send;
+  const answer = await runOnRecord(
+    issueEntity.record,
     send,
-    "i 7",
+    { id: "i 7" },
     { message: "hola" },
-    { idempotencyKey: "k-1" },
+    { operations, idempotencyKey: "k-1" },
   );
   assert.deepEqual(answer, { ok: true });
   assert.deepEqual(sent, [
@@ -149,7 +177,7 @@ test("an answer that comes while its screen is hidden is there on coming back", 
   };
   let send!: CommandState<{ run_id: string }>;
   function Screen() {
-    send = useCommand(issues, "send");
+    send = useRecordCommand(issueEntity.record, issueEntity.record.commands.send);
     return null;
   }
   const see = (mode: "visible" | "hidden") =>
@@ -181,19 +209,15 @@ test("a row command targets the model's numeric zero key without a field catalog
   const { container } = installDocument();
   const { createRoot } = await import("react-dom/client");
   const root = createRoot(container());
-  const issue = entity<{ number: number }>("project:issue", {
-    model: "Issue",
+  const numbered = defineCollection<{ number: number }>({
+    name: "Issue",
     identity: "number",
+    search,
   });
-  const numbered = records(issue, {
-    search: operation<undefined, { issues: { number: number }[] }>({
-      identity: "project.QueryListIssues",
-      role: "search",
-      query: true,
-      entities: ["Issue"],
-      targets: {},
-    }),
-    commands: { stop: issues.operations.commands.stop },
+  const issue = defineRecord<{ number: number }>({
+    name: "Issue",
+    identity: "number",
+    commands: { stop: commands.stop },
   });
   const sent: unknown[] = [];
   const row = { number: 0 };
@@ -206,9 +230,9 @@ test("a row command targets the model's numeric zero key without a field catalog
   };
   let stop!: () => void;
   function Board() {
-    const listing = useListing(numbered);
-    const { rowActions } = useRowCommands(listing, [
-      { command: "stop", label: "Stop", icon: Send },
+    const collection = useCollection(numbered);
+    const { rowActions } = useRowCommands(collection, issue, [
+      { command: commands.stop, label: "Stop", icon: Send },
     ]);
     stop = rowActions(row)[0]!.onSelect;
     return null;

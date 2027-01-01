@@ -1,5 +1,5 @@
 import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
-import { entityView, ListScreen, useListing, UserWorkspace } from "@sincpro/web-framework";
+import { entityView, ListScreen, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -33,7 +33,7 @@ const pedido: string[] = [];
 const guardado: Blob[] = [];
 
 function ListaDeFacturas() {
-  return <ListScreen listing={useListing(facturas)} />;
+  return <ListScreen entity={facturas} />;
 }
 
 function App() {

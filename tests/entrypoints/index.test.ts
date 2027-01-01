@@ -20,7 +20,7 @@ test("resolvers with and without package exports reach the same code and types",
 
 test("the package entry loads", () => {
   assert.equal(typeof entry.EntityList, "function");
-  assert.equal(typeof entry.useListing, "function");
+  assert.equal(typeof entry.useCollection, "function");
 });
 
 test("a record, a list and the hooks over them are offered here too, and are the client's own", () => {

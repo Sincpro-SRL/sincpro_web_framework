@@ -1,4 +1,4 @@
-import { defineList, EntityList, useListing } from "@sincpro/web-framework";
+import { defineList, EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -27,8 +27,8 @@ const porCurso = defineList(inscripciones, {
 });
 
 function Inscripciones({ nombradas = false }: { nombradas?: boolean }) {
-  const listing = useListing(nombradas ? porCurso : inscripciones);
-  return <EntityList listing={listing} />;
+  const collection = useCollection(nombradas ? porCurso : inscripciones.collection);
+  return <EntityList entity={nombradas ? porCurso : inscripciones} collection={collection} />;
 }
 
 function Colegio({ children }: { children: React.ReactNode }) {

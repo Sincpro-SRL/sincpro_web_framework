@@ -5,7 +5,7 @@ import {
   EntityList,
   GlobalContext,
   textOf,
-  useListing,
+  useCollection,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -35,9 +35,13 @@ const pedidos: { route: string; criteria: Criteria }[] = [];
 const observar = (route: string, criteria: Criteria) => pedidos.push({ route, criteria });
 
 function Facturas() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
-    <EntityList listing={listing} columns={["number", "customer", "state", "amount_total"]} />
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "customer", "state", "amount_total"]}
+    />
   );
 }
 
@@ -206,7 +210,8 @@ const totalPagadas = pagadas
 function FacturasPorEstado() {
   return (
     <EntityList
-      listing={useListing(porEstado, { pageSize: 20 })}
+      entity={porEstado}
+      pageSize={20}
       columns={["number", "customer", "state", "amount_total"]}
     />
   );
@@ -240,10 +245,11 @@ export const CadaGrupoConSuTotal: Story = {
 
 /** The same invoices; this screen offers «Group by» the payment and the state, in that order. */
 function FacturasPorPagoYEstado() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       columns={["number", "customer", "state", "amount_total"]}
       // @ts-expect-error — the model has no «correlation»: it does not compile, nor is it offered
       groupable={["payment", "state", "correlation"]}
@@ -336,7 +342,8 @@ export const LosFiltrosDeUnGrupoSeSuman: Story = {
   render: function Render() {
     return (
       <EntityList
-        listing={useListing(conFiltrosDeEstado, { pageSize: 20 })}
+        entity={conFiltrosDeEstado}
+        pageSize={20}
         columns={["number", "customer", "state", "amount_total"]}
       />
     );

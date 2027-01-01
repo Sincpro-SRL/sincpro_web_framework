@@ -13,7 +13,7 @@ import {
   GlobalContext,
   ServiceButton,
   textOf,
-  useListing,
+  useCollection,
   useRecord,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -33,7 +33,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una pantalla muestra lo que es cierto **ahora**, escriba quien escriba: su propio guardado, un caso de uso corrido desde un botón, un panel al lado. Cada escritura que manda un adaptador de operaciones del framework se anuncia en el **feed de cambios** del proceso (`processChanges`, @sincpro/client-framework) — también la de un caso de uso que escribe por su propio cliente, que no son las operaciones de las pantallas. Las lecturas en pantalla (`useListing`, `useRecord`, `useHistory`, los grupos, el pivot, los nombres) lo siguen y se vuelven a leer cuando una escritura toca lo que muestran, conservando su filtro, su orden y lo que se estaba escribiendo; el cache olvida lo que la escritura tocó (`<UserWorkspace>` lo conecta solo). Nadie llama `reload()` a mano.",
+          "Una pantalla muestra lo que es cierto **ahora**, escriba quien escriba: su propio guardado, un caso de uso corrido desde un botón, un panel al lado. Cada escritura que manda un adaptador de operaciones del framework se anuncia en el **feed de cambios** del proceso (`processChanges`, @sincpro/client-framework) — también la de un caso de uso que escribe por su propio cliente, que no son las operaciones de las pantallas. Las lecturas en pantalla (`useCollection`, `useRecord`, `useHistory`, los grupos, el pivot, los nombres) lo siguen y se vuelven a leer cuando una escritura toca lo que muestran, conservando su filtro, su orden y lo que se estaba escribiendo; el cache olvida lo que la escritura tocó (`<UserWorkspace>` lo conecta solo). Nadie llama `reload()` a mano.",
       },
     },
   },
@@ -59,7 +59,7 @@ class ConfirmInvoice extends Feature<
 > {
   execute(command: CommandConfirmInvoice) {
     return this.operations.call<{ number: string; state: string }>(
-      facturas.operations.commands.confirmar!,
+      facturas.record.commands.confirmar!,
       { id: command.number },
     );
   }
@@ -93,19 +93,24 @@ function application() {
 const BORRADOR = "F-2026-0001";
 
 function Invoices() {
-  const listing = useListing(facturas, {
+  const collection = useCollection(facturas.collection, {
     pageSize: 6,
     criteria: { order: [{ field: "number" }] },
   });
   return (
     <section aria-label="Lista de facturas">
-      <EntityList listing={listing} columns={["number", "state"]} search={false} />
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={["number", "state"]}
+        search={false}
+      />
     </section>
   );
 }
 
 function Invoice({ confirm }: { confirm: (number: string) => Promise<unknown> }) {
-  const invoice = useRecord(facturas, BORRADOR);
+  const invoice = useRecord(facturas.record, BORRADOR);
   const state =
     invoice.status === "ready"
       ? (textOf(invoice.meta, "state", invoice.record.state) ?? invoice.record.state)

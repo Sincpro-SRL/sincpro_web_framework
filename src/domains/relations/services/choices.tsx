@@ -1,36 +1,28 @@
 "use client";
 
-import {
-  keysOf,
-  type MetaStore,
-  type OperationTransport,
-  readPage,
-  type Records,
-  type Selection,
-  SelectionTooLarge,
-} from "@sincpro/client-framework";
+import type { MetaStore, OperationTransport, UseCaseCall } from "@sincpro/client-framework";
 import { BATCH_LIMIT, useGlobalContext } from "@sincpro/client-framework/react";
-import type { ListDefinition } from "@sincpro/client-framework/records";
 import {
-  entityFor,
+  type CollectionDefinition,
+  type Entity,
   explain,
   fieldErrorsOf,
   keyFieldOf,
+  keysOf,
   knownModelOf,
   lookupOf,
   type NameBook,
+  readCollection,
   searchedAlone,
+  type Selection,
+  SelectionTooLarge,
   summaryOf,
 } from "@sincpro/client-framework/records";
-import {
-  type AnyRecord,
-  type Archived,
-  type Expression,
-  matching,
-  type Meta,
-} from "@sincpro/criteria";
+import { type AnyRecord, type Expression, matching, type Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
-import { modelOf, presentationOf } from "@sincpro/web-framework/domains/fields/entrypoints";
+import { lookOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
+import type { Chooser } from "@sincpro/web-framework/domains/relations/services/opening";
+import { targetFor } from "@sincpro/web-framework/domains/relations/services/target";
 import type {
   BrowseRecords,
   LoadModel,
@@ -44,12 +36,12 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
 export type Choice = { id: string; name: string; detail?: string };
 
 /**
- * The records of an entity that match a typed text, as a person picks them by name — a ⌘K hit,
- * a relation's record in the search bar: the entity's LITERAL search (`matching`: its search
+ * The ones of a collection that match a typed text, as a person picks them by name — a ⌘K hit,
+ * a relation's record in the search bar: the structure's LITERAL search (`matching`: its search
  * template and a short page), each record whole, read as its name and, beside it, what tells it
- * apart — the entity's `option` look, else its summary's description or type. Never its key.
+ * apart — its `option` look, else its summary's description or type. Never its key.
  *
- *     await findChoices(operations, clientes, clienteMeta, "andres", "es")
+ *     await findChoices(customers, customerMeta, "andres", "es", { operations })
  *       -> [{ id: "C-7", name: "Andrés Pérez", detail: "NIT 4455667" }, …]
  *
  * Context: `matching` asks for references (identity and display), and the `option` look and the
@@ -57,26 +49,21 @@ export type Choice = { id: string; name: string; detail?: string };
  * backend (#48). The question keeps `matching`'s template and its page, and brings each record
  * whole. ⌘K and the search bar's records (web-ui 2.7) read a record the same way, here.
  */
-export async function findChoices<T extends AnyRecord>(
-  operations: OperationTransport,
-  entity: Records<T>,
+export async function findChoices<T extends object>(
+  collection: CollectionDefinition<T>,
   meta: Meta,
   text: string,
   locale: string | undefined,
-  options: { signal?: AbortSignal; input?: Readonly<Record<string, unknown>> } = {},
+  call: UseCaseCall = {},
 ): Promise<Choice[]> {
   const { specification: _reference, ...question } = matching(meta, text);
-  const page = await readPage<AnyRecord>(operations, entity, question, { ...options, meta });
-  const look = presentationOf(entity).option;
-  return lookupOf(meta, page.rows, entity.summary, locale).map((one) => {
+  const page = await readCollection<T, AnyRecord>(collection, question, { ...call, meta });
+  const look = lookOf<T>(collection).option;
+  const { summary: fields } = collection;
+  return lookupOf(meta, page.rows, fields, locale).map((one) => {
     const own = look === undefined || one.record === undefined ? {} : look(one.record as T);
     const summary =
-      one.record === undefined
-        ? undefined
-        : summaryOf(meta, one.record, {
-            fields: entity.summary ?? {},
-            locale,
-          });
+      one.record === undefined ? undefined : summaryOf(meta, one.record, { fields, locale });
     const detail = own.meta ?? summary?.description ?? summary?.type ?? undefined;
     return {
       id: one.id,
@@ -86,13 +73,13 @@ export async function findChoices<T extends AnyRecord>(
   });
 }
 
-/** What the searches of records ask of the framework: the screens' operations, its definitions,
- *  its names and its entities — `useGlobalContext()`'s. */
+/** What the searches of records ask of the application: who answers, the structures and the names it
+ *  knows, and what its relations point at — `useGlobalContext()`'s. */
 export type FrameworkReads = {
   operations: OperationTransport;
   metas: MetaStore;
   names: NameBook;
-  entities: readonly Records[];
+  entities: readonly Entity[];
 };
 
 /**
@@ -100,32 +87,33 @@ export type FrameworkReads = {
  * bar unfolds and the criteria builder picks — «andres» → the customers that match —, each
  * chosen by its key and read by its name.
  *
- * 1. The relation names an aggregate: its entity among the application's (`entityFor`); one the
- *    application did not declare finds nothing — the bar still offers the relation's text.
+ * 1. What the relation names, among what the application declared (`targetFor`); one it did not
+ *    declare finds nothing — the bar still offers the relation's text.
  * 2. Keys instead of a text (a filter read back from a link): their names, through the book every
- *    cell asks (`NameBook`: one request per entity, kept) — a key without one reads as itself.
- * 3. Else the entity's literal search (`findChoices`), by its definition (the contract's, `metas`).
+ *    cell asks (`NameBook`: one request for all of them, remembered) — a key without one reads as
+ *    itself.
+ * 3. Else its literal search (`findChoices`), by its structure.
  */
 export function recordsSearch(
   framework: FrameworkReads,
   locale: string | undefined,
 ): SearchRecords {
   return async ({ relation, text, keys, signal }) => {
-    const entity = entityFor(framework.entities, relation, framework.metas.get);
-    if (entity === undefined) return [];
+    const target = targetFor(framework, relation);
+    const collection = target?.collection;
+    if (target === undefined || collection === undefined) return [];
     if (keys !== undefined)
       return Promise.all(
         keys.map(async (key) => ({
           id: key,
-          name: (await framework.names.nameOf(entity, String(key))) ?? String(key),
+          name: (await framework.names.nameOf(collection, String(key))) ?? String(key),
         })),
       );
-    if (!searchedAlone(entity)) return [];
-    const meta = knownModelOf(framework.metas, entity);
+    if (!searchedAlone(collection)) return [];
+    const meta = knownModelOf(framework.metas, target);
     if (meta === undefined) return [];
-    const choices = await findChoices(framework.operations, entity, meta, text, locale, {
-      signal,
-    });
+    const { operations } = framework;
+    const choices = await findChoices(collection, meta, text, locale, { operations, signal });
     return choices.map((one): RecordOption => ({
       id: one.id,
       name: one.name,
@@ -152,10 +140,10 @@ export function useSearchRecords(): SearchRecords {
  *     await modelLoader(framework, facturaMeta, "es")(["customer"])   ->  the customers' model
  *
  * 1. From the root's definition, each name of the path is a relation of the model before it.
- * 2. Its model is the relation's own definition, when the server published it inside; else its
- *    entity's (`entityFor` by the aggregate it names), as the screens know it (`metas`).
+ * 2. Its model is the relation's own definition, when the server published it inside; else the one
+ *    of what it names (`targetFor`), as the screens know it (`metas`).
  * Final: that definition as web-ui reads a model (`modelOf`); a path that leads nowhere — a name
- *    the model lacks, a relation to an entity the application did not declare — is refused.
+ *    the model lacks, a relation to what the application did not declare — is refused.
  */
 export function modelLoader(
   framework: FrameworkReads,
@@ -166,11 +154,9 @@ export function modelLoader(
     const field = meta.fields[name];
     if (field === undefined) return undefined;
     if (field.definition) return field.definition;
-    const entity =
-      typeof field.relation === "string"
-        ? entityFor(framework.entities, field.relation, framework.metas.get)
-        : undefined;
-    return entity === undefined ? undefined : knownModelOf(framework.metas, entity);
+    const target =
+      typeof field.relation === "string" ? targetFor(framework, field.relation) : undefined;
+    return target === undefined ? undefined : knownModelOf(framework.metas, target);
   };
   return async (path) => {
     let meta = root;
@@ -196,31 +182,12 @@ export function useLoadModel(root: Meta | null | undefined): LoadModel | undefin
 }
 
 /**
- * How a chooser of an entity is opened, and what it answers: one record by its key (`choose`)
- * or what was chosen of several (`chooseMany`, a `Selection`) — the workspace's, given to the
- * fields of a record (`RecordOpening`) and to the search bar (`RecordsBrowserProvider`).
- *
- * `list` is the named list the picker chooses from (`EntityPicker entity={activeCustomers}`),
- * when it was given one: the workspace opens THAT list's view when it has one (`listView`), so
- * its columns, filters, facets and the screen written for it choose; a chooser of the
- * application's own reads it to decide what opens. `entity` is always the list's entity.
- */
-export type Chooser<Answer> = (
-  entity: Records,
-  answer: (value: Answer) => void,
-  query: string,
-  scope?: Expression,
-  archived?: Archived,
-  list?: ListDefinition,
-) => void;
-
-/**
  * web-ui's `browseRecords` (2.8) answered by the framework: «Buscar más…» under the records of a
- * relation opens its entity's list to choose — several when the place takes several, one
+ * relation opens their list to choose — several when the place takes several, one
  * otherwise —, on what was typed and without what is already chosen; the keys chosen are answered
  * named.
  *
- * 1. The relation's entity (`entityFor`); one the application did not declare is not browsed.
+ * 1. What the relation names (`targetFor`); one the application did not declare is not browsed.
  * 2. What is chosen is left out of the chooser (`not in` its keys), as a picker's chooser does.
  * 3. Several: the chooser answers a `Selection`, read as keys with a ceiling (`keysOf`,
  *    `BATCH_LIMIT`) — past it nothing is chosen and `refused` says why. One: its key.
@@ -233,10 +200,11 @@ export function recordsBrowser(
   refused: (failure: unknown) => void,
 ): BrowseRecords {
   return (browse) => {
-    const entity = entityFor(framework.entities, browse.relation, framework.metas.get);
-    if (entity === undefined) return;
-    const meta = knownModelOf(framework.metas, entity);
-    const identity = keyFieldOf(meta ?? entity);
+    const target = targetFor(framework, browse.relation);
+    if (target === undefined) return;
+    const { collection } = target;
+    const meta = knownModelOf(framework.metas, target);
+    const identity = keyFieldOf(meta ?? target);
     const chosen = browse.chosen.map((one) => String(one.id));
     const scope =
       chosen.length === 0
@@ -250,20 +218,25 @@ export function recordsBrowser(
         keys,
         signal: new AbortController().signal,
       }).then(browse.choose, refused);
-    if (browse.many && open.chooseMany !== undefined && searchedAlone(entity))
+    const { operations } = framework;
+    if (
+      browse.many &&
+      open.chooseMany !== undefined &&
+      collection !== undefined &&
+      searchedAlone(collection)
+    )
       open.chooseMany(
-        entity,
+        target,
         (selection) =>
-          void keysOf(selection, {
-            transport: framework.operations,
-            entity,
+          void keysOf(collection, selection, {
             identity,
             limit: BATCH_LIMIT,
+            operations,
           }).then(answer, refused),
         browse.text,
         scope,
       );
-    else open.choose?.(entity, (id) => void answer([id]), browse.text, scope);
+    else open.choose?.(target, (id) => void answer([id]), browse.text, scope);
   };
 }
 

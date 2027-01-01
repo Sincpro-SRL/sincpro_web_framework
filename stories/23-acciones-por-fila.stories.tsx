@@ -1,4 +1,4 @@
-import { EntityList, type RowCommand, useListing } from "@sincpro/web-framework";
+import { EntityList, type RowCommand, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Check } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -22,9 +22,9 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const CONFIRMAR: readonly RowCommand<Factura>[] = [
+const CONFIRMAR: readonly RowCommand<Factura, typeof facturas.record.commands>[] = [
   {
-    command: "confirmar",
+    command: facturas.record.commands.confirmar,
     label: "Confirmar",
     icon: Check,
     when: { field: "state", operator: "=", value: "draft" },
@@ -32,10 +32,11 @@ const CONFIRMAR: readonly RowCommand<Factura>[] = [
 ];
 
 function Facturas() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       columns={["number", "customer", "state", "amount_total"]}
       commands={CONFIRMAR}
     />

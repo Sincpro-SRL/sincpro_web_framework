@@ -6,7 +6,6 @@ import {
   type OperationTransport,
   processChanges,
   processContext,
-  type Records,
   reportError,
 } from "@sincpro/client-framework";
 import {
@@ -23,6 +22,7 @@ import {
   cachedOperations,
   type CacheOptions,
   type DateStyle,
+  type Entity,
   joinedModules,
 } from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
@@ -115,8 +115,9 @@ export type UserWorkspaceProps = Omit<
   GlobalContextProps,
   "operations" | "language" | "children" | "metas" | "entities" | "dateStyle" | "changes"
 > & {
-  /** Who answers its screens. Without them, the bounded contexts of its modules; with neither,
-   *  the `GlobalContext` around it — one for every face of a product. */
+  /** Who carries a server's operations for its screens. Without them, the bounded contexts of its
+   *  modules; with neither, the `GlobalContext` around it — one for every face of a product. An
+   *  application whose entities are answered by its own use cases needs none of the three. */
   operations?: OperationTransport;
   /**
    * What the workspace is made of, one value per area: its views, its entities and their models,
@@ -129,7 +130,7 @@ export type UserWorkspaceProps = Omit<
   views?: readonly ViewSpec[];
   /** The application's entities, beside its modules': a form draws a many2one of any of them
    *  without being told. */
-  entities?: readonly Records[];
+  entities?: readonly Entity[];
   /** What opens first: a list, usually — `invoices.ref()`. */
   start?: ResourceRef;
   /** The interface's language: web-ui's, the composer's and the framework's words. Without it,
@@ -255,10 +256,6 @@ export function UserWorkspace({
         : boundedContextOperations(...boundedContexts)),
     [givenOperations, boundedContexts],
   );
-  if (operations === undefined && around === null)
-    throw new Error(
-      "UserWorkspace needs its operations: its own, the bounded contexts of its modules, or a GlobalContext around it.",
-    );
   const cached = useMemo(
     () =>
       operations === undefined || cache === false
@@ -349,7 +346,7 @@ export function UserWorkspace({
   );
 
   // One face of a product: the provider around it is the app's, and this brings only its own.
-  if (cached === undefined)
+  if (cached === undefined && around !== null)
     return (
       <ModelDefinitions {...known} people={people}>
         {shell}
@@ -360,7 +357,7 @@ export function UserWorkspace({
       {...(around === null ? {} : settingsOf(around))}
       {...settings}
       {...known}
-      operations={cached}
+      {...(cached === undefined ? {} : { operations: cached })}
       language={language}
       changes={changes}
       dateStyle={dateStyle ?? (phone ? "literal" : "numeric")}

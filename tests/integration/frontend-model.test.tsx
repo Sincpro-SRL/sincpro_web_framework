@@ -5,12 +5,11 @@ import {
   boundedContextOperations,
   configureProcess,
   defineMeta,
-  entity,
+  defineRecord,
   Feature,
   field,
   operation,
   type RecordOf,
-  records,
   type RemoteCommand,
 } from "@sincpro/client-framework";
 import { readRecordOnServer, type RecordRead } from "@sincpro/client-framework/records";
@@ -19,31 +18,25 @@ import { FormStyleProvider } from "@sincpro/web-ui";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
 
-interface Installment {
-  id: string;
-  concept: string;
-}
-
-const installment = entity<Installment>("payments:installment", {
-  model: "Installment",
-  meta: defineMeta({
-    aggregate: "Installment",
-    identity: "id",
-    fields: { id: field.text({ readonly: true }), concept: field.text() },
-  }),
+const installmentMeta = defineMeta({
+  aggregate: "Installment",
+  identity: "id",
+  fields: { id: field.text({ readonly: true }), concept: field.text() },
 });
-const installments = records(installment, {
-  get: operation<{ id: string }, { installment: Installment }>({
-    identity: "payments.GetInstallment",
-    role: "get",
-    query: true,
-    entities: [installment.model],
-    targets: { [installment.model]: installment.identity },
-  }),
-});
+type Installment = RecordOf<typeof installmentMeta>;
 
-function Detail({ initial }: { initial: RecordRead<RecordOf<typeof installments>> }) {
-  const reading = useRecord(installments, initial.id, { initial });
+const GetInstallment = operation<{ id: string }, { installment: Installment }>({
+  identity: "payments.GetInstallment",
+  role: "get",
+  query: true,
+  entities: ["Installment"],
+  targets: { Installment: "id" },
+});
+/** One of them, and nothing else: nobody lists them, and they have no name. */
+const installment = defineRecord({ meta: installmentMeta, get: GetInstallment });
+
+function Detail({ initial }: { initial: RecordRead<Installment> }) {
+  const reading = useRecord(installment, initial.id, { initial });
   return <RecordField record={reading} name="concept" />;
 }
 
@@ -65,8 +58,8 @@ test("a detail without a list renders one frontend model over independent data s
     const paymentsBoundedContext = new BoundedContext("payments");
     let calls = 0;
     paymentsBoundedContext.feature(
-      installments.operations.get,
-      class GetInstallment extends Feature<
+      GetInstallment,
+      class ReadInstallment extends Feature<
         RemoteCommand<{ id: string }>,
         { installment: Installment }
       > {
@@ -76,11 +69,11 @@ test("a detail without a list renders one frontend model over independent data s
         }
       },
     );
-    const transport = boundedContextOperations(paymentsBoundedContext);
-    const initial = await readRecordOnServer(transport, installments, "0");
+    const operations = boundedContextOperations(paymentsBoundedContext);
+    const initial = await readRecordOnServer(installment, "0", { operations });
     assert.ok(initial);
     const html = renderToStaticMarkup(
-      <GlobalContext operations={transport} entities={[installments]}>
+      <GlobalContext operations={operations}>
         <FormStyleProvider value="settings">
           <Detail initial={initial} />
         </FormStyleProvider>

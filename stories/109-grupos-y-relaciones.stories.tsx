@@ -51,7 +51,7 @@ function Ficha() {
             <Action
               id="observar"
               label="Observar"
-              command={socios.operations.commands.observar}
+              command={socios.record.commands.observar}
               tucked
             />
           </RecordScreen.Actions>
@@ -71,7 +71,7 @@ function Ficha() {
             <Action
               id="desactivar"
               label="Desactivar"
-              command={cuentas.operations.commands.desactivar}
+              command={cuentas.record.commands.desactivar}
             />
           </RecordScreen.Actions>
           <RecordScreen.Fields names={["usuario", "clave"]} />
@@ -85,7 +85,7 @@ function Ficha() {
             <Action
               id="levantar"
               label="Poner al día"
-              command={socios.operations.commands.levantar}
+              command={socios.record.commands.levantar}
             />
           </RecordScreen.Actions>
         </RecordScreen.Related>
@@ -99,7 +99,7 @@ function Ficha() {
             <Action
               id="restablecer"
               label="Restablecer contraseña"
-              command={cuentas.operations.commands.restablecer}
+              command={cuentas.record.commands.restablecer}
               onDone={() => rutas.push("restablecida")}
             />
           </RecordScreen.Actions>
@@ -293,10 +293,10 @@ export const ElMenuEnSubmenus: Story = {
 
 /** Componentes de la aplicación: leen lo suyo de la tarjeta que los contiene. */
 function PagosEnLinea() {
-  const { listing, open } = useRelatedRecords(cobros);
+  const { collection, open } = useRelatedRecords(cobros);
   return (
     <ol aria-label="Pagos en línea" className="flex flex-wrap gap-2">
-      {listing.rows.map((cobro) => (
+      {collection.rows.map((cobro) => (
         <li key={cobro.id}>
           <Button size="sm" role="secondary" onClick={() => open?.(cobro)}>
             {String(cobro.id)}
@@ -351,13 +351,13 @@ function FichaPropia() {
             <Action
               id="desactivar"
               label="Desactivar"
-              command={cuentas.operations.commands.desactivar}
+              command={cuentas.record.commands.desactivar}
               tucked
             />
             <Action
               id="reactivar"
               label="Reactivar"
-              command={cuentas.operations.commands.reactivar}
+              command={cuentas.record.commands.reactivar}
               tucked
             />
           </RecordScreen.Actions>
@@ -465,7 +465,7 @@ function FichaConSusCobros() {
           <Action
             id="levantar"
             label="Poner al día"
-            command={socios.operations.commands.levantar}
+            command={socios.record.commands.levantar}
           />
         </RecordScreen.BlockActions>
       </RecordScreen.Related>

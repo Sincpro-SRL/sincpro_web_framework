@@ -1,11 +1,11 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
 import { useNameOf, useSummaryOf } from "@sincpro/client-framework/react";
+import type { Entity } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { type ResourceRef, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
-import { targetsFor } from "@sincpro/web-framework/domains/lists/entrypoints";
-import { openOptions } from "@sincpro/web-framework/domains/lists/entrypoints/internal";
+import { targetsFor } from "@sincpro/web-framework/domains/entities/entrypoints";
+import { openOptions } from "@sincpro/web-framework/domains/entities/entrypoints/internal";
 import { relationOf } from "@sincpro/web-framework/domains/records/entrypoints";
 import { useViewApi } from "@sincpro/web-framework/domains/views/services/view";
 import { type OpenTarget, RelationValue } from "@sincpro/web-ui";
@@ -50,7 +50,7 @@ export type RelatedRecordProps<T extends AnyRecord> = {
   /** The workspace it opens in. Without it, the view's it is drawn in (`useView()`). */
   api?: WorkspaceApi | undefined;
   /** The entity on the other side. */
-  entity: Records<T>;
+  entity: Entity<T>;
   /** The record as the relation brought it, or its key alone: its name is then asked for. */
   value: AnyRecord | string | null | undefined;
   /** The model of the record it names, when it is in hand. */
@@ -80,7 +80,7 @@ export function RelatedRecord<T extends AnyRecord>({
   usePhone(api); // «Abrir en…» follows the mode: on a phone, no side panel and no window
   // A key alone (`payment_id`, an `EntityID`) is read by its name, asked once by key — the key
   // until it answers, and when nothing does. It used to stay the key: «P-0192…» for a payment.
-  const named = useNameOf(entity, typeof value === "string" ? value : "");
+  const named = useNameOf(entity.collection, typeof value === "string" ? value : "");
   const extra = editor === undefined ? {} : { editor };
   if (value === null || value === undefined || value === "")
     return <RelationValue name={null} {...extra} />;

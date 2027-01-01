@@ -5,7 +5,6 @@ export type {
   ActionProps,
 } from "@sincpro/web-framework/domains/actions/components/action/props";
 export {
-  defineAction,
   PublishedActions,
   PublishedActionsProvider,
   type RecordAction,
@@ -27,6 +26,7 @@ export {
   type AskField,
   type AskForm,
   askFormOf,
+  type Described,
   unansweredOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";
 export {

@@ -1,8 +1,7 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
 import { useGlobalContextIfAny, useLatest } from "@sincpro/client-framework/react";
-import { knownModelOf } from "@sincpro/client-framework/records";
+import { knownModelOf, type RecordDefinition } from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
 import {
   disabledOn,
@@ -44,7 +43,7 @@ export type ActionScope<Subject> = {
 
 /**
  * The root of an action scope: the actions written in it, offered on a subject, run, and the one
- * window open. Internal: `EntityList` and `RecordScreen` hold one per scope.
+ * window open. Internal: `CollectionList` and `RecordScreen` hold one per scope.
  */
 export function useActionScope<Subject>({
   subjects,
@@ -129,26 +128,26 @@ export function useActionScope<Subject>({
 
 /**
  * A scope of the application's own for `<Action>`s — a list, cards, a panel it draws itself, not
- * an `EntityList` nor a `RecordScreen`. Its `<Action>`s are written as its children, wrapped and
+ * a `CollectionList` nor a `RecordScreen`. Its `<Action>`s are written as its children, wrapped and
  * under conditions as anywhere; the hook offers them on each subject as web-ui's data, runs them
- * (busy and refused per subject, a Command's idempotency key, the dry run) and draws their window.
+ * (busy and refused per subject, a command's idempotency key, the dry run) and draws their window.
  *
  *     function PaymentsInState({ children }: { children?: ReactNode }) {
- *       const listing = useListing(payments);
+ *       const payments = useCollection(paymentsInState);
  *       const actions = useActions<Payment>({
- *         name: "PaymentsInState", children, subjects: listing.rows, keyOf: (p) => p.id,
- *         afterRun: listing.reload,
+ *         name: "PaymentsInState", children, subjects: payments.rows, keyOf: (p) => p.id,
+ *         afterRun: payments.reload,
  *       });
  *       return (
  *         <>
- *           {listing.rows.map((p) => <Line key={p.id} payment={p} actions={actions.rowActionsOf(p)} />)}
+ *           {payments.rows.map((p) => <Line key={p.id} payment={p} actions={actions.rowActionsOf(p)} />)}
  *           {actions.drawn}
  *         </>
  *       );
  *     }
  *     <PaymentsInState><ReceiptAction /></PaymentsInState>
  *
- * Context: the scopes the framework draws (`EntityList.RowActions`, `RecordScreen.Actions`) are
+ * Context: the scopes the framework draws (`CollectionList.RowActions`, `RecordScreen.Actions`) are
  * this same root; a piece of the application had to fall back to arrays of `RowAction`s and a hook
  * per action that returned its window, so the same «Recibo PDF» was written twice.
  */
@@ -157,7 +156,7 @@ export function useActions<Subject>({
   children,
   subjects,
   keyOf,
-  entity,
+  definition,
   meta = null,
   afterRun,
 }: {
@@ -169,10 +168,9 @@ export function useActions<Subject>({
   subjects: readonly Subject[];
   /** What tells one subject from another. */
   keyOf: (subject: Subject) => string;
-  /** When the subjects are records of an entity: whose Commands `command` names and whose fields
-   *  `ask` reads. */
-  entity?: Records | undefined;
-  /** The subjects' model. Without it, the entity's as the framework knows it. */
+  /** When the subjects are records: who answers for one of them, whose fields `ask` reads. */
+  definition?: RecordDefinition | undefined;
+  /** The subjects' structure. Without it, the one known of their definition. */
   meta?: Meta | null | undefined;
   /** After an action ran — read the subjects again. */
   afterRun?: (() => void) | undefined;
@@ -189,21 +187,21 @@ export function useActions<Subject>({
   drawn: ReactNode;
 } {
   const framework = useGlobalContextIfAny();
-  // The entity's model, when none is given: what `when` is read with and the record's id is.
+  // The structure known of them, when none is given: what `when` is read with and the key is.
   const model =
     meta ??
-    (entity === undefined
+    (definition === undefined
       ? null
       : framework === null
-        ? (entity.meta ?? null)
-        : (knownModelOf(framework.metas, entity) ?? null));
+        ? (definition.meta ?? null)
+        : (knownModelOf(framework.metas, definition) ?? null));
   const scope = useActionScope<Subject>({
     name,
     keyOf,
     subjects,
     meta: model,
-    entity,
-    record: entity !== undefined,
+    definition,
+    record: definition !== undefined,
     afterRun,
   });
   return {

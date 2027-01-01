@@ -1,5 +1,11 @@
-import { defineMeta, field } from "@sincpro/client-framework";
-import { comparisonOf, EntityList, numberTextOf, useListing } from "@sincpro/web-framework";
+import { field } from "@sincpro/client-framework";
+import type { Meta as ModelMeta } from "@sincpro/criteria";
+import {
+  comparisonOf,
+  EntityList,
+  numberTextOf,
+  useCollection,
+} from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -35,10 +41,11 @@ const COLUMNAS = ["number", "customer_name", "state", "amount_total"] as const;
 
 export const ColaPorEstado: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 12 });
+    const collection = useCollection(facturas.collection, { pageSize: 12 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={COLUMNAS}
         views={["table", "queue"]}
         queue={{ category: "state", numbered: true }}
@@ -69,10 +76,11 @@ export const ColaPorEstado: Story = {
 
 export const CompararLasElegidas: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 8 });
+    const collection = useCollection(facturas.collection, { pageSize: 8 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={COLUMNAS}
         views={["table", "compare"]}
         compare={{
@@ -130,9 +138,15 @@ export const SeleccionFueraDePagina: Story = {
 
 export const RevisarLaPagina: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 6 });
+    const collection = useCollection(facturas.collection, { pageSize: 6 });
     return (
-      <EntityList listing={listing} columns={COLUMNAS} views={["table", "review"]} review />
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={COLUMNAS}
+        views={["table", "review"]}
+        review
+      />
     );
   },
   decorators: [
@@ -157,10 +171,11 @@ export const RevisarLaPagina: Story = {
 
 export const EnElTiempo: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 8 });
+    const collection = useCollection(facturas.collection, { pageSize: 8 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={COLUMNAS}
         views={["table", "timeline", "calendar", "gantt"]}
         timeline={{
@@ -200,10 +215,11 @@ export const EnElTiempo: Story = {
 
 /** The list says which fields place a record in time; the face written, how it opens. */
 function EnFebrero() {
-  const listing = useListing(facturas, { pageSize: 8 });
+  const collection = useCollection(facturas.collection, { pageSize: 8 });
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       timeline={{
         range: true,
         start: "invoice_date",
@@ -250,10 +266,11 @@ const DE_FEBRERO: Partial<Factura>[] = [
 }));
 
 function PorCliente() {
-  const listing = useListing(facturas, { pageSize: 8 });
+  const collection = useCollection(facturas.collection, { pageSize: 8 });
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       columns={COLUMNAS}
       views={["table", "queue", "timeline"]}
       queue={{ category: "customer" }}
@@ -301,13 +318,9 @@ export const PorQuienEs: Story = {
 
 type Sede = Cliente & { lat: number; lng: number; x: number; y: number };
 
-const sedeMeta = defineMeta({
-  aggregate: "Cliente",
-  identity: "id",
-  display: "name",
+const sedeMeta: ModelMeta = {
+  ...clienteMeta,
   name: { default: "Sedes" },
-  search: ["name"],
-  defaultOrder: "name",
   fields: {
     ...clienteMeta.fields,
     lat: field.number({ label: "Latitud" }),
@@ -315,7 +328,7 @@ const sedeMeta = defineMeta({
     x: field.number({ label: "X" }),
     y: field.number({ label: "Y" }),
   },
-});
+};
 
 const SEDES: Sede[] = CLIENTES.map((cliente, i) => ({
   ...cliente,
@@ -333,10 +346,11 @@ const PLANO =
 
 export const EnElMapaYElPlano: Story = {
   render: function Render() {
-    const listing = useListing(clientes, { pageSize: 8 });
+    const collection = useCollection(clientes.collection, { pageSize: 8 });
     return (
       <EntityList
-        listing={listing}
+        entity={clientes}
+        collection={collection}
         columns={["name", "city"]}
         views={["table", "map", "plan"]}
         map={{ lat: "lat", lng: "lng" }}
@@ -368,10 +382,11 @@ export const EnElMapaYElPlano: Story = {
 export const Vencimientos: Story = {
   decorators: EnElTiempo.decorators,
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 8 });
+    const collection = useCollection(facturas.collection, { pageSize: 8 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={COLUMNAS}
         cells={{
           customer_name: (invoice) => <strong>Cliente · {invoice.customer_name}</strong>,

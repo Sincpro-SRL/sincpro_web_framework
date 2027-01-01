@@ -5,13 +5,12 @@ import {
   defineMeta,
   field,
   memoryTransport,
-  type Records,
   restOperations,
 } from "@sincpro/client-framework";
 import { readRecordOnServer } from "@sincpro/client-framework/records";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
-import { GlobalContext, RecordField, useRecord } from "@sincpro/web-framework";
+import { type Entity, GlobalContext, RecordField, useRecord } from "@sincpro/web-framework";
 import { FormStyleProvider } from "@sincpro/web-ui";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
@@ -36,7 +35,7 @@ async function formOf(
   fields: Record<string, FieldMeta>,
   values: AnyRecord,
   names: readonly string[],
-  { bare = false, entities = [] as readonly Records[] } = {},
+  { bare = false, entities = [] as readonly Entity[] } = {},
 ): Promise<string> {
   configureProcess({ logger: { engine: memoryLogger() } });
   const model = defineMeta({
@@ -51,9 +50,12 @@ async function formOf(
       "/countries": { meta: countryMeta, rows: [{ id: "BO", name: "Bolivia" }] },
     }),
   );
-  const initial = await readRecordOnServer(operations, parcels, "P-1", { meta: model });
+  const initial = await readRecordOnServer(parcels.record, "P-1", {
+    operations,
+    meta: model,
+  });
   function Form() {
-    const parcel = useRecord(parcels, "P-1", { initial });
+    const parcel = useRecord(parcels.record, "P-1", { initial });
     return names.map((name) => (
       <RecordField key={name} record={parcel} name={name} bare={bare} />
     ));
@@ -102,7 +104,7 @@ test("a value inside a value of the record is written by its fields, never as «
 });
 
 test("a key inside an embedded value is chosen with the picker of its entity", async () => {
-  const drawn = (entities: readonly Records[]) =>
+  const drawn = (entities: readonly Entity[]) =>
     formOf({ receipt: field.embedded(receiptMeta) }, { receipt }, ["receipt"], { entities });
   assert.match(await drawn([countries]), /role="combobox"[^>]*/);
   // Of an entity nobody declared, it is the text it is.

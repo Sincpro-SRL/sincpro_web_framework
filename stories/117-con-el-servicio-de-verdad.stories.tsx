@@ -8,7 +8,6 @@ import {
   presented,
   RecordScreen,
   type Uploads,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import { Callout } from "@sincpro/web-ui";
@@ -17,7 +16,7 @@ import { ArrowRight } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { operations as commands } from "./support/imports-contract/imports/adapters/generated/client";
-import { shipments as generated } from "./support/imports-contract/imports/adapters/generated/records";
+import { shipmentEntity } from "./support/imports-contract/imports/adapters/generated/entities";
 import type {
   ResponseStartUpload,
   Shipment,
@@ -43,7 +42,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const importaciones = presented(generated, {
+const importaciones = presented(shipmentEntity, {
   exits: ["cancelled"],
   tones: { state: { received: "good", cancelled: "bad" } },
   columns: ["code", "supplier", "country", "state", "value"],
@@ -51,7 +50,7 @@ const importaciones = presented(generated, {
 
 function Importaciones() {
   return (
-    <ListScreen listing={useListing(importaciones)} views={["table"]}>
+    <ListScreen entity={importaciones} views={["table"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages sums={["value"]} />
       </ListScreen.Metrics>
@@ -59,8 +58,8 @@ function Importaciones() {
         name="state"
         cell={({ row }) => (
           <span className="flex flex-wrap items-center gap-1.5">
-            <ChoiceTag entity={importaciones} field="state" value={row.state} />
-            <NextStageTag entity={importaciones} record={row} />
+            <ChoiceTag of={importaciones} field="state" value={row.state} />
+            <NextStageTag of={importaciones} record={row} />
           </span>
         )}
       />
@@ -78,7 +77,7 @@ function UnaImportacion() {
           label="Pasar a la siguiente"
           icon={ArrowRight}
           primary
-          command={importaciones.operations.commands.advance}
+          command={importaciones.record.commands.advance}
           when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
         />
       </RecordScreen.Actions>

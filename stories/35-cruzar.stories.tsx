@@ -1,5 +1,5 @@
 import type { Criteria, Problem } from "@sincpro/criteria";
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -26,10 +26,11 @@ const observar = (_route: string, criteria: Criteria) => pedidos.push(criteria);
 
 export const EstadoPorFormaDePago: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 10 });
+    const collection = useCollection(facturas.collection, { pageSize: 10 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={["number", "state", "payment", "amount_total"]}
         pivot={{ rows: "state", columns: "payment" }}
       />
@@ -96,10 +97,11 @@ const SIN_CONTEO: Problem = {
 
 export const UnCruceRechazadoLoDiceYSeVuelveAPedir: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 10 });
+    const collection = useCollection(facturas.collection, { pageSize: 10 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={["number", "state", "payment", "amount_total"]}
         pivot={{ rows: "state", columns: "payment" }}
       />

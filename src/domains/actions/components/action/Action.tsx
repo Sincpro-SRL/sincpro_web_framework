@@ -11,18 +11,18 @@ import { useContext } from "react";
  * An action as a COMPONENT: what it runs, how it is drawn and when it is offered — written where
  * it is offered, and acting on what is there.
  *
- *     <EntityList listing={pedidos}>
- *       <EntityList.RowActions>
+ *     <CollectionList collection={pedidos}>
+ *       <CollectionList.RowActions>
  *         <Action id="recibo" label="Recibo PDF" icon={FileDown}
  *           when={(pedido) => pedido.recibo !== null}
  *           run={(pedido) => tienda.execute(new CommandReciboPedido(pedido.id))}
  *           onDone={guardarDescarga} />
  *         <AccionPagar />                              ← the application's own, with its hooks
- *       </EntityList.RowActions>
- *     </EntityList>
+ *       </CollectionList.RowActions>
+ *     </CollectionList>
  *
- * Its SUBJECT is the scope it is written in: nothing in `EntityList.Actions` (the bar), the row
- * in `EntityList.RowActions`, the selection in `EntityList.SelectionActions`, the record in
+ * Its SUBJECT is the scope it is written in: nothing in `CollectionList.Actions` (the bar), the row
+ * in `CollectionList.RowActions`, the selection in `CollectionList.SelectionActions`, the record in
  * `RecordScreen.Actions`. The same component everywhere; the scope says what `run`, `when` and
  * `disabled` receive.
  *
@@ -50,7 +50,7 @@ import { useContext } from "react";
  * reads them in document order — as Radix orders a collection —, so a wrapped or conditional
  * action still takes its written place. It registers once mounted: a server render draws the
  * scope's actions after hydration. A bar action a server page must render goes as data
- * (`EntityList actions`); a row's appear on the pointer or the focus anyway.
+ * (`CollectionList actions`); a row's appear on the pointer or the focus anyway.
  */
 export function Action<
   Subject = AnyRecord,
@@ -60,8 +60,8 @@ export function Action<
   const scope = useContext(ActionScopeContext);
   if (scope === null)
     throw new Error(
-      `<Action id="${props.id}"> is written inside an action scope: EntityList.Actions, ` +
-        "EntityList.RowActions, EntityList.SelectionActions, RecordScreen.Actions, or a " +
+      `<Action id="${props.id}"> is written inside an action scope: CollectionList.Actions, ` +
+        "CollectionList.RowActions, CollectionList.SelectionActions, RecordScreen.Actions, or a " +
         "component of the application's that holds `useActions`.",
     );
   return useRegisteredAction(scope, props as ActionProps<unknown>);

@@ -41,17 +41,25 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   over: { by: ["presented"] },
   partLookOf: { by: ["presentationOf"] },
   stateToneOf: { by: ["presentationOf", "choiceTagOf"] },
-  // lists
-  opensIn: { by: ["targetsFor"] },
-  PlacesOfPage: { detail: "what a page answers of a workspace's places" },
+  // collections
   reloadControlOf: { by: ["AutoReloadControl", "useAutoReload"] },
+  wayOf: { by: ["stagesOf"] },
+  writtenFacesOf: { detail: "which faces a list's tree writes, for a list made of another" },
+  // entities
+  opensIn: { by: ["targetsFor"] },
   openOptions: { by: ["useOpen", "targetsFor"] },
-  wayOf: { by: ["useOpen"] },
+  PlacesOfPage: { detail: "what a page answers of a workspace's places" },
   // records
   handInTyped: { by: ["dirtyOf"] },
   LifecycleButtons: { by: ["RecordLifecycle", "useRecordLifecycleActions"] },
   // relations
+  chosenFrom: { by: ["RecordPicker", "RecordTags"] },
+  collectionOf: { by: ["useDefinition"] },
+  isSearched: { detail: "whether a target has a collection to choose from" },
+  keyAlone: { by: ["RecordField"] },
+  targetFor: { by: ["entityFor"] },
   useOpeningOf: { by: ["useRecordOpening"] },
+  useTarget: { by: ["useEntityFor"] },
   // views
   actionsIn: { by: ["entityView"] },
   createViewActions: { detail: "what ⌘K reads of the screens of one workspace" },

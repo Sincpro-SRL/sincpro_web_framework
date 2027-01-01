@@ -2,6 +2,7 @@
 
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useSummaryOf } from "@sincpro/client-framework/react";
+import type { Entity } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -19,11 +20,12 @@ import { useRef, useState } from "react";
  * `stored` counts the ones stored so from this form: the key of a tree that starts clean for each.
  */
 export function useSaveAndNew<T extends AnyRecord>(
+  entity: Entity<T>,
   reading: RecordReading<T>,
   api: WorkspaceApi,
   { saveAndNew, title }: Pick<RecordScreenOptions<T>, "saveAndNew" | "title">,
 ): { stored: number; run: (() => void) | undefined } {
-  const { entity, meta } = reading;
+  const { meta } = reading;
   const summarize = useSummaryOf(entity);
   const toast = useToastIfAny();
   const [stored, setStored] = useState(0);

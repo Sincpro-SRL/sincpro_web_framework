@@ -8,8 +8,8 @@ import {
   GlobalContext,
   type ListScope,
   ListScopeProvider,
+  useCollection,
   useCount,
-  useListing,
 } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -27,7 +27,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Las cuentas cuelgan unas de otras, igual que las ubicaciones de un almacén, las categorías de un catálogo o las partes de un ensamble. Una lista plana no dice dónde está cada una, y leer el árbol entero para dibujarlo es justo lo que no se hace con cincuenta mil filas. Con **`tree`** la lista muestra el primer nivel —contado, ordenado y paginado como cualquier lista— y **cada rama se le pide al servidor cuando se abre**, de a una página. **Buscar o filtrar la lee plana**, porque lo que se busca puede colgar de cualquier lado, y al limpiar vuelve como estaba. Agrupada o en otra cara se ve el conjunto entero, nunca el primer nivel como si fuera todo. Las filas de adentro son filas: se eligen, se abren y tienen sus acciones. Se declara en `useListing(cuentas, { tree })` o en la lista con nombre; `holds` es el campo del servidor que dice cuáles tienen algo debajo, y sin él todas ofrecen abrirse.",
+          "Las cuentas cuelgan unas de otras, igual que las ubicaciones de un almacén, las categorías de un catálogo o las partes de un ensamble. Una lista plana no dice dónde está cada una, y leer el árbol entero para dibujarlo es justo lo que no se hace con cincuenta mil filas. Con **`tree`** la lista muestra el primer nivel —contado, ordenado y paginado como cualquier lista— y **cada rama se le pide al servidor cuando se abre**, de a una página. **Buscar o filtrar la lee plana**, porque lo que se busca puede colgar de cualquier lado, y al limpiar vuelve como estaba. Agrupada o en otra cara se ve el conjunto entero, nunca el primer nivel como si fuera todo. Las filas de adentro son filas: se eligen, se abren y tienen sus acciones. Se declara en `useCollection(cuentas.collection, { tree })` o en la lista con nombre; `holds` es el campo del servidor que dice cuáles tienen algo debajo, y sin él todas ofrecen abrirse.",
       },
     },
   },
@@ -57,15 +57,18 @@ const NO_RESPONDE: Problem = {
 };
 
 function Plan({ porPagina }: { porPagina?: number }) {
-  const listing = useListing(plan, porPagina === undefined ? {} : { pageSize: porPagina });
+  const collection = useCollection(
+    plan,
+    porPagina === undefined ? {} : { pageSize: porPagina },
+  );
   return (
-    <EntityList listing={listing} selectable>
+    <EntityList entity={plan} collection={collection} selectable>
       <EntityList.RowActions>
         <Action
           id="desactivar"
           label="Desactivar"
           icon={Ban}
-          command={cuentas.operations.commands.desactivar}
+          command={cuentas.record.commands.desactivar}
           when={{ field: "estado", operator: "=", value: "activa" }}
         />
       </EntityList.RowActions>
@@ -223,13 +226,13 @@ export const LoDeAdentroEsUnaFila: Story = {
  *  no se ajustan. */
 function PlanConGestion() {
   const [cerrada, setCerrada] = useState(false);
-  const listing = useListing(plan);
+  const collection = useCollection(plan);
   return (
     <>
       <Button size="sm" role="ghost" onClick={() => setCerrada(true)}>
         Cerrar la gestión
       </Button>
-      <EntityList listing={listing} selectable>
+      <EntityList entity={plan} collection={collection} selectable>
         <EntityList.RowActions>
           <Action
             id="ajustar"
@@ -388,7 +391,7 @@ function RecorteContarYElegir() {
   const [plana, setPlana] = useState(false);
   const todas = useCount(plan);
   const [elegida, setElegida] = useState("");
-  const listing = useListing(plan, plana ? { tree: false } : {});
+  const collection = useCollection(plan, plana ? { tree: false } : {});
   return (
     <div className="flex flex-col gap-4">
       <p>Hay {todas?.value ?? "…"} cuentas en total</p>
@@ -401,7 +404,7 @@ function RecorteContarYElegir() {
       <Button size="sm" onClick={() => setPlana(true)}>
         Verla plana
       </Button>
-      <EntityList listing={listing} selectable />
+      <EntityList entity={plan} collection={collection} selectable />
     </div>
   );
 }
@@ -450,9 +453,9 @@ export const BajoElRecorteDeUnSelector: Story = {
 
 /** Una acción de la aplicación que escribe por su cuenta, sin que nadie lo avise. */
 function PlanConRenombrar({ filas: rows }: { filas: Cuenta[] }) {
-  const listing = useListing(plan);
+  const collection = useCollection(plan);
   return (
-    <EntityList listing={listing} selectable>
+    <EntityList entity={plan} collection={collection} selectable>
       <EntityList.RowActions>
         <Action
           id="cerrar"

@@ -2,6 +2,7 @@ import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   entityView,
+  openedBy,
   RelatedRecord,
   useRecord,
   useRecordInWorkspace,
@@ -32,9 +33,9 @@ type Story = StoryObj;
 const GLOBEX_INVOICE = "F-2026-0004";
 
 function Factura({ api, resource }: ViewProps) {
-  const factura = useRecord(facturas, resource.id ?? "");
+  const factura = useRecord(facturas.record, openedBy(resource));
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, factura);
+  useRecordInWorkspace(api, facturas, factura);
   if (factura.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
     <Record identity={{ title: factura.record.number }}>
@@ -53,9 +54,9 @@ function Factura({ api, resource }: ViewProps) {
 }
 
 function Cliente({ api, resource }: ViewProps) {
-  const cliente = useRecord(clientes, resource.id ?? "");
+  const cliente = useRecord(clientes.record, openedBy(resource));
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, cliente);
+  useRecordInWorkspace(api, clientes, cliente);
   if (cliente.status !== "ready") return <Skeleton rows={2} label="Cargando" />;
   return (
     <Record identity={{ title: cliente.record.name, subtitle: cliente.record.city }}>
