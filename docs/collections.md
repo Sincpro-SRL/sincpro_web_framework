@@ -166,7 +166,7 @@ Story 144 shows both in a browser, with the pages walked.
 ```tsx
 useCollection([{ concept: "Light", amount: 120 }]); // rows written by hand
 useCollection(rows, { meta: expenseMeta }); // the same, with what each one is
-useCollection(source); // anything that answers a criteria
+useCollection(source); // anything that answers a criteria: a file, another thread
 useCollection(dues, { order: "-amount", pageSize: 20 }); // defineCollection(…), or a defineList(…)
 useCollection(dueEntity.collection); // the one of an entity
 ```
@@ -174,6 +174,36 @@ useCollection(dueEntity.collection); // the one of an entity
 How each is defined — `rows`, `source`, `search`, who exports them, what is done with many at once — is
 client-framework's page,
 [Many data](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/collections.md).
+
+### Analysing a file, with no server
+
+The list does not know that its rows are in a file, in another thread of the browser, or made of two other
+collections: it searches, groups and crosses them as any other, and so does a board (`Dashboard.Chart from`).
+
+```tsx
+// sales.worker.ts: another thread has the rows, and answers
+answerInWorker(
+  self,
+  cachedSource(fromParquet("/reports/sales-2026.parquet", { meta: saleMeta })),
+);
+
+// the page
+const sales = defineCollection({ meta: saleMeta, source: fromWorker<Sale>(worker) });
+
+<CollectionList
+  collection={useCollection(sales)}
+  views={["table", "pivot"]}
+  pivot={{
+    rows: "region",
+    columns: { field: "sold_on", grain: "month" },
+    measures: ["amount"],
+  }}
+/>;
+```
+
+Story 145 crosses three hundred thousand sales in a worker, and the page is never held longer than a frame. How much
+each source takes, and how rows are made of others, is client-framework's page,
+[Who has the rows](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/sources.md).
 
 ### What the list is told
 

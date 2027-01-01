@@ -6,27 +6,28 @@ runnable example, the reference, and what it does not do.
 
 ## Where to start
 
-| If you are…                                        | Start here                                                     |
-| -------------------------------------------------- | -------------------------------------------------------------- |
-| Starting from zero                                 | [One level at a time](one-level-at-a-time.md)                  |
-| Choosing how much to write and how much to take    | [The levels](levels.md)                                        |
-| Setting up an application                          | [Getting started](getting-started.md)                          |
-| Showing many data: search, filter, group, page     | [Many data, drawn](collections.md)                             |
-| Showing and editing one                            | [One datum, drawn](records.md)                                 |
-| Giving them a name: links, pickers, whole screens  | [Entities](entities.md)                                        |
-| Following several records in one screen            | [Several aggregates](aggregates.md)                            |
-| Writing how a value or a record reads              | [Values and records](values-and-records.md)                    |
-| Showing where N records are on their way           | [Stages](stages.md)                                            |
-| Acting: a Command or a use case                    | [Commands](commands.md)                                        |
-| Moving one process between several people          | [Interactions](interactions.md)                                |
-| Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md) |
-| Opening a related record, mounting the application | [The workspace](workspace.md)                                  |
-| Adding to the screens of another bounded context   | [Extension](extension.md)                                      |
-| Giving a file, a notice, or what a person chose    | [The browser as a device](device.md)                           |
-| Rendering pages on a server                        | [Server rendering](server-rendering.md)                        |
-| Tracing and reporting errors                       | [Telemetry and errors](telemetry-and-errors.md)                |
-| Testing the application in a browser               | [Browser tests](browser-testing.md)                            |
-| Adopting the generated client                      | [ADOPTION](ADOPTION.md)                                        |
+| If you are…                                        | Start here                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------ |
+| Starting from zero                                 | [One level at a time](one-level-at-a-time.md)                      |
+| Choosing how much to write and how much to take    | [The levels](levels.md)                                            |
+| Setting up an application                          | [Getting started](getting-started.md)                              |
+| Showing many data: search, filter, group, page     | [Many data, drawn](collections.md)                                 |
+| Showing and editing one                            | [One datum, drawn](records.md)                                     |
+| Analysing a file or another thread's rows          | [Many data, drawn](collections.md#analysing-a-file-with-no-server) |
+| Giving them a name: links, pickers, whole screens  | [Entities](entities.md)                                            |
+| Following several records in one screen            | [Several aggregates](aggregates.md)                                |
+| Writing how a value or a record reads              | [Values and records](values-and-records.md)                        |
+| Showing where N records are on their way           | [Stages](stages.md)                                                |
+| Acting: a Command or a use case                    | [Commands](commands.md)                                            |
+| Moving one process between several people          | [Interactions](interactions.md)                                    |
+| Keeping every screen current after a write         | [Queries and changes](queries-and-changes.md), [LIVE](LIVE.md)     |
+| Opening a related record, mounting the application | [The workspace](workspace.md)                                      |
+| Adding to the screens of another bounded context   | [Extension](extension.md)                                          |
+| Giving a file, a notice, or what a person chose    | [The browser as a device](device.md)                               |
+| Rendering pages on a server                        | [Server rendering](server-rendering.md)                            |
+| Tracing and reporting errors                       | [Telemetry and errors](telemetry-and-errors.md)                    |
+| Testing the application in a browser               | [Browser tests](browser-testing.md)                                |
+| Adopting the generated client                      | [ADOPTION](ADOPTION.md)                                            |
 
 ## Every page
 
