@@ -6,7 +6,6 @@ export {
   type DashboardChartProps,
   type DashboardCountProps,
   type DashboardProps,
-  periodCut,
   useBoardListing,
   useBoardPeriod,
 } from "@sincpro/web-framework/domains/boards/components/Dashboard";

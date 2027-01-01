@@ -6,13 +6,9 @@ import {
   restOperations,
 } from "@sincpro/client-framework";
 import { type AnyRecord, dynamic, type Expression, filtered } from "@sincpro/criteria";
-import {
-  GlobalContext,
-  type Listing,
-  periodCut,
-  useRowCommands,
-} from "@sincpro/web-framework";
+import { GlobalContext, type Listing, useRowCommands } from "@sincpro/web-framework";
 import { offeredOn } from "@sincpro/web-framework/domains/actions/components/action/offer";
+import { periodCut } from "@sincpro/web-framework/domains/boards/components/Dashboard";
 import { Check } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";

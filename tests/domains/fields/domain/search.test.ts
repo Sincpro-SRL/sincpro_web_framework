@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-import { facetsOf, modelOf } from "@sincpro/web-framework";
+import { modelOf } from "@sincpro/web-framework";
+import { facetsOf } from "@sincpro/web-framework/domains/fields/domain/search";
 import { test } from "vitest";
 
 import { inscripcionMeta } from "../../../../stories/support/colegio";

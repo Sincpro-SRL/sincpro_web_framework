@@ -21,7 +21,6 @@ export {
 export {
   RichTextControl,
   richTextControl,
-  RichTextFact,
 } from "@sincpro/web-framework/domains/fields/components/richText";
 export { ValueControl } from "@sincpro/web-framework/domains/fields/components/ValueControl";
 export type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
@@ -30,7 +29,7 @@ export {
   attachmentOfSending,
   attachmentsOf,
 } from "@sincpro/web-framework/domains/fields/domain/files";
-export { facetsOf, modelOf } from "@sincpro/web-framework/domains/fields/domain/search";
+export { modelOf } from "@sincpro/web-framework/domains/fields/domain/search";
 export {
   type ValueKind,
   valueKindOf,
@@ -47,7 +46,6 @@ export {
   type ChoiceTones,
   type OptionLook,
   type PartLook,
-  partLookOf,
   type PartLooks,
   type PartOf,
   type Presentation,
