@@ -3,5 +3,6 @@ export { FilesShown } from "@sincpro/web-framework/domains/fields/components/Fil
 export { KeyName } from "@sincpro/web-framework/domains/fields/components/KeyName";
 export {
   over,
+  partLookOf,
   stateToneOf,
 } from "@sincpro/web-framework/domains/fields/infrastructure/presentation";

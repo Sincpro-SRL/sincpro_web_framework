@@ -5,7 +5,6 @@ export {
 } from "@sincpro/web-framework/domains/lists/components/BatchProgress";
 export { useChangeMany } from "@sincpro/web-framework/domains/lists/components/changeMany";
 export {
-  aggregateOf,
   type ColumnOptions,
   columnsOf,
 } from "@sincpro/web-framework/domains/lists/components/columns";
@@ -45,7 +44,6 @@ export {
 export {
   OpenInMenu,
   type OpenInMenuProps,
-  openOptions,
   RECORD_SIZE,
   targetsFor,
 } from "@sincpro/web-framework/domains/lists/components/openIn";
