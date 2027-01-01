@@ -23,12 +23,17 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
  * (`sincpro-client generate`). The stories and tests run over tables in memory
  * (`memoryTransport`), with no contract behind them, so this builds the operations a contract
  * would publish for them — each with its REST binding, read by `restOperations` — and hands them
- * to `entity()` as a generated entity does. `{id}` in a path names the record (`targets`); a
+ * to `records()` as a generated entity does. `{id}` in a path names the record (`targets`); a
  * Command's other key is said with `{ route, target }`.
  */
 export type Route =
   | string
-  | { route: string; target?: string; /** Every entity it changes. */ changes?: string[] };
+  | {
+      route: string;
+      dryRunnable?: boolean;
+      target?: string;
+      /** Every entity it changes. */ changes?: string[];
+    };
 
 export type Routes<C extends string> = {
   /** `"/facturas"`: its search (`GET`). */
@@ -42,7 +47,7 @@ export type Routes<C extends string> = {
   /** A Command that creates one, the server naming its key (`POST /facturas`). */
   create?: string;
   preview?: string;
-  delete?: string;
+  delete?: Route;
   archive?: string;
   restore?: string;
   purge?: string;
@@ -106,7 +111,7 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
   LISTED.set(routes.list, key);
   const model = modelOf(key, routes.aggregate);
   const of = (role: string, name: string, written: Route): Operation => {
-    const { route, target, changes } =
+    const { route, target, changes, dryRunnable } =
       typeof written === "string" ? { route: written } : { ...written };
     const rest = bound(route);
     const keys = [...rest.path.matchAll(PLACEHOLDER)].map((one) => one[1]!);
@@ -123,6 +128,7 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
       role,
       query: rest.method === "GET",
       entities: changes ?? [model],
+      ...(dryRunnable === undefined ? {} : { dryRunnable }),
       targets,
       ...(role === "export" ? { streamed: true } : {}),
       rest,
@@ -149,7 +155,7 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
   ]) as Record<C | "create", Operation>;
   const declared = Object.fromEntries(
     Object.entries(roles)
-      .filter((entry): entry is [string, string] => entry[1] !== undefined)
+      .filter((entry): entry is [string, Route] => entry[1] !== undefined)
       .map(([role, written]) => [role, of(role, `${role}${model}`, written)]),
   );
   return records(

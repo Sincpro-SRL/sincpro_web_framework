@@ -375,6 +375,20 @@ test("an action sends its operation on the record: by its client's method or as 
   assert.deepEqual(sent, [charged, charged]);
   assert.equal(asked.length, 0, "it goes through the screen's operations, as its reads do");
 
+  const rehearse = async (support: { dryRunnable?: boolean }) => {
+    const command = { ...dues.operations.commands.charge, ...support };
+    await act(async () => void (await actions.rehearse(action({ command }), { id: "c-7" })));
+    return actions.runOf("charge", { id: "c-7" }).error;
+  };
+  assert.match(String(await rehearse({})), /payments.CommandChargeDue/);
+  assert.match(String(await rehearse({ dryRunnable: false })), /payments.CommandChargeDue/);
+  assert.deepEqual(sent, [charged, charged]);
+  assert.equal(await rehearse({ dryRunnable: true }), null);
+  assert.deepEqual(sent.at(-1), [
+    "payments.CommandChargeDue",
+    { due_id: "c-7", dry_run: true },
+  ]);
+
   // Another entity's, and nothing that says which one: it is not sent.
   const block = operation<{ member_id: string }, null>({
     identity: "members.CommandBlockMember",

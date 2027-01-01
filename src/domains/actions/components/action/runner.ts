@@ -85,11 +85,15 @@ export function useActionRunner<Subject>(
     const { operation, inputFor } = action.published ?? writtenHere(action, scope);
     if (framework === null)
       throw new Error(`Action "${action.id}" runs a command outside a GlobalContext.`);
+    if (dry && operation.dryRunnable !== true)
+      throw new Error(`${operation.identity} does not declare dry-run support`);
     const input = inputFor(
       subject as AnyRecord,
       meta,
       dry ? { ...asked, dry_run: true } : asked,
     );
+    if (dry && input["dry_run"] !== true)
+      throw new Error(`${operation.identity} lost its dry-run flag`);
     const retry = retryOf(gestureOf(action.id, subject), dry);
     try {
       const answer = await framework.operations.call(operation, input, {
@@ -126,7 +130,7 @@ export function useActionRunner<Subject>(
     dry: boolean,
   ): Promise<ActionOutcome> => {
     const gesture = gestureOf(action.id, subject);
-    change(gesture, { busy: true, error: null });
+    change(gesture, { busy: true, error: null, ...(dry ? { rehearsal: null } : {}) });
     try {
       const answer = await performed(action, subject, asked, dry);
       change(

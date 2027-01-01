@@ -160,7 +160,7 @@ export const facturas = restEntity<Factura, "confirmar" | "anular">("ventas:fact
   drafts: true,
   commands: {
     confirmar: "POST /facturas/{id}/confirm",
-    anular: "POST /facturas/{id}/cancel",
+    anular: { route: "POST /facturas/{id}/cancel", dryRunnable: true },
   },
   history: "/facturas/{id}/events",
 });

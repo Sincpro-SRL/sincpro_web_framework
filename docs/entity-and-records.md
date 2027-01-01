@@ -17,3 +17,10 @@ The session manages loading, selection, editing and conflicts. Components only r
 3. Use `Entity` for metadata alone and `Records` where operations or workspace links are used.
    A list requires a search. A detail view may use just a lookup.
 4. Verify against a released Client package before merging this migration.
+
+## Destructive actions
+
+A built-in preview requires `dryRunnable: true` on the operation. The generated client reads
+this from the contract. For hand-written actions, declare it only when the handler honors
+`dry_run` without writing. A custom `rehearse` callback can use a dedicated read instead.
+A failed preview must leave the command unsent.
