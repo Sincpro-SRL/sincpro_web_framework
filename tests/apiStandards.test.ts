@@ -26,7 +26,7 @@ function publicApi(): { props: Prop[]; generic: { component: string; named: bool
     { noEmit: true },
     { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
   )!;
-  const entry = join(SOURCE, "index.ts");
+  const entry = join(SOURCE, "entrypoints", "index.ts");
   const program = ts.createProgram([entry], options);
   const checker = program.getTypeChecker();
   const isOurs = (symbol: ts.Symbol) =>

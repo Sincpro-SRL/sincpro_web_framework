@@ -43,7 +43,7 @@ The rules, which every root follows:
 **How parts reach web-ui.** web-ui's archetypes (`Record`, `List`) read their slots as data, by a
 mark on the element, so a slot wrapped in a component of ours is never found. A part that becomes
 a web-ui slot is therefore a **mark with a `resolve` function**: the root replaces it by the slot,
-filled from its state, before handing the tree to web-ui (`web/parts.tsx`: `part`, `resolveParts`). A part
+filled from its state, before handing the tree to web-ui (`part`, `resolveParts`). A part
 drawn inside a region (`Fields`, `Sections`) is an ordinary component that reads the root's
 context. Never wrap a web-ui slot in a component.
 
@@ -195,11 +195,11 @@ the root, never in every block.
 **A controller is one hook per concern.** When what a piece knows before it draws grows past one
 screenful, it is composed of hooks that each answer one question, in a folder beside it:
 `useEntityList` is `useListChoosing`, `useListOpening`, `useListColumns`, `useListPivot`,
-`useListGrouping`, `useListPaging` and `useListRowActions` (`web/list/entityList/`). Each takes what
+`useListGrouping`, `useListPaging` and `useListRowActions` (`lists/components/entityList/`). Each takes what
 it reads as named arguments and returns named values; the controller only puts them in order. One that
 keeps nothing is a plain function (`rowLooksOf`), and is tested as one. `useRecordScreen` is
 `useAuthorship`, `useNeighbours` and `useSaveAndNew`, with `headingOf` and `momentOf`
-(`web/workspace/recordScreen/`).
+(`screens/components/recordScreen/`).
 
 **What the last draw handed is read through `useLatest`.** A handler or an effect that must call the
 function of NOW — not the one of the draw it was made in — keeps it with `useLatest(value)` and names
@@ -578,7 +578,7 @@ backend publishes over `can` and a state put together in the front.
 
 A condition is written where the item is. An `<Action>` takes `when={() => can(X)}` or is
 written under `{can(X) && <Action … />}`; a screen's links and actions given as data take
-**holes**, as React's children do (`web/holes.ts`):
+**holes**, as React's children do (`filled`):
 
 ```tsx
 links={(c) => [

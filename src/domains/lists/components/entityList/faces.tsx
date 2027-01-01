@@ -1,0 +1,248 @@
+"use client";
+
+import { keyTextOf, textOf, valueAt } from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
+import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { EntityMap } from "@sincpro/web-framework/domains/lists/components/entityList/EntityMap";
+import type {
+  EntityCalendar,
+  EntityCompare,
+  EntityGantt,
+  EntityMap as EntityMapAsked,
+  EntityPlan,
+  EntityQueue,
+  EntityReview,
+  EntityTimeline,
+} from "@sincpro/web-framework/domains/lists/components/entityList/props";
+import { listPart } from "@sincpro/web-framework/domains/lists/components/entityList/state";
+import {
+  List,
+  type ListSet,
+  type Pivot as FoldedPivot,
+  type RowAction,
+} from "@sincpro/web-ui";
+import type { ReactNode } from "react";
+
+/* The faces of a list: the same set, read several ways. */
+
+/** No row offers anything. */
+const NO_ACTIONS = (): readonly RowAction[] => [];
+
+/** Columns: the fields shown, their totals at the foot, the row's actions, a grip to reorder. */
+export const Table = listPart<NoProps>(
+  "Table",
+  (_props, { face }) => (
+    <List.Table<AnyRecord>
+      columns={face.columns}
+      arrangeable={face.arrangeable}
+      columnLayout={face.columnsLayout}
+      onColumnLayoutChange={face.arrangeColumns}
+      totals={face.totalled ? true : undefined}
+      rowActions={face.rowActions}
+      onReorder={face.reorder}
+      tree={face.tree}
+      detail={face.detail}
+    />
+  ),
+  "table",
+);
+
+/** A name and its facts per row: what a narrow panel wants — and the same row actions as the
+ *  table, at the row's end: a list written with rows alone loses none. */
+export const Rows = listPart<NoProps>(
+  "Rows",
+  (_props, { face }) => (
+    <List.Rows<AnyRecord> row={face.rowOf} rowActions={face.rowActions} />
+  ),
+  "rows",
+);
+
+/** A spreadsheet of the page: every cell a value, the states in their tones. */
+export const Sheet = listPart<NoProps>(
+  "Sheet",
+  (_props, { face, meta, locale }) => (
+    <List.Sheet<AnyRecord>
+      // The set comes in pages (50 by default): the sheet grows with its page, as the table
+      // does, instead of web-ui's fixed box — which suits a sheet of thousands, not a page.
+      height="auto"
+      columns={face.sheetColumns}
+      // Missing is what holds nothing; a note left empty was written so, and reads as a blank.
+      cell={(row, column) => {
+        const value = valueAt(meta, row, column.id);
+        return value == null ? null : (textOf(meta, column.id, value, locale) ?? "");
+      }}
+      // The tones the application gave its choices (`presented(entity, { tones })`): the same
+      // colour a state has in the table, the record and its tag.
+      tone={(row, column) => {
+        const tones = face.tones?.[column.id];
+        const value = keyTextOf(valueAt(meta, row, column.id));
+        return tones === undefined || value === "" ? undefined : (tones[value] ?? "neutral");
+      }}
+    />
+  ),
+  "sheet",
+);
+
+/** What the pivot's face holds until the server has crossed something. */
+const NOTHING_CROSSED: FoldedPivot = {
+  rows: { levels: [], keys: [] },
+  columns: { levels: [], keys: [] },
+  measures: [],
+  cell: () => undefined,
+};
+
+/** The set crossed by two fields, counted by the server (`EntityList pivot`). */
+export const Pivot = listPart<NoProps>(
+  "Pivot",
+  (_props, { face }) => <List.Pivot<AnyRecord> folded={face.folded ?? NOTHING_CROSSED} />,
+  "pivot",
+);
+
+/** Cards: the entity's own (`presented card`), else web-ui's made of the row. */
+export const Board = listPart<NoProps>(
+  "Board",
+  (_props, { face }) => <List.Board<AnyRecord> card={face.cardOfRow} />,
+  "board",
+);
+
+/** A grid of pictures — a till's products, a shop's items. */
+export const Tiles = listPart<NoProps>(
+  "Tiles",
+  (_props, { face }) => <List.Tiles<AnyRecord> card={face.tileOfRow} />,
+  "tiles",
+);
+
+/**
+ * Records waiting in lanes. The lane is a field (`category="state"`); inside it the order
+ * is the list's, so the first numbered record is the first the server sent. A grouped list
+ * uses the server's piles as lanes.
+ */
+export const Queue = listPart<EntityQueue>(
+  "Queue",
+  (_props, { catalog }) => {
+    const look = catalog.queue;
+    if (look === undefined) return null;
+    return <List.Queue<AnyRecord> {...look} />;
+  },
+  "queue",
+);
+
+/** Chosen records side by side. The selection stays the list's. */
+export const Compare = listPart<EntityCompare>(
+  "Compare",
+  (_props, { catalog }) =>
+    catalog.compare === undefined ? null : (
+      <List.Compare<AnyRecord, string> {...catalog.compare} />
+    ),
+  "compare",
+);
+
+/** Walk the page one record at a time. */
+export const Review = listPart<EntityReview>(
+  "Review",
+  (_props, { catalog }) =>
+    catalog.review === undefined ? null : <List.Review<AnyRecord> {...catalog.review} />,
+  "review",
+);
+
+/** When each record of the page happens. */
+export const Calendar = listPart<Partial<EntityCalendar>>(
+  "Calendar",
+  (_props, { catalog }) =>
+    catalog.calendar === undefined ? null : (
+      <List.Calendar<AnyRecord> {...catalog.calendar} />
+    ),
+  "calendar",
+);
+
+/** Each record of the page as a span. */
+export const Gantt = listPart<Partial<EntityGantt>>(
+  "Gantt",
+  (_props, { catalog }) =>
+    catalog.gantt === undefined ? null : <List.Gantt<AnyRecord> {...catalog.gantt} />,
+  "gantt",
+);
+
+/** Records of the page in rows across time. */
+export const Timeline = listPart<Partial<EntityTimeline>>(
+  "Timeline",
+  (_props, { catalog }) =>
+    catalog.timeline === undefined ? null : (
+      <List.Timeline<AnyRecord> {...catalog.timeline} />
+    ),
+  "timeline",
+);
+
+/**
+ * Records on a map. Empty, it draws web-ui's `RecordMap` from `map={{ lat, lng }}`.
+ * Children draw the application's own map from the same set — Leaflet stays optional.
+ */
+export const MapFace = listPart<
+  EntityMapAsked<AnyRecord> & { children?: (set: ListSet<AnyRecord>) => ReactNode }
+>(
+  "Map",
+  (props, { catalog, listing }) => {
+    // What the part says of itself is in it already (`askedByFaces`).
+    const asked = catalog.map;
+    if (asked === undefined && props.children === undefined) return null;
+    return (
+      <List.Map wide>
+        {props.children ??
+          ((set: ListSet<AnyRecord>) =>
+            asked === undefined ? null : (
+              <EntityMap
+                set={set}
+                listing={listing}
+                asked={asked}
+                titleOf={catalog.titleOf}
+                toneOf={catalog.toneOf}
+              />
+            ))}
+      </List.Map>
+    );
+  },
+  "map",
+);
+
+/** Records on a drawing of the place. */
+export const Plan = listPart<Partial<EntityPlan<AnyRecord>>>(
+  "Plan",
+  (_props, { catalog }) =>
+    catalog.plan === undefined ? null : <List.Plan<AnyRecord> {...catalog.plan} />,
+  "plan",
+);
+
+/** The faces the screen gave as data (`faces`), each one web-ui's `List.Present`. */
+export const Faces = listPart<NoProps>("Faces", (_props, { face }) =>
+  face.faces.map((one) => (
+    <List.Present<AnyRecord>
+      key={one.id}
+      id={one.id}
+      label={one.label}
+      icon={one.icon}
+      wide={one.wide}
+    >
+      {(set: ListSet<AnyRecord>) =>
+        one.render({ ...set, actionsOf: face.rowActions ?? NO_ACTIONS })
+      }
+    </List.Present>
+  )),
+);
+
+/** The built-in faces in the order the switcher offers them. */
+export const FACES = [
+  ["table", Table],
+  ["rows", Rows],
+  ["sheet", Sheet],
+  ["pivot", Pivot],
+  ["board", Board],
+  ["tiles", Tiles],
+  ["queue", Queue],
+  ["compare", Compare],
+  ["review", Review],
+  ["calendar", Calendar],
+  ["gantt", Gantt],
+  ["timeline", Timeline],
+  ["map", MapFace],
+  ["plan", Plan],
+] as const;

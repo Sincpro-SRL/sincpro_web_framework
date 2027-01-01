@@ -1,0 +1,373 @@
+"use client";
+
+/**
+ * A dashboard: ONE period chosen above everything, and every tile reading its own entity over it
+ * — figures, charts —, each saying in its own place whether it is reading, ready or refused.
+ *
+ *     <Dashboard title="Ventas y cobros" periods={PERIODS}
+ *       stats={<>
+ *         <Dashboard.Count entity={invoices} over="invoice_date" label="Facturas emitidas" />
+ *         <Dashboard.Count entity={payments} over="sent_on" label="Pagos recibidos" />
+ *       </>}>
+ *       <Dashboard.Chart entity={invoices} over="invoice_date" title="Facturas por mes"
+ *         rows={{ field: "invoice_date", grain: "month" }} columns={{ field: "state" }} />
+ *     </Dashboard>
+ *
+ * Context: web-ui's `Board` draws the tiles and folds nothing; what it asks of the application —
+ * one filter row that scopes EVERY tile, one state per tile — is what every board wrote by hand,
+ * N readings that each built its own cut and mapped its own status (#30). Here the root holds the
+ * period and gives it to its parts by context; a tile names the field the period cuts on (`over`,
+ * each entity has its own date), and its reading ANDs that cut under its own criteria. A tile
+ * that names no `over` is not cut — said in code, never by accident. What a tile reads is counted
+ * and summed by the SERVER (`useListing`'s count, `usePivot`): never a page folded here.
+ *
+ * Three levels, as every root here: the root and its parts; the hooks (`useBoardListing`,
+ * `useBoardPeriod`, `boardStateOf`) for a tile of the application's own — a table, a list, a
+ * map — inside the same board; and web-ui's `Board` below them, for a board with no period.
+ */
+
+import { type Entity, type EntityOperations, isDay } from "@sincpro/client-framework";
+import { type Listing, ReadingsBoundary, useListing } from "@sincpro/client-framework/react";
+import type { GroupLevel } from "@sincpro/client-framework/records";
+import { explain } from "@sincpro/client-framework/records";
+import {
+  type AnyRecord,
+  type Criteria,
+  type Expression,
+  merge,
+  type Period,
+} from "@sincpro/criteria";
+import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
+import {
+  type AutoReload,
+  AutoReloadControl,
+  useAutoReload,
+  useFoldedPivot,
+} from "@sincpro/web-framework/domains/lists/entrypoints";
+import {
+  Board,
+  BoardStat,
+  type BoardState,
+  BoardStats,
+  BoardTile,
+  Chart,
+  chartFromPivot,
+  type ChartKind,
+  COUNT_MEASURE,
+  SegmentedControl,
+  type Tone,
+} from "@sincpro/web-ui";
+import type { LucideIcon } from "lucide-react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
+
+/**
+ * A span a board may be read over: a period the server names (`dynamic.period("this_month")`,
+ * read on ITS calendar and zone) or two days, both included.
+ */
+export type BoardPeriod = {
+  id: string;
+  label: string;
+  range: Period | readonly [string, string];
+};
+
+const Scope = createContext<BoardPeriod | null>(null);
+
+/** The period of the board around, or none outside a board. */
+export function useBoardPeriod(): BoardPeriod | null {
+  return useContext(Scope);
+}
+
+/**
+ * The cut a period makes on a field: between the ends the server gives the one it names, and from
+ * the first of two days up to the day after the last.
+ *
+ * Context: up to the day after the last, a period is whole over a date and over a date and time
+ * alike, whatever version of the server reads it.
+ *
+ *     periodCut({ id: "june", label: "June", range: ["2026-06-01", "2026-06-30"] }, "sent_at")
+ *       ->  { all: [ sent_at >= "2026-06-01", sent_at < "2026-07-01" ] }
+ */
+export function periodCut<T extends AnyRecord>(
+  period: BoardPeriod,
+  over: string,
+): Expression<T> {
+  const { range } = period;
+  if ("$" in range || !isDay(range[1]))
+    return { field: over, operator: "between", value: range } as Expression<T>;
+  const [first, last] = range;
+  // In UTC, where every day has 24 hours.
+  const next = new Date(Date.parse(last) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return {
+    all: [
+      { field: over, operator: ">=", value: first },
+      { field: over, operator: "<", value: next },
+    ],
+  } as Expression<T>;
+}
+
+/** What a tile reads: its own cut, and the date the board's period cuts it on. */
+export type BoardReadingOptions<T> = {
+  /** The date the board's period cuts this reading on. Without it, the period does not. */
+  over?: string;
+  /** What this tile always asks: the period ANDs under it. */
+  criteria?: Criteria<T>;
+};
+
+/**
+ * A listing of `entity` as a board tile reads it: one row a page (the count and the question are
+ * what a tile wants), cut by the board's period over `over`.
+ */
+export function useBoardListing<
+  T extends AnyRecord,
+  Operations extends EntityOperations = EntityOperations,
+>(
+  entity: Entity<T, Operations>,
+  { over, criteria }: BoardReadingOptions<T> = {},
+): Listing<T, Operations> {
+  const period = useBoardPeriod();
+  const cut: Criteria<T> | undefined =
+    period === null || over === undefined
+      ? undefined
+      : { selection: periodCut<T>(period, over) };
+  const asked =
+    cut === undefined ? criteria : criteria === undefined ? cut : merge<T>(criteria, cut);
+  return useListing(entity, {
+    pageSize: 1,
+    criteria: asked,
+  });
+}
+
+/**
+ * web-ui's state of a tile from a reading: reading while it asks, the refusal in the server's
+ * words when it failed — with «Reintentar» when there is a way to ask again.
+ */
+export function boardStateOf(
+  reading: { status: string; error: unknown },
+  retry?: () => void,
+): BoardState {
+  if (reading.status === "failed") {
+    const said = explain(reading.error);
+    return {
+      status: "failed",
+      sentence: said.sentence || said.heading,
+      onRetry: retry,
+    };
+  }
+  return reading.status === "ready" ? { status: "ready" } : { status: "loading" };
+}
+
+/**
+ * Whether a tile is reading the SAME question again: its figure stays until the answer — a
+ * board read every thirty seconds would blink —, and another question (the period) still says
+ * it is reading, so an old figure is never taken for the new period's.
+ */
+function useReadingAgain(status: string, question: unknown): boolean {
+  const asked = JSON.stringify(question);
+  const [answered, setAnswered] = useState<string | null>(null);
+  if (status === "ready" && answered !== asked) setAnswered(asked);
+  return status === "loading" && answered === asked;
+}
+
+/**
+ * What a `<Dashboard>` takes: what it is called, the periods it offers, its figures and its
+ * tiles.
+ */
+export type DashboardProps = {
+  /** What the board is called. */
+  title: string;
+  /** What it is for, under its name. */
+  description?: ReactNode;
+  /** The spans offered, in order; the first is read unless `defaultPeriod` says otherwise. */
+  periods?: readonly BoardPeriod[];
+  /** The period read first, by id, when the board holds it. */
+  defaultPeriod?: string;
+  /** The period on screen, by id, when the screen holds it (a window's `params`). */
+  period?: string;
+  /** Another period was chosen, by its id: for the screen that holds it. */
+  onPeriodChange?: (id: string) => void;
+  /**
+   * A button that reads every tile again.
+   * Beside it, how often it does so alone: `true` lets the person choose, starting off;
+   * `{ seconds: 30 }` starts on; `{ seconds: 30, choices: [] }` fixes it.
+   * It waits while nobody looks at the tab (`useAutoReload`).
+   */
+  autoReload?: AutoReload | undefined;
+  /** The headline figures: `Dashboard.Count`s, read before the tiles. */
+  stats?: ReactNode;
+  /** The tiles: `Dashboard.Chart`, or a web-ui `BoardTile` the screen reads itself. */
+  children: ReactNode;
+};
+
+/** The root: the period row above every tile, and the period given to each. */
+export function Dashboard({
+  title,
+  description,
+  periods = [],
+  defaultPeriod,
+  period: controlled,
+  onPeriodChange,
+  autoReload,
+  stats,
+  children,
+}: DashboardProps) {
+  const reloading = useAutoReload(autoReload);
+  const [own, setOwn] = useState(defaultPeriod ?? periods[0]?.id);
+  const id = controlled ?? own;
+  const period = useMemo(
+    () => periods.find((one) => one.id === id) ?? periods[0] ?? null,
+    [periods, id],
+  );
+  const choose = (next: string) => {
+    if (controlled === undefined) setOwn(next);
+    onPeriodChange?.(next);
+  };
+  return (
+    <ReadingsBoundary readings={reloading.readings}>
+      <Scope.Provider value={period}>
+        <Board
+          title={title}
+          description={description ?? undefined}
+          filters={
+            (periods.length < 2 || period === null) &&
+            autoReload === undefined ? undefined : (
+              <>
+                {periods.length < 2 || period === null ? null : (
+                  <SegmentedControl
+                    aria-label={frameworkCopy().board.period}
+                    size="sm"
+                    value={period.id}
+                    onChange={choose}
+                    options={periods.map((one) => ({ value: one.id, label: one.label }))}
+                  />
+                )}
+                {autoReload === undefined ? null : (
+                  <AutoReloadControl options={autoReload} state={reloading} />
+                )}
+              </>
+            )
+          }
+          metrics={stats === undefined ? undefined : <BoardStats>{stats}</BoardStats>}
+        >
+          {children}
+        </Board>
+      </Scope.Provider>
+    </ReadingsBoundary>
+  );
+}
+
+type TileLook = { icon?: LucideIcon; hint?: ReactNode };
+
+/** What a `<Dashboard.Count>` takes: what is counted, and how the figure reads. */
+export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
+  TileLook & {
+    entity: Entity<T>;
+    label: string;
+    /** The one figure the board leads with. */
+    hero?: boolean;
+    /** The state the figure means — say why in `hint`. */
+    tone?: Tone;
+  };
+
+/** A headline figure: how many records of `entity` the period holds, counted by the server. */
+function Count<T extends AnyRecord>({
+  entity,
+  over,
+  criteria,
+  label,
+  icon,
+  hint,
+  hero,
+  tone,
+}: DashboardCountProps<T>) {
+  const listing = useBoardListing(entity, {
+    over,
+    criteria,
+  });
+  const again = useReadingAgain(listing.status, listing.question);
+  const state = boardStateOf(
+    again ? { ...listing, status: "ready" } : listing,
+    listing.reload,
+  );
+  return (
+    <BoardStat
+      label={label}
+      state={state}
+      value={listing.count?.value}
+      icon={icon}
+      hint={hint ?? undefined}
+      hero={hero}
+      tone={tone}
+    />
+  );
+}
+
+/** What a `<Dashboard.Chart>` takes: what is crossed by what, and how it is drawn. */
+export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
+  TileLook & {
+    entity: Entity<T>;
+    title: string;
+    description?: ReactNode;
+    rows: GroupLevel;
+    columns: GroupLevel;
+    /** The field added up in each crossing; the count without it. */
+    measure?: string;
+    kind?: ChartKind;
+    span?: 1 | 2 | "full";
+  };
+
+/**
+ * A tile that crosses `entity` by two fields — the rows below, the columns as series — counted,
+ * or added up by `measure`, by the server over the board's period.
+ */
+function ChartTile<T extends AnyRecord>({
+  entity,
+  over,
+  criteria,
+  title,
+  icon,
+  hint,
+  description,
+  rows,
+  columns,
+  measure,
+  kind,
+  span,
+}: DashboardChartProps<T>) {
+  const listing = useBoardListing(entity, {
+    over,
+    criteria,
+  });
+  const { status, error, reload, pivot } = useFoldedPivot(listing, {
+    rows,
+    columns,
+    measures: measure === undefined ? [] : [measure],
+  });
+  const again = useReadingAgain(status, listing.question);
+  // The listing refused is the tile refused: the crossing never asks then.
+  const state =
+    listing.status === "failed"
+      ? boardStateOf(listing, listing.reload)
+      : boardStateOf({ status: again ? "ready" : status, error }, reload);
+  const data = useMemo(
+    () =>
+      pivot === null ? null : chartFromPivot(pivot, { measure: measure ?? COUNT_MEASURE }),
+    [pivot, measure],
+  );
+  return (
+    <BoardTile
+      title={title}
+      state={state}
+      icon={icon}
+      hint={hint ?? undefined}
+      description={description ?? undefined}
+      span={span}
+    >
+      {data === null || (status !== "ready" && !again) ? null : (
+        <Chart data={data} label={title} kind={kind} />
+      )}
+    </BoardTile>
+  );
+}
+
+Dashboard.Count = Count;
+Dashboard.Chart = ChartTile;

@@ -63,31 +63,22 @@ doctor:
 	if $(SCAN) 'from "[^"]+\.tsx?"' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ .ts/.tsx extension in an import — the build emits it as-is and breaks"; found=1; \
 	fi; \
-	if $(SCAN) 'from "@sincpro/web-composer' src/web/record | $(NOT_COMMENT); then \
-		echo >&2 "✘ web/record/ importing the composer — a form works outside a workspace"; found=1; \
-	fi; \
-	if $(SCAN) 'from "@sincpro/web-composer' src/web/entity | $(NOT_COMMENT); then \
-		echo >&2 "✘ web/entity/ importing the composer — a picker works outside a workspace"; found=1; \
-	fi; \
-	if $(SCAN) 'from "@sincpro/web-composer' src/web/board | $(NOT_COMMENT); then \
-		echo >&2 "✘ web/board/ importing the composer — a board works outside a workspace"; found=1; \
-	fi; \
-	if $(SCAN) 'from "@sincpro/web-composer' src/web/interaction | $(NOT_COMMENT); then \
-		echo >&2 "✘ web/interaction/ importing the composer — a process works outside a workspace"; found=1; \
+	if $(SCAN) 'from "@sincpro/web-composer' src/domains | grep -vE '^src/domains/(views|screens|workspace|lists)/' | $(NOT_COMMENT); then \
+		echo >&2 "✘ the composer below a view — a form, a picker, a board and a process work outside a workspace"; found=1; \
 	fi; \
 	if $(SCAN) 'from "node:' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ node: in src/ — the runtime runs in a browser"; found=1; \
 	fi; \
-	if $(SCAN) 'from "@opentelemetry/|from "@sentry/|import\("@opentelemetry/|import\("@sentry/' src | grep -vE '^src/(telemetry|errors)/' | $(NOT_COMMENT); then \
-		echo >&2 "✘ a vendor's SDK outside telemetry/ or errors/ — those are optional entries"; found=1; \
+	if $(SCAN) 'from "@opentelemetry/|from "@sentry/|import\("@opentelemetry/|import\("@sentry/' src | grep -v '^src/domains/observability/' | $(NOT_COMMENT); then \
+		echo >&2 "✘ a vendor's SDK outside observability/ — its adapters are optional entries"; found=1; \
 	fi; \
-	if $(SCAN) 'from "$(PACKAGE)/(telemetry|errors)' src | grep -vE '^src/(telemetry|errors)/' | $(NOT_COMMENT); then \
-		echo >&2 "✘ telemetry/ or errors/ imported by the package — an application picks them, nothing loads them"; found=1; \
+	if $(SCAN) 'from "$(PACKAGE)/(telemetry|errors|domains/observability)' src | grep -vE '^src/(domains/observability|entrypoints/(telemetry|errors))' | $(NOT_COMMENT); then \
+		echo >&2 "✘ observability/ imported by the package — an application picks its adapters, nothing loads them"; found=1; \
 	fi; \
-	if $(SCAN) 'from "@playwright/|from "$(PACKAGE)/testing' src | grep -v '^src/testing/' | $(NOT_COMMENT); then \
+	if $(SCAN) 'from "@playwright/|from "$(PACKAGE)/(testing|domains/testing)' src | grep -vE '^src/(domains/testing|entrypoints/testing)' | $(NOT_COMMENT); then \
 		echo >&2 "✘ testing/ imported by the package — only an application's browser tests load it"; found=1; \
 	fi; \
-	if $(SCAN) 'from "(react|react-dom|@sincpro/web-ui|@sincpro/web-composer)["/]|from "$(PACKAGE)/web/' src/testing | grep -v '/web/copy"' | $(NOT_COMMENT); then \
+	if $(SCAN) 'from "(react|react-dom|@sincpro/web-ui|@sincpro/web-composer)["/]|from "$(PACKAGE)/domains/' src/domains/testing | grep -vE '/domains/(testing/|common/infrastructure/copy")' | $(NOT_COMMENT); then \
 		echo >&2 "✘ testing/ importing what draws — it runs in Node, where a stylesheet does not load"; found=1; \
 	fi; \
 	if $(SCAN) 'from "@sincpro/client-framework/' src | grep -vE 'client-framework/(records|react|sentry|opentelemetry)"' | $(NOT_COMMENT); then \

@@ -7,28 +7,40 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./dist/entrypoints/index.d.ts",
+      "default": "./dist/entrypoints/index.js"
+    },
+    "./records": {
+      "types": "./dist/entrypoints/records.d.ts",
+      "default": "./dist/entrypoints/records.js"
+    },
+    "./views": {
+      "types": "./dist/entrypoints/views.d.ts",
+      "default": "./dist/entrypoints/views.js"
+    },
+    "./workspace": {
+      "types": "./dist/entrypoints/workspace.d.ts",
+      "default": "./dist/entrypoints/workspace.js"
     },
     "./telemetry": {
-      "types": "./dist/telemetry/index.d.ts",
-      "default": "./dist/telemetry/index.js"
+      "types": "./dist/entrypoints/telemetry.d.ts",
+      "default": "./dist/entrypoints/telemetry.js"
     },
     "./telemetry/server": {
-      "types": "./dist/telemetry/server.d.ts",
-      "default": "./dist/telemetry/server.js"
+      "types": "./dist/entrypoints/telemetryServer.d.ts",
+      "default": "./dist/entrypoints/telemetryServer.js"
     },
     "./errors": {
-      "types": "./dist/errors/index.d.ts",
-      "default": "./dist/errors/index.js"
+      "types": "./dist/entrypoints/errors.d.ts",
+      "default": "./dist/entrypoints/errors.js"
     },
     "./errors/server": {
-      "types": "./dist/errors/server.d.ts",
-      "default": "./dist/errors/server.js"
+      "types": "./dist/entrypoints/errorsServer.d.ts",
+      "default": "./dist/entrypoints/errorsServer.js"
     },
     "./testing": {
-      "types": "./dist/testing/index.d.ts",
-      "default": "./dist/testing/index.js"
+      "types": "./dist/entrypoints/testing.d.ts",
+      "default": "./dist/entrypoints/testing.js"
     }
   },
   "publishConfig": {
