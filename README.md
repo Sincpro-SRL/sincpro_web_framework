@@ -16,7 +16,7 @@ the server.
 
 ```bash
 yarn add @sincpro/web-framework @sincpro/client-framework @sincpro/web-ui @sincpro/web-composer \
-  @sincpro/criteria @sincpro/criteria-react react react-dom
+  @sincpro/criteria react react-dom
 ```
 
 Requires React 19 or newer.

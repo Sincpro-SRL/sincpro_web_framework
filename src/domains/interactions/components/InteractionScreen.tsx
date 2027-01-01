@@ -1,6 +1,10 @@
 "use client";
 
-import type { InteractionGroup, InteractionMembers } from "@sincpro/client-framework";
+import {
+  type InteractionGroup,
+  type InteractionMembers,
+  newEntityId,
+} from "@sincpro/client-framework";
 import {
   type Interaction,
   type StateOf,
@@ -136,7 +140,7 @@ function OpenInteraction<Group extends InteractionGroup, State = StateOf<Group>>
 }: InteractionScreenProps<Group, State>) {
   const copy = frameworkCopy().interaction;
   /* One per screen and not per person: the same person on two tabs is two clients. */
-  const [client] = useState(() => globalThis.crypto.randomUUID());
+  const [client] = useState(() => newEntityId());
   const interaction = useInteraction<Group, State>(group, { client, activity });
   const [running, setRunning] = useState<string | null>(null);
 

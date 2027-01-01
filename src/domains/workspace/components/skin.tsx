@@ -1,6 +1,12 @@
 "use client";
 
-import { type ComposerSkin, type IconProps, ModalWindow } from "@sincpro/web-composer";
+import {
+  type ComposerSkin,
+  type IconProps,
+  ModalWindow,
+  type NoticeProps,
+} from "@sincpro/web-composer";
+import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Button, Dialog, Missing, Peek, ShortcutScope } from "@sincpro/web-ui";
 import {
   AppWindow,
@@ -30,6 +36,22 @@ function sized(Icon: LucideIcon) {
   }
   Sized.displayName = Icon.displayName ?? "Icon";
   return Sized;
+}
+
+/**
+ * A view that could not be drawn, and the way out of it: the page loaded again opens in the same
+ * view —the workspace keeps its place in the address— with the code there is now. Another version
+ * published with the tab open takes away what the tab had not loaded, and the notice was the end.
+ */
+function NotDrawn({ heading, detail }: NoticeProps) {
+  return (
+    <div className="grid h-full content-center justify-items-center">
+      <Missing heading={heading} detail={detail} tone="bad" />
+      <Button size="sm" role="secondary" onClick={() => window.location.reload()}>
+        {frameworkCopy().failure.retry}
+      </Button>
+    </div>
+  );
 }
 
 /**
@@ -92,7 +114,10 @@ export const webUiSkin: ComposerSkin = {
       <p className="text-ink">{detail}</p>
     </Dialog>
   ),
-  Notice: ({ heading, detail, bad }) => (
-    <Missing heading={heading} detail={detail} tone={bad ? "bad" : "warn"} />
-  ),
+  Notice: (notice) =>
+    notice.bad ? (
+      <NotDrawn {...notice} />
+    ) : (
+      <Missing heading={notice.heading} detail={notice.detail} />
+    ),
 };

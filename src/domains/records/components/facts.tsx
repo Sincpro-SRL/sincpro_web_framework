@@ -22,11 +22,11 @@ import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints
 import {
   type ChoiceTones,
   type PartLook,
-  partLookOf,
   presentationOf,
   RichTextFact,
   tonesOver,
 } from "@sincpro/web-framework/domains/fields/entrypoints";
+import { partLookOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import { columnsOf } from "@sincpro/web-framework/domains/lists/entrypoints";
 import { PointedRecord } from "@sincpro/web-framework/domains/records/components/PointedRecord";
 import { type DockAction, List, type RowAction, type SheetField } from "@sincpro/web-ui";

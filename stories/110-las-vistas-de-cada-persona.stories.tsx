@@ -16,6 +16,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { metasOfTables } from "./support/entidad";
 import { Escenario } from "./support/escenario";
+import { enLaRedLocal } from "./support/red-local";
 import { servidorVentas } from "./support/servidor";
 import { clientes, type Factura, facturas } from "./support/ventas";
 
@@ -121,6 +122,26 @@ export const GuardarYVolverAPoner: Story = {
     await userEvent.click(await page.findByText("Las pagadas"));
     await expect(await canvas.findByTitle("Estado: Pagada")).toBeInTheDocument();
     await waitFor(() => expect(canvas.queryAllByText("Borrador")).toHaveLength(0));
+  },
+};
+
+/** Servida por `http` en la red de la oficina, una vista se guarda igual. */
+export const GuardarEnLaRedDeLaOficina: Story = {
+  beforeEach: () => {
+    olvidar();
+    return enLaRedLocal();
+  },
+  render: () => <Ventas />,
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findAllByText("Borrador");
+    const page = await abrirCortes(canvasElement);
+    await userEvent.click(await page.findByText("Guardar esta vista…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Todas");
+    await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    const kept = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    await expect(kept.map((one) => one.name)).toEqual(["Todas"]);
   },
 };
 

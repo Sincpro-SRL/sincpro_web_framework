@@ -2,7 +2,7 @@
 
 import { failureOf, type Records } from "@sincpro/client-framework";
 import type { Lookup } from "@sincpro/client-framework/react";
-import { useGlobalContext } from "@sincpro/client-framework/react";
+import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
 import {
   canCreate,
   isList,
@@ -30,8 +30,8 @@ type Storing = { answer: Promise<string | null>; isTold: boolean; isOpened: bool
 /** What a picker can do when nobody is called what was typed. */
 export type NewChoices = {
   /** «Crear «Globex»»: stored from its name alone. It answers its key. Refused, it says why and
-   *  opens its form when there is one; with no answer at all it only says so. Then, and when another
-   *  was chosen meanwhile, it is left unanswered. */
+   *  opens its form when there is one; with no answer at all, or to somebody already writing another
+   *  name, it only says so. Then, and when another was chosen meanwhile, it is left unanswered. */
   store?: (typed: string) => Promise<string>;
   /** «Crear y editar…»: its form, with what was typed as its name. Absent where nothing opens. */
   open?: (typed: string) => void;
@@ -78,6 +78,7 @@ export function useNewChoices<T extends AnyRecord>(
   const isApart = useOwnChooser();
   const toast = useToastIfAny();
   const [underway] = useState(() => new Map<string, Storing>());
+  const written = useLatest(lookup.text);
   const base = isList(entity) ? entity.entity : entity;
   const meta = knownModelOf(metas, base);
   const cut = chooserScopeOf(entity, criteria);
@@ -122,7 +123,10 @@ export function useNewChoices<T extends AnyRecord>(
       // With no answer it may have been stored: a second one from its form would be its twin. And
       // one nobody waits for any more is not written again over what was chosen.
       const isRefused = failureOf(refusal).kind !== "unknown_outcome";
-      if (isRefused && isAwaited() && !storing.isOpened) {
+      // Whoever is writing another name by now is not taken away to finish this one.
+      const now = written.current.trim();
+      const isWritingAnother = now !== "" && now !== typed.trim();
+      if (isRefused && isAwaited() && !isWritingAnother && !storing.isOpened) {
         storing.isOpened = true;
         open?.(typed);
       }

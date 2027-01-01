@@ -21,6 +21,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { compuerta } from "./support/compuerta";
 import { metasOfTables, restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 import { servidorVentas } from "./support/servidor";
@@ -322,35 +323,73 @@ export const ElServidorPideAlgoMas: Story = {
   },
 };
 
-/** The same service, slow to store: there is time to do something else. */
-function lento(servidor: ReturnType<typeof servidorDeCompras>): typeof servidor {
+/** The same service, which answers what it is asked to store when the story says so. */
+function retenido(servidor: ReturnType<typeof servidorDeCompras>, almacen: Almacen) {
   const handle: typeof servidor.handle = async (method, route, body) => {
-    await new Promise((done) => setTimeout(done, 900));
+    if (method === "PUT") await almacen.pasar();
     return servidor.handle(method, route, body);
   };
   return { ...servidor, handle };
+}
+type Almacen = ReturnType<typeof compuerta>;
+/** The store of the story on screen: each run starts its own, closed. */
+let almacen = compuerta();
+const almacenCerrado = () => {
+  almacen = compuerta();
+  almacen.cerrar();
+  return almacen;
+};
+
+/** Asks for «Maderas» to be created, and waits until its service was asked. */
+async function pideMaderas(campo: HTMLElement, page: ReturnType<typeof within>) {
+  await userEvent.type(campo, "Maderas");
+  await userEvent.click(await page.findByRole("option", { name: "Crear «Maderas»" }));
+  await waitFor(() => expect(almacen.esperando()).toBe(1));
 }
 
 /** The refusal comes late, when another supplier was already chosen: it is told, and that choice
  *  stands. Nobody is taken away to finish one they no longer want. */
 export const MientrasTantoSeEligioOtro: Story = {
   render: function Render() {
-    const [servidor] = useState(() => lento(servidorDeCompras(proveedorCalladoMeta)));
+    const [servidor] = useState(() =>
+      retenido(servidorDeCompras(proveedorCalladoMeta), almacenCerrado()),
+    );
     return <Compras servidor={servidor}>{() => <ElProveedor />}</Compras>;
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
     const campo = await canvas.findByRole("combobox", { name: /Proveedor/ });
-    await userEvent.type(campo, "Maderas");
-    await userEvent.click(await page.findByRole("option", { name: "Crear «Maderas»" }));
+    await pideMaderas(campo, page);
     await userEvent.clear(campo);
     await userEvent.type(campo, "Aceros");
     await userEvent.click(await page.findByRole("option", { name: /^Aceros del Sur/ }));
     await expect(await canvas.findByText("Con proveedor")).toBeInTheDocument();
+    almacen.abrir();
     await expect(await page.findByText(/Falta el NIT del proveedor/)).toBeInTheDocument();
     await expect(page.queryByRole("dialog")).toBeNull();
     await expect(campo).toHaveValue("Aceros del Sur");
+  },
+};
+
+/** The refusal comes while another name is being written: it is told, and the field stays with who
+ *  writes in it. */
+export const MientrasSeEscribeOtro: Story = {
+  render: MientrasTantoSeEligioOtro.render!,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const campo = await canvas.findByRole("combobox", { name: /Proveedor/ });
+    await pideMaderas(campo, page);
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "Ace");
+    almacen.abrir();
+    await expect(await page.findByText(/Falta el NIT del proveedor/)).toBeInTheDocument();
+    await expect(page.queryByRole("dialog")).toBeNull();
+    await expect(campo).toHaveValue("Ace");
+    await userEvent.type(campo, "ros");
+    await userEvent.click(await page.findByRole("option", { name: /^Aceros del Sur/ }));
+    await expect(await canvas.findByText("Con proveedor")).toBeInTheDocument();
   },
 };
 
@@ -370,7 +409,9 @@ function UnaEtiqueta() {
 /** Nothing seems to happen, so it is asked for again: it is the same one, and one is stored. */
 export const PedidoDosVeces: Story = {
   render: function Render() {
-    const [servidor] = useState(() => lento((deEtiquetas = servidorDeCompras())));
+    const [servidor] = useState(() =>
+      retenido((deEtiquetas = servidorDeCompras()), almacenCerrado()),
+    );
     return <Compras servidor={servidor}>{() => <UnaEtiqueta />}</Compras>;
   },
   play: async ({ canvasElement }) => {
@@ -382,10 +423,10 @@ export const PedidoDosVeces: Story = {
       await userEvent.type(campo, "Frágil");
       await userEvent.click(await page.findByRole("option", { name: "Crear «Frágil»" }));
     }
+    await waitFor(() => expect(almacen.esperando()).toBe(1));
+    almacen.abrir();
     await waitFor(() => expect(campo).toHaveValue("Frágil"));
     await waitFor(() => expect(deEtiquetas.written).toHaveLength(1));
-    await new Promise((done) => setTimeout(done, 1000)); // a second one would be there by now
-    await expect(deEtiquetas.written).toHaveLength(1);
   },
 };
 

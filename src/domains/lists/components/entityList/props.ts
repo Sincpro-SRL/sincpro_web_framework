@@ -394,9 +394,9 @@ export type EntityPlan<T extends AnyRecord = AnyRecord> = {
   /** The field of its top edge, in percent. */
   y?: string;
   /** The field of its width, in percent. */
-  w?: string;
+  width?: string;
   /** The field of its height, in percent. */
-  h?: string;
+  height?: string;
   /** Its box, when no fields say it; `null` for one with no place yet. */
   boxOf?: (row: T) => CatalogBox | null;
   /** A record dragged or stretched on the drawing. Without it, none can be. */

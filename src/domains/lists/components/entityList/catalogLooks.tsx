@@ -353,7 +353,14 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
             planAsked.boxOf?.(row) ??
             (planAsked.x === undefined || planAsked.y === undefined
               ? null
-              : boxOf(meta, row, planAsked.x, planAsked.y, planAsked.w, planAsked.h)),
+              : boxOf(
+                  meta,
+                  row,
+                  planAsked.x,
+                  planAsked.y,
+                  planAsked.width,
+                  planAsked.height,
+                )),
           toneOf,
           onPlace: planAsked.onPlace,
           ...planAsked.options,
