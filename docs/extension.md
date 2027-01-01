@@ -287,6 +287,22 @@ export const accounting: ApplicationModule = {
 };
 ```
 
+One that does something of the application's own — nothing a server publishes — makes its `Command`, and its
+bounded context executes it. What it would do is said by `rehearsal`, in words or with a Command that
+answers them, and one that is `destructive` has it:
+
+```tsx
+export const forgive = defineAction(dues, {
+  id: "payments.forgive",
+  label: "Forgive",
+  boundedContext: paymentsBoundedContext,
+  command: (due, { reason }) => new CommandForgiveDue(due.id, String(reason)),
+  rehearsal: (due) => ({ text: `${due.concept} is no longer owed`, data: {} }),
+  destructive: true,
+  look: { icon: HandCoins, ask: [{ name: "reason", label: "Reason", required: true }] },
+});
+```
+
 | Where it is offered            | How                                                                              |
 | ------------------------------ | -------------------------------------------------------------------------------- |
 | The record's screen            | In the dock, after the screen's own; a destructive one, in «More»                |
@@ -306,9 +322,11 @@ export const accounting: ApplicationModule = {
 | ------------------ | -------------------------------------------------------------------------- |
 | `id`, `label`      | Its name, its module's first; its words, or a function of the record       |
 | `command`, `body`  | A method of the client or an operation of the entity; what it is sent with |
+| `boundedContext`   | Who executes `command` when it makes a Command of the application's own    |
+| `rehearsal`        | What such a one would do: in words, or a Command that answers them         |
 | `when`, `disabled` | On which records it is offered; when it is offered and not to be pressed   |
 | `primary`          | THE action of the record; the screen's own goes first                      |
-| `destructive`      | Its dry run is asked first (`DryRunnable`, on the server)                  |
+| `destructive`      | What it would do is asked first: the server's dry run, or its `rehearsal`  |
 | `look`             | `icon`, `shortcut`, `tucked` (in «More»), `ask`, `dialog`, `onRows`        |
 
 On a page of the application's own routes there is no workspace to give them:

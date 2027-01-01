@@ -67,6 +67,34 @@ export function Installments() {
 See [lists](lists.md) for loading a page, [records](records.md) for editing and
 [server rendering](server-rendering.md) for opening a detail with an initial read.
 
+## Records of your own
+
+When no service has them — a table of the device, another company's API, rows already in hand —, the
+application writes a class with what it can answer, and gives it to the entity in place of operations:
+
+```tsx
+class BankDues implements RecordRepository<Due> {
+  constructor(private readonly bank: Bank) {}
+  async search(criteria: Criteria<Due>) {
+    return answer((await this.bank.movements()).map(dueOf), criteria, dueMeta);
+  }
+  async get(id: string) {
+    return dueOf(await this.bank.movement(id));
+  }
+}
+const paidAtTheBank = records(dueEntity, new BankDues(bank));
+
+<EntityList listing={useListing(paidAtTheBank)} />
+<EntityRecord entity={paidAtTheBank} resource={resource} />
+```
+
+The list, the record, the search bar, the picker and the actions are the same ones. What the class does not
+have is not offered: with no `save` the record is only read, with no `create` there is no «New», and an entity
+whose records nobody can search is a view of its records alone, out of «Go to» and of ⌘K. Each of its methods
+is a use case of the application, with a place for a rule: the whole of it is in
+[the client's page](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/repositories.md).
+Story 143.
+
 ## Destructive actions
 
 A built-in preview requires `dryRunnable: true` on the operation. The generated client reads
