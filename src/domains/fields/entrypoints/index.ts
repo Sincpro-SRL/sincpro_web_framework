@@ -47,7 +47,6 @@ export {
   type ChoiceTones,
   type OptionLook,
   type PartLook,
-  partLookOf,
   type PartLooks,
   type PartOf,
   type Presentation,

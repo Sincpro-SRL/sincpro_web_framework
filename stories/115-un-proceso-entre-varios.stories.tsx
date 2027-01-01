@@ -14,6 +14,7 @@ import {
   type RevisionState,
   servidorDeRevision,
 } from "./support/interaccion";
+import { enLaRedLocal } from "./support/red-local";
 
 const meta: Meta = {
   title: "Casos de uso/115 · Un proceso entre varios",
@@ -131,6 +132,18 @@ export const DosPersonas: Story = {
     await userEvent.click(luis.getByRole("button", { name: "Aprobar" }));
     await expect(await ana.findByText("El pago está aprobado.")).toBeVisible();
     await expect(ana.queryByRole("button", { name: "Aprobar" })).toBeNull();
+  },
+};
+
+/** Servida por `http` en la red de la oficina, la pantalla abre y se aprueba igual. */
+export const EnLaRedDeLaOficina: Story = {
+  beforeEach: enLaRedLocal,
+  render: () => <Mesa avisa />,
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    const ana = within(c.getByRole("region", { name: "Pantalla de Ana" }));
+    await userEvent.click(await ana.findByRole("button", { name: "Aprobar" }));
+    await expect(await ana.findByText("El pago está aprobado.")).toBeVisible();
   },
 };
 

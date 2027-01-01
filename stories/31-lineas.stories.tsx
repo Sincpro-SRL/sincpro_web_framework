@@ -415,6 +415,91 @@ export const QuitarYDeshacer: Story = {
   },
 };
 
+const OTRA = FACTURAS.find(
+  (f) =>
+    f.state === "draft" &&
+    f.lines.cursor === null &&
+    f.lines.items.length >= 2 &&
+    f.number !== EDITABLE.number,
+)!;
+
+/** Two invoices in one place of the page, as the arrows of a record go from one to the next. */
+function DeUnaFacturaAOtra() {
+  const [numero, setNumero] = useState(EDITABLE.number);
+  return (
+    <ToastProvider>
+      <EscenarioRest espera={alLeer}>
+        {({ calls }) => (
+          <>
+            <Button onClick={() => setNumero(OTRA.number)}>La factura siguiente</Button>
+            <Conectado numero={numero} />
+            <Guardado calls={calls} numero={numero} />
+          </>
+        )}
+      </EscenarioRest>
+    </ToastProvider>
+  );
+}
+
+/** Takes the first line out, and answers the «Deshacer» its notice offers. */
+async function quitarLaPrimera(canvasElement: HTMLElement): Promise<HTMLElement> {
+  const canvas = within(canvasElement);
+  await expect(await canvas.findByText(`${LINEAS} líneas`)).toBeVisible();
+  await userEvent.click(canvas.getAllByRole("button", { name: "Quitar la línea" })[0]!);
+  await expect(await canvas.findByText(`${LINEAS - 1} líneas`)).toBeVisible();
+  return within(canvasElement.ownerDocument.body).findByRole("button", { name: "Deshacer" });
+}
+
+/** **El aviso sobrevive a la edición.** Descartado todo, la línea ya volvió: deshacer no la pone
+ *  otra vez. */
+export const DeshacerLoDescartado: Story = {
+  render: () => <Escena numero={EDITABLE.number} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const deshacer = await quitarLaPrimera(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Descartar" }));
+    await expect(await canvas.findByText(`${LINEAS} líneas`)).toBeVisible();
+    await userEvent.click(deshacer);
+    await waitFor(() => expect(deshacer).not.toBeInTheDocument());
+    await expect(canvas.getByText(`${LINEAS} líneas`)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull();
+  },
+};
+
+/** **Guardada sin ella, vuelve como una línea nueva**: el servidor ya no la tiene, y rechaza el id
+ *  de una que no conoce. */
+export const DeshacerLoGuardado: Story = {
+  render: () => <Escena numero={EDITABLE.number} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const deshacer = await quitarLaPrimera(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
+    await userEvent.click(deshacer);
+    await expect(await canvas.findByText(`${LINEAS} líneas`)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull());
+    await expect(canvas.getByLabelText("Lo que se guardó")).toHaveTextContent(/· nueva, /);
+  },
+};
+
+/** **Con otra factura en pantalla, no es de ella.** */
+export const DeshacerEnOtraFactura: Story = {
+  render: () => <DeUnaFacturaAOtra />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const deshacer = await quitarLaPrimera(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "La factura siguiente" }));
+    const lineas = `${OTRA.lines.items.length} líneas`;
+    await expect(await canvas.findByText(OTRA.number)).toBeVisible();
+    await expect(await canvas.findByText(lineas)).toBeVisible();
+    await userEvent.click(deshacer);
+    await waitFor(() => expect(deshacer).not.toBeInTheDocument());
+    await expect(canvas.getByText(lineas)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Guardar" })).toBeNull();
+  },
+};
+
 export const UnaCeldaQueElServidorFija: Story = {
   render: () => <Escena numero={EDITABLE.number} />,
   play: async ({ canvasElement }) => {

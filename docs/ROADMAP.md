@@ -3215,9 +3215,6 @@ Fixed, each with a scene in `tests/listingOnScreen.test.tsx` that fails over the
 draws; grouping a tree asks one flat page first, for the same reason; and under StrictMode, in
 development, a list born with `page` is read once more.
 
-**For the next major:** nothing here imports `@sincpro/criteria-react` any more (only `useListing` did). It
-stays a peer dependency until then: an application may import it without declaring it.
-
 **Left, in the order they would pay:** `useGroups` (546 lines) and `useListing` are conversations too, and
 would read as sessions; `RecordField` and `useEntityList` are the most branched pieces left.
 
@@ -3269,6 +3266,4 @@ loads when it is drawn is web-ui's own. The three are the minimum this version a
 - **A natural key in a relation.** A many2one holds the identity of the record it points at, and a record is
   fetched by its key (`keyFieldOf`). Where the two differ, `useLookup`, the pickers, the name book and a
   related list still read one as the other. No application declares such an entity today.
-- **For the next major:** the deprecated `capped` and `groupsCapped`; `stats` of a `Dashboard`, and `w` and
-  `h` of a plan, by their whole names.
 - An export of a relation writes its key unless the page brought the record.

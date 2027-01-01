@@ -1,11 +1,18 @@
 "use client";
 
 import type { RecordReading } from "@sincpro/client-framework/react";
-import { useLatestWriter } from "@sincpro/client-framework/react";
+import { useLatest, useLatestWriter } from "@sincpro/client-framework/react";
 import type { FieldName } from "@sincpro/client-framework/records";
-import { blankLine, defaultsOf, moved, sameLine } from "@sincpro/client-framework/records";
+import {
+  blankLine,
+  defaultsOf,
+  editableLines,
+  moved,
+  sameLine,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
+import { broughtBack } from "@sincpro/web-framework/domains/records/components/linesEditor/broughtBack";
 import { lineColumnsOf } from "@sincpro/web-framework/domains/records/components/linesEditor/columns";
 import { LineForm } from "@sincpro/web-framework/domains/records/components/linesEditor/LineForm";
 import type { LinesLook } from "@sincpro/web-framework/domains/records/components/linesEditor/look";
@@ -76,6 +83,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
   // A callback of `LineItems` can run long after its draw — «Deshacer» in a notice, seconds after
   // the line went —: every change starts from the list on screen THEN.
   const list = useLatestWriter<readonly AnyRecord[]>(lines, (next) => edit.set(name, next));
+  const stored = useLatest(editableLines(record.record?.[name]) ?? []);
   const newLine = () => blankLine(defaultsOf(definition), identity);
   const addMany = useAddMany(model, list, newLine, look.addMany);
   const paste = useLinePaste(model, edit, list, look.extra);
@@ -103,7 +111,11 @@ export function RecordLinesEditor<T extends AnyRecord>({
         }
         onAdd={(line) => list.write((all) => [...all, line])}
         onRemove={(key) => list.write((all) => all.filter((one) => keyOf(one) !== key))}
-        onRestore={(line, index) => list.write((all) => all.toSpliced(index, 0, line))}
+        onRestore={(line, index) => {
+          const all = broughtBack(model, list.now(), line, index, stored.current);
+          // Written as they are, they would be a change to save.
+          if (all !== list.now()) list.write(() => all);
+        }}
         onReorder={(key, before) => list.write((all) => moved(all, identity, key, before))}
         onPasteLines={paste}
         cellState={(line, field) => cellStateOf(model, edit, line, field)}
