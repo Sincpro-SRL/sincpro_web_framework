@@ -1,26 +1,75 @@
 # One frontend model on Web and Mobile
 
-The model in MVC or MVVM is described by Client's `Entity<Row>`. Its source can be a Python
-backend, a Mobile application service or another API. Each adapter maps the source into the
-same row shape. A record is one instance. An ORM aggregate can stay entirely inside its backend.
+A cashier looks up an installment. The list needs a search and the receipt needs a single
+lookup. Both show the same concept even when the server calls it `description` and the local
+store calls it `name`.
 
-Web components that ask for data take `Records<Row>`, the model composed with the operations
-available in that context. The prop remains `entity`. Application services execute those operations.
-The session manages loading, selection, editing and conflicts. Components only render that state.
+## The model and the screen
 
-## Migration
+In MVC and MVVM, `Entity<Row>` describes the frontend model. An adapter maps a source row to
+that shape. The backend retains its aggregate, concurrency rules and transaction. The screen
+session holds selection, the draft and any conflict.
 
-1. Regenerate contracts with the Client version that supports separate models and records.
-   The plural export used in screen props keeps its name.
-2. For hand-written declarations, move the model and metadata to `entity<Row>()`, then pass
-   that declaration and the operations to `records()`. Put draft support in its third argument.
-3. Use `Entity` for metadata alone and `Records` where operations or workspace links are used.
-   A list requires a search. A detail view may use just a lookup.
-4. Verify against a released Client package before merging this migration.
+A generated client and a handwritten declaration use the same factories. Declare the model
+with `entity<Row>()` and choose the operations for each use with `records()`. A generated
+model may have no list at all. Its definition is still useful for a receipt or a custom view.
+
+- An `EntityList` takes `listing={useListing(installments)}`. The listing requires a search.
+- An `EntityRecord` takes `entity={installments}`. A read-only detail may use just a lookup.
+- A custom view can call the same hooks or go directly through the application's use cases.
+
+## One model with two uses
+
+The application supplies the handlers for the two queries. The list and the detail share
+identity and metadata. Giving the list a search leaves the receipt's capabilities unchanged.
+
+```tsx runnable
+import assert from "node:assert/strict";
+
+import { entity, operation, records, type RecordOf } from "@sincpro/client-framework";
+import { EntityList, useListing } from "@sincpro/web-framework";
+
+interface Installment {
+  id: string;
+  concept: string;
+}
+
+const installment = entity<Installment>("payments:installment", { model: "Installment" });
+const search = operation<{ criteria?: unknown }, { installments: Installment[] }>({
+  identity: "payments.QueryInstallments",
+  role: "search",
+  query: true,
+  entities: [installment.model],
+  targets: {},
+});
+const get = operation<{ id: string }, { installment: Installment }>({
+  identity: "payments.GetInstallment",
+  role: "get",
+  query: true,
+  entities: [installment.model],
+  targets: { [installment.model]: installment.identity },
+});
+
+const installments = records(installment, { search, get });
+const receipt = records(installment, { get });
+const row: RecordOf<typeof installment> = { id: "0", concept: "January" };
+assert.equal(receipt.operations.get, installments.operations.get);
+assert.deepEqual(receipt.ref(row.id), installments.ref(row.id));
+assert.equal("search" in receipt.operations, false);
+assert.equal("operations" in installment, false);
+
+export function Installments() {
+  const listing = useListing(installments);
+  return <EntityList listing={listing} columns={["concept"]} />;
+}
+```
+
+See [lists](lists.md) for loading a page, [records](records.md) for editing and
+[server rendering](server-rendering.md) for opening a detail with an initial read.
 
 ## Destructive actions
 
 A built-in preview requires `dryRunnable: true` on the operation. The generated client reads
-this from the contract. For hand-written actions, declare it only when the handler honors
+this from the contract. For handwritten actions, declare it only when the handler honors
 `dry_run` without writing. A custom `rehearse` callback can use a dedicated read instead.
 A failed preview must leave the command unsent.

@@ -33,6 +33,7 @@ runnable example, the reference, and what it does not do.
 | [One level at a time](one-level-at-a-time.md)     | How does somebody new go from a button to a product?                             |
 | [The levels](levels.md)                           | What does each level give, what is it made of, and what is touched to change it? |
 | [Getting started](getting-started.md)             | What does an application write to get both screens of every entity?              |
+| [One model, several uses](entity-and-records.md)  | How can a list and a detail share the same frontend model?                       |
 | [Values and records](values-and-records.md)       | How does a value or a record read the same in a cell, a card and a link?         |
 | [Lists](lists.md)                                 | How are N records searched, grouped and paged without freezing?                  |
 | [Records](records.md)                             | How is one record edited without losing or overwriting work?                     |

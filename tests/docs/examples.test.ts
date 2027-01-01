@@ -19,6 +19,7 @@ const out = join(root, "tests/docs/.examples");
 
 const RUNNABLE = [
   "docs/levels.md",
+  "docs/entity-and-records.md",
   "docs/one-level-at-a-time.md",
   "docs/values-and-records.md",
   "docs/lists.md",
