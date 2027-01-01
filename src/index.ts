@@ -9,5 +9,9 @@
 export * from "@sincpro/client-framework/react";
 export * from "@sincpro/client-framework/records";
 export * from "@sincpro/web-framework/web";
-// The web's module says what its views are.
+// The web's module says what its views are, and its actions what the web draws them with.
+export {
+  defineAction,
+  type RecordAction,
+} from "@sincpro/web-framework/web/entity/action/published";
 export type { ApplicationModule } from "@sincpro/web-framework/web/workspace/applicationModules";

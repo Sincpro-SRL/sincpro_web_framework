@@ -77,6 +77,7 @@ import {
   readRecordScreen,
 } from "@sincpro/web-framework/web/workspace/recordScreen/written";
 import { useViewOf } from "@sincpro/web-framework/web/workspace/view";
+import { useOfferedInSearch } from "@sincpro/web-framework/web/workspace/viewActions";
 import { Record, RecordSkeleton, type SmartLink, useFormStyle } from "@sincpro/web-ui";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -167,6 +168,10 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
     added: added.pieces,
     others,
     close: () => api.close(),
+  });
+  useOfferedInSearch(api, {
+    docked: offered.docked,
+    isTyped: screen.record.dirty !== undefined,
   });
   const formStyle = useFormStyle();
   const settings = formStyle === "settings";

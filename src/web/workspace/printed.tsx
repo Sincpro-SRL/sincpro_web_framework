@@ -2,6 +2,7 @@
 
 import { useWorkspaceContext, type ViewProps, type ViewSpec } from "@sincpro/web-composer";
 import { sameRef } from "@sincpro/web-composer/domain";
+import { redefinedView } from "@sincpro/web-framework/web/workspace/redefinedView";
 import { usePrintTarget } from "@sincpro/web-ui";
 import { type ComponentType, useEffect, useRef } from "react";
 
@@ -21,22 +22,17 @@ const known = new WeakMap<ViewSpec, ViewSpec>();
 export function printed(spec: ViewSpec): ViewSpec {
   const kept = known.get(spec);
   if (kept !== undefined) return kept;
-  const own: ViewSpec = Object.defineProperties({} as ViewSpec, {
-    // As they are declared: `entityView`'s name is read when it is drawn, not now.
-    ...Object.getOwnPropertyDescriptors(spec),
-    load: {
-      enumerable: true,
-      value: async (): Promise<ComponentType<ViewProps>> => {
-        const View = await spec.load();
-        return function PrintedView(props: ViewProps) {
-          return (
-            <>
-              <View {...props} />
-              <PrintMark {...props} />
-            </>
-          );
-        };
-      },
+  const own = redefinedView(spec, {
+    load: async (): Promise<ComponentType<ViewProps>> => {
+      const View = await spec.load();
+      return function PrintedView(props: ViewProps) {
+        return (
+          <>
+            <View {...props} />
+            <PrintMark {...props} />
+          </>
+        );
+      };
     },
   });
   known.set(spec, own);

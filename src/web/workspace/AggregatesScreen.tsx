@@ -55,6 +55,7 @@ import {
   useOpen,
   useViewAround,
 } from "@sincpro/web-framework/web/workspace/view";
+import { useOfferedInSearch } from "@sincpro/web-framework/web/workspace/viewActions";
 import {
   type DockAction,
   type DockMoment,
@@ -162,6 +163,8 @@ function Screen<Records extends AggregateRecords>({
     );
   const own = actionsOf(actions);
   const dirty = dirtyOfAggregates(aggregates);
+  const docked = [...own.dock, ...besideTheScreens(own.dock, offered)];
+  useOfferedInSearch(around, { docked, isTyped: dirty !== undefined });
   const state: ScreenState = {
     screen: {
       stored: 0,
@@ -188,7 +191,7 @@ function Screen<Records extends AggregateRecords>({
     settings: formStyle === "settings",
     sectioned: formStyle === "sections",
     hidden: false,
-    docked: [...own.dock, ...besideTheScreens(own.dock, offered)],
+    docked,
     drawn: null,
     autoReload: undefined,
     addedDrawn,

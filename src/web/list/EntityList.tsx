@@ -3,6 +3,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import { ReadingsBoundary, useTree } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
+import { PublishedActions } from "@sincpro/web-framework/web/entity/action/published";
 import {
   Actions,
   Bar,
@@ -11,6 +12,7 @@ import {
   Pager,
   Search,
 } from "@sincpro/web-framework/web/list/entityList/bar";
+import { purposeOf } from "@sincpro/web-framework/web/list/entityList/choosing";
 import {
   Column,
   Metrics,
@@ -76,6 +78,8 @@ function EntityListRoot<
     screen: { any: screen.any, offered: () => screen.offered(undefined) },
     cells: written.cells,
   }) as EntityListState;
+  // Opened to answer whoever asked, or in the trash, nobody works on its rows.
+  const isWorkedOn = !purposeOf(props.api).choosing && listing.definition?.trash !== true;
   return (
     <ReadingsBoundary readings={state.readings}>
       <ListContext.Provider value={state}>
@@ -84,7 +88,12 @@ function EntityListRoot<
         </List>
         {/* What the tree wrote as actions — drawn by the list with its own, from here. */}
         {screen.host(written.actions.screen)}
-        {rows.host(written.actions.rows)}
+        {rows.host(
+          <>
+            {written.actions.rows}
+            {isWorkedOn ? <PublishedActions entity={listing.entity} onRows /> : null}
+          </>,
+        )}
         {selection.host(written.actions.selection)}
         {screen.window}
         {rows.window}

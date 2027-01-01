@@ -1,17 +1,14 @@
 "use client";
 
-import {
-  type Entity,
-  type Operation,
-  type RetryKeys,
-  retryKeys,
-  targeted,
-} from "@sincpro/client-framework";
+import { type Entity, type RetryKeys, retryKeys } from "@sincpro/client-framework";
 import type { Rehearsal } from "@sincpro/client-framework/react";
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
-import { asGesture, recordKeyOf, withTargetsOf } from "@sincpro/client-framework/records";
+import {
+  asGesture,
+  defineAction,
+  type RecordAction,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/web/entity/action/registry";
 import type { Asked } from "@sincpro/web-framework/web/entity/ActionButton";
 import { useRef, useState } from "react";
@@ -80,27 +77,20 @@ export function useActionRunner<Subject>(
 
   /** Sends the Command the action names, on the subject record. */
   const send = async (
-    props: ActionProps<unknown>,
+    action: RegisteredAction,
     subject: Subject,
     asked: Asked,
     dry: boolean,
   ): Promise<unknown> => {
-    const { entity, operation } = commandOf(props, scope);
+    const { operation, inputFor } = action.published ?? writtenHere(action, scope);
     if (framework === null)
-      throw new Error(`Action "${props.id}" runs a command outside a GlobalContext.`);
-    const row = subject as AnyRecord;
-    const body = {
-      ...(props.body?.(subject) ?? {}),
-      ...asked,
-      ...(dry ? { dry_run: true } : {}),
-    };
-    const input = withTargetsOf(
-      operation,
-      row,
-      targeted(entity, operation, recordKeyOf(meta, row), body),
+      throw new Error(`Action "${action.id}" runs a command outside a GlobalContext.`);
+    const input = inputFor(
+      subject as AnyRecord,
+      meta,
+      dry ? { ...asked, dry_run: true } : asked,
     );
-    refuseAimless(props.id, operation, input);
-    const retry = retryOf(gestureOf(props.id, subject), dry);
+    const retry = retryOf(gestureOf(action.id, subject), dry);
     try {
       const answer = await framework.operations.call(operation, input, {
         idempotencyKey: retry.keyFor(input),
@@ -115,30 +105,30 @@ export function useActionRunner<Subject>(
 
   /** What the application runs, or its dry run; the entity's Command when it says neither. */
   const performed = (
-    props: ActionProps<unknown>,
+    action: RegisteredAction,
     subject: Subject,
     asked: Asked,
     dry: boolean,
   ): unknown => {
-    const { run, rehearse } = props;
+    const { run, rehearse } = action.props.current;
     if (dry && rehearse !== undefined) return rehearse(subject, asked);
     if (!dry && run !== undefined)
-      return asGesture(retryOf(gestureOf(props.id, subject), dry), asked, (gesture) =>
+      return asGesture(retryOf(gestureOf(action.id, subject), dry), asked, (gesture) =>
         run(subject, asked, gesture),
       );
-    return send(props, subject, asked, dry);
+    return send(action, subject, asked, dry);
   };
 
   const perform = async (
-    { id, props }: RegisteredAction,
+    action: RegisteredAction,
     subject: Subject,
     asked: Asked,
     dry: boolean,
   ): Promise<ActionOutcome> => {
-    const gesture = gestureOf(id, subject);
+    const gesture = gestureOf(action.id, subject);
     change(gesture, { busy: true, error: null });
     try {
-      const answer = await performed(props.current, subject, asked, dry);
+      const answer = await performed(action, subject, asked, dry);
       change(
         gesture,
         dry
@@ -161,31 +151,22 @@ export function useActionRunner<Subject>(
   };
 }
 
-/** Refuses an operation that acts on a record nobody named: another entity's Command on this one's
- *  row, with nothing in its body that says whose. The server would be asked about none. */
-function refuseAimless(id: string, operation: Operation, input: AnyRecord): void {
-  const targets = Object.entries(operation.targets);
-  if (targets.length === 0 || targets.some(([, field]) => input[field] !== undefined)) return;
-  throw new Error(
-    `Action "${id}" sends ${operation.identity}, which acts on ${targets.map(([model]) => model).join(" or ")}: neither the record nor its \`body\` says which.`,
-  );
-}
-
-/** The operation an action sends, on a record of its scope's entity; an error that says what is
+/** The action written here with `command`, as the client sends one; an error that says what is
  *  missing. */
-function commandOf<Subject>(
-  { id, command }: ActionProps<unknown>,
+function writtenHere<Subject>(
+  { id, props }: RegisteredAction,
   { name, entity, record }: ActionRunnerOptions<Subject>,
-): { entity: Entity; operation: Operation } {
+): RecordAction {
   if (entity === undefined || !record)
     throw new Error(
       `Action "${id}" in ${name} sends a command: only a row or a record has one.`,
     );
+  const { command, body } = props.current;
   // A method of the client says which operation it calls; a function of one's own is a `run`.
   const operation = typeof command === "function" ? command.operation : command;
   if (operation === undefined)
     throw new Error(
       `Action "${id}" in ${name} has nothing to run: give it a \`run\`, or as its \`command\` a method of a client (clientOf(…)) or an operation of ${entity.key}.`,
     );
-  return { entity, operation };
+  return defineAction(entity, { id, label: id, command: operation, body });
 }

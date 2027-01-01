@@ -142,7 +142,9 @@ export function AskDialog<Answer>({
           />
         </FormSection>
       </div>
-      {action.rehearsal === null ? null : <p className="text-ink">{action.rehearsal.text}</p>}
+      {action.rehearsal === null ? null : (
+        <p className="mt-3 text-ink">{action.rehearsal.text}</p>
+      )}
     </Dialog>
   );
 }

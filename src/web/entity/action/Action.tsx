@@ -1,15 +1,11 @@
 "use client";
 
-import { useLatest } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import { sameSignature, signatureOf } from "@sincpro/web-framework/web/entity/action/offer";
 import type { ActionProps } from "@sincpro/web-framework/web/entity/action/props";
+import { useRegisteredAction } from "@sincpro/web-framework/web/entity/action/registered";
 import { ActionScopeContext } from "@sincpro/web-framework/web/entity/action/registry";
 import type { AskField } from "@sincpro/web-framework/web/entity/ask";
-import { useContext, useEffect, useLayoutEffect, useRef } from "react";
-
-/** A layout effect where there is a layout; on a server, nothing runs anyway. */
-const useMountEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+import { useContext } from "react";
 
 /**
  * An action as a COMPONENT: what it runs, how it is drawn and when it is offered — written where
@@ -68,20 +64,5 @@ export function Action<
         "EntityList.RowActions, EntityList.SelectionActions, RecordScreen.Actions, or a " +
         "component of the application's that holds `useActions`.",
     );
-  const latest = useLatest(props as ActionProps<unknown>);
-  const marker = useRef<HTMLSpanElement>(null);
-  const seen = useRef<readonly unknown[]>([]);
-  useMountEffect(() => {
-    seen.current = signatureOf(latest.current, scope.view.current);
-    return scope.register({ id: props.id, props: latest, marker });
-  }, [scope, props.id]);
-  // A label, a look or what it is offered on changed: the root draws again. Its functions are
-  // read when they run, so an inline `run` never redraws anything.
-  useMountEffect(() => {
-    const now = signatureOf(latest.current, scope.view.current);
-    if (sameSignature(now, seen.current)) return;
-    seen.current = now;
-    scope.changed();
-  });
-  return <span ref={marker} hidden data-action={props.id} />;
+  return useRegisteredAction(scope, props as ActionProps<unknown>);
 }

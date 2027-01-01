@@ -134,6 +134,9 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   component, not a mark —, `<Action>`s in a scope of their own (`RecordScreen.Added`), so an id a
   context repeats is not the screen's error. A `key` of the entity is the place: never ask the owner
   to export one.
+- **What a module publishes registers in the scope as any `<Action>`** (`PublishedActions`), and gives its
+  place to one written there with its `id`: that rule is the registry's (`entity/action/registry.ts`), never a
+  filter of who draws. ⌘K reads what the dock offers (`workspace/viewActions.ts`), not what is published.
 - **A block is about the record around it, never about the screen.** A part drawn inside a record's
   screen, a screen about several (`AggregatesScreen`) or a page with only an `AggregatesProvider` reads
   `useBlocksState` / `screenPart`; one that needs a single record is a `recordPart`, and says so where
