@@ -57,12 +57,12 @@ Three shapes of the hook itself were weighed:
 
 ## How Sincpro does it, and why
 
-- **Each one is declared by its name.** Everything is inferred from its entity:
+- **Each one is declared by its name.** Everything is inferred from its record:
   `records.invoice.record?.total` is typed, and a field that does not exist does not compile.
-- **Which one it is may be read off the ones before it.** `resource` as a function receives them; one
+- **Which one it is may be read off the ones before it.** `opened` as a function receives them; one
   still on its way is waited for, and two that hang off the same sale are asked for at once.
 - **None is a state of its own.** `null`, `undefined` or an empty key is `absent`: never the form of a
-  new record nobody asked for. A new one is said: `invoices.newRef()`.
+  new record nobody asked for. A new one is said: `{ new: {} }`, with what it starts with.
 - **What is being typed is never taken away.** Whatever the sale answers after it is stored, the invoice
   being typed into stays until it is saved or discarded. Only another sale opened starts them over.
 - **One save, in the order they are written.** It stops at the first one refused. What was stored is
@@ -99,7 +99,7 @@ sequenceDiagram
 | Works on one record, and reads or fixes another beside it         | [`RecordScreen`](records.md) with `RecordScreen.Aggregate` |
 | Follows several that move by turns, none the owner of the others  | `AggregatesScreen`                                         |
 | Moves one process forward, and the server says which step follows | [`InteractionScreen`](interactions.md)                     |
-| Reads what they add up to, among thousands                        | [A list](lists.md) over a read model of the backend        |
+| Reads what they add up to, among thousands                        | [A list](collections.md) over a read model of the backend  |
 
 ### All or nothing
 
@@ -109,8 +109,11 @@ does not change: `store` is what the same save calls.
 ```tsx
 const aggregates = useAggregates(
   {
-    sale: { entity: sales, resource: id },
-    invoice: { entity: invoices, resource: ({ sale }) => sale.record?.invoice_id },
+    sale: { record: saleEntity.record, opened: id },
+    invoice: {
+      record: invoiceEntity.record,
+      opened: ({ sale }) => sale.record?.invoice_id,
+    },
   },
   {
     store: ({ sale, invoice }) =>
@@ -130,19 +133,19 @@ How many deliveries there are is data, not a declaration: a section lists them a
 
 ```tsx
 function DeliverySections() {
-  const { id } = useAggregate(sales);
-  const { rows } = useListing(deliveries, {
+  const { id } = useAggregate(saleEntity.record);
+  const { rows } = useCollection(deliveryEntity.collection, {
     criteria: { selection: { field: "sale_id", operator: "=", value: id } },
   });
   return rows.map((delivery) => (
-    <RecordScreen.Aggregate key={delivery.id} entity={deliveries} id={delivery.id}>
+    <RecordScreen.Aggregate key={delivery.id} entity={deliveryEntity} id={delivery.id}>
       <RecordScreen.Fields names={["destination"]} />
     </RecordScreen.Aggregate>
   ));
 }
 ```
 
-A list that may be long is a list: `EntityList embedded`, with its pages.
+A list that may be long is a list: `CollectionList embedded`, with its pages.
 
 ## Executable example
 
@@ -152,53 +155,40 @@ it down, and nobody asked for an invoice before knowing which one:
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import {
-  entity,
-  records,
-  memoryTransport,
-  operation,
-  restOperations,
-} from "@sincpro/client-framework";
+import { defineRecord } from "@sincpro/client-framework";
 import {
   AggregatesProvider,
   dirtyOfAggregates,
-  GlobalContext,
   useAggregate,
   useAggregates,
 } from "@sincpro/web-framework";
-import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 
 type Sale = { id: string; customer: string; invoice_id: string | null };
 type Invoice = { id: string; tax_number: string };
 
-const searchOf = <T,>(model: string) =>
-  operation<{ criteria?: unknown }, { items: T[] }>({
-    identity: `${model}.search`,
-    role: "search",
-    query: true,
-    entities: [model],
-    targets: {},
-  });
-const sales = records(entity<Sale>("sales:sale", { model: "Sale" }), {
-  search: searchOf<Sale>("Sale"),
-});
-const invoices = records(entity<Invoice>("billing:invoice", { model: "Invoice" }), {
-  search: searchOf<Invoice>("Invoice"),
+const SALES: Sale[] = [{ id: "S-42", customer: "Globex", invoice_id: "F-118" }];
+const INVOICES: Invoice[] = [{ id: "F-118", tax_number: "1023456" }];
+
+// Two bounded contexts, each with its own: who answers for one sale, and for one invoice
+const sale = defineRecord<Sale>({ get: async (id) => SALES.find((one) => one.id === id) });
+const invoice = defineRecord<Invoice>({
+  get: async (id) => INVOICES.find((one) => one.id === id),
 });
 
 // Written by whoever owns the invoice: it asks for its aggregate, and no screen hands it down.
 function InvoiceSection() {
-  const invoice = useAggregate(invoices);
-  if (invoice.status === "absent") return <p>Not invoiced yet</p>;
-  if (invoice.status !== "ready") return <p>Reading the invoice…</p>;
-  return <p>Tax number {invoice.record.tax_number}</p>;
+  const { status, record } = useAggregate(invoice);
+  if (status === "absent") return <p>Not invoiced yet</p>;
+  return (
+    <p>{record === null ? "Reading the invoice…" : `Tax number ${record.tax_number}`}</p>
+  );
 }
 
 function SaleFollowUp({ id }: { id: string | null }) {
   const aggregates = useAggregates({
-    sale: { entity: sales, resource: id },
-    invoice: { entity: invoices, resource: ({ sale }) => sale.record?.invoice_id },
+    sale: { record: sale, opened: id },
+    invoice: { record: invoice, opened: ({ sale }) => sale.record?.invoice_id },
   });
   // One bar for all of them: nothing is typed, so there is nothing to save.
   assert.equal(dirtyOfAggregates(aggregates), undefined);
@@ -209,25 +199,21 @@ function SaleFollowUp({ id }: { id: string | null }) {
   );
 }
 
-const operations = restOperations(memoryTransport({}));
-const drawn = (screen: ReactNode) =>
-  renderToString(<GlobalContext operations={operations}>{screen}</GlobalContext>);
-
 // The sale is on its way, and which invoice it has is not known until it answers.
-assert.equal(drawn(<SaleFollowUp id="S-42" />), "<p>Reading the invoice…</p>");
+assert.equal(renderToString(<SaleFollowUp id="S-42" />), "<p>Reading the invoice…</p>");
 // There is none: it says so, and no form of a new one is drawn.
-assert.equal(drawn(<SaleFollowUp id={null} />), "<p>Not invoiced yet</p>");
+assert.equal(renderToString(<SaleFollowUp id={null} />), "<p>Not invoiced yet</p>");
 
 // Reading one that is written after it is a mistake of the declaration, said at once.
 function Backwards() {
   useAggregates<{ invoice: Invoice; sale: Sale }>({
-    invoice: { entity: invoices, resource: ({ sale }) => sale.record?.invoice_id },
-    sale: { entity: sales, resource: "S-42" },
+    invoice: { record: invoice, opened: ({ sale }) => sale.record?.invoice_id },
+    sale: { record: sale, opened: "S-42" },
   });
   return null;
 }
 assert.throws(
-  () => drawn(<Backwards />),
+  () => renderToString(<Backwards />),
   /"invoice" reads "sale", which is not written before it/,
 );
 ```
@@ -239,18 +225,18 @@ screens, all or nothing — is story 131.
 
 ### `useAggregates(declarations, options?)`
 
-| Declaration   | What it is                                                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entity`      | The aggregate's entity                                                                                                                                               |
-| `resource`    | Its key, its reference (`entity.newRef()` creates one) or none (`null`); or a function of the aggregates written before it. Reading one written after it is an error |
-| `foreignKeys` | What a new one takes from the ones before it when it is stored                                                                                                       |
+| Declaration   | What it is                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `record`      | Who answers for it: `defineRecord(…)`, or an entity's `record`                                                                                   |
+| `opened`      | Its key, a new one (`{ new: {} }`) or none (`null`); or a function of the aggregates written before it. Reading one written after it is an error |
+| `foreignKeys` | What a new one takes from the ones before it when it is stored                                                                                   |
 
 | Option    | What it does                                                                                                                      |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `onSaved` | Everything was stored: each one with its key, the ones just created too. Never told of a sale that is no longer the one on screen |
 | `store`   | Stores them all with one use case, in place of one save each                                                                      |
 
-The names are the same on every render: one that may not be there is said by its `resource`, `null`.
+The names are the same on every render: one that may not be there is said by its `opened`, `null`.
 
 | Answer                         | What it is                                                                                                                                                                     |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -267,7 +253,7 @@ The names are the same on every render: one that may not be there is said by its
 | Piece                                                                 | What it does                                                                                                                                                |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AggregatesProvider aggregates`                                       | Shares them. It draws nothing                                                                                                                               |
-| `useAggregate(entity, name?)`                                         | One of them, from any section. Two of one entity are told apart by the name they were declared with                                                         |
+| `useAggregate(record, name?)`                                         | One of them, from any section. Two of one record are told apart by the name they were declared with                                                         |
 | `useAggregatesContext()`                                              | What governs them: for a save button of the application's                                                                                                   |
 | `useJoinedAggregate(reading)`                                         | A record a block reads by itself enters the save while the block is on screen. `RecordScreen.Aggregate` does it                                             |
 | `useScreenRecord(entity)`                                             | Inside a `RecordScreen.Aggregate`, its record: always read                                                                                                  |

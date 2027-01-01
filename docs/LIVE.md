@@ -50,15 +50,15 @@ A cash desk, a reception or a board on the wall looks at what others change, and
 it. One prop, the same on the three, draws a reload button and beside it how often to do it alone:
 
 ```tsx
-<EntityList listing={listing} autoReload />                                {/* off until chosen */}
-<RecordScreen entity={invoices} autoReload={{ seconds: 30 }} />            {/* starts on */}
+<CollectionList collection={collection} autoReload />                     {/* off until chosen */}
+<RecordScreen entity={invoiceEntity} autoReload={{ seconds: 30 }} />       {/* starts on */}
 <Dashboard title="Sales" autoReload={{ seconds: 60, choices: [] }}>…</Dashboard> {/* fixed */}
 ```
 
 - **It is the screen's choice**: without the prop nothing is drawn. `autoReload` draws it switched
   off, and `autoReload={{ choices: [] }}` draws the button alone, with no interval to choose.
 - **What it reads**: everything drawn inside — the record, its related lists, its history, the
-  application's own readings (`useListing`, `useRecord`, `useCount`…) —, without naming it.
+  application's own readings (`useCollection`, `useRecord`, `useCount`…) —, without naming it.
 - **Never from the cache**: it says on the process's change feed that those entities may have
   changed, which is how a write makes the screens read again. Filter, page, open groups and what
   is chosen stay.

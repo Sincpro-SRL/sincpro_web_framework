@@ -10,15 +10,15 @@ patches.
 
 **Question: how do I take the framework's default and change one thing?**
 
-A screen piece (`RecordScreen`, `ListScreen`, `EntityList`, `InteractionScreen`) is a **compound component**: a root that
+A screen piece (`RecordScreen`, `ListScreen`, `CollectionList`, `InteractionScreen`) is a **compound component**: a root that
 reads and holds the state, and parts that each draw one region from it.
 
 ```tsx
 // The default: the whole screen, from the model.
-<RecordScreen entity={invoices} />
+<RecordScreen entity={invoiceEntity} />
 
 // One piece replaced, the rest kept.
-<RecordScreen entity={invoices}>
+<RecordScreen entity={invoiceEntity}>
   <RecordScreen.Rail />                       {/* written empty: the framework's rail */}
   <RecordScreen.Paper>
     <RecordScreen.Notices />
@@ -31,14 +31,14 @@ reads and holds the state, and parts that each draw one region from it.
 
 The rules, which every root follows:
 
-| Rule                                                    | Why                                                                         |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| No children: the whole default                          | Zero code first: the screen exists before anyone writes it                  |
-| A part that is not written is not there                 | The tree says what is on screen; no `showX={false}` props                   |
-| A part written empty draws its default content          | Replacing one region never means rewriting its neighbours                   |
-| The root draws its children only once the data is ready | No `status === "loading"` guards in every screen                            |
-| A block of the application reads the root by a hook     | `useScreenRecord(invoices)` — never props threaded through three components |
-| Anything that is not a part passes as it was written    | web-ui's own slots and the application's components go anywhere in the tree |
+| Rule                                                    | Why                                                                              |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| No children: the whole default                          | Zero code first: the screen exists before anyone writes it                       |
+| A part that is not written is not there                 | The tree says what is on screen; no `showX={false}` props                        |
+| A part written empty draws its default content          | Replacing one region never means rewriting its neighbours                        |
+| The root draws its children only once the data is ready | No `status === "loading"` guards in every screen                                 |
+| A block of the application reads the root by a hook     | `useScreenRecord(invoiceEntity)` — never props threaded through three components |
+| Anything that is not a part passes as it was written    | web-ui's own slots and the application's components go anywhere in the tree      |
 
 **How parts reach web-ui.** web-ui's archetypes (`Record`, `List`) read their slots as data, by a
 mark on the element, so a slot wrapped in a component of ours is never found. A part that becomes
@@ -53,12 +53,12 @@ DRAWN is web-ui's: `Notices` and `Advice` are the record's notices (`Record.Noti
 the top or in the paper — the blocking one stays in view between the rail and the paper, the rest
 gather in the rail's indicator; none goes among the fields.
 
-| Root           | At its top                                       | Inside                                                                                                                                      |
-| -------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RecordScreen` | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Metrics`, `Actions` · `Paper`: `Notices`, `Problems`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `EntityList`   | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                                   |
+| Root             | At its top                                       | Inside                                                                                                                                      |
+| ---------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordScreen`   | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Metrics`, `Actions` · `Paper`: `Notices`, `Problems`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
+| `CollectionList` | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                                   |
 
-**What a tree CONTRIBUTES adds; what it lays out replaces.** `EntityList.RowActions`,
+**What a tree CONTRIBUTES adds; what it lays out replaces.** `CollectionList.RowActions`,
 `.SelectionActions`, `.Metrics`, `.Column` — and `.Actions` / `RecordScreen.Actions` with
 `<Action>`s inside, `RecordScreen.Metrics` — are contributions: written alone in the root, the default tree stays and
 they are added to it. Writing a region (`Bar`, `Table`, `Rail`, `Paper`) is still writing the
@@ -66,16 +66,17 @@ whole tree. See §1b.
 
 **Not** a component with thirty props. A prop is right for a value (`entity`, `fields`,
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook
-(`useEntityList`, `useRecordScreen`), never mixed with its tree.
+(`useCollectionList`, `useRecordScreen`), never mixed with its tree. `EntityList` is the same root told what an
+entity knows of itself (`useEntityList`), with the same parts.
 
 **A root is a frame.** It reads what is written ONCE, with a function that draws nothing and is
-tested with no screen (`readRecordScreen`, `readEntityList`), asks each concern of its own hook, and
+tested with no screen (`readRecordScreen`, `readCollectionList`), asks each concern of its own hook, and
 hands web-ui the tree its parts resolve to. Two rules come from there:
 
 - **Nothing written is the default, whatever left it so.** `{sendsMail && <RecordScreen.Actions>…}`
   where no mail is sent is a screen that adds nothing: the default one, never a blank record.
 - **A face written as a part adds to what the root asked of it** — `timeline={{ start, end, row }}`
-  on the root and `<EntityList.Timeline options={…} />` in the tree are one timeline —, and the part
+  on the root and `<CollectionList.Timeline options={…} />` in the tree are one timeline —, and the part
   wins where both speak.
 
 **What a root says of its record is a value, computed from the record.** A record screen's
@@ -133,36 +134,36 @@ between them as it is. `partsIn` and `writtenIn` read what a tree contributes be
 with a window, a dry run, a condition, my own hooks?**
 
 ```tsx
-<EntityList listing={pedidos}>
-  <EntityList.Metrics>
-    <EntityList.Metric label="Por pagar" tone="warn" where={{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }} />
-  </EntityList.Metrics>
-  <EntityList.RowActions>
+<CollectionList collection={pedidos}>
+  <CollectionList.Metrics>
+    <CollectionList.Metric label="Por pagar" tone="warn" where={{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }} />
+  </CollectionList.Metrics>
+  <CollectionList.RowActions>
     <Action id="pagar" label="Pagar…" icon={QrCode} primary
       when={{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }}>
       <PagarOrden />                 {/* its window: useActionSubject() is the row */}
     </Action>
     <AccionRecibo />                 {/* the application's own, with its hooks */}
-  </EntityList.RowActions>
-</EntityList>
+  </CollectionList.RowActions>
+</CollectionList>
 
-<RecordScreen entity={colegiados}>
+<RecordScreen entity={colegiadoEntity}>
   <RecordScreen.Actions>
     {can(ADMINISTRAR) && <AccionesDeSituacion />}
   </RecordScreen.Actions>
 </RecordScreen>
 ```
 
-| Where it is written           | Its subject — what `run`, `when`, `disabled`, `label` receive |
-| ----------------------------- | ------------------------------------------------------------- |
-| `EntityList.RowActions`       | the row                                                       |
-| `EntityList.SelectionActions` | the selection (`ListSelection`: keys, or all that match)      |
-| `EntityList.Actions`          | nothing — the bar                                             |
-| `RecordScreen.Actions`        | the record, once stored                                       |
+| Where it is written               | Its subject — what `run`, `when`, `disabled`, `label` receive |
+| --------------------------------- | ------------------------------------------------------------- |
+| `CollectionList.RowActions`       | the row                                                       |
+| `CollectionList.SelectionActions` | the selection (`ListSelection`: keys, or all that match)      |
+| `CollectionList.Actions`          | nothing — the bar                                             |
+| `RecordScreen.Actions`            | the record, once stored                                       |
 
 - **One component, one gesture.** `run` (a use case on its bounded context, executed with the
   gesture it is handed: `execute(command, gesture)`) or `command` (the operation itself — a
-  method of the client, a Command of the entity —, sent on the record with its idempotency key); `rehearse` / `destructive` ask the dry run first; `ask` opens its
+  method of the client, a command of the record —, run on it with its idempotency key); `rehearse` / `destructive` ask the dry run first; `ask` opens its
   fields first; children are a window of the application's own, which reads `useActionSubject()`
   and ends with `useActionWindow()`. A refusal opens its window: never silent.
 - **`when` is a function or an expression.** `(pedido) => pedido.recibo !== null`, or a criteria
@@ -174,19 +175,19 @@ with a window, a dry run, a condition, my own hooks?**
   them in document order.
 - **What a server page renders.** An `<Action>` registers once mounted: a page rendered on the
   server draws its scope's actions after hydration. A bar action that must be in the server's
-  HTML goes as data (`EntityList actions`).
+  HTML goes as data (`CollectionList actions`).
 - **The props still work** (`commands`, `rowActions`, `actions`, `selectionActions`): data for
   what has no state. A face of the screen's gets what each row offers as `set.actionsOf(row)`.
 - **A scope of your own.** A list, cards or a panel the application draws takes `<Action>`s as its
-  children with `useActions({ name, children, subjects, keyOf, entity })`: `rowActionsOf(subject)`
+  children with `useActions({ name, children, subjects, keyOf, definition })`: `rowActionsOf(subject)`
   and `dockActionsOf(subject)` give web-ui's data, `drawn` holds them and their window — the same
   runner as the framework's scopes, so «Recibo PDF» is written once for every place.
 
-**Figures and cells.** `EntityList.Metric` counts on the SERVER the list's search AND its `where`,
-and pressed, pins that `where` under the search (`listing.pin`) — the bar's chips untouched. A
-figure of the application's own is any component inside `EntityList.Metrics` reading
-`useScreenListing`. `EntityList.Stages` is a figure per stage of the state, all counted in one
-question ([stages](stages.md)). `EntityList.Column name cell={Component}` draws a cell with a component written
+**Figures and cells.** `CollectionList.Metric` counts on the SERVER the list's search AND its `where`,
+and pressed, pins that `where` under the search (`collection.pin`) — the bar's chips untouched. A
+figure of the application's own is any component inside `CollectionList.Metrics` reading
+`useScreenCollection`. `CollectionList.Stages` is a figure per stage of the state, all counted in one
+question ([stages](stages.md)). `CollectionList.Column name cell={Component}` draws a cell with a component written
 at module level — no memo; `cells` needs none either now.
 
 **A record extended, not rewritten.** `title`, `subtitle` and `tag` receive what the framework would
@@ -197,17 +198,28 @@ decide it). Written alone, notices and `RecordScreen.Actions` with actions in it
 screen; `RecordScreen.Actions` at the top of a tree written by hand goes where the rail draws its
 actions, and `RecordScreen.Stages` puts its bar in the rail — with or without one written.
 
-## 2. Three levels, each usable without the one above
+## 2. Each level is used without the one above
 
-| Level        | Record                                 | List                                | Write it when                              |
-| ------------ | -------------------------------------- | ----------------------------------- | ------------------------------------------ |
-| Declarative  | `<RecordScreen entity={…} />`          | `<EntityList listing />`            | The model already says it                  |
-| Parts        | `RecordScreen.*` + `useScreenRecord`   | `EntityList.*` + `useScreenListing` | One region is the application's            |
-| Hooks        | `useRecordScreen`, `useRecord`         | `useListing`                        | The whole tree is the application's        |
-| Loose pieces | `RecordField`, criteria, the transport | columns, search model               | Something no screen of the framework draws |
+**Question: which piece do I take?** The one that solves the screen, and the one below only in the part that does
+not fit ([the levels](levels.md)):
+
+| You have…                            | Many                                         | One                                              |
+| ------------------------------------ | -------------------------------------------- | ------------------------------------------------ |
+| something with a name                | `<EntityList entity>`                        | `<RecordScreen entity>`, `<EntityRecord entity>` |
+| data, whoever has them               | `<CollectionList collection>`                | `<RecordForm record>`                            |
+| one region that is the application's | `CollectionList.*` and `useScreenCollection` | `RecordScreen.*` and `useScreenRecord`           |
+| a whole drawing of its own           | `useCollection`, `useGroups`, `useSelection` | `useRecord`, and `RecordField` where it helps    |
+| no screen: a job, a script, a server | `readCollection`, `exportCollection`         | `readRecord`, `saveRecord`, `runOnRecord`        |
 
 A level never depends on the one above it: a hook never needs a component, and a part never
 needs the declarative root's props it does not read.
+
+**A piece that draws data is handed them.** It takes a `Collection` or a `RecordReading`, with everything that can be
+asked of it, and says what happened (`onOpen`, `onSaved`). One that takes an entity, and looks inside for who answers,
+cannot draw three rows somebody has in hand.
+
+**A piece of a level above adds properties, and hides none.** `EntityList` returns the properties of `CollectionList`
+(`useEntityList`): what an entity says by itself is written by the screen when it wants it another way.
 
 ## 3. A hook earns its name
 
@@ -215,13 +227,13 @@ needs the declarative root's props it does not read.
 
 A hook exists when it does one of these, and its name says which:
 
-| It…                                                 | Named                    | Example                                      |
-| --------------------------------------------------- | ------------------------ | -------------------------------------------- |
-| reads something from the server, with status        | `use<Thing>` → a reading | `useRecord`, `useListing`, `useServiceQuery` |
-| runs an action on a gesture                         | `use<Verb>` → an action  | `useServiceCommand`, `useCommand`            |
-| follows a store or a stream                         | `use<Thing>`             | `useContextValues`, `useWrites`              |
-| binds the process (locale, zone) to a pure function | `use<Thing>Of`           | `useTextOf`, `useSummaryOf`                  |
-| reads the root around it                            | `useScreen<Thing>`       | `useScreenRecord`                            |
+| It…                                                 | Named                    | Example                                         |
+| --------------------------------------------------- | ------------------------ | ----------------------------------------------- |
+| reads something from the server, with status        | `use<Thing>` → a reading | `useRecord`, `useCollection`, `useServiceQuery` |
+| runs an action on a gesture                         | `use<Verb>` → an action  | `useServiceCommand`, `useRecordCommand`         |
+| follows a store or a stream                         | `use<Thing>`             | `useContextValues`, `useWrites`                 |
+| binds the process (locale, zone) to a pure function | `use<Thing>Of`           | `useTextOf`, `useSummaryOf`                     |
+| reads the root around it                            | `useScreen<Thing>`       | `useScreenRecord`                               |
 
 A hook that only renames another hook, or passes its arguments through, is not written: call the
 one below. The pure function a binding hook wraps is `@sincpro/client-framework/records`', so a server or a
@@ -232,8 +244,8 @@ the root, never in every block.
 
 **A controller is one hook per concern.** When what a piece knows before it draws grows past one
 screenful, it is composed of hooks that each answer one question, in a folder beside it:
-`useEntityList` is `useListChoosing`, `useListOpening`, `useListColumns`, `useListPivot`,
-`useListGrouping`, `useListPaging` and `useListRowActions` (`lists/components/entityList/`). Each takes what
+`useCollectionList` is `useListChoosing`, `useListColumns`, `useListPivot`,
+`useListGrouping`, `useListPaging` and `useListRowActions` (`collections/components/collectionList/`). Each takes what
 it reads as named arguments and returns named values; the controller only puts them in order. One that
 keeps nothing is a plain function (`rowLooksOf`), and is tested as one. `useRecordScreen` is
 `useAuthorship`, `useNeighbours` and `useSaveAndNew`, with `headingOf` and `momentOf`
@@ -255,7 +267,7 @@ that may arrive late, a save that waits for a file, a draft, a discard in betwee
 that must agree with each other are a state machine nobody can read. It is written as a class of
 the client with no React: one immutable `snapshot`, `subscribe`, and a method per gesture; the hook
 makes one per subject and draws it with `useSyncExternalStore`. `RecordSession` is `useRecord`'s,
-`ListingSession` is `useListing`'s and `GroupsSession` is `useGroups`'; all are
+`CollectionSession` is `useCollection`'s and `GroupsSession` is `useGroups`'; all are
 @sincpro/client-framework's, where their tests drive them in plain Node. What only follows one
 value, or one request, stays a hook.
 
@@ -372,13 +384,13 @@ pagos/entrypoints/admin/
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A face's ports: session, `can`, `open`, `navigate`, uploads, people | their types and contexts in `common/components/ports/`; the face provides them, components read them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | The view a screen is drawn in: its `resource` and `api`             | web-composer's `useView()`, in the screen (`entrypoints/`) — never handed down to `RecordScreen`, `ListScreen` or `RelatedRecord`, which read it themselves. A component (`components/`) imports no composer (`sincpro-client check`): it opens through the framework — `RelatedRecord`, `useOpen()` for a list under a cut or a new record, `useReplace()` to put the record it registered in its place, `useRecordPlacement()` for a `Record` it draws by hand, `useRecordOpening()` as a many2one does — or receives what its screen decided. The view's own list is `ListScreen`; `EntityList` is a list inside something and takes `api` only when it is the view's on purpose |
-| A framework root sharing with its parts                             | already there: `useScreenRecord`, `useScreenListing`, `useBoardPeriod` (a `Dashboard`'s period), `useWizardRecord`, and inside an `<Action>`'s window `useActionSubject` / `useActionWindow`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| A framework root sharing with its parts                             | already there: `useScreenRecord`, `useScreenCollection`, `useBoardPeriod` (a `Dashboard`'s period), `useWizardRecord`, and inside an `<Action>`'s window `useActionSubject` / `useActionWindow`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | What an action asked, in its `run`                                  | typed by its `ask` (`AnswersOf`): `run={(c, { situacion, motivo }) => …}` — a choice gives its values, a required field is given, an optional one may be `undefined`. Never `String(asked.x)` or a cast back to the type the `choices` already say; a list of fields worth reusing is declared `as const`                                                                                                                                                                                                                                                                                                                                                                           |
 | A flow in one file                                                  | its `useState` — no context                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | A flow over one entity whose draft survives a reload                | `<Wizard entity resource>`: the record's own draft and preview (`useRecord`, `newEntityId`), each `Wizard.Step` its fields; the step in the window's `params` (`step`/`onStepChange`). A branch that depends on a rule reads a field or a capability the backend publishes                                                                                                                                                                                                                                                                                                                                                                                                          |
 | A flow whose steps are files; a template's parts                    | the root's context (`<root>.context.tsx`), read with its `useX()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | What changes on every keystroke (a POS cart)                        | the root owns a store (`useReducer` / `useSyncExternalStore`); its context carries a **stable** handle; parts read with a selector (`useCart((c) => c.total)`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| A value contributions share (a dashboard's period)                  | the framework root's: the face's host renders `<Dashboard periods>` and each contribution reads over it (`Dashboard.Count`/`.Chart`, `useBoardListing`) — a host contract never carries it again. `period`/`onPeriodChange` into the window's `params` only when it must survive a reload                                                                                                                                                                                                                                                                                                                                                                                           |
+| A value contributions share (a dashboard's period)                  | the framework root's: the face's host renders `<Dashboard periods>` and each contribution reads over it (`Dashboard.Count`/`.Chart`, `useBoardCollection`) — a host contract never carries it again. `period`/`onPeriodChange` into the window's `params` only when it must survive a reload                                                                                                                                                                                                                                                                                                                                                                                        |
 | What the server says (lists, records, readings)                     | never a context: the framework's hooks and their cache                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | What survives a reload (an offline queue)                           | `common/infrastructure/` (a transport with its queue), read by a hook in `common/components/offline/` — never React state; what it computes offline (a total) is a Feature over the prices the backend published, checked again on sync                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | The theme                                                           | web-ui's                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -391,19 +403,23 @@ The rule: **a context injects, or a root gives its parts what they share.** It i
 and the dues it covers — are one template with one block per aggregate, opened by any of them:
 
 ```tsx
-function PersonRecord({ entity }: { entity: Entity }) {
+function PersonRecord({ entity }: { entity: OpenedEntity }) {
   return (
     <RecordScreen entity={entity}>
       <RecordScreen.Rail />
       <RecordScreen.Paper>
-        <RecordScreen.Aggregate entity={members} title="Member" id={(one: Account) => one.id}>
+        <RecordScreen.Aggregate
+          entity={memberEntity}
+          title="Member"
+          id={(one: Account) => one.id}
+        >
           <RecordScreen.Actions>
             <MemberActions />
           </RecordScreen.Actions>
           <MemberData />
         </RecordScreen.Aggregate>
         <RecordScreen.Aggregate
-          entity={accounts}
+          entity={accountEntity}
           title="Account"
           id={(one: Member) => one.id}
         >
@@ -424,7 +440,7 @@ function PersonRecord({ entity }: { entity: Entity }) {
 | Who is edited?                      | Both, each saved by itself: one record, one version, one transaction                                                                                                                                |
 | Who tells the blocks to read again? | The write: its Command declares every entity it changes (`entity_tags` on the server)                                                                                                               |
 | How does a block know its record?   | `useScreenRecord(entity)` — the same block in either screen                                                                                                                                         |
-| N of the other?                     | A list inside the block (`EntityList embedded`), its `RowActions` on each                                                                                                                           |
+| N of the other?                     | A list inside the block (`CollectionList embedded`), its `RowActions` on each                                                                                                                       |
 | One list to search both?            | A read model on the server: one entity over both, its own `Search`; a row opens the record it is about (`onOpen`). Never two searches joined on the page: neither could be paged, sorted or counted |
 | When is a smart button enough?      | When the other is somewhere to go, not part of the answer: «Payments (12)»                                                                                                                          |
 
@@ -454,7 +470,7 @@ aggregates of one context, or of one it already depends on.
 | Smart buttons                                                | Somewhere else to go, with its count: «Payments (12)»                                                                                        | `links`                                             |
 | A block's heading                                            | What only touches that block's data: «Edit», «Add a contact»                                                                                 | `RecordScreen.BlockActions`                         |
 | A card about others                                          | What starts from what the card says: «Register a payment» on the dues, «Reset the password» on the account's summary                         | `RecordScreen.Actions` inside `Summary` / `Related` |
-| A row                                                        | What is done to that one                                                                                                                     | `EntityList.RowActions`                             |
+| A row                                                        | What is done to that one                                                                                                                     | `CollectionList.RowActions`                         |
 
 **«More» shows whose each action is**, and how that one stands: the opened record first, what undoes
 last in its group. `RecordScreen.Actions grouping` picks how:
@@ -529,14 +545,14 @@ to be searched and paged there, and pushes down what the record is about.
 
 ```tsx
 <RecordScreen.Paper>
-  <RecordScreen.Aggregate entity={members} title="Member" grouped>
+  <RecordScreen.Aggregate entity={memberEntity} title="Member" grouped>
     <PersonalData />
     <Contact />
   </RecordScreen.Aggregate>
-  <RecordScreen.Aggregate entity={accounts} title="Account" id={(member) => member.id} />
+  <RecordScreen.Aggregate entity={accountEntity} title="Account" id={(member) => member.id} />
   <FormGroup title="Dues and payments" columns={2}>
-    <RecordScreen.Related entity={dues} where={ofTheMember} />
-    <RecordScreen.Related entity={payments} where={ofTheMember} />
+    <RecordScreen.Related entity={dueEntity} where={ofTheMember} />
+    <RecordScreen.Related entity={paymentEntity} where={ofTheMember} />
   </FormGroup>
 </RecordScreen.Paper>
 ```
@@ -546,13 +562,13 @@ takes one, it takes a component of the application's, which READS what the piece
 no second request, no props handed down —, and the heading, the state, the buttons and the errors
 stay the framework's:
 
-| Piece                  | Ready                                    | Your own                                                                 |
-| ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------ |
-| `Related`              | rows; `row` says how each one reads here | what is written in it, by `useRelatedRecords(dues)`: `{ listing, open }` |
-| `Summary`              | `facts`                                  | what is written in it, by `useScreenRecord(accounts)`: the card's record |
-| `Aggregate`            | its model's fields                       | the same: `useScreenRecord` gives the record of the block around it      |
-| `Actions`              | `grouping`: four forms                   | `grouping={({ sections, run }) => …}`                                    |
-| The index (`sections`) | every titled section                     | `useFormIndexEntry(title)`: the id for a block that draws itself         |
+| Piece                  | Ready                                    | Your own                                                                         |
+| ---------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `Related`              | rows; `row` says how each one reads here | what is written in it, by `useRelatedRecords(dueEntity)`: `{ collection, open }` |
+| `Summary`              | `facts`                                  | what is written in it, by `useScreenRecord(accountEntity)`: the card's record    |
+| `Aggregate`            | its model's fields                       | the same: `useScreenRecord` gives the record of the block around it              |
+| `Actions`              | `grouping`: four forms                   | `grouping={({ sections, run }) => …}`                                            |
+| The index (`sections`) | every titled section                     | `useFormIndexEntry(title)`: the id for a block that draws itself                 |
 
 A new form goes into the framework when a second application needs it; until then it is a component
 there.

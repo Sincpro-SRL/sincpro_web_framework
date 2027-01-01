@@ -90,6 +90,15 @@ test("a crossing not asked yet is one being read, never an empty one", () => {
   );
 });
 
+test("a collection nobody asked yet is one being read: a page drawn on a server does not say it is empty", () => {
+  const unasked = shownReadingOf({
+    collection: collection({ status: "idle", rows: [] }),
+    groups: null,
+    crossing: null,
+  });
+  assert.equal(listStateOf(unasked).loading, true);
+});
+
 test("the skeleton is of the first reading; what is in hand stays while it is asked again", () => {
   const stateOf = (reading: Partial<ShownReading>) =>
     listStateOf({

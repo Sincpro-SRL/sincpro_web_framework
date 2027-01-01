@@ -1,11 +1,13 @@
-# Records: one record, read, edited and saved
+# One datum, drawn: read, edited and saved
 
-`useRecord(entity, id)` holds one record: its read, what was typed, the form hints evaluated
-live, the server's preview, the draft kept on the server, the save with its version, and the
-refusal field by field. `EntityRecord` draws any entity's record screen from its model — or
-`RecordScreen` with its parts (`Rail`, `Paper`, `Fields`, `Pages`, `Notices`, `Audit`) when the
-screen is yours. `RecordField` draws one field by what the model says it is; `RecordLines` and
-`LineItems` edit a one2many in place; `RecordLifecycle` deletes, archives and restores.
+`useRecord(…)` holds **one** datum: what was typed, what is missing, the hints of its form evaluated live, what a
+change makes of the rest, its draft, the save with its version, and the refusal field by field. `RecordForm` draws
+it as a form, and `RecordField` one of its fields by what its structure says it is; `RecordLines` and `LineItems`
+edit what it holds in place; `Wizard` fills it in steps; `RecordLifecycle` deletes, archives and restores.
+
+It asks for no entity: an object in hand, one a use case reads and stores, and one of a server are the same
+record. What has a name has a whole screen too: `EntityRecord`, or `RecordScreen` with its parts (`Rail`, `Paper`,
+`Fields`, `Pages`, `Notices`, `Audit`) when the screen is yours ([entities](entities.md)).
 
 ## The problem: a form that loses work and overwrites others
 
@@ -14,8 +16,13 @@ earlier, saves the customer and silently puts the old due date back. A third clo
 half the lines typed and loses them. A required field is enforced in the form but the server
 requires another; a computed total is recomputed differently on screen than on the server.
 
+And the form that solves it all belongs to what the server stores: the settings of a printer, or the filter of a
+report, are two fields that start from nothing, with another «Save» and another «this is required».
+
 ## The engineering concept
 
+- **[Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html)**: the state of a form and its
+  gestures, apart from what draws it and from who reads and stores the datum.
 - **Optimistic concurrency control** ([Fowler, Optimistic Offline Lock](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html)):
   a save carries the version it read; the server refuses a stale one with `409 Conflict`
   ([RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#name-409-conflict)).
@@ -26,15 +33,20 @@ requires another; a computed total is recomputed differently on screen than on t
 
 ## How the industry solves it, and the alternatives
 
-| Approach                                 | How                                                                             | Trade-off                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Form libraries (React Hook Form, Formik) | Client state and client validation                                              | Excellent UX; the rules are written twice, drafts are local |
-| Last write wins                          | `PUT` the whole record                                                          | Simple; silently overwrites concurrent work                 |
-| Server-rendered forms (Odoo views)       | The server owns layout, onchange and save                                       | One source of truth; layout leaves the client               |
-| Sincpro `useRecord` + `RecordField`      | Hints from the model, preview from the server, save with version, server drafts | Rules stay on the server; the screen stays the client's     |
+| Approach                                 | How                                                                             | Trade-off                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Form libraries (React Hook Form, Formik) | Client state and client validation                                              | Excellent UX; the rules are written twice, drafts are local  |
+| Last write wins                          | `PUT` the whole record                                                          | Simple; silently overwrites concurrent work                  |
+| Server-rendered forms (Odoo views)       | The server owns layout, onchange and save                                       | One source of truth; layout leaves the client                |
+| Sincpro: a record                        | Hints from the structure; who reads, previews and stores it is said, one by one | Rules stay with who stores it; the screen stays the client's |
 
 ## How Sincpro does it, and why
 
+- **It is handed a record.** `<RecordForm record={…} />` and `<RecordField record={…} name="…" />` draw the one they
+  are given and never look for who has it. With nobody who stores it, it is read: every field says its value and
+  there is no button.
+- **One is not many.** A record has a draft, a conflict and what is missing; [many data](collections.md) have pages,
+  a search and groups. Neither holds the other: when one is stored, what is called the same is read again.
 - **The rule is the server's.** Hints are evaluated live to guide; a computed field the model
   publishes as a formula is computed on screen, over what the form shows, and anything it cannot
   answer asks the server's `Preview`: a field with no formula, or a total over lines the record did
@@ -58,9 +70,9 @@ requires another; a computed total is recomputed differently on screen than on t
 - **Without network, a reading is offered again and a write is not.** A request nobody answered may
   have run: a save says so and asks to read before repeating; a reading changes nothing, so it has
   its «Retry».
-- **A record screen without writing it.** `EntityRecord` and `formOf(meta)` lay out the fields in
-  the model's order — a many2one as a picker of its entity, each one2many in a tab, an embedded
-  value object as a section. `RecordScreen` parts keep only what you name.
+- **A form without writing it.** `RecordForm` and `EntityRecord` lay out the fields in the structure's order
+  (`formOf(meta)`) — a many2one as a picker of what it points at, an embedded value object as a section, each
+  one2many under them or in a tab. `RecordScreen` parts keep only what you name.
 - **Read on the server first.** `readRecordOnServer` reads it where the page renders, and
   `useRecord(…, { initial })` starts `ready` from it (see [server rendering](server-rendering.md)).
 
@@ -87,82 +99,64 @@ sequenceDiagram
 
 ## Executable example
 
-A record read where the page renders, laid out from its model, and drawn by `useRecord` with
-nothing asked on mount:
+An object the screen has in its hand, and one that is read and stored by who says so — the same form:
 
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import {
-  defineMeta,
-  entity,
-  records,
-  field,
-  memoryTransport,
-  operation,
-  restOperations,
-} from "@sincpro/client-framework";
-import { GlobalContext, useRecord } from "@sincpro/web-framework";
+import { defineMeta, defineRecord, field, type RecordOf } from "@sincpro/client-framework";
 import { formOf, needsToReach, readRecordOnServer } from "@sincpro/client-framework/records";
+import { GlobalContext, RecordForm, useRecord } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 
 const invoiceMeta = defineMeta({
-  aggregate: "Invoice",
   identity: "number",
   display: "number",
   fields: {
     number: field.text({ label: "Number", readonly: true }),
-    customer: field.text({ label: "Customer" }),
+    customer: field.text({ label: "Customer", required: true }),
     due: field.date({ label: "Due" }),
   },
 });
-const route = (path: string) => ({ method: "GET", path });
-const invoices = records(entity("sales:invoice", { model: "Invoice" }), {
-  search: operation({
-    identity: "sales.list_invoices",
-    role: "search",
-    query: true,
-    entities: ["Invoice"],
-    targets: {},
-    rest: route("/invoices"),
-  }),
-  get: operation({
-    identity: "sales.get_invoice",
-    role: "get",
-    query: true,
-    entities: ["Invoice"],
-    targets: { Invoice: "id" },
-    rest: route("/invoices/{id}"),
-  }),
-});
-
-const operations = restOperations(
-  memoryTransport({
-    "/invoices": {
-      meta: invoiceMeta,
-      rows: [{ number: "F-7", customer: "Globex", due: "2026-03-12" }],
-    },
-  }),
-);
-
+type Invoice = RecordOf<typeof invoiceMeta>;
 assert.deepEqual(formOf(invoiceMeta).fields, ["customer", "due"], "the number is its name");
 
-const initial = await readRecordOnServer(operations, invoices, "F-7", { meta: invoiceMeta });
-assert.equal(initial?.record?.customer, "Globex");
-
-function InvoicePage() {
-  const invoice = useRecord(invoices, "F-7", { initial });
-  return (
-    <h1>{invoice.status === "ready" ? String(invoice.record.customer) : invoice.status}</h1>
+// An object in hand: what storing it is, the screen says
+function PrinterSettings() {
+  const printer = useRecord(
+    { name: "Counter", copies: 2 },
+    { save: ({ values }) => console.log(values) },
   );
+  return <RecordForm record={printer} />;
 }
+assert.match(renderToString(<PrinterSettings />), /Copies.*Save/s);
 
+// One that somebody reads and stores
+const stored = new Map<string, Invoice>([
+  ["F-7", { number: "F-7", customer: "Globex", due: "2026-03-12" }],
+]);
+const invoice = defineRecord({
+  meta: invoiceMeta,
+  get: (id) => stored.get(id),
+  save: ({ id, values }) => {
+    const saved = { ...stored.get(id)!, ...values };
+    stored.set(id, saved);
+    return saved;
+  },
+});
+
+// Read where the page renders, and drawn from it: no skeleton, and nothing asked on mount
+const initial = await readRecordOnServer(invoice, "F-7");
+function InvoicePage() {
+  const one = useRecord(invoice, "F-7", { initial });
+  return <RecordForm record={one} fields={["customer", "due"]} columns={2} />;
+}
 const html = renderToString(
-  <GlobalContext operations={operations} language="en" timeZone="America/La_Paz">
+  <GlobalContext language="en" timeZone="America/La_Paz">
     <InvoicePage />
   </GlobalContext>,
 );
-assert.equal(html, "<h1>Globex</h1>", "ready from the server's read: no skeleton");
+assert.match(html, /value="Globex"/);
 ```
 
 <a id="next-stage"></a>
@@ -189,26 +183,48 @@ assert.deepEqual(needsToReach(saleMeta, sale, { state: "delivered" }), [
 ]);
 ```
 
-`RecordScreen.Stages` draws it on the record, and `EntityList.Stages` says how many stand in each
+`RecordScreen.Stages` draws it on the record, and `CollectionList.Stages` says how many stand in each
 stage: [stages](stages.md).
 
 ## Reference
+
+### What a record is opened from
+
+```tsx
+useRecord({ name: "Counter", copies: 2 }, { save: ({ values }) => store(values) }); // an object in hand
+useRecord(invoice, "F-7"); // defineRecord(…), by its key
+useRecord(invoice, { new: { due: today } }); // one that does not exist yet
+useRecord(invoiceEntity.record, "F-7"); // the one of an entity
+```
+
+Who reads it, who stores it, what a change previews and what else may be done with it is client-framework's page,
+[One](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/records.md).
+
+### The form
+
+| Property              | What it says                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `record`              | what is drawn, with everything that can be done with it                                 |
+| `fields`, `columns`   | which fields and in what order, and how many stand side by side                         |
+| `children`            | its fields written one by one: `RecordField`s, and blocks of one's own                  |
+| `saveLabel`           | what its button says                                                                    |
+| `onSaved`, `onCancel` | it was stored, as it was left; it was left without storing. It opens and closes nothing |
 
 ### A record screen of your own: the parts
 
 They are defaults, not cages: give your own screens, or keep `EntityRecord` and choose what it
 shows. A screen of your own is written with the framework's **parts** — what is not written is
 not there, a part written empty is the framework's, and a block of yours reads the record with
-`useScreenRecord` (the list: `EntityList.*` and `useScreenListing`; see [PATTERNS.md](PATTERNS.md)):
+`useScreenRecord` (the list: `CollectionList.*` and `useScreenCollection`; see [PATTERNS.md](PATTERNS.md)):
 
 ```tsx
 function InvoiceView() {
   return (
-    <RecordScreen entity={invoices}>
+    <RecordScreen entity={invoiceEntity}>
       <RecordScreen.Rail />
       <RecordScreen.Paper>
         <RecordScreen.Notices />
-        <InvoiceTotals /> {/* useScreenRecord(invoices) */}
+        <InvoiceTotals /> {/* useScreenRecord(invoiceEntity) */}
         <RecordScreen.Fields names={["customer_id", "due_date"]} />
         <RecordScreen.Added /> {/* what other bounded contexts add to it */}
         <RecordScreen.Audit />
@@ -226,7 +242,7 @@ importing them: see [extension.md](extension.md). The framework's own screen has
 
 ### Reading it again every so often
 
-`<RecordScreen entity={invoices} autoReload />` reads the record, its related lists and its history
+`<RecordScreen entity={invoiceEntity} autoReload />` reads the record, its related lists and its history
 again, by hand or at the interval a person chooses. It waits while something typed is not saved. In
 a rail written by hand the control is `<RecordScreen.Reload />`. See
 [Live](LIVE.md#reading-again-every-so-often).
@@ -239,9 +255,9 @@ on the server, and «Buscar más…» opens the customers' own list to choose fr
 
 ```tsx
 function InvoiceView({ api, resource }: ViewProps) {
-  const invoice = useRecord(invoices, resource.id ?? "");
+  const invoice = useRecord(invoiceEntity.record, openedBy(resource));
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, invoice); // its real name in the crumb, «unsaved» asks first
+  useRecordInWorkspace(api, invoiceEntity, invoice); // its real name in the crumb, «unsaved» asks first
   const dirty = dirtyOf(invoice); // «Save / Discard» while something was typed
   if (invoice.status !== "ready") return <Skeleton rows={4} label="Loading" />;
   return (
@@ -253,12 +269,17 @@ function InvoiceView({ api, resource }: ViewProps) {
         <Record.Crumbs crumbs={crumbs} />
         {/* Always there on an edited record: without them web-ui remounts the paper on «dirty». */}
         <Record.Actions>
-          <CommandButton entity={invoices} id={invoice.id} command="post" label="Post" />
+          <CommandButton
+            definition={invoiceEntity.record}
+            command={invoiceEntity.record.commands.post}
+            record={invoice.record}
+            label="Post"
+          />
         </Record.Actions>
       </Record.Rail>
       <Record.Paper>
         <Field label="Customer">
-          <RelatedRecord entity={customers} value={invoice.record.customer} />
+          <RelatedRecord entity={customerEntity} value={invoice.record.customer} />
         </Field>
         <RecordField
           record={invoice}
@@ -266,7 +287,7 @@ function InvoiceView({ api, resource }: ViewProps) {
           // Inside a workspace the picker opens the chosen and «see all…» there by itself.
           as={({ value, set }) => (
             <EntityPicker
-              entity={customers}
+              entity={customerEntity}
               value={typeof value === "string" ? value : null}
               onChange={set}
               clearable
@@ -336,7 +357,7 @@ sent again, the one nobody takes is not. A file sent and not saved yet may be ta
 returns to what the record holds. `src` is where a picture inside a rich text is seen.
 Without `uploads` a file field is only read. A field the model does not mark as formatted text
 asks for it by reference — `<RecordField record={notice} name="body" as={richTextControl} />` —,
-a screen of its own draws a choice's tag with `<ChoiceTag entity={payments} field="state"
+a screen of its own draws a choice's tag with `<ChoiceTag of={paymentEntity} field="state"
 value={payment.state} />`, and `useTextOf().money(total)` reads a bare amount a use case answered.
 
 How it is given is the screen's (`RecordField file`):
@@ -441,8 +462,8 @@ Thirty receipts on the desk are thirty times «Save», back to the list, «New»
 «Save and new» beside «Save» while the record does not exist yet:
 
 ```tsx
-<EntityRecord {...props} entity={expenses} saveAndNew />
-<EntityRecord {...props} entity={expenses}
+<EntityRecord {...props} entity={expenseEntity} saveAndNew />
+<EntityRecord {...props} entity={expenseEntity}
   saveAndNew={(stored) => ({ supplier_id: stored.supplier_id, date: stored.date })} />
 ```
 
@@ -461,7 +482,7 @@ there is nothing to save until something is.
   to whoever reports them.
 - **A record another field asked for** (`api.pick`) does not offer it: it is that one that is awaited.
 
-A screen of its own asks `useRecordScreen(expenses, { saveAndNew })` and gives its tree
+A screen of its own asks `useRecordScreen(expenseEntity, { saveAndNew })` and gives its tree
 `key={screen.stored}`, so nothing half written in a control passes to the next; below it,
 `record.edit.saveAndNew(next?)` answers what was stored (`StoredRecord`), or `null` when it did not
 go on. Story 125.
@@ -476,6 +497,19 @@ record that came without its lines — is not missing: the screen cannot know. `
 rule; a screen of its own puts the names in words with `placeLabelsOf(meta, edit.missing, …)`.
 
 ### In steps: `Wizard`
+
+```tsx
+const payment = useRecord(paymentEntity.record, { new: {} });
+<Wizard record={payment} onDone={({ number }) => show(number)}>
+  <Wizard.Step id="who" title="Who pays" fields={["member_id"]} />
+  <Wizard.Step
+    id="how"
+    title="How"
+    fields={["method", "receipt"]}
+    nextLabel="Register the payment"
+  />
+</Wizard>;
+```
 
 `Wizard` fills ONE record in steps: «Next» waits for what is missing of the step's own fields, by any
 of their names, and finishing is the record's save. What the server refuses takes the person to the
@@ -552,5 +586,5 @@ cell with the one above. The server decides about each line, as if it had been t
   hints say; a rule the server only checks when it saves is said by its preview (`Advice`).
 - What a preview proposes for a field a person writes — a product's price — stays on the form and
   goes with the next question; a value typed over it is the person's.
-- It does not keep drafts in the browser: drafts are the server's (`Edit`), so an entity without
-  `edit` is drawn read only.
+- It does not keep drafts in the browser: who keeps one is said with the record (`drafts`), and a record nobody
+  stores (`save`) is drawn read only.

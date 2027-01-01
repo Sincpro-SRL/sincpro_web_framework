@@ -1,6 +1,6 @@
 # One level at a time, from zero
 
-From a button to a product, in six steps. Each one is useful by itself: stop at the one that solves your
+From a button to a product, in seven steps. Each one is useful by itself: stop at the one that solves your
 screen. What each level is, and what to touch to change something, is in [the levels](levels.md); this page
 is what you write in each, what you get for it, and when to go down.
 
@@ -22,7 +22,7 @@ what you learnt is not thrown away when you go up, and is there when you come do
 | ----------------------------- | ------------------------------------------ | ------------------------------------------------------ |
 | One big example               | The whole application, cloned              | It runs in a minute; nobody knows which line does what |
 | A reference of every piece    | A page per component                       | Complete; it does not say which one comes first        |
-| Sincpro: one piece that grows | The same order, at each level, with a test | Six short steps; the whole is seen only at the end     |
+| Sincpro: one piece that grows | The same order, at each level, with a test | Seven short steps; the whole is seen only at the end   |
 
 ## How Sincpro does it, and why
 
@@ -122,93 +122,163 @@ assert.match(renderToString(<PayOrderButton number="O-7" />), /To be paid/);
 ```
 
 **You get** its trace, its error in words, one payment for two presses. The component of level 1 did not change.
-**Go up** when the screen is about something that is stored.
+**Go up** when the screen shows data: many of them, or one that is edited.
 
-### Level 3 · a record
+### Level 3 · many data, or one
 
-An entity says what an order is and who answers for it. `useRecord` holds one: read, typed into, refused, in
-conflict, stored. What you draw with it is yours.
+**Many** data are a collection, and **one** is a record. They are two things, each with its own gestures: many
+have pages, a search, an order, groups; one has what was typed, what is missing and how it is stored. Neither asks
+where its data come from: these are objects written in the file.
 
 ```tsx runnable
-import { defineMeta, entity, records, field, operation } from "@sincpro/client-framework";
-import { useRecord } from "@sincpro/client-framework/react";
-import { RecordField } from "@sincpro/web-framework/records";
+import { useCollection, useRecord } from "@sincpro/client-framework/react";
 
-type Order = { id: string; number: string; note: string; state: "open" | "paid" };
-const orderEntity = entity<Order>("sales:order", {
-  model: "Order",
-  meta: defineMeta({
-    aggregate: "Order",
-    identity: "id",
-    display: "number",
-    name: "Orders",
-    fields: {
-      id: field.text({ label: "Code", readonly: true }),
-      number: field.text({ label: "Number", readonly: true }),
-      note: field.text({ label: "Note" }),
-      state: field.choice(["open", "paid"], { label: "State", readonly: true }),
-    },
-  }),
-});
-const orders = records(orderEntity, {
-  search: operation<{ criteria?: unknown }, { orders: Order[] }>({
-    identity: "sales.SearchOrder",
-    role: "search",
-    query: true,
-    entities: ["Order"],
-    targets: {},
-  }),
-  get: operation<{ id: string }, { order: Order }>({
-    identity: "sales.GetOrder",
-    role: "get",
-    query: true,
-    entities: ["Order"],
-    targets: { Order: "id" },
-  }),
-  edit: operation<{ id: string; values: Partial<Order> }, { order: Order }>({
-    identity: "sales.EditOrder",
-    role: "edit",
-    query: false,
-    entities: ["Order"],
-    targets: { Order: "id" },
-  }),
-});
+const ORDERS = [
+  { id: "o-7", number: "O-7", note: "", state: "open" },
+  { id: "o-8", number: "O-8", note: "Deliver on Monday", state: "paid" },
+];
 
-function OrderForm({ id }: { id: string }) {
-  const order = useRecord(orders, id);
-  if (order.status !== "ready") return null;
+function PendingOrders() {
+  const orders = useCollection(ORDERS, { order: "-number", pageSize: 20 });
+  return (
+    <ul>
+      {orders.rows.map((order) => (
+        <li key={order.id}>{order.number}</li>
+      ))}
+    </ul>
+  );
+}
+assert.match(renderToString(<PendingOrders />), /O-8.*O-7/s);
+
+function OrderInHand({ onSave }: { onSave: (note: string) => void }) {
+  const order = useRecord(ORDERS[0]!, { save: ({ form }) => onSave(form.note ?? "") });
   return (
     <>
-      <PayOrderButton number={order.record.number} />
-      <RecordField record={order} name="note" />
-      <Button onClick={() => void order.edit.save()}>Save</Button>
+      <PayOrderButton number={order.edit.values["number"] as string} />
+      <Button disabled={!order.edit.dirty} onClick={() => void order.edit.save()}>
+        Save
+      </Button>
     </>
   );
 }
+assert.match(renderToString(<OrderInHand onSave={nothing} />), /Order O-7/);
 ```
 
-`entity` is written by the generator from your backend's contract; by hand, it is this. **You get** the draft,
-the unsaved warning, the conflict with somebody else's write, and the control each field asks for. **Go up**
-when what you are drawing is what every record has: a heading, a bar, its history.
+**You get** the state of a list and of a form, with nothing declared. What you draw with it is yours. **Go up**
+when a list should look like a list, and a form like a form.
 
-### Level 4 · a view
+### Level 4 · data components
 
-The whole screen, made of parts. Write nothing and it is there; write one part and the rest stays.
+The same collection and the same record, drawn. A **structure** says what each field is called and holds; the
+type is read off it. Who answers is whoever you say: here, two use cases of the area.
 
 ```tsx runnable
-import { EntityList, RecordScreen, useScreenRecord } from "@sincpro/web-framework/views";
-import { useListing } from "@sincpro/client-framework/react";
+import {
+  defineCollection,
+  defineMeta,
+  defineRecord,
+  field,
+  Query,
+  type RecordOf,
+} from "@sincpro/client-framework";
+import { type Collection, CollectionList, RecordForm } from "@sincpro/web-framework/records";
 
-const Orders = () => (
-  <EntityList listing={useListing(orders)} columns={["number", "state"]} />
+const orderMeta = defineMeta({
+  identity: "id",
+  display: "number",
+  name: "Orders",
+  search: ["number", "note"],
+  fields: {
+    id: field.text({ readonly: true }),
+    number: field.text({ label: "Number", readonly: true }),
+    note: field.text({ label: "Note" }),
+    state: field.choice(["open", "paid"], { label: "State", readonly: true }),
+  },
+});
+type Order = RecordOf<typeof orderMeta>;
+const stored = new Map<string, Order>([
+  ["o-7", { id: "o-7", number: "O-7", note: "", state: "open" }],
+]);
+
+class QueryOrders extends Query<readonly Order[]> {}
+class CommandWriteNote extends Command<Order> {
+  constructor(
+    readonly id: string,
+    readonly note: string,
+  ) {
+    super();
+  }
+}
+sales.feature(
+  QueryOrders,
+  class ReadOrders extends Feature<QueryOrders, readonly Order[]> {
+    async execute() {
+      return [...stored.values()];
+    }
+  },
+);
+sales.feature(
+  CommandWriteNote,
+  class WriteNote extends Feature<CommandWriteNote, Order> {
+    async execute({ id, note }: CommandWriteNote) {
+      const order = { ...stored.get(id)!, note };
+      stored.set(id, order);
+      return order;
+    }
+  },
 );
 
+// Many, and who answers for them. Every row it answers is searched, ordered and paged here
+const orders = defineCollection({
+  meta: orderMeta,
+  name: "Order",
+  search: (_asked, call) => sales.execute(new QueryOrders(), call),
+});
+// One, and who answers for it
+const order = defineRecord({
+  meta: orderMeta,
+  name: "Order",
+  get: (id) => stored.get(id),
+  save: ({ id, values }, call) =>
+    sales.execute(new CommandWriteNote(id, values.note ?? ""), call),
+});
+
+/** A piece of the application: it is handed a collection, and does not know who has it. */
+function OrdersOf({ collection }: { collection: Collection<Order> }) {
+  return <CollectionList collection={collection} columns={["number", "state"]} />;
+}
+const OrdersOnScreen = () => (
+  <OrdersOf collection={useCollection(orders, { pageSize: 20 })} />
+);
+const OrderForm = ({ id }: { id: string }) => <RecordForm record={useRecord(order, id)} />;
+```
+
+**You get** the search bar, the filters, the groups, the pages and the faces of a list; the draft, what is missing
+and the conflict with somebody else's write in a form; and a control for each field. Both call the sale an «Order»:
+storing one reads the list again. **Go up** when it has to be found, linked and opened from anywhere.
+
+### Level 5 · a name
+
+An **entity** is a name for the two. With it there is a whole screen of one — its heading, its bar, its history —
+and a list that opens it. Write nothing and it is there; write one part and the rest stays.
+
+```tsx runnable
+import { defineEntity } from "@sincpro/client-framework";
+import { EntityList, RecordScreen, useScreenRecord } from "@sincpro/web-framework/views";
+
+const orderEntity = defineEntity({
+  name: "Order",
+  boundedContext: "sales",
+  collection: orders, // the one of level 4
+  record: order,
+});
+
 function PayOnScreen() {
-  const { record } = useScreenRecord(orders);
+  const { record } = useScreenRecord(orderEntity);
   return <PayOrderButton number={record.number} />;
 }
 const OrderScreen = () => (
-  <RecordScreen entity={orders}>
+  <RecordScreen entity={orderEntity}>
     <RecordScreen.Rail />
     <RecordScreen.Paper>
       <PayOnScreen />
@@ -218,11 +288,11 @@ const OrderScreen = () => (
 );
 ```
 
-**You get** the search, the groups, the pages, the export, the history, the keys and the two styles. **Go down**
-only in the part that does not fit: `as` in one field, a component in place of one part, `useRecord` for the whole
-drawing. **Go up** when it has to be found.
+With a backend of sincpro_framework the generator writes this from its contract. **Go down** only in the part that
+does not fit: `as` in one field, a component in place of one part, `useRecord` for the whole drawing. **Go up** to
+give it to an application.
 
-### Level 5 · a module
+### Level 6 · a module
 
 What the area brings to an application, in one value: another application mounts it as it is.
 
@@ -233,13 +303,19 @@ import { type ApplicationModule, entityView } from "@sincpro/web-framework/works
 const salesModule: ApplicationModule = {
   name: "sales",
   boundedContexts: [sales],
-  entities: [orders],
-  views: [entityView(orders, { name: "Orders", list: Orders, record: OrderScreen })],
+  entities: [orderEntity],
+  views: [
+    entityView(orderEntity, {
+      name: "Orders",
+      list: ({ api }) => <EntityList entity={orderEntity} api={api} />,
+      record: OrderScreen,
+    }),
+  ],
   actions: [
-    defineAction(orders, {
-      id: "sales.note",
-      label: "Write a note…",
-      command: orders.operations.edit,
+    defineAction(orderEntity, {
+      id: "sales.pay",
+      label: "Pay",
+      command: ({ number }, _asked, call) => sales.execute(new CommandPayOrder(number), call),
       when: { field: "state", operator: "=", value: "open" },
     }),
   ],
@@ -253,14 +329,14 @@ assert.deepEqual(
 **You get** its place in the menu and in ⌘K, its windows, and a way to add to the screens of another area
 without importing it ([extension](extension.md)). **Go up** to put it beside others.
 
-### Level 6 · the product
+### Level 7 · the product
 
 What is everybody's — the language, the currency, the time zone — and the modules it is made of:
 
 ```tsx
 createRoot(document.getElementById("root")!).render(
   <GlobalContext language="en" currency="USD" timeZone="America/New_York">
-    <UserWorkspace modules={[salesModule, accountingModule]} start={orders.ref()} />
+    <UserWorkspace modules={[salesModule, accountingModule]} start={orderEntity.ref()} />
   </GlobalContext>,
 );
 ```
@@ -269,16 +345,18 @@ The button of level 1 is in it, and it did not change once.
 
 ## Reference
 
-| Level          | Import from                                                         | You give                    | Prove it                                     |
-| -------------- | ------------------------------------------------------------------- | --------------------------- | -------------------------------------------- |
-| 1 · Components | `@sincpro/web-ui`                                                   | properties                  | a story, or `renderToString`                 |
-| 2 · Use cases  | `@sincpro/client-framework`, and its `/react`                       | a Command                   | `boundedContext.execute(…)`, with no screen  |
-| 3 · Records    | `@sincpro/client-framework/react`, `@sincpro/web-framework/records` | an entity and an id         | the same use case, then a story              |
-| 4 · Views      | `@sincpro/web-framework/views`                                      | an entity, or nothing       | a story, over a server in memory             |
-| 5 · Modules    | `@sincpro/web-framework/workspace`                                  | views, entities and actions | `joinedModules([…])` says what does not join |
-| 6 · Product    | `@sincpro/web-framework`                                            | modules                     | [browser tests](browser-testing.md)          |
+| Level                       | Import from                                   | You give                       | Prove it                                     |
+| --------------------------- | --------------------------------------------- | ------------------------------ | -------------------------------------------- |
+| 1 · Components              | `@sincpro/web-ui`                             | properties                     | a story, or `renderToString`                 |
+| 2 · Use cases               | `@sincpro/client-framework`, and its `/react` | a Command                      | `boundedContext.execute(…)`, with no screen  |
+| 3 · Collections and records | `@sincpro/client-framework/react`             | rows, an object, or a function | the same use case, with no screen            |
+| 4 · Data components         | `@sincpro/web-framework/records`              | a collection or a record       | a story, over rows written by hand           |
+| 5 · Entities                | `@sincpro/web-framework/views`                | an entity                      | a story, over a server in memory             |
+| 6 · Modules                 | `@sincpro/web-framework/workspace`            | views, entities and actions    | `joinedModules([…])` says what does not join |
+| 7 · Product                 | `@sincpro/web-framework`                      | modules                        | [browser tests](browser-testing.md)          |
 
-Who does not want to think in doors imports everything from `@sincpro/web-framework`.
+Who does not want to think in doors imports everything from `@sincpro/web-framework`. Level 0 — what a datum is —
+is the structure of step 4: until then it is read off the data.
 
 ## What it does not do
 

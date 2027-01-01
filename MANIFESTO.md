@@ -86,9 +86,10 @@ This framework exists to walk between them: **extensible first, ordered always.*
    deterministic precedence. Components are swapped by typed reference, inserted at anchors the
    server publishes, and overridden by creating something new. Never by patching, never by a widget
    named in a string, never by an anchor found in the DOM.
-6. **Defaults, never cages.** Every piece works at three levels — declarative, hooks, loose
-   pieces — and any level can be dropped while keeping the one below. Adding a piece obliges
-   nothing; removing it breaks nothing.
+6. **Defaults, never cages.** Every piece is made of the public pieces of the level below it, and is
+   used by itself: a structure, a use case, many data or one, how they are drawn, a name for them, a module.
+   Any level can be dropped while keeping the one below. Adding a piece obliges nothing; removing it
+   breaks nothing.
 7. **All logic lives in services.** A _Feature_ is one use case; an _ApplicationService_
    orchestrates the Features of its own domain. Components draw, entrypoints compose, and nothing
    else decides.
@@ -102,8 +103,8 @@ This framework exists to walk between them: **extensible first, ordered always.*
    all three.
 10. **Bounded contexts never import each other.** They talk by reference (`domain:kind/id`); what
     they truly share is the common domain.
-11. **Built for millions.** The page never filters, sorts, counts or groups — the server does.
-    Nothing grows without a ceiling.
+11. **Built for millions.** A list never filters, sorts, counts or groups the page it holds: whoever has the
+    rows does — a server, a file, the application's own memory. Nothing grows without a ceiling.
 12. **Use the ecosystem, do not copy it.** web-ui draws, composer opens, criteria is the contract,
     and established libraries do what they do best — caching server state, carrying traces. When a
     piece is missing, it is fixed where it belongs.

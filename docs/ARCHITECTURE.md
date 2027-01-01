@@ -35,12 +35,12 @@ flowchart LR
     cf1["BoundedContext · addDependency · feature / appService / handler"]
     cf2["Feature · ApplicationService · EventHandler<br/>one span and one report per use case"]
     cf3["configureProcess · processContext<br/>ContextStore · Tracer · ErrorReporter"]
-    cf4["Transport · entity() · sincpro-client generate"]
+    cf4["Collections and records · Transport<br/>sincpro-client generate"]
   end
   subgraph wf["@sincpro/web-framework · the web"]
     direction TB
     wf1["useServiceQuery · useServiceCommand · useContextValues"]
-    wf2["EntityList · EntityRecord · RecordField · EntityPicker"]
+    wf2["CollectionList · RecordForm · RecordPicker<br/>EntityList · RecordScreen"]
     wf3["entityView · UserWorkspace · ./telemetry · ./errors"]
   end
   subgraph app["the application"]
@@ -394,13 +394,13 @@ framework does.
 
 An entity moves up a level only when it needs to:
 
-| Level             | What there is                                                                                                                                                                                                                     | Where                               |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| **N0**            | It is in the contract: regenerate and it already has a list, a record, a picker, ⌘K and commands, drawn from its meta                                                                                                             | Nothing, not even a folder          |
-| **N1 — present**  | How it looks: its row, card, option; the control of a field, typed by entity and field                                                                                                                                            | `components/<aggregate>/` (its kit) |
-| **N2 — insert**   | A block, actions and links another bounded context adds to its record (`recordPoint(entity).add`), or a piece for a place an application opens (`extensionPoint`), `{ before \| after: id }` ([extension](extension.md))          | `entrypoints/<face>/` of who adds   |
-| **N3 — new view** | A view built with the framework's parts (`RecordScreen.*`, `EntityList.*`, `useScreenRecord`) or its blocks (`useRecordScreen`, `RecordField`, the lines editor, `useRecord`), which keep the draft, the preview and the commands | `entrypoints/<face>/<screen>/`      |
-| **N4 — replace**  | A screen written whole over services and hooks                                                                                                                                                                                    | `entrypoints/<face>/<screen>/`      |
+| Level             | What there is                                                                                                                                                                                                                         | Where                               |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| **N0**            | It is in the contract: regenerate and it already has a list, a record, a picker, ⌘K and commands, drawn from its meta                                                                                                                 | Nothing, not even a folder          |
+| **N1 — present**  | How it looks: its row, card, option; the control of a field, typed by entity and field                                                                                                                                                | `components/<aggregate>/` (its kit) |
+| **N2 — insert**   | A block, actions and links another bounded context adds to its record (`recordPoint(entity).add`), or a piece for a place an application opens (`extensionPoint`), `{ before \| after: id }` ([extension](extension.md))              | `entrypoints/<face>/` of who adds   |
+| **N3 — new view** | A view built with the framework's parts (`RecordScreen.*`, `CollectionList.*`, `useScreenRecord`) or its blocks (`useRecordScreen`, `RecordField`, the lines editor, `useRecord`), which keep the draft, the preview and the commands | `entrypoints/<face>/<screen>/`      |
+| **N4 — replace**  | A screen written whole over services and hooks                                                                                                                                                                                        | `entrypoints/<face>/<screen>/`      |
 
 To draw a piece of an entity, the search goes, in order: the entity, its bounded context's
 `components/`, `common/components`, the framework's default by the meta.
@@ -441,7 +441,7 @@ own record needs is embedded there, by the door (`react.ts`).
 catalog a face orders by hand, or that a tenant configures, says more than a place: a host's
 contract is a type (`common/components/hosts/<host>.ts`: `{ id, View, can? }` and what the host
 hands every piece; a dashboard's period is the `Dashboard` root's — its pieces read over it with
-`useBoardListing` —, in the window's `params` when it must survive a reload, never in a context a
+`useBoardCollection` —, in the window's `params` when it must survive a reload, never in a context a
 face declares); each bounded context exports its contributions by its face's door
 (`entrypoints/<face>/hosts/<host>/`); the face places and orders them (`entrypoints/<face>/hosts/
 <host>.tsx`) — it is the composition root, so a new context's piece is one line there. A record's
@@ -491,7 +491,7 @@ view. Module Federation only if third-party extensions are someday installed at 
 
 | The framework                                                                                                             | The application                                     |
 | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `Transport` and its implementations; `entity()`; meta and discovery                                                       | Its `common/infrastructure`: base, headers, session |
+| `Transport` and its implementations; `defineCollection`, `defineRecord`, `defineEntity`; structures                       | Its `common/infrastructure`: base, headers, session |
 | `Feature` and `ApplicationService` with interceptors; its entity Features                                                 | Its Features and ApplicationServices                |
 | The context levels; the cache under the hooks and the change feed; each root's state                                      | Which bounded contexts each application loads       |
 | Telemetry and errors: the seam, the adapters, the support code                                                            | DSN, Collector, sampling, source maps               |
@@ -500,29 +500,7 @@ view. Module Federation only if third-party extensions are someday installed at 
 | The generator (`sincpro-client generate`, from @sincpro/client-framework) and the scaffolding (`new domain/feature/view`) | `make client`, `make verify-client`                 |
 | The import rule preset for `make doctor`                                                                                  | Running it in its CI                                |
 
-## 13. What already exists and where it lands
-
-| Today (1.1.0)                                                                                | In this architecture                                                                                    |
-| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `Transport`, `restTransport`, `memoryTransport`                                              | Adapters — they stay                                                                                    |
-| `cachedOperations` (was `cachedTransport`)                                                   | It stays: the cache under the hooks, one per product (#102), keyed by operation                         |
-| `entity()` for a model, `records()` over the contract's operations, `targeted`               | It stays; the generated entity is each bounded context's adapter                                        |
-| Meta from the contract (`metasOf`), `relationFieldOf`, `entityFor`, texts                    | They stay; no definition is read at runtime                                                             |
-| `useListing`, `useRecord`, `useCommand`, `useLookup`, `useHistory`, `useGroups`, `usePivot`… | Their logic moves to the framework's Features; the hooks stay as the UI's entrypoint, with the same API |
-| `EntityList`, `EntityRecord`, `RecordField`, pickers, lines, `CommandButton`, `presented`    | Components: N0 and N1; `presented` grows into the kit                                                   |
-| `UserWorkspace`, `entityView`, `listView`, `screenView`, skin                                | The backoffice shell; it receives bounded contexts                                                      |
-| `GlobalContext`                                                                              | App level                                                                                               |
-| `ListScopeProvider`, `RecordOpeningProvider`                                                 | Window level                                                                                            |
-| `sincpro-client generate`                                                                    | `generated/` per bounded context, plus the scaffolding                                                  |
-| Drafts, preview, conflict, `newEntityId` (UUID v7), copy table                               | They stay                                                                                               |
-| Time zone: `installTimeZone`, `wallTimeOf`, `instantOf`, `dayOf`                             | @sincpro/client-framework's (every platform needs them); `GlobalContext timeZone` installs it there     |
-| `make doctor`                                                                                | Plus the preset for applications                                                                        |
-
-**The framework inside** keeps its published entries (`.`, `./core`, `./codegen`) and adds: the
-services and the interceptors (no React), and two entries that nothing else imports — telemetry
-and error reporting — as the generator is today.
-
-## 14. What is not done
+## 13. What is not done
 
 - A UI event bus in the style of mobile: refreshing across windows is the cache's invalidation,
   and real time is an entrypoint.

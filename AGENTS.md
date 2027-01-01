@@ -25,10 +25,13 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 
 ## The premise — keep it
 
-- **Defaults, never cages.** Each piece works at three levels: declarative (`EntityList`),
-  hooks (`useListing`), loose pieces (criteria, the client's operations, web-ui). A screen must be able to
-  drop any level and keep the one below. Never make a hook depend on a component, or a
-  component the only way to reach some state.
+- **Levels, each used by itself** (`docs/levels.md`). What draws data (4) is HANDED a collection or a record (3)
+  and never looks for who has it; what has a name (5) tells the piece below what it knows, as the properties it
+  already takes. A screen must be able to drop any level and keep the one below. Never make a hook depend on a
+  component, or a component the only way to reach some state; and never one component that does it all: when a
+  piece grows, something in it belongs to another level.
+- **Many are not one.** A collection has pages, a search, groups and the ones chosen; a record has what was typed,
+  what is missing and how it is stored. A piece takes one of the two, or both apart (`collection` and `record`).
 - **The backend keeps the rules.** Read what it publishes — `Meta`, form hints, `Preview`,
   `Problem` — and draw it. Never re-implement a rule here, and never invent a contract the
   server does not have (comments, permissions, actions: ask for them in the backend first).
@@ -46,7 +49,7 @@ Each domain is laid out as an application's bounded context is, and as `@sincpro
 words, contexts), `services/` (hooks that stand by themselves), `components/` (what draws) and `entrypoints/`
 (its door). A domain has only the layers it needs. What it offers to an application is in
 `entrypoints/index.ts`; what only the other domains take, in `entrypoints/internal.ts` — exports only, never
-logic. A compound piece (`components/entityList/`, `components/recordScreen/`) keeps what is only its own
+logic. A compound piece (`components/collectionList/`, `components/recordScreen/`) keeps what is only its own
 together, a file each by what it does, its hooks included.
 
 | Folder                       | What                                                                                             | Level |
@@ -54,16 +57,17 @@ together, a file each by what it does, its hooks included.
 | `src/domains/common/`        | The words (`frameworkCopy`), a tree of parts (`part`, `resolveParts`), `Isolated`, `Refused`     | —     |
 | `src/domains/device/`        | The browser as the client's device: a download, a notice, a preference, the network              | 2     |
 | `src/domains/observability/` | What happened and what broke, sent from a browser and from a server: optional entries            | 2     |
-| `src/domains/fields/`        | A value: `ValueControl`, files, rich text, a choice's tag, how an entity looks (`presented`)     | 3     |
-| `src/domains/relations/`     | Another record: `EntityPicker`, `EntityTags`, `RelationPicker`, where it opens                   | 3     |
-| `src/domains/actions/`       | What may be done: `Action`, `defineAction`, `CommandButton`, `ServiceButton`, what one asks      | 3     |
-| `src/domains/records/`       | One record: `RecordField`, its facts, its lines, its lists, its lifecycle, its conversation      | 3     |
-| `src/domains/lists/`         | Many: `EntityList`, `EntitySearchBar`, columns, groups, saved views, the export                  | 4     |
+| `src/domains/fields/`        | A value: `ValueControl`, files, rich text, a choice's tag, how a datum looks (`presented`)       | 4     |
+| `src/domains/relations/`     | One chosen among many: `RecordPicker`, `RecordTags`, `RelationPicker`, where it opens            | 4     |
+| `src/domains/actions/`       | What may be done: `Action`, `CommandButton`, `ServiceButton`, what one asks                      | 4     |
+| `src/domains/records/`       | One: `RecordForm`, `RecordField`, `Wizard`, its facts, its lines, its lists, its lifecycle       | 4     |
+| `src/domains/collections/`   | Many: `CollectionList`, `CollectionSearchBar`, columns, groups, saved views, the export          | 4     |
 | `src/domains/boards/`        | A dashboard: `Dashboard`, one period over every tile                                             | 4     |
 | `src/domains/interactions/`  | A process of the server, shared: `InteractionScreen`                                             | 4     |
-| `src/domains/views/`         | Where a screen is drawn: a view of the workspace or a page; a record in one of its views         | 4     |
-| `src/domains/screens/`       | `RecordScreen`, `ListScreen`, `AggregatesScreen` and their parts                                 | 4     |
-| `src/domains/workspace/`     | `UserWorkspace`, `entityView`, `listView`, `screenView`, `ApplicationModule`, ⌘K                 | 5     |
+| `src/domains/entities/`      | What has a name: `EntityList`, `EntityPicker`, `EntityTags`, `defineAction`, where one opens     | 5     |
+| `src/domains/views/`         | Where a screen is drawn: a view of the workspace or a page; a record in one of its views         | 5     |
+| `src/domains/screens/`       | `RecordScreen`, `ListScreen`, `AggregatesScreen` and their parts                                 | 5     |
+| `src/domains/workspace/`     | `UserWorkspace`, `entityView`, `listView`, `screenView`, `ApplicationModule`, ⌘K                 | 6     |
 | `src/domains/testing/`       | An application's browser tests: people, records by the words on screen                           | —     |
 | `src/entrypoints/`           | The package's entries: the whole, `records`, `views`, `workspace`, and the optional ones         | —     |
 | `stories/`                   | The use cases, one scenario per story, with `play`, over the package's public entry              | —     |
@@ -85,8 +89,10 @@ together, a file each by what it does, its hooks included.
   their `entrypoints/`; inside one, no layer knows one that stands on it. Two that need each other share
   something below both: find it, and put it there. A piece that opens one from further on — a picker's chooser
   is a whole list — loads it when it is drawn (web-ui's `lazyComponent`), and the test names it.
-- **A door brings its level and the ones below** (the same test): `/records` loads no list, no view and no
-  workspace, and `/views` no workspace.
+- **What draws data knows no entity and no workspace** (the same test): the domains of level 4 import neither
+  `defineEntity`, `EntityList` nor composer. Who a name stands for is asked in one place, `relations/services/target.ts`.
+- **A door brings its level and the ones below** (the same test): `/records` loads no entity's screen, no view and
+  no workspace, and `/views` no workspace.
 - **An assertion never silences the compiler** (eslint, in `src/`): no `as unknown as` — type what is
   built, or say in an `eslint-disable` why it cannot be. A type is imported and re-exported as one
   (`import type {…}`): with `verbatimModuleSyntax`, `import { type X }` still loads the module.
@@ -139,7 +145,7 @@ together, a file each by what it does, its hooks included.
 
 - **web-ui's `Record.*` and `List.*` are slot trees.** A slot wrapped in a component of ours is
   not found. That is why `factsOf`/`columnsOf` return PROPS, and why a part of `RecordScreen`
-  that becomes a slot — and of `EntityList` — is a MARK the root resolves (`common/services/parts.tsx`), never
+  that becomes a slot — and of `CollectionList` — is a MARK the root resolves (`common/services/parts.tsx`), never
   a component that draws it; do not «simplify» either into wrapper components.
 - **An `<Action>` is NOT a part: it registers.** It is a real component — wrapped, with hooks,
   under a condition — rendered in a hidden host under its scope's context, where it registers its
@@ -174,7 +180,7 @@ together, a file each by what it does, its hooks included.
   350 ms after the page went quiet and let three failing plays pass — that is why it is gone.)
 - **Typed criteria refuse unknown fields at compile time**, which is right for code and wrong
   for a reading that came from a URL or a saved filter: those are read untyped.
-- **`EntityList` keeps `cells` and `editable` stable by itself** (by their fields): a screen
+- **`CollectionList` keeps `cells` and `editable` stable by itself** (by their fields): a screen
   writes them inline, closing over state. A new prop with functions does the same — never «memoise
   it» in its doc.
 - **Nothing that asks in a popover or a window opens the workspace's chooser**: wrap it in
@@ -188,17 +194,17 @@ together, a file each by what it does, its hooks included.
 - **A chip of the bar is read by its `title`** (web-ui 2.14): it is drawn in parts —
   `campo · comparación · valor` —, so «Cliente: Globex Bolivia» is no element's text. And
   Backspace on the empty bar MARKS the last chip; a second one removes it.
-- **The ways OUT of a record's state are said once, with its entity** (`presented(entity, { exits })`),
+- **The ways OUT of a record's state are said once, with how it looks** (`presented(of, { exits })`),
   and never its stages: the list's figures, the bar, `NextStage` and `NextStageTag` read it through
   `wayOf`, and a stage the backend adds appears by itself. A screen does not list the stages, nor
   counts them one by one: `useStages` is ONE grouped question. What the next stage
   asks for is read over what is typed; which stage it is and what comes later, over the STORED
   record — else a field leaves «Further on» under the hand that types it.
-- **How a record LOOKS is declared with `presented(entity, { option, row, card })`**
-  (`fields/infrastructure/presentation.ts`), not in `entity()`: the client cannot name a React node. Each size
-  answers web-ui's PROPS for it, merged over the default (`over`) — a place that draws a record
-  of an entity reads `presentationOf(entity)` and applies it, or it is not «everywhere».
-- **A part's look is its record's** (`presented(issues, { parts: { runs: { tones, columns } } })`):
+- **How a record LOOKS is declared with `presented(of, { option, row, card })`**
+  (`fields/domain/look.ts`), of a collection, a record or an entity — never in `defineCollection` nor
+  `defineEntity`: the client cannot name a React node. Each size answers web-ui's PROPS for it, merged over the
+  default (`over`) — a place that draws one reads `lookOf(of)` and applies it, or it is not «everywhere».
+- **A part's look is its record's** (`presented(issueEntity, { parts: { runs: { tones, columns } } })`):
   a part has no entity, and declaring one only for its colours turns the relation into a
   `RelatedList` that asks for a route the part does not have. A place that draws a record's parts
   reads `usePartLook` — `RecordLines`, the lines editor and `RecordField`'s read-only page do.
@@ -245,7 +251,7 @@ together, a file each by what it does, its hooks included.
   in the page (`within(document.body)`), never in the story's canvas.
 - **Nothing of the workspace opens from inside a web-ui `Dialog`.** React Aria makes everything
   outside a modal dialog inert (`ariaHideOutside`, a focus scope), so a composer modal opened from
-  it — a chooser, «Buscar más…» — cannot be used. That is why `EntitySearchBar` hands the
+  it — a chooser, «Buscar más…» — cannot be used. That is why `CollectionSearchBar` hands the
   workspace's browser to the bar and not to the builder (story 66).
 - **A to-one relation's key column is handed to web-ui's bar without «like»** (`modelOf`).
   sincpro_framework's `identified_by` is the foreign key, a text that takes `like`; web-ui 2.7
@@ -269,7 +275,7 @@ together, a file each by what it does, its hooks included.
   option by name.
 - **A pivot is folded by the SERVER** (`usePivot`: grouped by both axes, and by the columns
   alone), handed to web-ui as `folded`. Never web-ui's `spec`: it folds the rows IN HAND.
-- **Order is a list** (`listing.order: Sort[]`, `orderBy(one | many | null)`), and so is web-ui's
+- **Order is a list** (`collection.order: Sort[]`, `orderBy(one | many | null)`), and so is web-ui's
   (1.7: `sort: SortState[]`): the builder, ⇧-click on a header and the sort menu all write the
   same list, whole. A play holds ⇧ with ONE `userEvent.setup()` session — separate calls do not
   share the keyboard.
@@ -280,7 +286,7 @@ together, a file each by what it does, its hooks included.
   `RecordOpening` (given by `entityView`): inside a workspace «Buscar más…» is `api.pick` and the
   chosen opens there — never web-ui's `Dialog` — unless the screen passes `onOpen` /
   `onBrowseAll`. Their chooser CARRIES the cut (`chooserRef(query, scope, archived)` →
-  `ListScopeProvider` → `useListing`): a chooser that offers what the picker excludes is a bug.
+  `ListScopeProvider` → `useCollection`): a chooser that offers what the picker excludes is a bug.
   The cut is the two parts of a criteria a scope says — its `selection` and its `archived`
   (`chooserScopeOf`) —, so a picker over a trash or an «every record» list offers what it lists. Inside a line the
   lines editor gives an opening without `choose`; `ownChooser` asks for the built-in one.
@@ -297,7 +303,7 @@ together, a file each by what it does, its hooks included.
 - **The composer has no look of its own to rely on** (1.0): it ships a minimal one. What reads as
   web-ui comes from `webUiSkin`; a new composer part to dress goes there, never as CSS overrides
   of `sc-*` classes.
-- **web-ui's `List` swaps its body for a skeleton while `state.loading`.** `EntityList` says
+- **web-ui's `List` swaps its body for a skeleton while `state.loading`.** `CollectionList` says
   `loading` only on the FIRST reading: refining keeps the rows on screen until the server
   answers. Passing every reading's status made the rows vanish under the pointer, and a play
   that clicked one failed on a slower CI only.
@@ -357,7 +363,7 @@ together, a file each by what it does, its hooks included.
   by `edit.key`, never by the record's id — a person may be typing it. After the screen did
   something, `reading.refresh()`; `reload()` in a conflict drops what was typed (story 127).
 - **A timer asks with what is known when it ends, never with the render that armed it**
-  (`ListingSession`'s typing pause). The pause armed before the model arrived used to ask with a refine
+  (`CollectionSession`'s typing pause). The pause armed before the model arrived used to ask with a refine
   that had no model — unfiltered — after the right question had gone out: on a slow network the list
   ignored what was typed. Story `09 · EscribirAntesDeQueLlegueElModelo` pins the timing.
 - **A one2many is a block: `FormSection title`, never a web-ui `Field`.** Every control inside a
@@ -368,7 +374,7 @@ together, a file each by what it does, its hooks included.
 - **Where a line is written is ONE decision, `addingOf`**: the table when every column a person
   writes fits a cell and nothing required has none, the dialog otherwise — never force «inline». A
   many2one fits only when its entity is declared, and it resolves by the entity's `aggregate` or its
-  meta already read: declare `aggregate` in `entity()` or preload the meta, or the line falls to the
+  meta already read: declare `aggregate` in `defineEntity` or preload the meta, or the line falls to the
   dialog.
 - **A field of a form is drawn by ONE function, `fieldByKind`** (`records/components/recordField/`), over what
   holds it (`FieldsHolder`): a record's form and a line's dialog. What only a record has — its
@@ -379,7 +385,7 @@ together, a file each by what it does, its hooks included.
 - **What a handler reads of the last draw goes through `useLatest`**, never a ref written in the middle
   of a draw; **what writes a list it does not hold uses `useLatestWriter`**: a callback runs seconds
   after its draw («Undo»), and two writes of one gesture start from the same draw without it.
-- **A root reads its tree in ONE pure function** (`readRecordScreen`, `readEntityList`, a file `written.tsx`
+- **A root reads its tree in ONE pure function** (`readRecordScreen`, `readCollectionList`, a file `written.tsx`
   beside its parts), and a tree that writes nothing once its conditions are read is the default. Reading
   `children === undefined` for «nothing written» left a blank record where the only part was
   `{sendsMail && …}`.
@@ -389,7 +395,7 @@ together, a file each by what it does, its hooks included.
   `controlFor`). A widget an application registers is drawn with `as`: never a registry of
   strings here. A hand-written model says it with the field's own options:
   `field.text({ widget: "textarea" })` (story 49).
-- **Every level has its way in** (`RecordField as` / `lines` / `list`, `EntityList cells` /
+- **Every level has its way in** (`RecordField as` / `lines` / `list`, `CollectionList cells` /
   `faces`, `RecordLinesEditor look`): a new default piece ships with the prop that replaces it.
   A screen's face goes in as web-ui's `List.Present` written straight into `List` — a slot.
 - **A `datetime` is an instant; a `date` is a day.** The instant is read and typed on the wall
@@ -398,19 +404,18 @@ together, a file each by what it does, its hooks included.
   @sincpro/client-framework's — every platform needs them — imported from there and never
   re-exported here; `GlobalContext timeZone` installs the zone THERE. A test that installs a
   zone puts it back (`afterEach(() => installTimeZone(undefined))`).
-- **A custom record view passes `resource` to `useRecord`, not `resource.id`**: a new record
+- **A custom record view passes `openedBy(resource)` to `useRecord`, not `resource.id`**: a new record
   opened with `newRef(values)` («Agregar» on a one2many) starts with those values only that way.
 - **`useHistory`, not `useActivity`**: web-ui already exports `useActivity` (the panel's open
   state). Do not shadow a name of the stack.
-- **No screen names a route.** A screen calls an entity's operation (`entity.operations.edit`,
-  `commands.send`); the record's key goes in the field its operation's `targets` name
-  (`targeted`, `callFor`), and what else the operation needs comes from the record on screen
+- **No screen names a route, and no piece asks who answers.** A screen runs what a record or a collection defines
+  (`record.save`, `record.commands.send`): a function of the application, or an operation; then the record's key goes in the field its operation's `targets` name
+  (`targeted`, `runOnRecord`), and what else the operation needs comes from the record on screen
   (`withTargetsOf`). Where it travels — a path, a query, JSON-RPC params — is the wire adapter's
   (`restOperations`), never a hand-built path.
-- **A generated entity's Commands are checked only when no type argument is written.** Its
-  operations carry their input and answer (`Operation<I, O>`); `useCommand(issues, "send")` infers
-  the operations and the name. `useCommand<Issue, Answer>(…)` falls back to the loose default
-  (TypeScript never infers part of a list), so a screen that wants the check writes none.
+- **A command is a value, never its name**: `useRecordCommand(record, record.commands.send)` takes its input and
+  its answer from it, and one that is not there does not compile. Written type arguments turn the check off
+  (TypeScript never infers part of a list).
 - **A Command executed on a gesture is `useServiceCommand`; a Command that reads is
   `useServiceQuery`.** Both take the bounded context and the Command, never a function around it:
   `useServiceCommand(boundedContext, CommandX)` then `execute(new CommandX(…))` — the class types
@@ -455,8 +460,7 @@ together, a file each by what it does, its hooks included.
   the lines editor did (`{ [key]: id, [relation]: chosen }`) and the record went INTO the key.
   Its name is asked once by key (`useNameOf`) — in a table too: a column that holds a key reads
   its record's name (`columns.tsx`), the page's keys in one request per entity.
-- **A list under a record takes the record's key beside its criteria** (a listing's `params`,
-  `readPage(…, { input })`): its search names another model in its `targets`, so it is never
+- **A list under a record takes the record's key beside its criteria** (`useCollection(…, { params })`): its search names another model in its `targets`, so it is never
   searched alone — no name book, no ⌘K, no chooser of several without the key.
 - **The cache keeps only what a write can make old**: a Query of an entity. A Query of none
   (`/me`, the context's own) and an answer of bytes (an export) pass through.
@@ -485,9 +489,9 @@ together, a file each by what it does, its hooks included.
   `locale` — without them an instant is written on the host's clock, and a server and a browser
   in different zones draw different HTML. `useRecord` skips the server's read by the question it
   asked, never by «the first effect».
-- **The meta store tells nobody when it is filled.** `ListingSession` fills it when an answer lands, just
+- **The meta store tells nobody when it is filled.** `CollectionSession` fills it when an answer lands, just
   before its list is drawn again, so what the same component reads from it is of that answer; a
-  component that draws no listing keeps what it read until something else renders it.
+  component that draws no collection keeps what it read until something else renders it.
 
 - **A file reaches the backend through the APPLICATION's Command** (`GlobalContext uploads`):
   sincpro_framework takes no file inside a Command and publishes no route that says which one

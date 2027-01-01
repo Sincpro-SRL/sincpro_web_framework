@@ -1,150 +1,151 @@
 # The levels, from a button to a product
 
-A screen is built from below: components, a use case, a record, a whole view, a module, a product.
-**Each level is the one below, already put together**, so an application starts at the highest one
-that solves its screen and goes down only in the part that asks for it. What each level adds and
-which architecture it follows — ports and adapters, commands apart from queries, MVVM, plug-ins —
-is client-framework's page,
-[The levels](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/levels.md);
-this one is how they are built on the web. New here? [One level at a time, from zero](one-level-at-a-time.md).
+A screen is built from below: a datum, a component, a use case, many data or one, how they are drawn, a name,
+a module, a product. **Each level is the one below, already put together, and is used by itself**: an
+application starts at the highest one that solves its screen and goes down only in the part that asks for it.
+What each level adds and which architecture it follows is client-framework's page,
+[The levels](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/levels.md); this one is how
+they are built on the web. New here? [One level at a time, from zero](one-level-at-a-time.md).
 
 ## The problem
 
-A shop charges a due from its own button. Later it wants the due's form, a list of them, a place in
-the menu, and the same button inside all of it. Taken from a platform that draws screens from a
-model, the form is quick and the button does not fit. Written by hand, the button fits and each
-screen solves again the draft, the conflict and the refusal.
+A shop lists the lines of a journal entry. In one screen they are three rows it already has; in another, two
+thousand a server answers by pages; in a third they belong to an entity with a menu, a search and a record's
+screen. Taken from a platform that draws screens from a model, the third is quick and the first is impossible:
+there is no model of three rows. Written by hand, the first is quick and the third is written again every time.
 
 ## The engineering concept
 
 Composition in two directions:
 
-- **Vertical**: a piece is made of pieces of the level below — a button, a field that knows its
-  record, a record's screen, a module, a product.
-- **Horizontal**: a screen is made of what several areas give — the payment's own data, the dues it
-  covers, its journal entry — and none of them imports the other.
+- **Vertical**: a piece is made of pieces of the level below. The list of an entity is the list of a
+  collection, told what the entity knows of itself.
+- **Horizontal**: a screen is made of what several areas give — the payment's own data, the dues it covers, its
+  journal entry — and none of them imports the other.
+
+And one rule that holds both up, [dependency inversion](https://en.wikipedia.org/wiki/Dependency_inversion_principle):
+what draws data is **handed** them, with everything that can be asked of them. It never goes and finds who has
+them.
 
 ## How the industry solves it, and the alternatives
 
 | Approach                              | How                                                 | Trade-off                                                                       |
 | ------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
 | A component library                   | Everything about data is the application's          | Free to draw; drafts, conflicts and refusals are written per screen             |
-| Screens declared over a model         | The platform draws the form and the list            | Fast while it foresees the screen; what it does not is another way of working   |
+| Screens declared over a model         | The platform draws the form and the list            | Fast while it foresees the screen; data with no model have no screen            |
 | A headless library per concern        | A query, a form and a table, each its own           | Free to draw; the application joins three ideas of what a record is             |
 | Sincpro: levels made of public pieces | Take the whole screen, one part of it, or its state | Each piece has to be made openable, and each level is checked to work by itself |
 
 ## How Sincpro does it, and why
 
-| Level          | Here                                                                                                                         | It is given                             |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| 1 · Components | [`@sincpro/web-ui`](https://github.com/Sincpro-SRL/sincpro_web_ui): `Button`, `Field`, `List`, `Record`                      | properties                              |
-| 2 · Use cases  | `useServiceCommand`, `useServiceQuery`                                                                                       | a method of the client, or one's own    |
-| 3 · Records    | `useRecord`, `useListing` (the state), `RecordField`, `EntityPicker`, `Action` (the drawing)                                 | an entity                               |
-| 4 · Views      | `RecordScreen`, `EntityList` and their parts, `Dashboard`, `InteractionScreen`, `AggregatesScreen`, or a screen of one's own | an entity, a process, or nothing        |
-| 5 · Modules    | `ApplicationModule`, `defineView`, `defineAction`, `recordPoint`, `extensionPoint`; `UserWorkspace`: windows, menu, search   | views, entities, what it adds to others |
-| 6 · Product    | `GlobalContext`, the modules it mounts, and the application's own router when it has one                                     | modules                                 |
+| Level                       | Here                                                                                                                                | It is given                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 0 · Structure               | `defineMeta`, `RecordOf`, `presented`: what a datum is, and how it looks                                                            | fields — or nothing: it is read off the data  |
+| 1 · Components              | [`@sincpro/web-ui`](https://github.com/Sincpro-SRL/sincpro_web_ui): `Button`, `Field`, `List`, `Record`                             | properties                                    |
+| 2 · Use cases               | `useServiceCommand`, `useServiceQuery`                                                                                              | a method of the client, or one's own          |
+| 3 · Collections and records | `useCollection`, `useRecord`: **many** data, or **one**, with everything that can be done with them                                 | rows, an object, a file, a use case, a server |
+| 4 · Data components         | [`CollectionList`](collections.md), [`RecordForm`, `RecordField`](records.md), `RecordPicker`, `RecordLines`, `Wizard`, `Dashboard` | a collection or a record                      |
+| 5 · Entities                | [`EntityList`, `EntityPicker`, `RecordScreen`, `AggregatesScreen`](entities.md): what has a name, drawn with nothing written        | an entity                                     |
+| 6 · Modules                 | `ApplicationModule`, `defineView`, `defineAction`, `recordPoint`, `extensionPoint`; `UserWorkspace`: windows, menu, search          | views, entities, what it adds to others       |
+| 7 · Product                 | `GlobalContext`, the modules it mounts, and the application's own router when it has one                                            | modules                                       |
 
-- **The highest level that solves it, first.** `<RecordScreen entity={dues} />` is the whole screen.
-  One of its parts written replaces that part; the rest stays.
-- **Going down keeps what there was.** `useRecord` is the state `RecordScreen` draws, so a record
+- **A collection is not a record.** Many data have pages, a search, groups and the ones chosen; one datum has
+  what was typed, what is missing and how it is stored. Each has its own state and its own gestures, and
+  neither holds the other.
+- **No level asks where the data come from.** `useCollection(rows)`, `useCollection(defineCollection({ search }))`
+  and `useCollection(dueEntity.collection)` are the same `Collection`, and the same `CollectionList` draws the
+  three.
+- **Data components know no entity and no workspace.** They are handed what they draw and they say what
+  happened (`onOpen`, `onSaved`): `tests/architecture.test.ts` refuses one that looks for a name or a window.
+- **An entity adds a name, never another way of reading.** `EntityList` is `CollectionList` told who answers
+  for one row, how one looks and where each opens, as the props it already takes: whatever it says by itself
+  the screen may say.
+- **The highest level that solves it, first.** `<RecordScreen entity={dueEntity} />` is the whole screen. One of
+  its parts written replaces that part; the rest stays.
+- **Going down keeps what there was.** `useRecord` is the state `RecordScreen` and `RecordForm` draw, so a record
   drawn by hand has the same draft, the same conflict and the same use cases.
-- **A view needs no entity.** A calculator, a till, a board or the settings of a printer is a
-  `screenView`: it opens, is searched and is composed as any other.
-- **A name that is not there does not compile.** A field is one of the record's
-  (`FieldName<Due>`), an action's command is the operation itself, and what a screen asks by itself
-  only reads.
-- **Horizontal composition goes one way.** Who adds knows the place; the place knows nobody: a block,
-  an action or a whole view of another module's record ([extension](extension.md)). When several areas take part in one process, an
-  `ApplicationService` coordinates it, never the screen.
+- **A view needs no entity.** A calculator, a till, a board or the settings of a printer is a `screenView`: it
+  opens, is searched and is composed as any other.
+- **A name that is not there does not compile.** A field is one of the record's (`FieldName<Due>`), a command is
+  the value itself, and what a screen asks by itself only reads.
+- **Horizontal composition goes one way.** Who adds knows the place; the place knows nobody: a block, an action
+  or a whole view of another module's record ([extension](extension.md)). When several areas take part in one
+  process, an `ApplicationService` coordinates it, never the screen.
 
 ```mermaid
-flowchart LR
-  subgraph own [the due's module]
-    S["DueSummary · 1"] --> C["ChargeDue · 2"]
-    C --> F["DueForm · 3"]
-    C --> R["DueScreen · 4"]
-    R --> M["payments · 5"]
+flowchart BT
+  subgraph data [what there is]
+    R["rows in hand"]
+    F["a file"]
+    U["a use case · 2"]
+    S["a server's operation"]
   end
-  A["accounting · 5"] -- "adds the journal entry" --> R
-  M --> P["the product · 6"]
-  A --> P
+  R & F & U & S --> C["a collection · 3"]
+  R & F & U & S --> O["a record · 3"]
+  C --> L["CollectionList · 4"]
+  O --> G["RecordForm · 4"]
+  C & O -- "with a name" --> E["an entity · 5"]
+  L --> EL["EntityList · 5"]
+  G --> RS["RecordScreen · 5"]
+  E --> EL & RS
+  EL & RS --> M["a module · 6"] --> P["the product · 7"]
 ```
 
 ## Executable example
 
-The same due at each level. Every piece uses the one before it, unchanged:
+The same dues at each level. Every piece uses the one before it, unchanged:
 
 ```tsx runnable
 import assert from "node:assert/strict";
 import {
-  AnsweredByServer,
-  apiOf,
   BoundedContext,
-  boundedContextOperations,
-  entity,
-  records,
-  operation,
-  type OperationTransport,
+  Command,
+  defineCollection,
+  defineEntity,
+  defineMeta,
+  defineRecord,
+  field,
+  Query,
+  type RecordOf,
+  type RowsAnswer,
+  servicesWith,
 } from "@sincpro/client-framework";
+import type { Criteria } from "@sincpro/criteria";
+import { answer } from "@sincpro/criteria/engine";
 import { Block, Button } from "@sincpro/web-ui";
 import {
   type ApplicationModule,
+  type Collection,
+  CollectionList,
+  EntityList,
   entityView,
   RecordField,
   RecordScreen,
+  useCollection,
   useRecord,
   useScreenRecord,
   useServiceCommand,
 } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 
-type Due = { id: string; concept: string; pending: number; due_date: string };
-
-// What the generator writes from the contract, and the two lines of its bounded context
-const operations = {
-  QueryDue: operation<{ id: string }, Due>({
-    identity: "payments.QueryDue",
-    role: "get",
-    query: true,
-    entities: ["Due"],
-    targets: { Due: "id" },
-  }),
-  QueryDues: operation<{ criteria?: unknown } | undefined, { dues: Due[] }>({
-    identity: "payments.QueryDues",
-    role: "search",
-    query: true,
-    entities: ["Due"],
-    targets: {},
-  }),
-  CommandEditDue: operation<{ id: string; values: Partial<Due> }, Due>({
-    identity: "payments.CommandEditDue",
-    role: "edit",
-    query: false,
-    entities: ["Due"],
-    targets: { Due: "id" },
-  }),
-  CommandChargeDue: operation<{ due_id: string }, { receipt: string }>({
-    identity: "payments.CommandChargeDue",
-    role: "command",
-    query: false,
-    entities: ["Due"],
-    targets: { Due: "due_id" },
-  }),
-};
-const dues = records(entity<Due>("payments:due", { model: "Due" }), {
-  search: operations.QueryDues,
-  get: operations.QueryDue,
-  edit: operations.CommandEditDue,
-  commands: { charge: operations.CommandChargeDue },
+// Level 0 · what a due is. Its type is read off it
+const dueMeta = defineMeta({
+  identity: "id",
+  display: "concept",
+  name: "Dues",
+  search: ["concept"],
+  fields: {
+    id: field.text({ readonly: true }),
+    concept: field.text({ label: "Concept", required: true }),
+    pending: field.number({ label: "Pending", readonly: true, total: "sum" }),
+    due_date: field.date({ label: "Due" }),
+  },
 });
-const server: OperationTransport = { call: async () => ({ receipt: "R-1" }) as never };
-const paymentsBoundedContext = new BoundedContext<{ server: OperationTransport }>("payments")
-  .addDependency("server", server)
-  .extend(AnsweredByServer.of(operations));
-const paymentsClient = apiOf(
-  { due: { charge: operations.CommandChargeDue } },
-  boundedContextOperations(paymentsBoundedContext),
-);
+type Due = RecordOf<typeof dueMeta>;
+const DUES: readonly Due[] = [
+  { id: "C-09", concept: "September", pending: 0, due_date: "2026-11-30" },
+  { id: "C-10", concept: "October", pending: 60, due_date: "2026-12-31" },
+];
 
 // Level 1 · components: properties and nothing else
 function DueSummary(props: {
@@ -163,66 +164,128 @@ function DueSummary(props: {
   );
 }
 
-// Level 2 · a use case: the button charges
-function ChargeDue({ due }: { due: Due }) {
-  const charge = useServiceCommand(paymentsClient.due.charge);
+// Level 2 · use cases: what is done with them, by the area that knows how
+class QueryDues extends Query<RowsAnswer<Due>> {
+  constructor(readonly asked: Criteria<Due>) {
+    super();
+  }
+}
+class QueryDue extends Query<Due | null> {
+  constructor(readonly id: string) {
+    super();
+  }
+}
+class CommandChargeDue extends Command<Due> {
+  constructor(readonly id: string) {
+    super();
+  }
+}
+type Dependencies = { dues: Map<string, Due> };
+const { Feature } = servicesWith<Dependencies>();
+class SearchDues extends Feature<QueryDues, RowsAnswer<Due>> {
+  async execute({ asked }: QueryDues) {
+    return answer([...this.dues.values()], asked, dueMeta);
+  }
+}
+class ReadDue extends Feature<QueryDue, Due | null> {
+  async execute({ id }: QueryDue) {
+    return this.dues.get(id) ?? null;
+  }
+}
+class ChargeDue extends Feature<CommandChargeDue, Due> {
+  async execute({ id }: CommandChargeDue) {
+    const charged = { ...this.dues.get(id)!, pending: 0 };
+    this.dues.set(id, charged);
+    return charged;
+  }
+}
+const paymentsBoundedContext = new BoundedContext<Dependencies>("payments")
+  .addDependency("dues", new Map(DUES.map((due) => [due.id, due])))
+  .feature(QueryDues, SearchDues)
+  .feature(QueryDue, ReadDue)
+  .feature(CommandChargeDue, ChargeDue);
+
+function ChargeButton({ due }: { due: Due }) {
+  const charge = useServiceCommand(paymentsBoundedContext, CommandChargeDue);
   return (
     <DueSummary
       concept={due.concept}
       pending={due.pending}
       busy={charge.busy}
-      onCharge={() => void charge.execute({ due_id: due.id })}
+      onCharge={() => void charge.execute(new CommandChargeDue(due.id))}
     />
   );
 }
 
-// Level 3 · a record: read, edited and stored; the drawing is one's own
-function DueForm({ id }: { id: string }) {
-  const due = useRecord(dues, id);
-  if (due.status !== "ready") return null;
-  return (
-    <>
-      <ChargeDue due={due.record} />
-      <RecordField record={due} name="due_date" />
-      <Button onClick={() => void due.edit.save()}>Save</Button>
-    </>
-  );
+// Level 3 · many dues, and one: who answers for each thing of them
+const dues = defineCollection({
+  meta: dueMeta,
+  search: (asked, call) => paymentsBoundedContext.execute(new QueryDues(asked), call),
+});
+const due = defineRecord({
+  meta: dueMeta,
+  get: (id, call) => paymentsBoundedContext.execute(new QueryDue(id), call),
+  commands: {
+    charge: ({ id }, _asked, call) =>
+      paymentsBoundedContext.execute(new CommandChargeDue(id), call),
+  },
+});
+
+// Level 4 · a component of the application, handed a collection: it does not know who has it
+function DuesOwed({ collection }: { collection: Collection<Due> }) {
+  return <CollectionList collection={collection} columns={["concept", "pending"]} embedded />;
+}
+const InHand = () => <DuesOwed collection={useCollection(DUES, { meta: dueMeta })} />;
+const Answered = () => <DuesOwed collection={useCollection(dues, { pageSize: 20 })} />;
+function DueDate({ id }: { id: string }) {
+  const one = useRecord(due, id);
+  return <RecordField record={one} name="due_date" />;
 }
 
-// Level 4 · the whole view, already made, with one part of one's own
+// Level 5 · the two with a name: its screens are drawn with nothing written, or one part of them is
+const dueEntity = defineEntity({
+  name: "Due",
+  boundedContext: paymentsBoundedContext,
+  collection: dues,
+  record: due,
+});
 function ChargeOnScreen() {
-  const { record } = useScreenRecord(dues);
-  return <ChargeDue due={record} />;
+  const { record } = useScreenRecord(dueEntity);
+  return <ChargeButton due={record} />;
 }
-function DueScreen() {
-  return (
-    <RecordScreen entity={dues}>
-      <RecordScreen.Rail />
-      <RecordScreen.Paper>
-        <ChargeOnScreen />
-        <RecordScreen.Fields />
-      </RecordScreen.Paper>
-    </RecordScreen>
-  );
-}
+const DueScreen = () => (
+  <RecordScreen entity={dueEntity}>
+    <RecordScreen.Rail />
+    <RecordScreen.Paper>
+      <ChargeOnScreen />
+      <RecordScreen.Fields />
+    </RecordScreen.Paper>
+  </RecordScreen>
+);
 
-// Level 5 · a module: where it is found. Level 6 mounts it: <UserWorkspace modules={[payments]} />
+// Level 6 · a module: where it is found. Level 7 mounts it: <UserWorkspace modules={[payments]} />
 const payments: ApplicationModule = {
   name: "payments",
-  boundedContexts: [paymentsBoundedContext],
-  entities: [dues],
-  views: [entityView(dues, { name: "Dues", record: DueScreen })],
+  entities: [dueEntity],
+  views: [
+    entityView(dueEntity, {
+      name: "Dues",
+      list: ({ api }) => <EntityList entity={dueEntity} api={api} />,
+      record: DueScreen,
+    }),
+  ],
 };
 
-// Levels 1 and 2 need nothing around them: no provider, no workspace
-const due = { id: "C-10", concept: "October", pending: 60, due_date: "2026-12-31" };
-assert.match(renderToString(<ChargeDue due={due} />), /October.*Owes.*60.*Charge/s);
+// Levels 0 to 4 need nothing around them: no provider, no workspace, no name
+assert.match(renderToString(<ChargeButton due={DUES[1]!} />), /October.*Owes.*60.*Charge/s);
+assert.match(renderToString(<InHand />), /September.*October/s);
 assert.equal(payments.views?.[0]?.kind, "due");
-void DueForm;
+void [Answered, DueDate];
 ```
 
-Story `137 · La misma cuota, nivel por nivel` runs it in a browser: one test — the area's rule refuses
-the charge, then lets it through — passes unchanged at levels 2, 3, 4 and 5.
+Story `144 · Un nivel a la vez` runs them in a browser, and `137 · La misma cuota, nivel por nivel` proves that
+going up changes nothing: one test — the area's rule refuses the charge, then lets it through — passes at each
+of them.
 
 ## Reference
 
@@ -230,23 +293,25 @@ the charge, then lets it through — passes unchanged at levels 2, 3, 4 and 5.
 
 | To change…                                | Touch                                                                                            |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| which fields are shown, and in what order | `fields` of `RecordScreen`, `columns` of `EntityList`                                            |
+| which fields are shown, and in what order | `columns` of a list, `fields` of a form                                                          |
 | one field's control                       | `as` of `RecordField`, or `controls` of `RecordScreen.Fields`                                    |
 | every amount, or every date, of it all    | [`FieldControlsProvider`](records.md#a-control-for-a-kind-of-value), once around the application |
+| who has the rows                          | what the collection is defined from; what draws it does not change                               |
 | a section, the bar, the actions           | that part of the screen: what is not written stays                                               |
 | what happens on a save or a command       | the use case: a service of one's own for its operation                                           |
-| the whole drawing                         | `useRecord` or `useListing`, and one's own components                                            |
+| the whole drawing                         | `useRecord` or `useCollection`, and one's own components                                         |
 | a screen of one's own, opened by others   | its parts: [`part` and `resolveParts`](PATTERNS.md#a-screen-of-your-own-by-parts)                |
 | windows, menu and search                  | one's own router: `GlobalContext routes`                                                         |
 
 ### From where each level is imported
 
-| Level | Door                               | It never brings       |
-| ----- | ---------------------------------- | --------------------- |
-| 3     | `@sincpro/web-framework/records`   | a view or a workspace |
-| 4     | `@sincpro/web-framework/views`     | a workspace           |
-| 5     | `@sincpro/web-framework/workspace` | —                     |
-| all   | `@sincpro/web-framework`           | —                     |
+| Level | Door                                                         | It never brings                 |
+| ----- | ------------------------------------------------------------ | ------------------------------- |
+| 0, 3  | `@sincpro/client-framework`, and its `/react` and `/records` | anything drawn                  |
+| 4     | `@sincpro/web-framework/records`                             | an entity's screen, a workspace |
+| 5     | `@sincpro/web-framework/views`                               | a workspace                     |
+| 6     | `@sincpro/web-framework/workspace`                           | —                               |
+| all   | `@sincpro/web-framework`                                     | —                               |
 
 What a built-in screen does, an application does with public pieces: a test holds it, and each name that is
 closed says which public one does the same (`tests/entrypoints/closed.test.ts`).
@@ -256,7 +321,7 @@ closed says which public one does the same (`tests/entrypoints/closed.test.ts`).
 ```tsx
 useServiceQuery(paymentsClient.due.charge, { due_id });       // it writes
 <RecordField record={due} name="due_dat" />                   // the record has no such field
-<Action id="charge" label="Charge" command="chrge" />         // a command is the operation, not its name
+<Action id="charge" label="Charge" command="charge" />        // a command is the value, not its name
 ```
 
 `FieldName<Due>` is the type of a field's name: the record's own fields, and the parts of a value it

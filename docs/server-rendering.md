@@ -3,8 +3,8 @@
 When an application renders pages on a server (Next.js, TanStack Start, Remix), a page arrives
 with its data in its HTML. `prefetchQueries` runs the page's use-case queries on the server and
 returns their answers as plain JSON by query key; `<HydrationBoundary state>` hands them to the
-screens below, which find them by running the same query. `readListing` and
-`readRecordOnServer` do the same for a list and a record, and `useListing(…, { page })` /
+screens below, which find them by running the same query. `readFirstPage` and
+`readRecordOnServer` do the same for a list and a record, and `useCollection(…, { page })` /
 `useRecord(…, { initial })` start from them. A single-page application ships none of it.
 
 ## The problem: a skeleton, then a flash, then the same request again

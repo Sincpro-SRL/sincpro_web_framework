@@ -62,7 +62,7 @@ To choose one record from many:
 - **Each kind of state has its owner.** The provider holds who answers, the language and the
   models; `processContext` what the backend sees; composer what an opening carries, what a modal
   covers and what is selected; the hooks a screen's list and record.
-- **Declared, both screens exist.** `entityView(invoices, { operations, name })` already draws
+- **Declared, both screens exist.** `entityView(invoiceEntity, { operations, name })` already draws
   `EntityList` and `EntityRecord` from the model; `list` and `record` replace either.
 - **A picker chooses in the view of what it chooses from.** Over an entity, «Search more…» is
   the entity's list; over a named list (`defineList`) that the workspace holds as a view
@@ -104,34 +104,22 @@ modal is never offered:
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import { entity, records, operation } from "@sincpro/client-framework";
+import { defineEntity } from "@sincpro/client-framework";
 import { createTestApi } from "@sincpro/web-composer";
 import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework";
 
-const listOf = (model: string) =>
-  operation({
-    identity: `sales.list_${model.toLowerCase()}`,
-    role: "search",
-    query: true,
-    entities: [model],
-    targets: {},
-  });
-const invoices = records(entity("sales:invoice", { model: "Invoice" }), {
-  search: listOf("Invoice"),
-});
-const customers = records(entity("sales:customer", { model: "Customer" }), {
-  search: listOf("Customer"),
-});
+const invoiceEntity = defineEntity({ name: "Invoice", boundedContext: "sales" });
+const customerEntity = defineEntity({ name: "Customer", boundedContext: "sales" });
 
-const fromInvoice = createTestApi(invoices.ref("F-4"));
-openIn(fromInvoice.api, customers.ref("C-4"));
+const fromInvoice = createTestApi(invoiceEntity.ref("F-4"));
+openIn(fromInvoice.api, customerEntity.ref("C-4"));
 assert.deepEqual(fromInvoice.callsTo("open")[0]?.args, [
-  customers.ref("C-4"),
+  customerEntity.ref("C-4"),
   { to: "modal", size: RECORD_SIZE },
 ]);
 
 assert.deepEqual(targetsFor({ over: null }), ["modal", "peek", "side", "page", "window"]);
-assert.deepEqual(targetsFor({ over: invoices.ref("F-4") }), [
+assert.deepEqual(targetsFor({ over: invoiceEntity.ref("F-4") }), [
   "side",
   "peek",
   "page",
@@ -152,18 +140,18 @@ one2many in a tab; «save / discard», the conflict, the restored draft, who mad
 
 ```ts
 const views = [
-  entityView(invoices, { name: "Invoices" }), // both screens, from the model
+  entityView(invoiceEntity, { name: "Invoices" }), // both screens, from the model
 ];
 ```
 
 ```ts
 const views = [
-  entityView(invoices, {
+  entityView(invoiceEntity, {
     name: "Invoices",
     list: InvoiceList,
     record: InvoiceView,
   }),
-  entityView(customers, {
+  entityView(customerEntity, {
     name: "Customers",
     list: CustomerList,
     record: CustomerView,
@@ -191,15 +179,15 @@ what was typed and under the picker's cut. Registered with `goto: false`, it cho
 being offered in ⌘K. Without that view, it chooses in the entity's list, under the same cut.
 
 ```ts
-const activeCustomers = defineList(customers, {
+const activeCustomers = defineList(customerEntity, {
   id: "active",
   title: "Active customers",
-  scope: { selection: { field: "active", operator: "=", value: true } },
+  criteria: { selection: { field: "active", operator: "=", value: true } },
   columns: ["name", "tax_id", "city"],
 });
 
 const views = [
-  entityView(customers, { operations, name: "Customers" }),
+  entityView(customerEntity, { operations, name: "Customers" }),
   listView(activeCustomers, { goto: false }), // its columns choose
   // listView(activeCustomers, { goto: false, list: ChooseACustomer }) — a screen of its own
 ];
@@ -207,11 +195,11 @@ const views = [
 
 Every level can be taken over:
 
-| Level       | What the application writes                                                                                                                                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Declarative | `defineList` + `listView(list)` — or `listView(list, { list: OwnScreen })`                                                                                                                            |
-| One picker  | `onBrowseAll={chooserIn(api, activeCustomers, set)}`, or any function                                                                                                                                 |
-| By hand     | its own `RecordOpeningProvider`: `choose(entity, answer, q, scope, archived, list)` receives the named list and decides what opens; `listChooserRef(list, q, scope, archived)` is the reference to it |
+| Level       | What the application writes                                                                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Declarative | `defineList` + `listView(list)` — or `listView(list, { list: OwnScreen })`                                                                                                                                                                           |
+| One picker  | `onBrowseAll={chooserIn(api, activeCustomers, set)}`, or any function                                                                                                                                                                                |
+| By hand     | its own `RecordOpeningProvider`: `choose(of, answer, q, scope, archived)` receives what the picker chooses from — a named list, with the entity it is of — and decides what opens; `listChooserRef(list, q, scope, archived)` is the reference to it |
 
 An application that mounts the composer itself hands its registry to `WorkspaceViewsProvider`, so
 its views know which lists have a view of their own.
@@ -228,8 +216,8 @@ create it without leaving the invoice, as Odoo's `name_create` does. Story 133.
 | «Create «Globex Sucre»» | stores it from its name and chooses it                                | the name is enough, and the server has answered that nobody is called so |
 | «Create and edit…»      | opens its form with the name written, and chooses it once it is saved | inside a workspace that holds a view of it                               |
 
-Both follow the rule of the «New» of the entity's list: the entity has a `create`, or the
-framework's `Edit`. Whether a name is enough is read off the hints a form reads: with a required
+Both follow the rule of the «New» of the entity's list: somebody creates one (`record.create`), or the
+framework's `Edit` does. Whether a name is enough is read off the hints a form reads: with a required
 field that has no default, only the form is offered. A rule only the server knows is its refusal:
 the person reads why, and the form opens to put it right. An answer that never came is not a
 refusal: it may be stored, so no form opens — the person is told, and finds it by searching again.
@@ -246,12 +234,12 @@ takes its first row:
 const currencies = presented(generated.currencies, { create: false }); // chosen, never added to
 const labels = presented(generated.labels, { create: true }); // invented as they are needed
 
-<EntityPicker entity={customers} value={id} onChange={setId} create={false} />; // this field alone
+<EntityPicker entity={customerEntity} value={id} onChange={setId} create={false} />; // this field alone
 ```
 
 Nothing is created from a line being written, a cell's popover or a window that asks
 (`OwnChooser`): the server answers later, when that line may be another. A holder of its own says
-how a form opens with `RecordOpeningProvider`: `create(entity, values, created)`, and `created` is
+how a form opens with `RecordOpeningProvider`: `create(of, values, created)`, and `created` is
 told the key.
 
 <a id="a-screen-of-your-own"></a>
@@ -331,18 +319,17 @@ function Application() {
       operations={boundedContextOperations(paymentsBoundedContext)}
       routes={{
         pages: [
-          { entity: dues, name: "Dues", list: "/dues", record: "/dues/:id" },
-          { entity: members, record: "/people/:id" },
+          { entity: dueEntity, name: "Dues", list: "/dues", record: "/dues/:id" },
+          { entity: memberEntity, record: "/people/:id" },
         ],
         path: pathname + search,
         navigate,
       }}
     >
       <Routes>
-        <Route path="/dues" element={<Dues />} />{" "}
-        {/* <ListScreen listing={useListing(dues)} /> */}
-        <Route path="/dues/:id" element={<RecordScreen entity={dues} />} />
-        <Route path="/people/:id" element={<RecordScreen entity={members} />} />
+        <Route path="/dues" element={<ListScreen entity={dueEntity} />} />
+        <Route path="/dues/:id" element={<RecordScreen entity={dueEntity} />} />
+        <Route path="/people/:id" element={<RecordScreen entity={memberEntity} />} />
       </Routes>
     </GlobalContext>
   );
@@ -378,7 +365,7 @@ files:
   transport={transport}
   views={views}
   entities={[invoices, customers]} // a relation of a model resolves to one of these, alone
-  start={invoices.ref()}
+  start={invoiceEntity.ref()}
   language="es"
 />
 ```
@@ -424,7 +411,7 @@ There is no store of ours to learn: each kind of state already has its owner.
 | The record a modal covers                    | composer: `api.over`                                       | `api.over`                           |
 | What a chooser was asked                     | composer: `pick(…, { question })`                          | `api.choosing`                       |
 | What the user is on, what is selected        | composer: `api.context`                                    | `useWorkspaceContext(api)`           |
-| A screen's list, record, groups              | the hooks                                                  | `useListing`, `useRecord`, …         |
+| A screen's list, record, groups              | the hooks                                                  | `useCollection`, `useRecord`, …      |
 | What anyone wrote                            | `processChanges` (client-framework): every write announced | `useWrites`, the hooks by themselves |
 
 ## What it does not do

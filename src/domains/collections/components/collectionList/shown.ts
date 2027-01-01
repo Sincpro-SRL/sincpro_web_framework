@@ -48,7 +48,8 @@ export function shownReadingOf<T extends AnyRecord>({
       reload: groups.reload,
     };
   return {
-    status: collection.status,
+    // Not asked yet — a page drawn on a server — is one being read, never one with nothing in it.
+    status: collection.status === "idle" ? "loading" : collection.status,
     isEmpty: collection.rows.length === 0 && collection.viewport === undefined,
     error: collection.error,
     reload: collection.reload,

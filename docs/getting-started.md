@@ -43,26 +43,30 @@ that adds up lines the record did not bring.
 
 ## 3. The entities
 
-The generator emits the same [frontend model and records](entity-and-records.md) that an
-application can write by hand. The model describes an invoice. A use of that model selects
-the operations available to the screen. The host chooses the application services.
+The generator writes the [entities](entities.md) an application would write by hand: what an invoice is, who
+answers for many of them and who for one.
 
 ```ts
-// sales/domain/generated/entities.ts — what an invoice is; generated, never edited:
-export const invoiceEntity = entity<Models.Invoice>("sales:invoice", { model: "Invoice" });
+// sales/domain/generated/metas.ts — what an invoice is; generated, never edited:
+export const invoiceMeta = defineMeta<Models.Invoice>({ identity: "id", fields: { … } });
 
-// sales/adapters/generated/records.ts — what may be done with them:
-export const invoices = records(invoiceEntity, {
-  search: operations.listInvoices,
-  get: operations.getInvoice,
-  edit: operations.editInvoice,
-  events: operations.invoiceEvents, // its DomainEvents: a record's facts
-  commands: { post: operations.postInvoice, create: operations.createInvoice },
+// sales/adapters/generated/entities.ts — who answers for many, and for one:
+export const invoiceEntity = defineEntity({
+  name: "Invoice",
+  boundedContext: "sales",
+  meta: invoiceMeta,
+  collection: { search: operations.listInvoices, export: operations.exportInvoices },
+  record: {
+    get: operations.getInvoice,
+    save: operations.editInvoice,
+    history: operations.invoiceEvents, // its DomainEvents: a record's facts
+    commands: { post: operations.postInvoice },
+  },
 });
 ```
 
-An entity without an `edit` — a payment, an order that only its Commands move — has its records
-drawn read only, whole: nothing on screen invites typing what nobody can store.
+One nobody stores (no `save`) — a payment, an order that only its Commands move — is drawn read only, whole:
+nothing on screen invites typing what nobody can store.
 
 How a record looks and which of its fields play each part are said once with the entity: see
 [values and records](values-and-records.md).
@@ -78,7 +82,7 @@ one2many in a tab; «save / discard», the conflict, the restored draft, who mad
 
 ```ts
 const views = [
-  entityView(invoices, { operations, name: "Invoices" }), // both screens, from the model
+  entityView(invoiceEntity, { operations, name: "Invoices" }), // both screens, from the model
 ];
 ```
 
@@ -95,8 +99,8 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
   operations={operations}
   transport={transport}
   views={views}
-  entities={[invoices, customers]} // a relation of a model resolves to one of these, alone
-  start={invoices.ref()}
+  entities={[invoiceEntity, customerEntity]} // a relation of a model resolves to one of these, alone
+  start={invoiceEntity.ref()}
   language="es"
 />
 ```
@@ -106,9 +110,9 @@ An application with its own shell mounts the same pieces itself: `GlobalContext`
 
 ## 6. The screens, the logic, the server
 
-- A list is the entity and the names of its fields: [lists](lists.md).
-- A record, its fields and its lines: [records](records.md).
-- An action, an entity's Command or an application's use case: [commands](commands.md).
+- Many data, and the names of their fields: [collections](collections.md).
+- One, its fields and its lines: [records](records.md).
+- An action, a record's command or an application's use case: [commands](commands.md).
 - What a write changes on every screen: [queries and changes](queries-and-changes.md).
 - Pages rendered on a server: [server rendering](server-rendering.md).
 - Traces and errors: [telemetry and errors](telemetry-and-errors.md).
@@ -129,10 +133,10 @@ npx sincpro-client generate contracts/project.contract.json --out src/generated/
 | --------------- | --------------------------------------------------------------------------------------------------- |
 | `domain.ts`     | the DTOs — every model, every operation's input and answer — with the server's own docs. Types only |
 | `client.ts`     | every operation as typed data (`operations`), and `api`, implemented by `apiOf(api, operations)`    |
-| `entities.ts`   | an `entity()` per model a screen lists: an index over its operations, by role, and its Commands     |
+| `entities.ts`   | a `defineEntity` per model a screen lists or opens: who answers each thing of it, and its commands  |
 | `contract.json` | the snapshot they came from: `metasOf(contract, "project")` preloads the definitions                |
 
-What is generated is never edited; a screen extends it (`presented(issues, { row })`, a type
+What is generated is never edited; a screen extends it (`presented(issueEntity, { row })`, a type
 with `&`). Keep the folder out of prettier and eslint, and let CI regenerate and compare it.
 The definitions are the contract's: regenerate when the backend changes. How an
 application adopts it — where each file goes, what is written by hand, how a hand-written screen
@@ -142,22 +146,22 @@ moves to the generated one — is [ADOPTION.md](ADOPTION.md).
 
 One door per level, each with the ones below it, and the main one with them all:
 
-| Import from                        | Level            | What it gives                                                                          | It does not load      |
-| ---------------------------------- | ---------------- | -------------------------------------------------------------------------------------- | --------------------- |
-| `@sincpro/client-framework/react`  | 2 and 3, undrawn | `useRecord`, `useListing`, `useServiceCommand`: the state, for a drawing of one's own  | web-ui nor any design |
-| `@sincpro/web-framework/records`   | 3 · Records      | `RecordField`, `EntityPicker`, `Action`, `CommandButton`, `factsOf`, `RelatedList`     | a view or a workspace |
-| `@sincpro/web-framework/views`     | 4 · Views        | `EntityList`, `RecordScreen`, `ListScreen`, `Dashboard`, `InteractionScreen`           | a workspace           |
-| `@sincpro/web-framework/workspace` | 5 · Modules      | `UserWorkspace`, `entityView`, `listView`, `screenView`, `ApplicationModule`           | —                     |
-| `@sincpro/web-framework`           | all              | The same, and the client's `./records` and `./react`                                   | —                     |
-| `…/telemetry`, `…/errors`          | optional         | `browserTracer`, `glitchtipReporter`; `/server`, a server's, never loaded by a browser | until they are asked  |
-| `…/testing`                        | optional         | Browser tests, as what a person does ([browser tests](browser-testing.md))             | anything that draws   |
+| Import from                        | Level            | What it gives                                                                               | It does not load                |
+| ---------------------------------- | ---------------- | ------------------------------------------------------------------------------------------- | ------------------------------- |
+| `@sincpro/client-framework/react`  | 2 and 3, undrawn | `useCollection`, `useRecord`, `useServiceCommand`: the state, for a drawing of one's own    | web-ui nor any design           |
+| `@sincpro/web-framework/records`   | 4 · Data         | `CollectionList`, `RecordForm`, `RecordField`, `RecordPicker`, `CommandButton`, `Dashboard` | an entity's screen, a workspace |
+| `@sincpro/web-framework/views`     | 5 · Entities     | `EntityList`, `EntityPicker`, `RecordScreen`, `ListScreen`, `AggregatesScreen`              | a workspace                     |
+| `@sincpro/web-framework/workspace` | 6 · Modules      | `UserWorkspace`, `entityView`, `listView`, `screenView`, `ApplicationModule`                | —                               |
+| `@sincpro/web-framework`           | all              | The same, and the client's `./records` and `./react`                                        | —                               |
+| `…/telemetry`, `…/errors`          | optional         | `browserTracer`, `glitchtipReporter`; `/server`, a server's, never loaded by a browser      | until they are asked            |
+| `…/testing`                        | optional         | Browser tests, as what a person does ([browser tests](browser-testing.md))                  | anything that draws             |
 
 The folders are the same domains (`src/domains/`), each with its layers and its door;
 `tests/architecture.test.ts` keeps who knows whom ([AGENTS.md](../AGENTS.md)).
 
 Screens import from `@sincpro/web-framework`. What every platform shares — the transport,
-`entity()`, model definitions, `Feature` and `ApplicationService`, the generated client — is
+`defineEntity`, model definitions, `Feature` and `ApplicationService`, the generated client — is
 [@sincpro/client-framework](https://github.com/Sincpro-SRL/sincpro_client_framework)'s, imported
-from there and never re-exported here. What a screen holds — `useRecord`, `useListing`, the text of a
+from there and never re-exported here. What a screen holds — `useRecord`, `useCollection`, the text of a
 value — is the client's too, and is offered here as well. A server or a script that loads no screen imports
 it from `@sincpro/client-framework/records`.

@@ -1,10 +1,11 @@
 # Commands and use cases: acting from a screen
 
-A screen acts in two ways. **An entity's Command** — post an invoice, reject a receipt — is drawn
-with `CommandButton` or offered on each row (`commands`, `useRowCommands`), run with `useCommand`,
-and on many chosen records with `useBatchCommand`. **An application's use case** — a `Feature` or
+A screen acts in two ways. **A command of a record** — post an invoice, reject a receipt — is drawn
+with `CommandButton` or offered on each row (`commands`, `useRowCommands`), run with `useRecordCommand`,
+and on many chosen records with `useBatchCommand`; what is done with many at once is a command of their
+collection (`useCollectionCommand`). **A use case that is about no record** — a `Feature` or
 `ApplicationService` of `@sincpro/client-framework` — is run with `useServiceCommand` and drawn
-with `ServiceButton`. Both share one gesture: off while it runs, a refusal where it happened, a
+with `ServiceButton`. They share one gesture: off while it runs, a refusal where it happened, a
 dry run before what destroys, and one idempotency key per gesture so a retry runs once.
 
 ## The problem: a double charge and a refusal nobody reads
@@ -35,10 +36,12 @@ ones ran.
 
 ## How Sincpro does it, and why
 
-- **The action is the backend's or the application's.** `CommandButton` runs a Command the entity
-  declares in the contract; a name it does not declare, or a field its operation does not take,
-  does not compile. `ServiceButton` runs whatever the application's use case does.
-- **One key per gesture.** `callFor` sends the record's id where the operation names it and the
+- **A command is the value itself, never its name.** `command={issue.commands.close}`: one that is not there, or a
+  field it does not take, does not compile. Who answers it is an operation of a server or a function of the
+  application, and the button does not know which.
+- **One that acts on something else says on which.** Sent without it, it would be refused for a field the person
+  never saw: it fails before it leaves, and says what is missing.
+- **One key per gesture.** `runOnRecord` sends the record's id where the operation names it and the
   gesture's idempotency key; `retryKeys` keeps the key while the answer is unknown, so a retry
   after a lost answer runs once. A use case of the application's own keeps it until it answers:
   the step that failed may come after one that was done, and each step asks with the key it had.
@@ -67,63 +70,79 @@ sequenceDiagram
 
 ## Executable example
 
-A Command for one record: `callFor` names the record where its operation says, beside what the
-person gave, with the gesture's key:
+A command is run on one record, whoever answers it: a use case of the application is handed the record, and an
+operation of a server is sent its key where it takes it, with the gesture's:
 
 ```tsx runnable
 import assert from "node:assert/strict";
 
 import {
-  entity,
-  records,
+  BoundedContext,
+  Command,
+  defineRecord,
   operation,
   type OperationTransport,
+  servicesWith,
 } from "@sincpro/client-framework";
-import { callFor } from "@sincpro/client-framework/records";
+import { runOnRecord } from "@sincpro/client-framework/records";
 
-const issues = records(entity("support:issue", { model: "Issue" }), {
-  search: operation({
-    identity: "support.list_issues",
-    role: "search",
-    query: true,
-    entities: ["Issue"],
-    targets: {},
-  }),
+type Issue = { id: string; title: string };
+
+// A use case of the application
+class CommandNotify extends Command<string> {
+  constructor(
+    readonly title: string,
+    readonly to: string,
+  ) {
+    super();
+  }
+}
+const { Feature } = servicesWith<Record<never, never>>();
+const supportBoundedContext = new BoundedContext("support").feature(
+  CommandNotify,
+  class Notify extends Feature<CommandNotify, string> {
+    async execute({ title, to }: CommandNotify) {
+      return `${to} was told of «${title}»`;
+    }
+  },
+);
+
+// An operation of a server's contract: what the generator writes
+const closeIssue = operation<{ issue_id: string; reason: string }, { closed: boolean }>({
+  identity: "support.CommandCloseIssue",
+  role: "command",
+  query: false,
+  entities: ["Issue"],
+  targets: { Issue: "issue_id" },
+});
+
+const issue = defineRecord({
+  name: "Issue",
+  get: (id): Issue => ({ id, title: "The report is slow" }),
   commands: {
-    close: operation({
-      identity: "support.close_issue",
-      role: "command",
-      query: false,
-      entities: ["Issue"],
-      targets: { Issue: "issue_id" },
-    }),
+    close: closeIssue,
+    notify: ({ title }: Issue, { to }: { to: string }, call) =>
+      supportBoundedContext.execute(new CommandNotify(title, to), call),
   },
 });
 
 const sent: unknown[][] = [];
 const operations: OperationTransport = {
-  call: async (...args: unknown[]) => {
-    sent.push(args);
+  call: async (...asked: unknown[]) => {
+    sent.push(asked);
     return { closed: true } as never;
   },
 };
-
-const close = issues.operations.commands.close;
-const answer = await callFor(
-  operations,
-  issues,
-  close,
-  "I-7",
-  { reason: "duplicate" },
-  {
-    idempotencyKey: "k-1",
-  },
-);
-
-assert.deepEqual(answer, { closed: true });
+const { close, notify } = issue.commands;
+const gesture = { operations, idempotencyKey: "k-1" };
+await runOnRecord(issue, close, { id: "I-7" }, { reason: "duplicate" }, gesture);
 assert.deepEqual(sent, [
   [close, { reason: "duplicate", issue_id: "I-7" }, { idempotencyKey: "k-1" }],
 ]);
+assert.equal(
+  await runOnRecord(issue, notify, { id: "I-7" }, { to: "Ana" }),
+  "Ana was told of «The report is slow»",
+);
 ```
 
 ## Reference
@@ -213,9 +232,9 @@ the use case's to refuse:
 
 ```tsx
 <CommandButton
-  entity={receipts}
-  command="reject"
-  id={receipt.id}
+  definition={receiptEntity.record}
+  command={receiptEntity.record.commands.reject}
+  record={receipt}
   label="Reject…"
   ask={[{ name: "reason", label: "Reason", widget: "textarea", required: true }]}
 />

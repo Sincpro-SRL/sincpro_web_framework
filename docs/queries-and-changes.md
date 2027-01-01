@@ -70,25 +70,29 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
+  defineCollection,
   defineMeta,
-  entity,
-  records,
   field,
   memoryTransport,
   operation,
   Query,
-  readPage,
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import { cachedOperations, queryKeyOf } from "@sincpro/client-framework/records";
+import {
+  cachedOperations,
+  queryKeyOf,
+  readCollection,
+} from "@sincpro/client-framework/records";
 
 const invoiceMeta = defineMeta({
   aggregate: "Invoice",
   identity: "number",
   fields: { number: field.text({ label: "Number" }) },
 });
-const invoices = records(entity("sales:invoice", { model: "Invoice" }), {
+const invoices = defineCollection({
+  name: "Invoice",
+  meta: invoiceMeta,
   search: operation({
     identity: "sales.list_invoices",
     role: "search",
@@ -109,8 +113,8 @@ const operations = cachedOperations(
   ),
 );
 
-await readPage(operations, invoices, {});
-await readPage(operations, invoices, {});
+await readCollection(invoices, {}, { operations });
+await readCollection(invoices, {}, { operations });
 assert.equal(requests, 1, "the same question: from memory");
 
 operations.changed({
@@ -118,7 +122,7 @@ operations.changed({
   entities: ["Invoice"],
   keys: { Invoice: ["F-1"] },
 });
-await readPage(operations, invoices, {});
+await readCollection(invoices, {}, { operations });
 assert.equal(requests, 2, "a write named the invoices: asked again");
 
 class QueryBalance extends Query<number> {
@@ -148,12 +152,12 @@ assert.equal(
 **What a use case wrote, every screen sees.** Each write an operation adapter of the framework sends is
 announced on the process's change feed (`processChanges`, client-framework) — a screen's save, a
 use case's generated client, a panel beside. The cache forgets what it touched, and every reading
-on screen — `useListing`, `useRecord`, `useHistory`, `useGroups`, `usePivot`, `useNameOf` — reads
+on screen — `useCollection`, `useRecord`, `useHistory`, `useGroups`, `usePivot`, `useNameOf` — reads
 again, keeping its filter, order and page; a record being edited keeps what was typed. A screen
 never calls `reload()` after an action. A reading of an application's own follows the same feed:
 
 ```ts
-const writes = useWrites(invoices); // how many times a write named the invoices' model
+const writes = useWrites("Invoice"); // how many times something said that an invoice changed
 useEffect(() => { … }, [writes]);
 ```
 

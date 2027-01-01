@@ -13,60 +13,63 @@ not go in.
 This is going to be like a modular ERP: someone has to be able to add their odd cases without
 asking us for permission. So:
 
-- **We give defaults, never cages.** Each piece is used in three ways, and any of them can be
+- **We give defaults, never cages.** Each piece is made of the public pieces below it, and any of them can be
   skipped ([the levels](levels.md) say what each one is made of):
 
-  | Level           | What the user writes                            | Example                           |
-  | --------------- | ----------------------------------------------- | --------------------------------- |
-  | 1. Declarative  | names fields and entities                       | `<EntityList columns={[...]}/>`   |
-  | 2. Hooks        | builds their own screen with our state          | `useListing` + web-ui's `List`    |
-  | 3. Loose pieces | goes straight to criteria, the client or web-ui | `readPage(operations, entity, c)` |
+  | What the user writes                                | Example                                       |
+  | --------------------------------------------------- | --------------------------------------------- |
+  | nothing: it has a name                              | `<EntityList entity={invoiceEntity} />`       |
+  | the names of its fields, over whatever has the data | `<CollectionList collection columns={[…]} />` |
+  | their own screen with our state                     | `useCollection`, and web-ui's `List`          |
+  | no screen                                           | `readCollection(invoices, criteria)`          |
 
 - **What we give are good practices, not business rules.** The rule lives in the backend; here we
   read what the backend publishes (meta, hints, preview) and never re-implement it.
 - **It can be done and undone.** Adding a piece does not force anything else, and removing it does
-  not break the rest: a screen that drops `EntityList` still has `useListing`.
+  not break the rest: a screen that drops `EntityList` still has `CollectionList`, and one that drops both,
+  `useCollection`.
 - **The goal is to solve almost every integration in a healthy way here**, with Sincpro's
   technology, so that each app does not write its own client, its own formatting or its own error
   handling (what forge had to do).
 
 ## What each Sincpro project provides
 
-| Project                     | Provides                                                                                                                                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sincpro_framework`         | Entities, criteria, `EntityReads` (Get, GetMany, **LiteralSearch**, Search, Preview), commands and dry-run, **drafts**, events (`/<ctx>-events`), permissions, protocols (REST, JSON-RPC, gRPC, MCP)        |
-| `@sincpro/criteria`         | The contract with the server: Criteria, Meta, Page, Problem, `matches`                                                                                                                                      |
-| `@sincpro/client-framework` | What every client shares — web, mobile, an SSR, a script —: the transport, `entity()`, the generated client, use cases traced and reported by default, and the state of a record and a list, with its hooks |
-| `@sincpro/web-ui`           | How it looks: `List`, `Record`, `SearchBar`, `Picker`, `Activity`, `Dialog`…                                                                                                                                |
-| `@sincpro/web-composer`     | Where it opens and the context: page, peek, window, panels, shared selection, ⌘K, shortcuts                                                                                                                 |
-| **this package**            | The screens: lists, records, pickers, commands and activity, drawn with web-ui and opened with composer; browser telemetry and error reporting, optional                                                    |
-| The application             | What an invoice is                                                                                                                                                                                          |
+| Project                     | Provides                                                                                                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sincpro_framework`         | Entities, criteria, `EntityReads` (Get, GetMany, **LiteralSearch**, Search, Preview), commands and dry-run, **drafts**, events (`/<ctx>-events`), permissions, protocols (REST, JSON-RPC, gRPC, MCP)             |
+| `@sincpro/criteria`         | The contract with the server: Criteria, Meta, Page, Problem, `matches`                                                                                                                                           |
+| `@sincpro/client-framework` | What every client shares — web, mobile, an SSR, a script —: many data and one — their state, their gestures and their hooks —, the transport, the generated client, and use cases traced and reported by default |
+| `@sincpro/web-ui`           | How it looks: `List`, `Record`, `SearchBar`, `Picker`, `Activity`, `Dialog`…                                                                                                                                     |
+| `@sincpro/web-composer`     | Where it opens and the context: page, peek, window, panels, shared selection, ⌘K, shortcuts                                                                                                                      |
+| **this package**            | The screens: lists, records, pickers, commands and activity, drawn with web-ui and opened with composer; browser telemetry and error reporting, optional                                                         |
+| The application             | What an invoice is                                                                                                                                                                                               |
 
 ## The abstractions
 
-| Abstraction                     | What it solves                                                                                                   | Status                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `Transport`                     | The port to the backend: REST today, JSON-RPC/gRPC later                                                         | ✅ REST + memory            |
-| `Meta`                          | What each field is: from the server, by hand (`defineMeta`) or completed with OpenAPI                            | ✅                          |
-| `entity()`                      | The frontend model. `records()` composes its operations and workspace references                                 | ✅                          |
-| `useListing` / `EntityList`     | N records: criteria, search bar, builder, paging                                                                 | ✅                          |
-| `useLookup` / `EntityPicker`    | **Literal search**: a many2one's select and ⌘K (`LiteralSearch`)                                                 | ✅                          |
-| `useRecord`                     | 1 record: read, edit, preview, hints, **draft**, save, conflict                                                  | ✅                          |
-| `useCommand`                    | An entity's actions, with a dry-run before anything destructive                                                  | ✅                          |
-| `useHistory`                    | Business events (and comments, once the backend has them) → `Record.Activity`                                    | ✅                          |
-| `entityView()`                  | The entity as composer views: open, search in ⌘K (each hit says what it is), actions                             | ✅ (`entityView`, `noun`)   |
-| `<UserWorkspace>`               | The application's context: operations, language, metas, composer, shortcuts                                      | ✅                          |
-| `defineList` / `listView`       | An entity with a fixed cut (receivable, drafts): data, list and view                                             | ✅                          |
-| `screenView`                    | A screen of the application's own as a view, with the same doors: choose, open, add, its keys                    | ✅                          |
-| `useGroups`                     | Group on the server: groups counted over the whole set, rows on open                                             | ✅                          |
-| `useFollowed`                   | A detail panel that follows the record the person is on                                                          | ✅                          |
-| `summaryOf` / `useSummaryOf`    | What is known about any record: name, description, state, type, image, authorship                                | ✅ (`cardOf`, `relationOf`) |
-| `EntityRecord` / `formOf`       | The record of any entity drawn from its meta, without writing the screen                                         | ✅                          |
-| `EntityTags`                    | Several records (many2many): literal search on the server, with faces                                            | ✅                          |
-| `RecordField` + `entities`      | A many2one / one2many built from the meta alone (`relationFieldOf`, `entityFor`)                                 | ✅                          |
-| `openIn` / `RelatedRecord`      | Open a record where it belongs: a modal by default, never a modal over another                                   | ✅                          |
-| `Dashboard` / `useBoardListing` | A board: ONE period over every tile, each counted or crossed by the server, one state per tile                   | ✅ (count, chart)           |
-| `Wizard`                        | ONE record filled in steps: each step its fields, «Next» off with the model's reason, a refusal back to its step | ✅                          |
+| Abstraction                           | What it solves                                                                                                   | Status                      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `Transport`                           | The port to the backend: REST today, JSON-RPC/gRPC later                                                         | ✅ REST + memory            |
+| `Meta`                                | What each field is: from the server, by hand (`defineMeta`) or completed with OpenAPI                            | ✅                          |
+| `defineCollection` / `CollectionList` | Many data, whoever has them: criteria, search bar, builder, paging, faces                                        | ✅                          |
+| `defineRecord` / `RecordForm`         | One, whoever reads and stores it: what was typed, what is missing, its conflict                                  | ✅                          |
+| `defineEntity` / `EntityList`         | A name for the two: found, linked, and drawn with nothing written                                                | ✅                          |
+| `useLookup` / `RecordPicker`          | **Literal search**: a many2one's select and ⌘K (`LiteralSearch`)                                                 | ✅                          |
+| `useRecord`                           | 1 record: read, edit, preview, hints, **draft**, save, conflict                                                  | ✅                          |
+| `useRecordCommand`                    | An entity's actions, with a dry-run before anything destructive                                                  | ✅                          |
+| `useHistory`                          | Business events (and comments, once the backend has them) → `Record.Activity`                                    | ✅                          |
+| `entityView()`                        | The entity as composer views: open, search in ⌘K (each hit says what it is), actions                             | ✅ (`entityView`, `noun`)   |
+| `<UserWorkspace>`                     | The application's context: operations, language, metas, composer, shortcuts                                      | ✅                          |
+| `defineList` / `listView`             | An entity with a fixed cut (receivable, drafts): data, list and view                                             | ✅                          |
+| `screenView`                          | A screen of the application's own as a view, with the same doors: choose, open, add, its keys                    | ✅                          |
+| `useGroups`                           | Group on the server: groups counted over the whole set, rows on open                                             | ✅                          |
+| `useFollowed`                         | A detail panel that follows the record the person is on                                                          | ✅                          |
+| `summaryOf` / `useSummaryOf`          | What is known about any record: name, description, state, type, image, authorship                                | ✅ (`cardOf`, `relationOf`) |
+| `EntityRecord` / `formOf`             | The record of any entity drawn from its meta, without writing the screen                                         | ✅                          |
+| `EntityTags`                          | Several records (many2many): literal search on the server, with faces                                            | ✅                          |
+| `RecordField` + `entities`            | A many2one / one2many built from the meta alone (`relationFieldOf`, `entityFor`)                                 | ✅                          |
+| `openIn` / `RelatedRecord`            | Open a record where it belongs: a modal by default, never a modal over another                                   | ✅                          |
+| `Dashboard` / `useBoardCollection`    | A board: ONE period over every tile, each counted or crossed by the server, one state per tile                   | ✅ (count, chart)           |
+| `Wizard`                              | ONE record filled in steps: each step its fields, «Next» off with the model's reason, a refusal back to its step | ✅                          |
 
 ### Literal search
 
@@ -108,7 +111,7 @@ and another reads, ⌘K, shared Escape, moving focus between panels. This packag
 it: it uses it.**
 
 - An entity becomes composer views (`entityView`): its list, its record, its search in ⌘K (with
-  `LiteralSearch`) and its actions (with `useCommand`, and their shortcut drawn in ⌘K).
+  `LiteralSearch`) and its actions (with `useRecordCommand`, and their shortcut drawn in ⌘K).
 - `EntityList` publishes its selection (`api.select`), so a panel next to it follows it.
 - Links to another entity are references (`bounded_context:type/id`), never imports: two bounded
   contexts talk to each other by reference.
@@ -153,5 +156,5 @@ entity + JSX, it meets its purpose. What does not disappear is what is missing.
   @sincpro/client-framework) — a conversation whose page names its topic, and an interaction,
   read again when anyone writes them; the application never polls ([LIVE.md](LIVE.md)).
 - **An entity's actions**: the meta does not say which commands an entity has. Until it publishes
-  them, they are declared in `entity()`.
+  them, they are declared with the structure (`summary`).
 - **Permissions and groups** (decided 2026-10-31): business logic, outside this package.
