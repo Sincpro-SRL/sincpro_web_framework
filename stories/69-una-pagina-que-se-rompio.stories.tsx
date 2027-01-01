@@ -1,6 +1,6 @@
 import { configureProcess } from "@sincpro/client-framework";
 import { memoryReporter } from "@sincpro/client-framework/testing";
-import { RouteError } from "@sincpro/web-framework";
+import { RouteError, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Component, type ReactNode } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -120,5 +120,40 @@ export const SinCodigoNiSalida: Story = {
     await expect(canvas.queryByRole("link", { name: "Volver al inicio" })).toBeNull();
     await waitFor(() => expect(reported.reports).toHaveLength(1));
     await expect(reported.reports[0]?.about.useCase).toBe("route");
+  },
+};
+
+/** A screen whose code is no longer there: another version was published with the tab open. */
+function DeOtraVersion(): never {
+  throw new Error("Failed to load chunk /assets/asientos-4f2a.js");
+}
+
+/**
+ * **Una pantalla del espacio de trabajo que no se pudo dibujar** —se publicó otra versión con la
+ * pestaña abierta, y su código ya no está— lo dice en su lugar. «Reintentar» carga la página de
+ * nuevo, que abre en la misma pantalla con el código de ahora: antes quedaba un aviso sin salida.
+ */
+export const UnaPantallaQueNoSeDibujo: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => (
+    <div style={{ height: 420 }}>
+      <UserWorkspace
+        operations={{ call: () => Promise.reject(new Error("no se lee nada")) }}
+        views={[
+          {
+            domain: "contabilidad",
+            kind: "asientos",
+            title: () => "Asientos",
+            load: async () => DeOtraVersion,
+          },
+        ]}
+        start={{ domain: "contabilidad", kind: "asientos" }}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("Esta vista no se pudo dibujar")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Reintentar" })).toBeVisible();
   },
 };
