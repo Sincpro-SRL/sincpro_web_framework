@@ -1,5 +1,6 @@
 "use client";
 
+import { newEntityId } from "@sincpro/client-framework";
 import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
 import {
   type SavedView,
@@ -140,7 +141,7 @@ export function useSavedViews({
             write((kept) =>
               withView(kept, {
                 ...current(),
-                id: crypto.randomUUID(),
+                id: newEntityId(),
                 name,
                 ...(initial ? { initial } : {}),
               }),
