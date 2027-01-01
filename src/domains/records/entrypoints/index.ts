@@ -61,4 +61,3 @@ export {
   refusalOfAggregates,
 } from "@sincpro/web-framework/domains/records/domain/aggregates";
 export { dirtyOf } from "@sincpro/web-framework/domains/records/domain/dirty";
-export { useStored } from "@sincpro/web-framework/domains/records/services/useStored";

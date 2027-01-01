@@ -1,6 +1,6 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
+import { type RecordReading, useStored } from "@sincpro/client-framework/react";
 import {
   canCreate,
   type FieldName,
@@ -15,7 +15,6 @@ import {
   UnsaidNotices,
 } from "@sincpro/web-framework/domains/records/components/EditNotices";
 import { RecordField } from "@sincpro/web-framework/domains/records/components/RecordField";
-import { useStored } from "@sincpro/web-framework/domains/records/services/useStored";
 import { Button, FormSection, Skeleton } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
