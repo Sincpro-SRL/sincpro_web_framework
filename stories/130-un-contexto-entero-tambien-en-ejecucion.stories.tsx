@@ -2,9 +2,9 @@ import {
   AnsweredByServer,
   BoundedContext,
   boundedContextOperations,
-  type Entity,
   memoryTransport,
   type OperationTransport,
+  type Records,
   restOperations,
 } from "@sincpro/client-framework";
 import { useWorkspace } from "@sincpro/web-composer";
@@ -180,7 +180,7 @@ export const UnLugarPropio: Story = {
 };
 
 /** An area over a server of its own: its bounded context answers its screens. */
-function area(name: string, server: OperationTransport, entidades: readonly Entity[]) {
+function area(name: string, server: OperationTransport, entidades: readonly Records[]) {
   const boundedContext = new BoundedContext<{ server: OperationTransport }>(name)
     .addDependency("server", server)
     .extend(AnsweredByServer.of(operacionesDe(...entidades)));

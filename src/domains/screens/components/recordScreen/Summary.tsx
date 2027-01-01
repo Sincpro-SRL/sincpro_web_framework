@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity, ResourceRef } from "@sincpro/client-framework";
+import type { Records, ResourceRef } from "@sincpro/client-framework";
 import {
   type ReadyRecord,
   type RecordReading,
@@ -84,7 +84,7 @@ type CardProps<T extends AnyRecord> = {
 function ReadSummary<T extends AnyRecord>({
   id,
   ...card
-}: CardProps<T> & { entity: Entity<T>; id: string }) {
+}: CardProps<T> & { entity: Records<T>; id: string }) {
   return <SummaryCard {...card} reading={useRecord(card.entity, id)} />;
 }
 
@@ -95,7 +95,7 @@ function SummaryCard<T extends AnyRecord>({
   facts = [],
   opens,
   children,
-}: CardProps<T> & { entity: Entity<T>; reading: RecordReading<T> }) {
+}: CardProps<T> & { entity: Records<T>; reading: RecordReading<T> }) {
   const state = useBlocksState("Summary");
   const status = useStatus(reading);
   const own = useBlockActions(reading);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
   entityFor,
@@ -110,7 +110,7 @@ export type AskContext = {
   locale?: string | undefined;
   record?: AnyRecord | undefined;
   /** The declared entity a relation points at, to choose it with its picker. */
-  entityFor?: ((target: string) => Entity | undefined) | undefined;
+  entityFor?: ((target: string) => Records | undefined) | undefined;
 };
 
 /** A many2one is chosen by its key, with the picker of the entity it points at — unless the action
@@ -118,7 +118,7 @@ export type AskContext = {
 function chosenBy(
   { name, type, choices }: SaidField,
   { meta, entityFor }: AskContext,
-): { key: string; target: Entity } | undefined {
+): { key: string; target: Records } | undefined {
   const relation = relationFieldOf(meta, name);
   if (relation === undefined || relation.many || type !== undefined || choices !== undefined)
     return undefined;
@@ -210,7 +210,7 @@ export function useAskFormOf(): (
   about: {
     /** Whose fields they are: its model, or the entity it is read from. */
     meta?: Meta | null | undefined;
-    entity?: Entity | undefined;
+    entity?: Records | undefined;
     record?: AnyRecord | undefined;
   },
 ) => AskForm {

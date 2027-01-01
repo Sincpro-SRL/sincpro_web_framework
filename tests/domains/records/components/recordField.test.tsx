@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import {
   configureProcess,
   defineMeta,
-  type Entity,
   field,
   memoryTransport,
+  type Records,
   restOperations,
 } from "@sincpro/client-framework";
 import { readRecordOnServer } from "@sincpro/client-framework/records";
@@ -36,7 +36,7 @@ async function formOf(
   fields: Record<string, FieldMeta>,
   values: AnyRecord,
   names: readonly string[],
-  { bare = false, entities = [] as readonly Entity[] } = {},
+  { bare = false, entities = [] as readonly Records[] } = {},
 ): Promise<string> {
   configureProcess({ logger: { engine: memoryLogger() } });
   const model = defineMeta({
@@ -102,7 +102,7 @@ test("a value inside a value of the record is written by its fields, never as «
 });
 
 test("a key inside an embedded value is chosen with the picker of its entity", async () => {
-  const drawn = (entities: readonly Entity[]) =>
+  const drawn = (entities: readonly Records[]) =>
     formOf({ receipt: field.embedded(receiptMeta) }, { receipt }, ["receipt"], { entities });
   assert.match(await drawn([countries]), /role="combobox"[^>]*/);
   // Of an entity nobody declared, it is the text it is.

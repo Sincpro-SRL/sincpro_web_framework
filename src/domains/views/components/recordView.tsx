@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity, ResourceRef } from "@sincpro/client-framework";
+import type { Entity, Records, ResourceRef } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useAdded } from "@sincpro/client-framework/react";
 import {
@@ -62,7 +62,7 @@ export type RecordViewSpec<T extends AnyRecord> = Placement & {
 /** A way of looking at one record, as a module brings it (`ApplicationModule.views`). */
 export type RecordView = {
   /** Whose records it shows. */
-  readonly entity: Entity;
+  readonly entity: Records;
   readonly id: string;
   readonly title: string;
   /** One record in this view: what opens it, what a link keeps. */
@@ -120,7 +120,7 @@ const viewPoint = (entity: Pick<Entity, "key">): ExtensionPoint<ViewPiece> =>
  * record opens nothing and imports nobody, and a module that is not installed brings no view.
  */
 export function defineView<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   spec: RecordViewSpec<T>,
 ): RecordView {
   const { id, title, icon, when, starting, before, after } = spec;
@@ -204,7 +204,7 @@ export function useTellShown(reading: RecordReading<AnyRecord>): void {
 
 /** What a `<RecordInView>` takes: whose record it is, its own screen, and where it is drawn. */
 export type RecordInViewProps = Partial<ViewProps> & {
-  entity: Entity;
+  entity: Records;
   /** The entity's own screen: what is shown when the reference names no view. */
   record: ComponentType<ViewProps>;
 };

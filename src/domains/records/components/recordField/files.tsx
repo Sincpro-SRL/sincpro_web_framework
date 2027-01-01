@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type { Editing, RecordReading } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import {
@@ -25,7 +25,7 @@ import { memo } from "react";
  *  it. */
 export type SentApart = {
   isImage: boolean;
-  entity: Entity;
+  entity: Records;
   recordId: string;
   /** What the record holds as saved. */
   stored: unknown;

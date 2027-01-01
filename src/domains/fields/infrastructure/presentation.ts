@@ -1,4 +1,4 @@
-import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { EntityOperations, Records } from "@sincpro/client-framework";
 import {
   isList,
   type ListDefinition,
@@ -147,7 +147,7 @@ export type PartLooks<T> = {
 export type Presented<
   T extends AnyRecord,
   Operations extends EntityOperations = EntityOperations,
-> = Entity<T, Operations> & {
+> = Records<T, Operations> & {
   readonly presentation: Presentation<T>;
 };
 
@@ -155,14 +155,14 @@ export type Presented<
 export function presented<
   T extends AnyRecord,
   Operations extends EntityOperations = EntityOperations,
->(entity: Entity<T, Operations>, presentation: Presentation<T>): Presented<T, Operations> {
+>(entity: Records<T, Operations>, presentation: Presentation<T>): Presented<T, Operations> {
   // Its typed Commands and answers go with it: a generated entity, presented, is still checked.
   return { ...entity, presentation };
 }
 
 /** The presentation an entity — or the entity of a named list — was declared with; none is `{}`. */
 export function presentationOf<T extends AnyRecord>(
-  source: Entity<T> | ListDefinition<T>,
+  source: Records<T> | ListDefinition<T>,
 ): Presentation<T> {
   const base = isList(source) ? source.entity : source;
   return "presentation" in base ? (base as Presented<T>).presentation : {};
@@ -171,7 +171,7 @@ export function presentationOf<T extends AnyRecord>(
 /** The colour the application gave a record's state (`tones`), or `undefined`: its entity says
  *  none for that value, or its model has no state. */
 export function stateToneOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   meta: Meta | null | undefined,
   record: AnyRecord,
 ): Tone | undefined {
@@ -183,7 +183,7 @@ export function stateToneOf<T extends AnyRecord>(
 
 /** How the parts an entity's records hold under `name` look; `{}` when it declares nothing. */
 export function partLookOf(
-  entity: Entity | ListDefinition<AnyRecord> | undefined,
+  entity: Records | ListDefinition<AnyRecord> | undefined,
   name: string,
 ): PartLook<AnyRecord> {
   if (entity === undefined) return {};

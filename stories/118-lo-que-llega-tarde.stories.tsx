@@ -1,4 +1,4 @@
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import {
   GlobalContext,
   RecordField,
@@ -81,7 +81,7 @@ function Hoja({ compra }: { compra: RecordReading<Compra> }) {
   );
 }
 
-const ABIERTAS: Readonly<Record<string, { entidad: Entity<Compra>; id: string }>> = {
+const ABIERTAS: Readonly<Record<string, { entidad: Records<Compra>; id: string }>> = {
   "Compra 1": { entidad: compras, id: "1" },
   "Compra 2": { entidad: compras, id: "2" },
   "Compra nueva": { entidad: compras, id: "" },

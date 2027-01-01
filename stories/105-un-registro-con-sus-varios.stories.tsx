@@ -1,6 +1,6 @@
 import {
-  type Entity,
   memoryTransport,
+  type Records,
   type ResourceRef,
   restOperations,
 } from "@sincpro/client-framework";
@@ -74,7 +74,7 @@ function CuotasDelPago() {
   );
 }
 
-function FichaDeCobranza({ entity }: { entity: Entity }) {
+function FichaDeCobranza({ entity }: { entity: Records }) {
   return (
     <RecordScreen entity={entity}>
       <RecordScreen.Rail />

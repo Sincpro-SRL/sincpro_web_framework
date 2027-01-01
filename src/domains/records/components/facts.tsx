@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useEntityFor, useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
   entityFor,
@@ -151,7 +151,7 @@ export function usePartLook<T extends AnyRecord>(
   meta: Meta | null | undefined,
   name: string,
   own: {
-    entity?: Entity | undefined;
+    entity?: Records | undefined;
     columns?: readonly string[] | undefined;
     tones?: ChoiceTones<T> | undefined;
   },
@@ -186,7 +186,7 @@ export type RecordLinesProps<T extends AnyRecord> = {
   name: string;
   /** The record's entity, whose presentation says how these rows look (`parts`). Without it,
    *  the provider's entity of the model's aggregate. */
-  entity?: Entity | undefined;
+  entity?: Records | undefined;
   /** The fields of a part shown, in this order. Without it, the ones declared for them
    *  (`presented(entity, { parts })`), or the model's. */
   columns?: readonly FieldName<T>[];

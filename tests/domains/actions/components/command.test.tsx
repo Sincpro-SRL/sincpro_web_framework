@@ -5,6 +5,7 @@ import {
   entity,
   operation,
   type OperationTransport,
+  records,
 } from "@sincpro/client-framework";
 import {
   callFor,
@@ -35,8 +36,7 @@ const commandOf = <I, O>(identity: string, path: string) =>
     rest: { method: "POST", path },
   });
 
-const issues = entity("project:issue", {
-  model: "Issue",
+const issues = records(entity<Issue>("project:issue", { model: "Issue" }), {
   search: operation<{ criteria?: unknown }, { issues: Issue[] }>({
     identity: "project.QueryListIssues",
     role: "search",

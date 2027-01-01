@@ -14,6 +14,7 @@ export const operations = {
     query: false,
     entities: ["Shipment"],
     targets: { Shipment: "shipment_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/imports/shipments/{shipment_id}/advance" },
   }),
   CommandEditShipment: operation<dto.CommandEditShipment | undefined, dto.ResponseEditShipment>({
@@ -23,6 +24,7 @@ export const operations = {
     entities: ["Shipment"],
     targets: { Shipment: "id" },
     mints: "id",
+    dryRunnable: false,
     rest: { method: "PATCH", path: "/imports/shipments/{id}" },
   }),
   CommandStartUpload: operation<dto.CommandStartUpload, dto.ResponseStartUpload>({
@@ -31,6 +33,7 @@ export const operations = {
     query: false,
     entities: ["Shipment"],
     targets: { Shipment: "shipment_id" },
+    dryRunnable: false,
     rest: { method: "POST", path: "/imports/shipments/{shipment_id}/uploads" },
   }),
   QueryGetShipment: operation<dto.QueryGetShipment, dto.ResponseShipment>({

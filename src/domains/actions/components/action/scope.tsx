@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useGlobalContextIfAny, useLatest } from "@sincpro/client-framework/react";
 import { knownModelOf } from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
@@ -171,7 +171,7 @@ export function useActions<Subject>({
   keyOf: (subject: Subject) => string;
   /** When the subjects are records of an entity: whose Commands `command` names and whose fields
    *  `ask` reads. */
-  entity?: Entity | undefined;
+  entity?: Records | undefined;
   /** The subjects' model. Without it, the entity's as the framework knows it. */
   meta?: Meta | null | undefined;
   /** After an action ran — read the subjects again. */

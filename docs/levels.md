@@ -82,6 +82,7 @@ import {
   BoundedContext,
   boundedContextOperations,
   entity,
+  records,
   operation,
   type OperationTransport,
 } from "@sincpro/client-framework";
@@ -130,8 +131,7 @@ const operations = {
     targets: { Due: "due_id" },
   }),
 };
-const dues = entity("payments:due", {
-  model: "Due",
+const dues = records(entity<Due>("payments:due", { model: "Due" }), {
   search: operations.QueryDues,
   get: operations.QueryDue,
   edit: operations.CommandEditDue,

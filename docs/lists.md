@@ -82,6 +82,7 @@ import assert from "node:assert/strict";
 import {
   defineMeta,
   entity,
+  records,
   field,
   memoryTransport,
   operation,
@@ -100,8 +101,7 @@ const invoiceMeta = defineMeta({
     state: field.choice(["draft", "paid"], { label: "State" }),
   },
 });
-const invoices = entity("sales:invoice", {
-  model: "Invoice",
+const invoices = records(entity("sales:invoice", { model: "Invoice" }), {
   search: operation({
     identity: "sales.list_invoices",
     role: "search",

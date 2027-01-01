@@ -1,9 +1,9 @@
 import {
-  type Entity,
   instantOf,
   Money,
   type OperationTransport,
   readPage,
+  type Records,
   timeZoneNow,
 } from "@sincpro/client-framework";
 import type { RelationField } from "@sincpro/client-framework/records";
@@ -240,7 +240,7 @@ function namesOf(meta: Meta | null, text: string): string[] {
  */
 export async function recordNamed(
   operations: OperationTransport,
-  entity: Entity,
+  entity: Records,
   meta: Meta | null,
   text: string,
 ): Promise<Found | null> {

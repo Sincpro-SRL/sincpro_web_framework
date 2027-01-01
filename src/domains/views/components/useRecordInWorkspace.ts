@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import {
   isList,
@@ -116,7 +116,7 @@ function newTitle(meta: Meta | null, locale: string | undefined): string {
  */
 export function chooserIn<T extends AnyRecord>(
   api: WorkspaceApi,
-  entity: Entity<T> | ListDefinition<T>,
+  entity: Records<T> | ListDefinition<T>,
   onChange: (id: string) => void,
   options?: Parameters<WorkspaceApi["pick"]>[2],
 ): (query?: unknown) => void {
@@ -148,7 +148,7 @@ export function chooserIn<T extends AnyRecord>(
  */
 export function useFollowed<T extends AnyRecord>(
   api: WorkspaceApi,
-  entity: Entity<T>,
+  entity: Records<T>,
 ): string | undefined {
   const { focused, selection } = useWorkspaceContext(api);
   const mine = (ref: ResourceRef | null | undefined): ref is ResourceRef =>

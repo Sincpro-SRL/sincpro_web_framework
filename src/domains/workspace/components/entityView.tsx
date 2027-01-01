@@ -2,11 +2,11 @@
 
 import {
   archivedOfRef,
-  type Entity,
   isEntityId,
   NEW_PARAM,
   type OperationTransport,
   processContext,
+  type Records,
   scopeNameOf,
   scopeOfRef,
   screensOperations,
@@ -134,7 +134,7 @@ export function WorkspaceViewsProvider({
  */
 function chooserRefIn(
   views: Registry | null,
-  entity: Entity,
+  entity: Records,
   query: string,
   scope: Expression | undefined,
   archived: Archived | undefined,
@@ -220,7 +220,7 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
 /** The entity's list when the application writes none: opened under a named cut, it says
  *  whose it is («Facturas · Globex Bolivia»). */
 function listOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   name: string,
 ): ComponentType<ViewProps> {
   return function DefaultList({ api, resource }: ViewProps) {
@@ -246,7 +246,7 @@ function UnderItsCut({
   resource,
   children,
 }: {
-  entity: Entity;
+  entity: Records;
   resource: ResourceRef;
   children: ReactNode;
 }) {
@@ -268,7 +268,7 @@ function UnderItsCut({
 
 /** The entity's record when the application writes none. */
 function recordOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   title: ((record: AnyRecord) => string | null) | undefined,
 ): ComponentType<ViewProps> {
   return function DefaultRecord(props: ViewProps) {
@@ -337,7 +337,7 @@ function titleOf(ref: ResourceRef, name: string): string {
  *       load: () => import("./invoice_views").then((m) => ({ list: m.Invoices, record: m.Invoice })) })
  */
 export function entityView<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   options: EntityViewOptions,
 ): ViewSpec {
   let meta: Meta | null = options.meta ?? null;

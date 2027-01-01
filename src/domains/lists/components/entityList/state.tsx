@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type { Listing } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
 import { part } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -26,7 +26,7 @@ export function useListState(piece: string): EntityListState {
  *       return <Map points={invoices.rows.map(pointOf)} />;
  *     }
  */
-export function useScreenListing<T extends AnyRecord>(_entity?: Entity<T>): Listing<T> {
+export function useScreenListing<T extends AnyRecord>(_entity?: Records<T>): Listing<T> {
   return useListState("useScreenListing").listing as Listing<T>;
 }
 

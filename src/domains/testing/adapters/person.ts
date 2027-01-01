@@ -1,10 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { RecordOnScreen } from "@sincpro/web-framework/domains/testing/adapters/record";
 import type { ScreenWords } from "@sincpro/web-framework/domains/testing/adapters/words";
 
 /** Where an entity's screens are: what `entity.ref(id)` answers. */
-export type EntityReference = Pick<Entity<never>, "ref">;
+export type EntityReference = Pick<Records<never>, "ref">;
 
 /** What a person needs of the application to use it: where its workspace is, and its words. */
 export type PersonSettings = {

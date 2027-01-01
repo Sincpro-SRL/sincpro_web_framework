@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { AggregatesContext, ReadingsBoundary } from "@sincpro/client-framework/react";
 import type { FieldName } from "@sincpro/client-framework/records";
@@ -107,7 +107,7 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
   "unsaved"
 > & {
   /** Whose record it is. */
-  entity: Entity<T>;
+  entity: Records<T>;
   /** The record it shows. Without it, the view's it is drawn in (`useView()`): a view's
    *  screen writes `<RecordScreen entity={…} />`, nothing handed down. */
   resource?: ViewProps["resource"] | undefined;

@@ -1,8 +1,8 @@
 import {
   type Draft,
-  type Entity,
   memoryTransport,
   type Method,
+  type Records,
   restOperations,
   restTransport,
   type Transport,
@@ -56,7 +56,7 @@ export function Escenario({
   /** Definitions known before any request: the preload. */
   metas?: Readonly<Record<string, Meta>>;
   /** The application's entities: what a relation of a model resolves to. */
-  entities?: readonly Entity[];
+  entities?: readonly Records[];
   /** Where the business is: every date and time on its wall clock. */
   timeZone?: string;
   /** The business's currency, and the region its numbers are written in. */

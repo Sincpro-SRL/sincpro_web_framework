@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useCounts } from "@sincpro/client-framework/react";
 import type { Expression } from "@sincpro/criteria";
 import type { ResourceRef, WorkspaceApi } from "@sincpro/web-composer";
@@ -19,7 +19,7 @@ import type { SmartLink } from "@sincpro/web-ui";
 export type RelatedLink = {
   icon: SmartLink["icon"];
   label: string;
-  list: Entity;
+  list: Records;
   where: Expression;
   /** Whose the list is: «María» of «Pagos · María». */
   title?: string;

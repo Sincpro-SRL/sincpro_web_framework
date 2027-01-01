@@ -104,7 +104,7 @@ modal is never offered:
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import { entity, operation } from "@sincpro/client-framework";
+import { entity, records, operation } from "@sincpro/client-framework";
 import { createTestApi } from "@sincpro/web-composer";
 import { openIn, RECORD_SIZE, targetsFor } from "@sincpro/web-framework";
 
@@ -116,8 +116,12 @@ const listOf = (model: string) =>
     entities: [model],
     targets: {},
   });
-const invoices = entity("sales:invoice", { model: "Invoice", search: listOf("Invoice") });
-const customers = entity("sales:customer", { model: "Customer", search: listOf("Customer") });
+const invoices = records(entity("sales:invoice", { model: "Invoice" }), {
+  search: listOf("Invoice"),
+});
+const customers = records(entity("sales:customer", { model: "Customer" }), {
+  search: listOf("Customer"),
+});
 
 const fromInvoice = createTestApi(invoices.ref("F-4"));
 openIn(fromInvoice.api, customers.ref("C-4"));

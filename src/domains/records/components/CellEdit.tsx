@@ -1,5 +1,5 @@
 "use client";
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
 import { isPlaceOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -43,7 +43,7 @@ export function CellEdit<T extends AnyRecord>({
   as,
   done,
 }: {
-  entity: Entity<T>;
+  entity: Records<T>;
   id: string;
   name: string;
   /** The application's control in place of the one the field's type asks for. */

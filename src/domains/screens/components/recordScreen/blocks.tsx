@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type {
   AggregateReading,
   ReadyRecord,
@@ -85,7 +85,7 @@ export function aggregateParts(children: ReactNode): {
 /** Which record a block is about, as `Aggregate` and `Summary` are told. */
 export type BlockRecord<T extends AnyRecord> = {
   /** Whose record it is. */
-  entity: Entity<T>;
+  entity: Records<T>;
   /** Which one: its key, or the key read off the record around. `null`: there is none. Among the
    *  aggregates of a screen (`useAggregates`) it is theirs, and needs none. */
   id?: string | null | ((record: never) => string | null | undefined) | undefined;

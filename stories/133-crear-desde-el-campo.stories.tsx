@@ -1,9 +1,9 @@
 import {
   defineMeta,
-  type Entity,
   field,
   memoryTransport,
   type Method,
+  type Records,
   restOperations,
   TransportError,
 } from "@sincpro/client-framework";
@@ -236,9 +236,9 @@ function Compras({
   const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(proveedores as Entity, { operations, name: "Proveedores" }),
-      entityView(contactos as Entity, { operations, name: "Contactos" }),
-      entityView(etiquetas as Entity, { operations, name: "Etiquetas" }),
+      entityView(proveedores as Records, { operations, name: "Proveedores" }),
+      entityView(contactos as Records, { operations, name: "Contactos" }),
+      entityView(etiquetas as Records, { operations, name: "Etiquetas" }),
       screenView({
         domain: "compras",
         kind: "carga",

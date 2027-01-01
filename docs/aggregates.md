@@ -154,6 +154,7 @@ import assert from "node:assert/strict";
 
 import {
   entity,
+  records,
   memoryTransport,
   operation,
   restOperations,
@@ -179,9 +180,10 @@ const searchOf = <T,>(model: string) =>
     entities: [model],
     targets: {},
   });
-const sales = entity("sales:sale", { model: "Sale", search: searchOf<Sale>("Sale") });
-const invoices = entity("billing:invoice", {
-  model: "Invoice",
+const sales = records(entity<Sale>("sales:sale", { model: "Sale" }), {
+  search: searchOf<Sale>("Sale"),
+});
+const invoices = records(entity<Invoice>("billing:invoice", { model: "Invoice" }), {
   search: searchOf<Invoice>("Invoice"),
 });
 

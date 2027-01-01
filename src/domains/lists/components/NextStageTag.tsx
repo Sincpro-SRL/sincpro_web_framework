@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import { fieldLabelOf, knownModelOf, stagesAhead } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -11,7 +11,7 @@ import { Tag } from "@sincpro/web-ui";
 /** What a `<NextStageTag>` takes: the record, its entity, and how its stages are read. */
 export type NextStageTagProps<T extends AnyRecord> = StagesProps & {
   /** Whose stages they are. */
-  entity: Entity<T>;
+  entity: Records<T>;
   /** The record, as the list read it. */
   record: T;
 };

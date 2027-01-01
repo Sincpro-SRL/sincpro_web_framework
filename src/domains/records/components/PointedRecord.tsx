@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useNameOf } from "@sincpro/client-framework/react";
 import { textOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
@@ -14,7 +14,7 @@ import { type OpenTarget, RelationValue } from "@sincpro/web-ui";
 /** The record a many2one points at, as whoever reads it has it. */
 export type Pointed = {
   /** The declared entity it is one of. */
-  target: Entity;
+  target: Records;
   /** Its key; `""` when there is none. */
   id: string;
   meta: Meta | null | undefined;

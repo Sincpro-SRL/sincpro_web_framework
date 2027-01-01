@@ -48,7 +48,7 @@ asking us for permission. So:
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | `Transport`                     | The port to the backend: REST today, JSON-RPC/gRPC later                                                         | ✅ REST + memory            |
 | `Meta`                          | What each field is: from the server, by hand (`defineMeta`) or completed with OpenAPI                            | ✅                          |
-| `entity()`                      | The single declaration: list, record, commands, history, its key for composer                                    | ✅                          |
+| `entity()`                      | The frontend model. `records()` composes its operations and workspace references                                 | ✅                          |
 | `useListing` / `EntityList`     | N records: criteria, search bar, builder, paging                                                                 | ✅                          |
 | `useLookup` / `EntityPicker`    | **Literal search**: a many2one's select and ⌘K (`LiteralSearch`)                                                 | ✅                          |
 | `useRecord`                     | 1 record: read, edit, preview, hints, **draft**, save, conflict                                                  | ✅                          |

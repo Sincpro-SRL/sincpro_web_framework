@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 
 import {
   configureProcess,
-  type Entity,
   memoryTransport,
+  type Records as ModelRecords,
   restOperations,
 } from "@sincpro/client-framework";
 import { memoryLogger } from "@sincpro/client-framework/testing";
@@ -440,7 +440,7 @@ test("a section finds its aggregate by entity; two of one entity are told apart 
     seen.push(useAggregate(ventas, "nueva"));
     return null;
   }
-  function Failing({ entity }: { entity: Entity }) {
+  function Failing({ entity }: { entity: ModelRecords }) {
     try {
       useAggregate(entity);
     } catch (error) {
@@ -456,8 +456,8 @@ test("a section finds its aggregate by entity; two of one entity are told apart 
     return (
       <AggregatesProvider aggregates={aggregates}>
         <Section />
-        <Failing entity={ventas as unknown as Entity} />
-        <Failing entity={entregas as unknown as Entity} />
+        <Failing entity={ventas as unknown as ModelRecords} />
+        <Failing entity={entregas as unknown as ModelRecords} />
       </AggregatesProvider>
     );
   }
@@ -513,7 +513,7 @@ test("the types follow the entities, with nothing annotated", () => {
   >();
 
   // A record that may not be there says so, and one that is always asked for does not.
-  const useMaybe = <T extends AnyRecord>(entity: Entity<T>, id: string | null) =>
+  const useMaybe = <T extends AnyRecord>(entity: ModelRecords<T>, id: string | null) =>
     useRecord(entity, id);
   expectTypeOf(useMaybe<Venta>).returns.toEqualTypeOf<
     RecordReading<Venta> | AbsentRecord<Venta>

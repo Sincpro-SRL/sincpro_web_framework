@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { entity, operation } from "@sincpro/client-framework";
+import { entity, operation, records } from "@sincpro/client-framework";
 import { AdditionsProvider } from "@sincpro/client-framework/react";
 import { joinedModules } from "@sincpro/client-framework/records";
 import {
@@ -26,7 +26,9 @@ const search = operation<{ criteria?: unknown }, { payments: Payment[] }>({
   entities: ["Payment"],
   targets: {},
 });
-const payments = entity("payments:payment", { model: "Payment", search });
+const payments = records(entity<Payment>("payments:payment", { model: "Payment" }), {
+  search,
+});
 
 const Receipt = () => <p>its receipt</p>;
 const receipt = defineView(payments, {

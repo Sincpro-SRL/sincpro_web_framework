@@ -16,6 +16,7 @@ import {
   type OperationTransport,
   processChanges,
   Query,
+  records,
   type RemoteCommand,
   type RemoteOperation,
   TransportError,
@@ -328,8 +329,7 @@ test("an action hands what it runs its gesture: one per record, the same until i
 
 test("an action sends its operation on the record: by its client's method or as its entity declares it", async () => {
   const { paymentsClient, asked } = paymentsOver(() => ({ receipt: "R-1" }));
-  const dues = entity("payments:due", {
-    model: "Due",
+  const dues = records(entity<{ id: string }>("payments:due", { model: "Due" }), {
     search: operation<{ criteria?: unknown }, { dues: { id: string }[] }>({
       identity: "payments.QueryDues",
       role: "search",

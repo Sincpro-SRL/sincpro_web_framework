@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, TRAIL_PARAM } from "@sincpro/client-framework";
+import { type Records, TRAIL_PARAM } from "@sincpro/client-framework";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import { placeOf, stepIn } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -23,7 +23,7 @@ export type RecordPager = {
  * opened from none, and while it is `held` — something typed would be lost by leaving it.
  */
 export function useNeighbours<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   { api, resource }: ViewProps,
   { id, held }: { id: string; held: boolean },
 ): RecordPager | undefined {

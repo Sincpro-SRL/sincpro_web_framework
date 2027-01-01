@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import { keyTextOf, knownModelOf, textOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
@@ -24,20 +24,20 @@ export type ChoiceTagLook = { label: string; tone: Tone };
  * application took it as `choiceTagOf(pagos, pagos.meta, …)`: the entity named twice (#140).
  */
 export function choiceTagOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   field: keyof T & string,
   value: unknown,
   locale?: string,
 ): ChoiceTagLook;
 export function choiceTagOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   meta: Meta | null | undefined,
   field: keyof T & string,
   value: unknown,
   locale?: string,
 ): ChoiceTagLook;
 export function choiceTagOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   ...given:
     | [field: keyof T & string, value: unknown, locale?: string]
     | [
@@ -61,7 +61,7 @@ export function choiceTagOf<T extends AnyRecord>(
 /** What a `<ChoiceTag>` takes: whose field it is, and the value it draws. */
 export type ChoiceTagProps<T extends AnyRecord> = {
   /** Whose field it is: what its model calls the value, and the colour it was given. */
-  entity: Entity<T>;
+  entity: Records<T>;
   /** The choice, by its name. */
   field: keyof T & string;
   /** What the record holds in it: the value, never its word. */

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Entity, Records } from "@sincpro/client-framework";
 import { useSameList } from "@sincpro/client-framework/react";
 import * as client from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -39,7 +39,7 @@ export type RecordAction = client.RecordAction<RecordActionLook>;
  * same `id` — `<Action id="register.charge" …>` — takes its place there.
  */
 export const defineAction: <Record extends AnyRecord>(
-  entity: Entity<Record>,
+  entity: Records<Record>,
   spec: client.RecordActionSpec<Record, RecordActionLook>,
 ) => RecordAction = client.defineAction;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { EntityOperations, Records } from "@sincpro/client-framework";
 import { useCommand } from "@sincpro/client-framework/react";
 import type { BodyOf, CommandAnswer, CommandName } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -28,7 +28,7 @@ export type CommandActionProps<
   Name extends CommandName<Operations>,
 > = {
   /** Whose Command it is. */
-  entity: Entity<T, Operations>;
+  entity: Records<T, Operations>;
   /** One the entity declares; a typed entity takes only its own names. */
   command: Name;
   /** The record it acts on, by its key. Without it, a Command of the entity as a whole. */

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity, ResourceRef } from "@sincpro/client-framework";
+import type { Records, ResourceRef } from "@sincpro/client-framework";
 import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
 import {
   errorAt,
@@ -101,7 +101,7 @@ const Step: Part<WizardStepProps, WizardState> = part(
  */
 export type WizardProps<T extends AnyRecord> = {
   /** Whose record it fills. */
-  entity: Entity<T>;
+  entity: Records<T>;
   /** The record it fills: `entity.newRef()` to create one, its id or reference to go on one. */
   resource: string | ResourceRef;
   /** The step on screen, when the screen holds it (a window's `params`). */

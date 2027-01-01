@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, failureOf } from "@sincpro/client-framework";
+import { failureOf, type Records } from "@sincpro/client-framework";
 import type { Lookup } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import {
@@ -51,7 +51,7 @@ export type NewChoices = {
  * server knows is its refusal, and the form it opens is where that is put right.
  */
 export function useNewChoices<T extends AnyRecord>(
-  entity: Entity<T> | ListDefinition<T>,
+  entity: Records<T> | ListDefinition<T>,
   {
     criteria,
     lookup,

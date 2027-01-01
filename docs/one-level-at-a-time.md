@@ -130,12 +130,12 @@ An entity says what an order is and who answers for it. `useRecord` holds one: r
 conflict, stored. What you draw with it is yours.
 
 ```tsx runnable
-import { defineMeta, entity, field, operation } from "@sincpro/client-framework";
+import { defineMeta, entity, records, field, operation } from "@sincpro/client-framework";
 import { useRecord } from "@sincpro/client-framework/react";
 import { RecordField } from "@sincpro/web-framework/records";
 
 type Order = { id: string; number: string; note: string; state: "open" | "paid" };
-const orders = entity("sales:order", {
+const orderEntity = entity<Order>("sales:order", {
   model: "Order",
   meta: defineMeta({
     aggregate: "Order",
@@ -149,6 +149,8 @@ const orders = entity("sales:order", {
       state: field.choice(["open", "paid"], { label: "State", readonly: true }),
     },
   }),
+});
+const orders = records(orderEntity, {
   search: operation<{ criteria?: unknown }, { orders: Order[] }>({
     identity: "sales.SearchOrder",
     role: "search",

@@ -3,10 +3,10 @@
 import {
   boundedContextOperations,
   type ChangeFeed,
-  type Entity,
   type OperationTransport,
   processChanges,
   processContext,
+  type Records,
   reportError,
 } from "@sincpro/client-framework";
 import {
@@ -129,7 +129,7 @@ export type UserWorkspaceProps = Omit<
   views?: readonly ViewSpec[];
   /** The application's entities, beside its modules': a form draws a many2one of any of them
    *  without being told. */
-  entities?: readonly Entity[];
+  entities?: readonly Records[];
   /** What opens first: a list, usually — `invoices.ref()`. */
   start?: ResourceRef;
   /** The interface's language: web-ui's, the composer's and the framework's words. Without it,

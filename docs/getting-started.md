@@ -43,15 +43,14 @@ that adds up lines the record did not bring.
 
 ## 3. The entities
 
-written by `sincpro-client generate` from the contract ([from the contract](#from-the-contract)): each an index over the client's operations — which one is its `search`, its
-`get`, its `edit`, its history, its export, its Commands —, and its key in the workspace
-(`domain:kind`). Nobody writes a route; the application only adds what the contract cannot say:
-`summary` when its fields are not the conventional ones, and how a record looks (`presented`).
+The generator emits the same [frontend model and records](entity-and-records.md) that an
+application can write by hand. The model describes an invoice. A use of that model selects
+the operations available to the screen. The host chooses the application services.
 
 ```ts
 // sales/adapters/generated/entities.ts — generated, never edited:
-export const invoices = entity("sales:invoice", {
-  model: "Invoice",
+export const invoiceEntity = entity<Models.Invoice>("sales:invoice", { model: "Invoice" });
+export const invoices = records(invoiceEntity, {
   search: operations.listInvoices,
   get: operations.getInvoice,
   edit: operations.editInvoice,

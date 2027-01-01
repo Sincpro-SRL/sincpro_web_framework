@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type { ReadyRecord } from "@sincpro/client-framework/react";
 import { AggregatesContext } from "@sincpro/client-framework/react";
 import type { Piece } from "@sincpro/client-framework/records";
@@ -195,7 +195,7 @@ const said = new Set<string>();
  * Another aggregate of the screen — the sale, from the invoice's block — is `useAggregate(sales)`:
  * it may still be on its way, and says so.
  */
-export function useScreenRecord<T extends AnyRecord>(entity?: Entity<T>): ReadyRecord<T> {
+export function useScreenRecord<T extends AnyRecord>(entity?: Records<T>): ReadyRecord<T> {
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const state = useBlocksState("useScreenRecord");
   let holder: ScreenState | undefined = state;
@@ -222,7 +222,7 @@ export function useScreenRecord<T extends AnyRecord>(entity?: Entity<T>): ReadyR
   return state.reading as ReadyRecord<T>;
 }
 
-function isAbout<T extends AnyRecord>(state: ScreenState, entity: Entity<T>): boolean {
+function isAbout<T extends AnyRecord>(state: ScreenState, entity: Records<T>): boolean {
   return state.reading?.entity.key === entity.key;
 }
 

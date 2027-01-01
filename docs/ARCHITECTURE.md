@@ -506,7 +506,7 @@ view. Module Federation only if third-party extensions are someday installed at 
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `Transport`, `restTransport`, `memoryTransport`                                              | Adapters — they stay                                                                                    |
 | `cachedOperations` (was `cachedTransport`)                                                   | It stays: the cache under the hooks, one per product (#102), keyed by operation                         |
-| `entity()` over the contract's operations, `targeted`                                        | It stays; the generated entity is each bounded context's adapter                                        |
+| `entity()` for a model, `records()` over the contract's operations, `targeted`               | It stays; the generated entity is each bounded context's adapter                                        |
 | Meta from the contract (`metasOf`), `relationFieldOf`, `entityFor`, texts                    | They stay; no definition is read at runtime                                                             |
 | `useListing`, `useRecord`, `useCommand`, `useLookup`, `useHistory`, `useGroups`, `usePivot`… | Their logic moves to the framework's Features; the hooks stay as the UI's entrypoint, with the same API |
 | `EntityList`, `EntityRecord`, `RecordField`, pickers, lines, `CommandButton`, `presented`    | Components: N0 and N1; `presented` grows into the kit                                                   |

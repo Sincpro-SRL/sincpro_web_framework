@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useNameOf, useSummaryOf } from "@sincpro/client-framework/react";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { type ResourceRef, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
@@ -49,7 +49,7 @@ export type RelatedRecordProps<T extends AnyRecord> = {
   /** The workspace it opens in. Without it, the view's it is drawn in (`useView()`). */
   api?: WorkspaceApi | undefined;
   /** The entity on the other side. */
-  entity: Entity<T>;
+  entity: Records<T>;
   /** The record as the relation brought it, or its key alone: its name is then asked for. */
   value: AnyRecord | string | null | undefined;
   /** The model of the record it names, when it is in hand. */

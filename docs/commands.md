@@ -73,11 +73,15 @@ person gave, with the gesture's key:
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import { entity, operation, type OperationTransport } from "@sincpro/client-framework";
+import {
+  entity,
+  records,
+  operation,
+  type OperationTransport,
+} from "@sincpro/client-framework";
 import { callFor } from "@sincpro/client-framework/records";
 
-const issues = entity("support:issue", {
-  model: "Issue",
+const issues = records(entity("support:issue", { model: "Issue" }), {
   search: operation({
     identity: "support.list_issues",
     role: "search",

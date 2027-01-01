@@ -1,5 +1,5 @@
 "use client";
-import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { EntityOperations, Records } from "@sincpro/client-framework";
 import type { Listing, ListSelection } from "@sincpro/client-framework/react";
 import { useBatchEdit, useNameOf } from "@sincpro/client-framework/react";
 import { fieldMetaOf, isEmptyValue } from "@sincpro/client-framework/records";
@@ -72,7 +72,7 @@ export function useChangeMany<T extends AnyRecord, Operations extends EntityOper
 }
 
 /** A record that could not be changed, by its name — it may be on no page in hand. */
-function RecordName({ entity, id }: { entity: Entity; id: string }) {
+function RecordName({ entity, id }: { entity: Records; id: string }) {
   return <>{useNameOf(entity, id) ?? id}</>;
 }
 

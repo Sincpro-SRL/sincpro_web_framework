@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, retryKeys } from "@sincpro/client-framework";
+import { type Records, retryKeys } from "@sincpro/client-framework";
 import type { Rehearsal } from "@sincpro/client-framework/react";
 import { useRunning } from "@sincpro/client-framework/react";
 import { asGesture, type Gesture } from "@sincpro/client-framework/records";
@@ -47,7 +47,7 @@ export type ServiceActionProps<
   /** The fields it asks for before it runs: `["areas"]`. They type what `run` receives. */
   ask?: Fields;
   /** Whose fields `ask` names: their labels, choices and controls. */
-  entity?: Entity;
+  entity?: Records;
   /** The record it acts on: what the asked fields start with. */
   record?: AnyRecord;
   /** What its window says — its title (the label without «…» by default), a sentence under it. */

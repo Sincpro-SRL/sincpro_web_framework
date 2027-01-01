@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity, ResourceRef, Selection } from "@sincpro/client-framework";
+import type { Records, ResourceRef, Selection } from "@sincpro/client-framework";
 import { isList, type ListDefinition, scopeOf } from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
@@ -50,7 +50,7 @@ export type RecordOpening = {
    *  `created` is told its key once it exists. «Agregar» on a one2many (the key that points back
    *  here) and «Crear y editar…» in a picker (the name that was typed). Without it a record's
    *  one2many only reads, and a picker creates only what its name alone makes. */
-  create?: (entity: Entity, values: AnyRecord, created: (id: string) => void) => void;
+  create?: (entity: Records, values: AnyRecord, created: (id: string) => void) => void;
 };
 
 const Opening = createContext<RecordOpening | null>(null);
@@ -100,7 +100,7 @@ export function useRecordOpening(): RecordOpening | null {
 }
 
 /** The same for the records of `entity`: `null` too where nothing here shows them (`holds`). */
-export function useOpeningOf(entity: Pick<Entity, "ref">): RecordOpening | null {
+export function useOpeningOf(entity: Pick<Records, "ref">): RecordOpening | null {
   const opening = useContext(Opening);
   return opening?.holds?.(entity.ref("")) === false ? null : opening;
 }
@@ -118,7 +118,7 @@ export function useOpeningOf(entity: Pick<Entity, "ref">): RecordOpening | null 
  * selection; carried as the selection alone, the chooser offered the live records only.
  */
 export function chooserScopeOf<T extends AnyRecord>(
-  entity: Entity<T> | ListDefinition<T>,
+  entity: Records<T> | ListDefinition<T>,
   cut: Criteria<T> | undefined,
 ): { selection?: Expression; archived?: Archived } {
   const named = isList(entity) ? scopeOf(entity) : undefined;

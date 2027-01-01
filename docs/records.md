@@ -96,6 +96,7 @@ import assert from "node:assert/strict";
 import {
   defineMeta,
   entity,
+  records,
   field,
   memoryTransport,
   operation,
@@ -116,8 +117,7 @@ const invoiceMeta = defineMeta({
   },
 });
 const route = (path: string) => ({ method: "GET", path });
-const invoices = entity("sales:invoice", {
-  model: "Invoice",
+const invoices = records(entity("sales:invoice", { model: "Invoice" }), {
   search: operation({
     identity: "sales.list_invoices",
     role: "search",

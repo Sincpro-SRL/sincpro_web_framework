@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, type RetryKeys, retryKeys } from "@sincpro/client-framework";
+import { type Records, type RetryKeys, retryKeys } from "@sincpro/client-framework";
 import type { Rehearsal } from "@sincpro/client-framework/react";
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
@@ -21,7 +21,7 @@ export type ActionRunnerOptions<Subject> = {
   keyOf: (subject: Subject) => string;
   meta: Meta | null;
   /** Whose records `command` is sent on, and whose fields `ask` reads. */
-  entity?: Entity | undefined;
+  entity?: Records | undefined;
   /** Whether the subject is a record of `entity`: what `ask` fills from and `command` targets. */
   record: boolean;
   /** After an action ran — the list reads again. */

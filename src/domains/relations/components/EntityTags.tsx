@@ -1,6 +1,6 @@
 "use client";
 
-import { type Entity, keysOf, type Selection } from "@sincpro/client-framework";
+import { keysOf, type Records, type Selection } from "@sincpro/client-framework";
 import {
   BATCH_LIMIT,
   excluding,
@@ -30,7 +30,7 @@ import { type OpenTarget, type TagOption, TagsField, useToastIfAny } from "@sinc
 /** What an `<EntityTags>` takes: what is chosen from, and the keys chosen. */
 export type EntityTagsProps<T extends AnyRecord> = {
   /** What is chosen from: an entity, or a named list of it. */
-  entity: Entity<T> | ListDefinition<T>;
+  entity: Records<T> | ListDefinition<T>;
   /** The keys chosen, in the order they were added — what the backend stores. */
   value: readonly string[];
   /** The keys now chosen, and the records in hand among them, each by its key. */

@@ -72,6 +72,7 @@ import {
   BoundedContext,
   defineMeta,
   entity,
+  records,
   field,
   memoryTransport,
   operation,
@@ -87,8 +88,7 @@ const invoiceMeta = defineMeta({
   identity: "number",
   fields: { number: field.text({ label: "Number" }) },
 });
-const invoices = entity("sales:invoice", {
-  model: "Invoice",
+const invoices = records(entity("sales:invoice", { model: "Invoice" }), {
   search: operation({
     identity: "sales.list_invoices",
     role: "search",

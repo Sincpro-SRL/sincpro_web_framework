@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useGlobalContext, useRelated } from "@sincpro/client-framework/react";
 import type { FieldName } from "@sincpro/client-framework/records";
@@ -40,7 +40,7 @@ export type RelatedListProps<Parent extends AnyRecord, T extends AnyRecord> = {
   /** Which of its relations. */
   name: FieldName<Parent>;
   /** The entity on the other side. */
-  entity: Entity<T>;
+  entity: Records<T>;
   /** How many are read at a time. */
   pageSize?: number;
 } & RelatedLook<T>;
@@ -68,7 +68,7 @@ function DrawnRelatedList<T extends AnyRecord>({
   ...list
 }: Holder & {
   name: string;
-  entity: Entity<T>;
+  entity: Records<T>;
   pageSize: number | undefined;
 } & RelatedLook<T>) {
   const listing = useRelated(

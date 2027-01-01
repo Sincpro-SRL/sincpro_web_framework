@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { type Listing, useListing } from "@sincpro/client-framework/react";
 import { nameHeldBy, recordKeyOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
@@ -33,7 +33,7 @@ const RelatedContext = createContext<RelatedRecords<AnyRecord> | null>(null);
  * The entity is only its type: which ones they are is the card's.
  */
 export function useRelatedRecords<T extends AnyRecord>(
-  _entity?: Entity<T>,
+  _entity?: Records<T>,
 ): RelatedRecords<T> {
   const related = useContext(RelatedContext);
   if (related === null)
@@ -71,7 +71,7 @@ export function Related<T extends AnyRecord>(props: RecordRelatedProps<T>) {
 
 /** What a `<RecordScreen.Related>` takes: which records, and how each one reads here. */
 export type RecordRelatedProps<T extends AnyRecord> = {
-  entity: Entity<T>;
+  entity: Records<T>;
   /** Which ones: read off the screen's record. */
   where: Expression | ((record: never) => Expression);
   /** What they are to this record. Without it, their model's name. */

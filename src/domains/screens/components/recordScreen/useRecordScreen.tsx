@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import { useRecord, useSummaryOf } from "@sincpro/client-framework/react";
 import { refusalOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
@@ -53,7 +53,7 @@ type ScreenView = Pick<ViewProps, "api" | "resource">;
  * carried these 150 lines itself (`shared/record_screen.tsx`).
  */
 export function useRecordScreen<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   viewOrOptions: Partial<ScreenView> | RecordScreenOptions<T> = {},
   givenOptions: RecordScreenOptions<T> = {},
 ) {

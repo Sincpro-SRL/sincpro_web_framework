@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  type Entity,
   keysOf,
   type MetaStore,
   type OperationTransport,
   readPage,
+  type Records,
   type Selection,
   SelectionTooLarge,
 } from "@sincpro/client-framework";
@@ -59,7 +59,7 @@ export type Choice = { id: string; name: string; detail?: string };
  */
 export async function findChoices<T extends AnyRecord>(
   operations: OperationTransport,
-  entity: Entity<T>,
+  entity: Records<T>,
   meta: Meta,
   text: string,
   locale: string | undefined,
@@ -92,7 +92,7 @@ export type FrameworkReads = {
   operations: OperationTransport;
   metas: MetaStore;
   names: NameBook;
-  entities: readonly Entity[];
+  entities: readonly Records[];
 };
 
 /**
@@ -206,7 +206,7 @@ export function useLoadModel(root: Meta | null | undefined): LoadModel | undefin
  * application's own reads it to decide what opens. `entity` is always the list's entity.
  */
 export type Chooser<Answer> = (
-  entity: Entity,
+  entity: Records,
   answer: (value: Answer) => void,
   query: string,
   scope?: Expression,

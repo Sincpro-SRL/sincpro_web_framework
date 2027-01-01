@@ -1,4 +1,4 @@
-import type { Entity } from "@sincpro/client-framework";
+import type { Records } from "@sincpro/client-framework";
 import type { StagesAsked } from "@sincpro/client-framework/records";
 import { summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
@@ -36,7 +36,7 @@ export type Way = {
  */
 export function wayOf<T extends AnyRecord>(
   part: string,
-  entity: Entity<T>,
+  entity: Records<T>,
   meta: Meta | null | undefined,
   asked: StagesProps,
 ): Way | undefined {

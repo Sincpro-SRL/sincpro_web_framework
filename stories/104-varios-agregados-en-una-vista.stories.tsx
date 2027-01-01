@@ -1,6 +1,6 @@
 import {
-  type Entity,
   memoryTransport,
+  type Records,
   type ResourceRef,
   restOperations,
 } from "@sincpro/client-framework";
@@ -105,7 +105,7 @@ function RestablecerContrasena() {
 }
 
 /** One template, two ways in: the member's record and the account's are this same tree. */
-function FichaDePersona({ entity }: { entity: Entity }) {
+function FichaDePersona({ entity }: { entity: Records }) {
   return (
     <RecordScreen
       entity={entity}

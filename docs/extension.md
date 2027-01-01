@@ -85,7 +85,7 @@ piece that broke would take only its place:
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import { defineMeta, entity, field, operation } from "@sincpro/client-framework";
+import { defineMeta, entity, records, field, operation } from "@sincpro/client-framework";
 import {
   AdditionsProvider,
   type ApplicationModule,
@@ -106,7 +106,7 @@ const search = operation<{ criteria?: unknown }, { items: Member[] }>({
   entities: ["Member"],
   targets: {},
 });
-const members = entity("members:member", { model: "Member", search });
+const members = records(entity<Member>("members:member", { model: "Member" }), { search });
 
 // The portal opens a place of its own, and says what it takes.
 const home = extensionPoint<{ View: ComponentType }>("portal.home");

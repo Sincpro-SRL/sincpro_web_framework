@@ -1,6 +1,6 @@
 "use client";
 
-import type { Entity, EntityOperations } from "@sincpro/client-framework";
+import type { EntityOperations, Records } from "@sincpro/client-framework";
 import type { Listing } from "@sincpro/client-framework/react";
 import { useSameList } from "@sincpro/client-framework/react";
 import type { SavedLook } from "@sincpro/client-framework/records";
@@ -71,7 +71,7 @@ function namingColumnOf(
 
 /** A cell changed where it is read, by the record's own rules. */
 function cellEditOf<T extends AnyRecord>(
-  entity: Entity<T>,
+  entity: Records<T>,
   meta: Meta | null | undefined,
   name: string,
   editor: Editor,
