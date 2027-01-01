@@ -12,8 +12,8 @@ import {
   frameworkCopy,
   type Hole,
   Refused,
+  resolveParts,
 } from "@sincpro/web-framework/domains/common/entrypoints";
-import { resolveParts } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import {
   type AutoReload,
   useAutoReload,

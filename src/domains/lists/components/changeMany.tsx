@@ -27,7 +27,13 @@ import {
 import { type ReactNode, useState } from "react";
 
 /**
- * «Change a field…» on the records chosen: its action for the dock, and its window.
+ * «Change a field…» on the records chosen: its action for the dock, and its window. `EntityList
+ * changeMany` has it by itself; a list drawn by hand puts both where it wants:
+ *
+ *     const chosen = useSelection(listing);
+ *     const changing = useChangeMany(listing, chosen, ["state", "due_date"]);
+ *     <List.Dock actions={changing.dock} />
+ *     {changing.window}
  *
  * Context: one field at a time, on purpose — twelve records changed in one gesture have to be
  * readable before they are written: which field, which value, on how many. The window stays while

@@ -1,9 +1,9 @@
-import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
+  frameworkCopy,
   partsIn,
-  topOf,
   writtenIn,
-} from "@sincpro/web-framework/domains/common/entrypoints/internal";
+} from "@sincpro/web-framework/domains/common/entrypoints";
+import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import type { StagesProps } from "@sincpro/web-framework/domains/lists/entrypoints";
 import { Added } from "@sincpro/web-framework/domains/screens/components/recordScreen/added";
 import type { RecordMetricsProps } from "@sincpro/web-framework/domains/screens/components/recordScreen/addition";

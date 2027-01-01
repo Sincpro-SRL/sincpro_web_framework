@@ -357,6 +357,30 @@ What a field holds is looked at where it is: its name opens the document, the ph
 recording over the record, and what was typed stays (`FileShown`, web-ui's `FilePreviewDialog`).
 Stories 68 and 76.
 
+<a id="a-control-for-a-kind-of-value"></a>
+
+### A control for a kind of value, for the whole application
+
+A shop that types amounts on a pad says it once, by what the value IS, and every amount has it: in a form
+nobody wrote, in the cell and the window of a line, and in what an action asks.
+
+```tsx
+const CONTROLS: FieldControls = {
+  money: (control, { currency }) => <AmountPad control={control} currency={currency} />,
+  date: (control) => <BusinessDay control={control} />,
+};
+
+<FieldControlsProvider controls={CONTROLS}>
+  <UserWorkspace modules={modules} />
+</FieldControlsProvider>;
+```
+
+The kinds are a closed list the compiler reads (`ValueKind`): `text`, `textarea`, `number`, `money`, `date`,
+`datetime`, `boolean`, `words`, `choice` and `choices`. A control receives what `as` does, and beside it what the
+model says of the value (`valueKindOf` says which kind one is). A field with its own `as` keeps it, and a provider
+inside another goes over it, kind by kind. `ValueControl` is the framework's own, for a control drawn outside a
+record. Story 141.
+
 ### Several files in one field
 
 The photos of a delivery, the papers of an import: sincpro_framework publishes `list[StoredFile]` as

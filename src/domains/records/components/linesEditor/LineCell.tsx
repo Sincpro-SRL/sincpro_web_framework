@@ -11,7 +11,7 @@ import {
 } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
-import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
+import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { LinesModel } from "@sincpro/web-framework/domains/records/components/linesEditor/model";
 import { RelationPicker } from "@sincpro/web-framework/domains/relations/entrypoints";
 import type { ReactNode } from "react";

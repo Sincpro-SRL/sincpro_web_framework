@@ -16,7 +16,8 @@ import { formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { OfferedAction } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { useActionScope } from "@sincpro/web-framework/domains/actions/entrypoints/internal";
-import { part, topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { part } from "@sincpro/web-framework/domains/common/entrypoints";
+import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { stateToneOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import { Actions } from "@sincpro/web-framework/domains/screens/components/recordScreen/rail";
 import {

@@ -2,7 +2,7 @@
 
 import { keyTextOf, textOf, valueAt } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints";
 import { EntityMap } from "@sincpro/web-framework/domains/lists/components/entityList/EntityMap";
 import type {
   EntityCalendar,

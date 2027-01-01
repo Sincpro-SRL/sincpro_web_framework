@@ -2,8 +2,8 @@
 
 import { useUpload } from "@sincpro/client-framework/react";
 import type { Published } from "@sincpro/client-framework/records";
-import type { FieldControl } from "@sincpro/web-framework/domains/fields/components/control";
 import { FileShown } from "@sincpro/web-framework/domains/fields/components/FileShown";
+import type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 import { attachmentOf } from "@sincpro/web-framework/domains/fields/domain/files";
 import { useNotSent } from "@sincpro/web-framework/domains/fields/domain/notSent";
 import {

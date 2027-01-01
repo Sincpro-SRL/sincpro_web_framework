@@ -1,7 +1,7 @@
 "use client";
 
+import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
-import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { listPart } from "@sincpro/web-framework/domains/lists/components/entityList/state";
 import { Callout } from "@sincpro/web-ui";
 

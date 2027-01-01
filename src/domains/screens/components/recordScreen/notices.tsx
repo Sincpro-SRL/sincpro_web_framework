@@ -2,8 +2,8 @@
 
 import type { RecordReading } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
+import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
-import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { recordPart } from "@sincpro/web-framework/domains/screens/components/recordScreen/state";
 import { Button, Record } from "@sincpro/web-ui";
 import { type ComponentProps, type ReactNode, useState } from "react";

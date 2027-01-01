@@ -6,7 +6,7 @@ that solves its screen and goes down only in the part that asks for it. What eac
 which architecture it follows — ports and adapters, commands apart from queries, MVVM, plug-ins —
 is client-framework's page,
 [The levels](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/levels.md);
-this one is how they are built on the web.
+this one is how they are built on the web. New here? [One level at a time, from zero](one-level-at-a-time.md).
 
 ## The problem
 
@@ -228,14 +228,28 @@ the charge, then lets it through — passes unchanged at levels 2, 3, 4 and 5.
 
 ### What to touch to change something
 
-| To change…                                | Touch                                                         |
-| ----------------------------------------- | ------------------------------------------------------------- |
-| which fields are shown, and in what order | `fields` of `RecordScreen`, `columns` of `EntityList`         |
-| one field's control                       | `as` of `RecordField`, or `controls` of `RecordScreen.Fields` |
-| a section, the bar, the actions           | that part of the screen: what is not written stays            |
-| what happens on a save or a command       | the use case: a service of one's own for its operation        |
-| the whole drawing                         | `useRecord` or `useListing`, and one's own components         |
-| windows, menu and search                  | one's own router: `GlobalContext routes`                      |
+| To change…                                | Touch                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| which fields are shown, and in what order | `fields` of `RecordScreen`, `columns` of `EntityList`                                            |
+| one field's control                       | `as` of `RecordField`, or `controls` of `RecordScreen.Fields`                                    |
+| every amount, or every date, of it all    | [`FieldControlsProvider`](records.md#a-control-for-a-kind-of-value), once around the application |
+| a section, the bar, the actions           | that part of the screen: what is not written stays                                               |
+| what happens on a save or a command       | the use case: a service of one's own for its operation                                           |
+| the whole drawing                         | `useRecord` or `useListing`, and one's own components                                            |
+| a screen of one's own, opened by others   | its parts: [`part` and `resolveParts`](PATTERNS.md#a-screen-of-your-own-by-parts)                |
+| windows, menu and search                  | one's own router: `GlobalContext routes`                                                         |
+
+### From where each level is imported
+
+| Level | Door                               | It never brings       |
+| ----- | ---------------------------------- | --------------------- |
+| 3     | `@sincpro/web-framework/records`   | a view or a workspace |
+| 4     | `@sincpro/web-framework/views`     | a workspace           |
+| 5     | `@sincpro/web-framework/workspace` | —                     |
+| all   | `@sincpro/web-framework`           | —                     |
+
+What a built-in screen does, an application does with public pieces: a test holds it, and each name that is
+closed says which public one does the same (`tests/entrypoints/closed.test.ts`).
 
 ### What the compiler refuses
 

@@ -1,11 +1,7 @@
 import type { EntityOperations } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import {
-  kindsIn,
-  partsIn,
-  topOf,
-  writtenIn,
-} from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { partsIn, writtenIn } from "@sincpro/web-framework/domains/common/entrypoints";
+import { kindsIn, topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { Actions, Bar } from "@sincpro/web-framework/domains/lists/components/entityList/bar";
 import {
   ColumnPart,

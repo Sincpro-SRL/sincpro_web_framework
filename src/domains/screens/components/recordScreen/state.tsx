@@ -6,7 +6,7 @@ import { AggregatesContext } from "@sincpro/client-framework/react";
 import type { Piece } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { actionsOf } from "@sincpro/web-framework/domains/actions/entrypoints";
-import { part } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { part } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { StagesProps } from "@sincpro/web-framework/domains/lists/entrypoints";
 import type {
   ConversationActivity,

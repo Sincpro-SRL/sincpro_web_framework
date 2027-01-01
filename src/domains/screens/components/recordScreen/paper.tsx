@@ -1,6 +1,6 @@
 "use client";
 
-import { resolveParts } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { resolveParts } from "@sincpro/web-framework/domains/common/entrypoints";
 import { screenPart } from "@sincpro/web-framework/domains/screens/components/recordScreen/state";
 import { Record } from "@sincpro/web-ui";
 import type { ReactNode } from "react";

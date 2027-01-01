@@ -56,19 +56,19 @@ export function useNewChoices<T extends AnyRecord>(
     criteria,
     lookup,
     isOffered,
-    byDefault,
-    begin,
+    byDefault = true,
+    begin = () => () => true,
     onCreated,
   }: {
     /** What narrows the choices: the new one holds it too. */
     criteria: Criteria<T> | undefined;
     lookup: Pick<Lookup, "text" | "searchable" | "answered">;
-    /** Whether it is offered: what the screen says, else its entity, else what the field is. */
-    isOffered: boolean | undefined;
-    byDefault: boolean;
+    /** Whether it is offered: what the screen says, else its entity, else `byDefault`. */
+    isOffered?: boolean | undefined;
+    byDefault?: boolean;
     /** Called as a creation starts. It answers whether what it makes is still awaited: another
-     *  choice made meanwhile is the one that stands. */
-    begin: () => () => boolean;
+     *  choice made meanwhile is the one that stands. Without it, it always is. */
+    begin?: () => () => boolean;
     /** The record its form stored, later. */
     onCreated: (id: string) => void;
   },

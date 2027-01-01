@@ -4,7 +4,7 @@ import type { EntityOperations } from "@sincpro/client-framework";
 import { ReadingsBoundary, useTree } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
-import { resolveParts } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { resolveParts } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   Actions,
   Bar,

@@ -3,7 +3,7 @@
 import type { Entity } from "@sincpro/client-framework";
 import type { Listing } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
-import { part } from "@sincpro/web-framework/domains/common/entrypoints/internal";
+import { part } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { EntityListState } from "@sincpro/web-framework/domains/lists/components/entityList/useEntityList";
 import { createContext, type ReactNode, useContext } from "react";
 

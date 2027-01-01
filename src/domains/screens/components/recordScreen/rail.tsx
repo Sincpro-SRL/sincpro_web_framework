@@ -1,12 +1,12 @@
 "use client";
 
 import { withoutEchoes } from "@sincpro/client-framework/records";
-import { Isolated } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
+  Isolated,
   type NoProps,
   resolveParts,
-  written,
-} from "@sincpro/web-framework/domains/common/entrypoints/internal";
+} from "@sincpro/web-framework/domains/common/entrypoints";
+import { written } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import type { RecordMetricsProps } from "@sincpro/web-framework/domains/screens/components/recordScreen/addition";
 import { Stages } from "@sincpro/web-framework/domains/screens/components/recordScreen/stages";
 import { screenPart } from "@sincpro/web-framework/domains/screens/components/recordScreen/state";

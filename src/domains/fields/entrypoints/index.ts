@@ -4,7 +4,6 @@ export {
   choiceTagOf,
   type ChoiceTagProps,
 } from "@sincpro/web-framework/domains/fields/components/choice";
-export type { FieldControl } from "@sincpro/web-framework/domains/fields/components/control";
 export {
   FileControl,
   type FileControlProps,
@@ -24,12 +23,25 @@ export {
   richTextControl,
   RichTextFact,
 } from "@sincpro/web-framework/domains/fields/components/richText";
+export { ValueControl } from "@sincpro/web-framework/domains/fields/components/ValueControl";
+export type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 export {
   attachmentOf,
   attachmentOfSending,
   attachmentsOf,
 } from "@sincpro/web-framework/domains/fields/domain/files";
 export { facetsOf, modelOf } from "@sincpro/web-framework/domains/fields/domain/search";
+export {
+  type ValueKind,
+  valueKindOf,
+  type ValueSaid,
+} from "@sincpro/web-framework/domains/fields/domain/valueKind";
+export {
+  type FieldControls,
+  FieldControlsProvider,
+  type OwnControl,
+  useFieldControls,
+} from "@sincpro/web-framework/domains/fields/infrastructure/fieldControls";
 export {
   type CardLook,
   type ChoiceTones,

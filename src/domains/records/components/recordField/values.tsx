@@ -2,8 +2,11 @@
 
 import { textOf, valueModelOf } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
-import { RichTextControl } from "@sincpro/web-framework/domains/fields/entrypoints";
-import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
+import {
+  RichTextControl,
+  useFieldControls,
+  ValueControl,
+} from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
   type FieldPiece,
   FieldPlace,
@@ -75,6 +78,9 @@ export const RichTextField = memo(function RichTextField(field: FieldPiece) {
 /** Yes or no: a checkbox names itself, so no `Field` does. */
 export const BooleanField = memo(function BooleanField(field: FieldPiece) {
   const { view, control, refusalId } = useDrawnField(field);
+  const own = useFieldControls().boolean;
+  if (own !== undefined && !field.isReadonly)
+    return <OwnField {...field} as={(given) => own(given, { type: "boolean" })} />;
   return (
     <SelfNamedPlace field={field} refusalId={refusalId}>
       <Checkbox

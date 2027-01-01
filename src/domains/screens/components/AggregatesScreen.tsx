@@ -13,12 +13,13 @@ import {
   actionsOf,
   type DockedAction,
 } from "@sincpro/web-framework/domains/actions/entrypoints";
-import { filled, type Hole } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
+  filled,
+  type Hole,
   partsIn,
   resolveParts,
-  topOf,
-} from "@sincpro/web-framework/domains/common/entrypoints/internal";
+} from "@sincpro/web-framework/domains/common/entrypoints";
+import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { opensIn } from "@sincpro/web-framework/domains/lists/entrypoints/internal";
 import {
   dirtyOfAggregates,

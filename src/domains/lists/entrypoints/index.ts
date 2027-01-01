@@ -3,6 +3,7 @@ export {
   BatchProgress,
   type BatchProgressProps,
 } from "@sincpro/web-framework/domains/lists/components/BatchProgress";
+export { useChangeMany } from "@sincpro/web-framework/domains/lists/components/changeMany";
 export {
   aggregateOf,
   type ColumnOptions,
@@ -54,6 +55,7 @@ export {
 } from "@sincpro/web-framework/domains/lists/components/periodFace";
 export { browserSavedViews } from "@sincpro/web-framework/domains/lists/components/savedViews";
 export type { StagesProps } from "@sincpro/web-framework/domains/lists/domain/stages";
+export { useListExport } from "@sincpro/web-framework/domains/lists/services/export";
 export { groupableOf, pilesOf } from "@sincpro/web-framework/domains/lists/services/groups";
 export { pivotOf } from "@sincpro/web-framework/domains/lists/services/pivot";
 export {

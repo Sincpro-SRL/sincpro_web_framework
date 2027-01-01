@@ -9,12 +9,13 @@ import {
   placeLabelsOf,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
+  frameworkCopy,
   type Part,
   part,
+  Refused,
   resolveParts,
-} from "@sincpro/web-framework/domains/common/entrypoints/internal";
+} from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   EditNotices,
   UnsaidNotices,

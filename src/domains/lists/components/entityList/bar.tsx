@@ -1,10 +1,10 @@
 "use client";
 
-import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
+  frameworkCopy,
   type NoProps,
   resolveParts,
-} from "@sincpro/web-framework/domains/common/entrypoints/internal";
+} from "@sincpro/web-framework/domains/common/entrypoints";
 import { AutoReloadControl } from "@sincpro/web-framework/domains/lists/components/AutoReloadControl";
 import { listPart } from "@sincpro/web-framework/domains/lists/components/entityList/state";
 import { EntitySearchBar } from "@sincpro/web-framework/domains/lists/components/EntitySearchBar";

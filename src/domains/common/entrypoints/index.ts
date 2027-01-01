@@ -20,3 +20,11 @@ export {
   SPANISH_FRAMEWORK_COPY,
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/domains/common/infrastructure/copy";
+export {
+  type NoProps,
+  type Part,
+  part,
+  partsIn,
+  resolveParts,
+  writtenIn,
+} from "@sincpro/web-framework/domains/common/services/parts";

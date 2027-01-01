@@ -89,6 +89,44 @@ screen's `<Action>` with the window as its children (§1b) — the hook returnin
 application's port (`people`), never renamed in a screen. A list says «new» in the business's
 words (`create="Nueva noticia"`).
 
+<a id="a-screen-of-your-own-by-parts"></a>
+
+### A screen of your own, by parts
+
+What an application draws may be opened by others the same way: `part` says what a part becomes with what its
+root knows, and the root resolves the tree it was given, or the one it has by default.
+
+```tsx
+const Totals = part<{ title?: string }, Closing>(
+  "DayClosing.Totals",
+  ({ title = "Sold" }, closing) => <Metric label={title} value={closing.total} />,
+);
+const Rows = part<NoProps, Closing>("DayClosing.Rows", (_props, closing) => (
+  <ClosingRows rows={closing.rows} />
+));
+
+function DayClosingRoot({ children }: { children?: ReactNode }) {
+  const closing = useDayClosing();
+  return (
+    <Block>
+      {resolveParts(
+        children ?? (
+          <>
+            <Totals />
+            <Rows />
+          </>
+        ),
+        closing,
+      )}
+    </Block>
+  );
+}
+export const DayClosing = Object.assign(DayClosingRoot, { Totals, Rows });
+```
+
+With nothing written it is whole; with one part written, only what is written. A block of anybody's own goes
+between them as it is. `partsIn` and `writtenIn` read what a tree contributes before it is drawn. Story 142.
+
 ## 1b. An action is a component, written where it is offered
 
 **Question: how do I add «Confirmar» to each row, «Importar…» to the bar, «Aprobar» to the record —

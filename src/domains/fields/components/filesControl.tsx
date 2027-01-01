@@ -3,8 +3,8 @@
 import { useLatestWriter, useUploads } from "@sincpro/client-framework/react";
 import type { Published } from "@sincpro/client-framework/records";
 import { relatedOf } from "@sincpro/client-framework/records";
-import type { FieldControl } from "@sincpro/web-framework/domains/fields/components/control";
 import type { FileLook } from "@sincpro/web-framework/domains/fields/components/fileControl";
+import type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 import {
   attachmentOf,
   attachmentOfSending,

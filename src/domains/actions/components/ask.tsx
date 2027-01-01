@@ -16,7 +16,7 @@ import {
 } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
-import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
+import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
   OwnChooser,
   RelationPicker,

@@ -14,7 +14,11 @@ import { Download } from "lucide-react";
 /**
  * «Exportar»: the list's records — its question on screen, filter and order, every page — as a
  * spreadsheet (`csvOf`), saved by the browser. Offered when the entity has an `export`
- * operation (its contract publishes one); `null` otherwise.
+ * operation (its contract publishes one); `null` otherwise. `EntityList` has it by itself; a list
+ * drawn by hand puts it in its own dock:
+ *
+ *     const exporting = useListExport(listing);
+ *     <List.Dock actions={exporting === null ? [] : [exporting]} />
  *
  * Context: the server writes the export (JSON Lines, read as it streams: no page of the list is
  * fetched to build it, so a million rows is the server's work, not the page's), and this writes
@@ -22,7 +26,7 @@ import { Download } from "lucide-react";
  */
 export function useListExport<T extends AnyRecord>(
   listing: Listing<T>,
-  enabled: boolean,
+  enabled = true,
 ): DockAction | null {
   const { operations, locale } = useGlobalContext();
   const toast = useToastIfAny();

@@ -1,13 +1,18 @@
 "use client";
 
 import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
-import type { ValueChoice, ValueModel } from "@sincpro/client-framework/records";
+import type { ValueChoice } from "@sincpro/client-framework/records";
 import { keyTextOf } from "@sincpro/client-framework/records";
+import { MoneyControl } from "@sincpro/web-framework/domains/fields/components/MoneyControl";
 import {
   type FieldControl,
   ownWordsOf,
-} from "@sincpro/web-framework/domains/fields/components/control";
-import { MoneyControl } from "@sincpro/web-framework/domains/fields/components/MoneyControl";
+} from "@sincpro/web-framework/domains/fields/domain/fieldControl";
+import {
+  valueKindOf,
+  type ValueSaid,
+} from "@sincpro/web-framework/domains/fields/domain/valueKind";
+import { useFieldControls } from "@sincpro/web-framework/domains/fields/infrastructure/fieldControls";
 import {
   Checkbox,
   CheckList,
@@ -166,20 +171,16 @@ const fitsSegments = (choices: readonly ValueChoice[]): boolean =>
  * `presentation(widgets=…)` names — and a screen that ignored it drew a one-line input for a
  * note, so every application passed `as` for each long text. Only the framework's own names are
  * read here: a name an application registers is drawn with `as`, never looked up in a registry
- * of strings.
+ * of strings. The control of a whole kind is the application's to change, once
+ * (`FieldControlsProvider`).
  */
 export function ValueControl({
   control,
-  type,
-  widget,
-  isExact = false,
-  currency,
-  choices = NO_CHOICES,
   isSegmented = false,
+  ...said
 }: Controlled &
   // What the model says of the value (`valueModelOf`), or an action does.
-  Pick<ValueModel, "type"> &
-  Partial<Omit<ValueModel, "type">> & {
+  ValueSaid & {
     /**
      * The form asks for a short choice to be a segmented control — web-ui's «settings» form style,
      * for a REQUIRED choice (a segmented control cannot be emptied). It still is a select in a cell,
@@ -187,35 +188,40 @@ export function ValueControl({
      */
     isSegmented?: boolean;
   }) {
+  const kind = valueKindOf(said);
+  const own = useFieldControls()[kind];
+  if (own !== undefined) return <>{own(control, said)}</>;
   const isInCell = control.standalone === true;
-  if (choices.length > 0) {
-    if (type.endsWith("[]")) return <ChecksControl control={control} choices={choices} />;
-    return isSegmented && !isInCell && fitsSegments(choices) ? (
-      <SegmentsControl control={control} choices={choices} />
-    ) : (
-      <ChoiceControl control={control} choices={choices} />
-    );
-  }
-  if (widget === "money")
-    return <MoneyControl control={control} isExact={isExact} currency={currency} />;
-  switch (type) {
+  const { choices = NO_CHOICES, isExact = false, currency } = said;
+  switch (kind) {
+    case "choices":
+      return <ChecksControl control={control} choices={choices} />;
+    case "choice":
+      return isSegmented && !isInCell && fitsSegments(choices) ? (
+        <SegmentsControl control={control} choices={choices} />
+      ) : (
+        <ChoiceControl control={control} choices={choices} />
+      );
+    case "money":
+      return <MoneyControl control={control} isExact={isExact} currency={currency} />;
     case "boolean":
       return <BooleanControl control={control} />;
-    case "integer":
     case "number":
       return <NumberControl control={control} isExact={isExact} />;
     case "datetime":
       return <InstantControl control={control} />;
     case "date":
       return <DayControl control={control} />;
-    case "text[]":
+    case "words":
       return <WordsControl control={control} />;
-    default:
+    case "textarea":
       // Not in a cell: a row of a table is one line high, and the dialog has the room.
-      return widget === "textarea" && !isInCell ? (
-        <ProseControl control={control} />
-      ) : (
+      return isInCell ? (
         <TextControl control={control} />
+      ) : (
+        <ProseControl control={control} />
       );
+    default:
+      return <TextControl control={control} />;
   }
 }

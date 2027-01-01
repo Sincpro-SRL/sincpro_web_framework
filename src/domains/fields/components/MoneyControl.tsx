@@ -5,7 +5,7 @@ import { currencyNow, isCurrency } from "@sincpro/client-framework/records";
 import {
   type FieldControl,
   ownWordsOf,
-} from "@sincpro/web-framework/domains/fields/components/control";
+} from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 import { NumberInput } from "@sincpro/web-ui";
 import { useState } from "react";
 

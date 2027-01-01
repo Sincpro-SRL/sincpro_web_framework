@@ -30,6 +30,10 @@ export {
   useSearchRecords,
 } from "@sincpro/web-framework/domains/relations/services/choices";
 export {
+  type NewChoices,
+  useNewChoices,
+} from "@sincpro/web-framework/domains/relations/services/newChoices";
+export {
   OwnChooser,
   type RecordOpening,
   RecordOpeningProvider,

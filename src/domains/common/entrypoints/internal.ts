@@ -8,13 +8,7 @@ export {
 } from "@sincpro/web-framework/domains/common/infrastructure/copy";
 export {
   kindsIn,
-  type NoProps,
-  type Part,
-  part,
-  partsIn,
-  resolveParts,
   topOf,
   written,
-  writtenIn,
 } from "@sincpro/web-framework/domains/common/services/parts";
 export { useCursorOnOpen } from "@sincpro/web-framework/domains/common/services/useCursorOnOpen";
