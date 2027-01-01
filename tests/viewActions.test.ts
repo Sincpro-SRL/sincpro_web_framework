@@ -67,7 +67,10 @@ test("a view keeps the actions of its own, before its screen's; the last screen 
     { ...view, actions: () => [{ id: "audit", label: "Audit", run: () => undefined }] },
     screens,
   );
-  screens.offer(DUE, () => [{ id: "charge", label: "On the page" }]);
+  screens.offer(DUE, () => [
+    { id: "charge", label: "On the page" },
+    { id: "audit", label: "Audit, in its dock too" },
+  ]);
   const closePeek = screens.offer(DUE, () => [{ id: "charge", label: "In the peek" }]);
   assert.deepEqual(labels(spec), ["Audit", "In the peek"]);
   closePeek();

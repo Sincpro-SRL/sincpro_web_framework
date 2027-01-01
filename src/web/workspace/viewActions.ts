@@ -63,10 +63,14 @@ export function createViewActions(): ViewActions {
   };
 }
 
-/** `spec`, whose actions in ⌘K are its own and what its screen offers. */
+/** `spec`, whose actions in ⌘K are its own and what its screen offers; of one `id`, its own. */
 export function actionsIn(spec: ViewSpec, screens: ViewActions): ViewSpec {
   return redefinedView(spec, {
-    actions: (ref: ResourceRef) => [...(spec.actions?.(ref) ?? []), ...screens.on(ref)],
+    actions: (ref: ResourceRef) => {
+      const own = spec.actions?.(ref) ?? [];
+      const named = new Set(own.map((one) => one.id));
+      return [...own, ...screens.on(ref).filter((one) => !named.has(one.id))];
+    },
   });
 }
 

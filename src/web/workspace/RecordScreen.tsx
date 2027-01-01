@@ -108,6 +108,8 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
    * `traditional`, one floating pill in `modern`. A node drawn by hand stays in the rail.
    */
   actions?: ((record: RecordReading<T>) => ScreenActions) | undefined;
+  /** The actions modules publish on its records (`defineAction`), after its own. On by default. */
+  publishedActions?: boolean | undefined;
   /**
    * Its conversation: where its messages are read and written (`ConversationSetup`), drawn in
    * the activity beside its history — the messages, the box, editing, files. Not on a new
@@ -165,6 +167,7 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   const { hosted, ...offered } = useRecordActions(reading, {
     actions: props.actions,
     written: written.actions,
+    offersPublished: props.publishedActions !== false,
     added: added.pieces,
     others,
     close: () => api.close(),

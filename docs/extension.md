@@ -297,7 +297,8 @@ export const accounting: ApplicationModule = {
 
 - **It is the client's** (`@sincpro/client-framework/records`): when it is offered, its words and what is
   sent are the same on a phone. `look` is what the web draws it with.
-- **A screen says it its own way** by writing it: an `<Action>` with the same `id` takes its place there.
+- **A screen says it its own way** by writing it: an `<Action>` with the same `id` takes its place there. One
+  that offers none says `publishedActions={false}`, on `RecordScreen` and on `EntityList`.
 - **`when` is a hint, never protection**: the server decides, and its refusal is said in the window.
 - **One that breaks takes only itself**, is reported as `piece <id>` and is not offered.
 

@@ -42,12 +42,15 @@ export function useRecordActions<T extends AnyRecord>(
   {
     actions,
     written,
+    offersPublished,
     added,
     others,
     close,
   }: {
     actions: ((record: RecordReading<T>) => ScreenActions) | undefined;
     written: ReactNode;
+    /** Whether what the modules publish on its records is offered too. */
+    offersPublished: boolean;
     added: readonly Piece<RecordAddition<T>>[];
     others: readonly DockAction[];
     close: () => void;
@@ -106,7 +109,7 @@ export function useRecordActions<T extends AnyRecord>(
         {recordScope.host(
           <>
             {written}
-            <PublishedActions entity={entity} />
+            {offersPublished ? <PublishedActions entity={entity} /> : null}
           </>,
         )}
         {recordScope.window}

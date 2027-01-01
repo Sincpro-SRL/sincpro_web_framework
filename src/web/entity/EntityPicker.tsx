@@ -346,6 +346,7 @@ function Chooser<T extends AnyRecord>({
       <EntityList
         listing={listing}
         embedded
+        publishedActions={false}
         // The whole set to choose from is searched with the bar and its builder, like any list.
         columns={columns}
         onOpen={(row) => onChoose(recordKeyOf(listing.meta, row), row)}

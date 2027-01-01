@@ -5,6 +5,7 @@ import {
   Action,
   type ApplicationModule,
   defineAction,
+  EntityPicker,
   entityView,
   ListScreen,
   PublishedActions,
@@ -17,7 +18,7 @@ import {
 import { Button, type ViewStyle, ViewStyleProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BookCheck, BookX } from "lucide-react";
-import { type ComponentType, useMemo } from "react";
+import { type ComponentType, useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { metasOfTables } from "./support/entidad";
@@ -112,6 +113,7 @@ function Aplicacion({
       views: [
         entityView(facturas, { name: "Facturas", list: Facturas, record: ficha }),
         tarjetas,
+        selector,
       ],
     };
     return { operations, ventas };
@@ -174,6 +176,39 @@ export const AlElegirNoSeOfrece: Story = {
     const borrador = await filaDe(canvasElement, BORRADOR);
     await expect(borrador.getByText("Borrador")).toBeVisible();
     await expect(borrador.queryByRole("button", { name: "Publicar" })).toBeNull();
+  },
+};
+
+/** A picker that chooses in a window of its own, as one inside a dialog does. */
+function Selector() {
+  const [elegida, elegir] = useState<string | null>(null);
+  return (
+    <div className="max-w-md p-6">
+      <EntityPicker
+        entity={facturas}
+        value={elegida}
+        onChange={elegir}
+        aria-label="Factura"
+        criteria={{ selection: LAS_DOS }}
+        ownChooser
+      />
+      <p>Elegida: {elegida ?? "ninguna"}</p>
+    </div>
+  );
+}
+
+export const EnLaVentanaDeUnSelectorTampoco: Story = {
+  render: () => <Aplicacion start={{ domain: "ventas", kind: "selector" }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await canvas.findByRole("combobox", { name: "Factura" }));
+    await userEvent.click(await page.findByRole("option", { name: /^Buscar más…/ }));
+    const ventana = within(await page.findByRole("dialog", { name: "Facturas" }));
+    const fila = within((await ventana.findByText(BORRADOR)).closest("tr")!);
+    await expect(fila.queryByRole("button", { name: "Publicar" })).toBeNull();
+    await userEvent.click(fila.getByText("Borrador"));
+    await expect(await canvas.findByText(`Elegida: ${BORRADOR}`)).toBeVisible();
   },
 };
 
@@ -288,6 +323,22 @@ const FichaQueLaDiceASuManera = () => (
   </RecordScreen>
 );
 
+/** One that shows an invoice and nothing to do with it. */
+const FichaSinLasPublicadas = () => (
+  <RecordScreen entity={facturas} publishedActions={false} />
+);
+
+export const UnaPantallaPuedeDejarlasAfuera: Story = {
+  render: () => <Aplicacion start={facturas.ref(BORRADOR)} ficha={FichaSinLasPublicadas} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("textbox", { name: "Nota" });
+    await expect(canvas.queryByRole("button", { name: "Publicar" })).toBeNull();
+    const paleta = await buscar(canvasElement);
+    await expect(paleta.queryByRole("option", { name: "Publicar" })).toBeNull();
+  },
+};
+
 export const LaPantallaLaDiceASuManera: Story = {
   render: () => <Aplicacion start={facturas.ref(BORRADOR)} ficha={FichaQueLaDiceASuManera} />,
   play: async ({ canvasElement }) => {
@@ -328,6 +379,12 @@ function Tarjetas() {
   );
 }
 
+const selector = screenView({
+  domain: "ventas",
+  kind: "selector",
+  title: () => "Elegir una factura",
+  load: async () => Selector,
+});
 const tarjetas = screenView({
   domain: "ventas",
   kind: "tarjetas",

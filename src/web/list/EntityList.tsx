@@ -79,7 +79,10 @@ function EntityListRoot<
     cells: written.cells,
   }) as EntityListState;
   // Opened to answer whoever asked, or in the trash, nobody works on its rows.
-  const isWorkedOn = !purposeOf(props.api).choosing && listing.definition?.trash !== true;
+  const offersPublished =
+    props.publishedActions !== false &&
+    !purposeOf(props.api).choosing &&
+    listing.definition?.trash !== true;
   return (
     <ReadingsBoundary readings={state.readings}>
       <ListContext.Provider value={state}>
@@ -91,7 +94,7 @@ function EntityListRoot<
         {rows.host(
           <>
             {written.actions.rows}
-            {isWorkedOn ? <PublishedActions entity={listing.entity} onRows /> : null}
+            {offersPublished ? <PublishedActions entity={listing.entity} onRows /> : null}
           </>,
         )}
         {selection.host(written.actions.selection)}
