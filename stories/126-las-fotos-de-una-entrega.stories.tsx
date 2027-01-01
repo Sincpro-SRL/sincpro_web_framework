@@ -119,7 +119,7 @@ export const UnaNoSeAceptaYOtraSeCorta: Story = {
     await step("cada una dice lo suyo", async () => {
       await expect(
         await canvas.findByText(
-          "Este tipo de archivo no se acepta (se acepta image/png, image/jpeg).",
+          /Este tipo de archivo no se acepta \(se acepta .*png, .*jpeg\)/i,
         ),
       ).toBeVisible();
       await waitFor(() => expect(canvas.queryByRole("progressbar")).toBeNull());

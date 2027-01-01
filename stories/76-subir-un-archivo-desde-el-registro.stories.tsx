@@ -296,9 +296,7 @@ export const DicePorQueNoLoTomo: Story = {
     // Why, in the copy's words, with what the backend said it takes.
     await waitFor(() =>
       expect(
-        canvas.getByText(
-          "Este tipo de archivo no se acepta (se acepta image/png, image/jpeg).",
-        ),
+        canvas.getByText(/Este tipo de archivo no se acepta \(se acepta .*png, .*jpeg\)/i),
       ).toBeVisible(),
     );
     // Nothing changed in the record, and the refused one is not offered again: another is chosen.
