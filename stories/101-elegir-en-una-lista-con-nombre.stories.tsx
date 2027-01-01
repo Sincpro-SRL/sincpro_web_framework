@@ -22,7 +22,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Un selector sobre una lista con nombre (`<EntityPicker entity={clientesDeLaPaz}>`) elige, con «Buscar más…», en la **vista de esa lista** cuando el espacio de trabajo la tiene (`listView(clientesDeLaPaz)`): su título, sus columnas, sus filtros — o la pantalla que la aplicación escribió para ella (`listView(lista, { list })`) —, buscada por lo escrito y bajo el corte del selector. Registrada con `goto: false`, elige sin aparecer en ⌘K. Sin esa vista, elige en la lista de la entidad, bajo el mismo corte. Quien escribe su propio `RecordOpening` recibe la lista y decide qué abrir.",
+          "Un selector sobre una lista con nombre (`<EntityPicker aria-label='Cliente' entity={clientesDeLaPaz}>`) elige, con «Buscar más…», en la **vista de esa lista** cuando el espacio de trabajo la tiene (`listView(clientesDeLaPaz)`): su título, sus columnas, sus filtros — o la pantalla que la aplicación escribió para ella (`listView(lista, { list })`) —, buscada por lo escrito y bajo el corte del selector. Registrada con `goto: false`, elige sin aparecer en ⌘K. Sin esa vista, elige en la lista de la entidad, bajo el mismo corte. Quien escribe su propio `RecordOpening` recibe la lista y decide qué abrir.",
       },
     },
   },
@@ -43,7 +43,12 @@ function Elegir() {
   const [cliente, setCliente] = useState("");
   return (
     <div className="grid max-w-xl gap-2 p-4">
-      <EntityPicker entity={clientesDeLaPaz} value={cliente} onChange={setCliente} />
+      <EntityPicker
+        aria-label="Cliente"
+        entity={clientesDeLaPaz}
+        value={cliente}
+        onChange={setCliente}
+      />
       <p>Elegido: {cliente === "" ? "nadie" : cliente}</p>
     </div>
   );
@@ -93,7 +98,7 @@ function App({ lista }: { lista?: "definida" | "propia" }) {
 async function buscarMas(canvasElement: HTMLElement, typed: string) {
   const canvas = within(canvasElement);
   const page = within(canvasElement.ownerDocument.body);
-  const campo = await canvas.findByRole("combobox");
+  const campo = await canvas.findByRole("combobox", { name: "Cliente" });
   await userEvent.type(campo, typed);
   await userEvent.click(await page.findByRole("option", { name: /^Buscar más…/ }));
   return campo;
