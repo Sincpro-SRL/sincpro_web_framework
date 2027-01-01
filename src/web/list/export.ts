@@ -5,6 +5,7 @@ import type { Listing } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import { csvOf, exportColumnsOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { browserDownloads } from "@sincpro/web-framework/device/downloads";
 import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { refusalNotice } from "@sincpro/web-framework/web/entity/records";
 import { type DockAction, useToastIfAny } from "@sincpro/web-ui";
@@ -44,17 +45,17 @@ export function useListExport<T extends AnyRecord>(
         .call<FileDownload>(exporting, { ...listing.input, criteria: asked, format: "jsonl" })
         .then((download) => download.blob())
         .then((blob) => blob.text())
-        .then((text) => {
-          const csv = csvOf(
-            text.split("\n"),
-            exportColumnsOf(listing.meta, locale),
-            regionOf(),
-          );
-          save(
-            new Blob([csv], { type: "text/csv;charset=utf-8" }),
-            fileNameOf(listing.meta, locale),
-          );
-        })
+        .then((text) =>
+          browserDownloads().share({
+            name: fileNameOf(listing.meta, locale),
+            type: "text/csv;charset=utf-8",
+            content: csvOf(
+              text.split("\n"),
+              exportColumnsOf(listing.meta, locale),
+              regionOf(),
+            ),
+          }),
+        )
         .catch((failure: unknown) => toast?.show(refusalNotice(failure)));
     },
   };
@@ -68,14 +69,4 @@ function regionOf(): string | undefined {
 function fileNameOf(meta: Listing<AnyRecord>["meta"], locale: string | undefined): string {
   const name = nameOf(meta, locale) || "export";
   return `${name.toLowerCase().replace(/\s+/g, "-")}.csv`;
-}
-
-/** Saved by the browser, as a link the person followed. */
-function save(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

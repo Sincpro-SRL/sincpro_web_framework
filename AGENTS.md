@@ -61,6 +61,8 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **What draws is here; what is drawn is the client's** (`@sincpro/client-framework/records` and `/react`): a
   record and its draft, a list and its groups, the text of a value, the hooks over them. A rule that a phone
   would need too is written THERE, tested with no React. Here a hook only joins what a component draws.
+- **What a use case asks of the browser is in `device/`**, an adapter of each port of the client's: a download, a
+  notice, a preference, the network. What draws uses them too, and takes the browser by itself for nothing of these.
 - **`web/record/`, `web/board/` and `web/interaction/` import no composer** (`make doctor`): a form, a board and
   a process work outside a workspace. Nothing in `src/` imports `node:`, and @sincpro/client-framework is
   imported by its public entries only, never a path inside it.

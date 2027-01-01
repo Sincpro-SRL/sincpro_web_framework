@@ -8,6 +8,7 @@ import {
   useOwnReadings,
   useReadingOf,
 } from "@sincpro/client-framework/react";
+import { browserNetwork } from "@sincpro/web-framework/device/network";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
@@ -49,9 +50,11 @@ const RELOAD = "screens.Reload";
  *  glance at another tab changes nothing worth asking for. */
 const ABSENCE = 5_000;
 
+const network = browserNetwork();
+
 /** Nobody is looking, or there is no network to ask. */
 const away = (): boolean =>
-  document.visibilityState === "hidden" || globalThis.navigator?.onLine === false;
+  document.visibilityState === "hidden" || !network.read().connected;
 
 /**
  * Reads again what a part of the screen shows, now or every so many seconds — the state of
@@ -118,13 +121,11 @@ export function useAutoReload(
     };
     const timer = seconds === null ? undefined : setInterval(read, seconds * 1000);
     document.addEventListener("visibilitychange", moved);
-    globalThis.addEventListener("online", moved);
-    globalThis.addEventListener("offline", moved);
+    const unwatch = network.watch(moved);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", moved);
-      globalThis.removeEventListener("online", moved);
-      globalThis.removeEventListener("offline", moved);
+      unwatch();
     };
   }, [on, onReturn, seconds, reload, held]);
 

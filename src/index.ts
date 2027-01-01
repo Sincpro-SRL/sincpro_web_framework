@@ -8,6 +8,7 @@
  */
 export * from "@sincpro/client-framework/react";
 export * from "@sincpro/client-framework/records";
+export * from "@sincpro/web-framework/device";
 export * from "@sincpro/web-framework/web";
 // The web's module says what its views are, and its actions what the web draws them with.
 export {

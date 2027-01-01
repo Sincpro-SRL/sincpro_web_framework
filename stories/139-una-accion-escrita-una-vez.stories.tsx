@@ -14,7 +14,7 @@ import {
   useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
-import { Button } from "@sincpro/web-ui";
+import { Button, type ViewStyle, ViewStyleProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BookCheck, BookX } from "lucide-react";
 import { type ComponentType, useMemo } from "react";
@@ -94,10 +94,13 @@ function Aplicacion({
   start,
   ficha,
   otros = [contabilidad],
+  estilo = "traditional",
 }: {
   start: ResourceRef;
   ficha?: ComponentType<ViewProps>;
   otros?: readonly ApplicationModule[];
+  /** How the application draws its actions: the bar's buttons, or one pill that floats. */
+  estilo?: ViewStyle;
 }) {
   const { operations, ventas } = useMemo(() => {
     const { tables, handle } = servidorVentas();
@@ -113,8 +116,16 @@ function Aplicacion({
     };
     return { operations, ventas };
   }, [ficha]);
-  return <UserWorkspace operations={operations} modules={[ventas, ...otros]} start={start} />;
+  return (
+    <ViewStyleProvider value={estilo}>
+      <UserWorkspace operations={operations} modules={[ventas, ...otros]} start={start} />
+    </ViewStyleProvider>
+  );
 }
+
+/** Where the record's actions are drawn: `bottom`, the pill that floats, or in the bar. */
+const lugarDe = (action: HTMLElement) =>
+  action.closest('[data-ui="dock"]')?.getAttribute("data-placement") ?? "inline";
 
 /** ⌘K, and what it offers to do. */
 async function buscar(canvasElement: HTMLElement) {
@@ -229,6 +240,36 @@ export const EnLaBusqueda: Story = {
     await waitFor(() =>
       expect(canvas.queryByRole("button", { name: "Publicar" })).toBeNull(),
     );
+  },
+};
+
+export const EnElEstiloModerno: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "La acción es la misma y el estilo de la aplicación la dibuja: en el tradicional, los botones de la barra con su menú; en el moderno, una píldora que flota abajo. En los dos pregunta, avisa y se busca igual.",
+      },
+    },
+  },
+  render: () => <Aplicacion start={facturas.ref(BORRADOR)} estilo="modern" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const accion = await canvas.findByRole("button", { name: "Publicar" });
+    await expect(lugarDe(accion)).toBe("bottom");
+
+    await userEvent.click(canvas.getByRole("button", { name: /Más/ }));
+    await userEvent.click(await page.findByText("Anular en el libro…"));
+    const ventana = within(await page.findByRole("dialog", { name: "Anular en el libro" }));
+    await userEvent.type(ventana.getByRole("textbox", { name: /Motivo/ }), "Duplicada");
+    await userEvent.click(ventana.getByRole("button", { name: "Confirmar" }));
+    await expect(await ventana.findByText(/sale del libro de ventas/)).toBeVisible();
+    await userEvent.click(ventana.getByRole("button", { name: "Cancelar" }));
+
+    const paleta = await buscar(canvasElement);
+    await userEvent.click(paleta.getByRole("option", { name: "Publicar" }));
+    await waitFor(() => expect(canvas.getAllByText("Publicada").length).toBeGreaterThan(0));
   },
 };
 
