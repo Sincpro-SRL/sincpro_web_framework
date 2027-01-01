@@ -30,6 +30,7 @@ const RUNNABLE = [
   "docs/server-rendering.md",
   "docs/workspace.md",
   "docs/extension.md",
+  "docs/device.md",
   "docs/telemetry-and-errors.md",
 ];
 

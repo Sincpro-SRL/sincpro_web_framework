@@ -236,6 +236,9 @@ export type EntityListProps<
   commands?: readonly RowCommand<T, Operations>[] | undefined;
   /** Any other action of a row — or the commands built by hand with `useRowCommands`. */
   rowActions?: ((row: T) => readonly (RowAction | Hole)[]) | undefined;
+  /** The actions modules publish on its records (`defineAction`), on each row. On by default; never in
+   *  the trash, nor while the list is open to choose. */
+  publishedActions?: boolean | undefined;
   /**
    * Ways of looking at the set the SCREEN writes — a gallery, a map, a record with its lines and
    * its buttons — offered beside the built-in ones (web-ui's `List.Present`). Each is handed the

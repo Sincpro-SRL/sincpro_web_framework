@@ -1,5 +1,6 @@
 import type { MetaStore, OperationTransport } from "@sincpro/client-framework";
 import type { SearchHit, ViewSpec } from "@sincpro/web-composer";
+import { redefinedView } from "@sincpro/web-framework/web/workspace/redefinedView";
 
 /**
  * What a mounted workspace answers the searches of its views with: the models it knows — the
@@ -26,7 +27,7 @@ export function searchedByWorkspace(
   spec: Omit<ViewSpec, "search">,
   search: Search,
 ): ViewSpec {
-  return redefined(spec, {
+  return redefinedView(spec, {
     search: (query: string) => search(query, NOBODY),
     [SEARCH]: search,
   });
@@ -36,14 +37,7 @@ export function searchedByWorkspace(
 export function searchedIn(spec: ViewSpec, workspace: WorkspaceAnswers): ViewSpec {
   const search = (spec as SearchedView)[SEARCH];
   if (search === undefined) return spec;
-  return redefined(spec, { search: (query: string) => search(query, workspace) });
-}
-
-/** A copy of a view with other members, its own left as it declared them: a name that is read
- *  when it is drawn is not read now. */
-function redefined(spec: object, members: object): ViewSpec {
-  return Object.defineProperties({} as ViewSpec, {
-    ...Object.getOwnPropertyDescriptors(spec),
-    ...Object.getOwnPropertyDescriptors(members),
+  return redefinedView(spec, {
+    search: (query: string) => search(query, workspace),
   });
 }

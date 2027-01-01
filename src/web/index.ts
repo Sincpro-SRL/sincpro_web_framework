@@ -18,6 +18,14 @@ export type {
   ActionCommand,
   ActionProps,
 } from "@sincpro/web-framework/web/entity/action/props";
+export {
+  defineAction,
+  PublishedActions,
+  PublishedActionsProvider,
+  type RecordAction,
+  type RecordActionLook,
+  usePublishedActions,
+} from "@sincpro/web-framework/web/entity/action/published";
 export { useActions } from "@sincpro/web-framework/web/entity/action/scope";
 export {
   useActionSubject,

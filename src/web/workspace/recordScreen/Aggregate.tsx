@@ -10,6 +10,7 @@ import {
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/web/copy";
 import { dockActionOf } from "@sincpro/web-framework/web/entity/action/offer";
+import { PublishedActions } from "@sincpro/web-framework/web/entity/action/published";
 import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
 import { EditNotices } from "@sincpro/web-framework/web/record/EditNotices";
 import { Refused } from "@sincpro/web-framework/web/Refused";
@@ -359,7 +360,12 @@ function AggregateBlock<T extends AnyRecord>({
           <>
             {/* Under its own record: an action's component reads it as its blocks do. */}
             <RecordScreenContext.Provider value={inside}>
-              {scope.host(actions)}
+              {scope.host(
+                <>
+                  {actions}
+                  <PublishedActions entity={entity} />
+                </>,
+              )}
               {scope.window}
               {blockActions.scope.host(beside)}
               {blockActions.scope.window}

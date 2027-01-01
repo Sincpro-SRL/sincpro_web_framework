@@ -43,6 +43,7 @@ import {
   SPANISH_FRAMEWORK_COPY,
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/web/copy";
+import { PublishedActionsProvider } from "@sincpro/web-framework/web/entity/action/published";
 import { useSearchRecords } from "@sincpro/web-framework/web/entity/records";
 import {
   type ApplicationModule,
@@ -57,6 +58,11 @@ import { useWindowPhone } from "@sincpro/web-framework/web/workspace/phone";
 import { printed } from "@sincpro/web-framework/web/workspace/printed";
 import { WorkspaceShortcuts } from "@sincpro/web-framework/web/workspace/shortcuts";
 import { webUiSkin } from "@sincpro/web-framework/web/workspace/skin";
+import {
+  actionsIn,
+  createViewActions,
+  ViewActionsContext,
+} from "@sincpro/web-framework/web/workspace/viewActions";
 import {
   searchedIn,
   type WorkspaceAnswers,
@@ -280,17 +286,18 @@ export function UserWorkspace({
   const phone = useWindowPhone();
   const own = useWorkspace();
   const workspace = given ?? own;
-  // Each view as this workspace searches and prints it, one for as long as it is mounted: the
-  // composer keeps a view's screen by its spec, and another one would draw it from nothing.
-  const [{ answers, ownView }] = useState(() => {
+  // Each view as this workspace searches, acts on and prints it, one for as long as it is mounted:
+  // the composer keeps a view's screen by its spec, and another one would draw it from nothing.
+  const [{ answers, screens, ownView }] = useState(() => {
     const answers: WorkspaceAnswers = { metas: null, operations: null };
+    const screens = createViewActions();
     const made = new WeakMap<ViewSpec, ViewSpec>();
     const ownView = (spec: ViewSpec): ViewSpec => {
-      const kept = made.get(spec) ?? printed(searchedIn(spec, answers));
+      const kept = made.get(spec) ?? printed(actionsIn(searchedIn(spec, answers), screens));
       made.set(spec, kept);
       return kept;
     };
-    return { answers, ownView };
+    return { answers, screens, ownView };
   });
   const registry = useMemo(
     () => createRegistry([...views, ...workspaceViewsOf(joined.views)].map(ownView)),
@@ -312,28 +319,32 @@ export function UserWorkspace({
 
   const shell = (
     <AdditionsProvider additions={joined.additions}>
-      <FrameworkSearch>
-        <WorkspaceSearch answers={answers} />
-        {shortcuts === false ? null : (
-          <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
-        )}
-        <ToastProvider>
-          <div className="flex h-dvh min-h-0 flex-col bg-ground">
-            {bar}
-            <div className="flex min-h-0 flex-1 flex-col">
-              <WorkspaceViewsProvider value={registry}>
-                <Composer
-                  workspace={workspace}
-                  registry={registry}
-                  skin={skin}
-                  onViewError={onViewError}
-                  empty={empty ?? undefined}
-                />
-              </WorkspaceViewsProvider>
+      <PublishedActionsProvider actions={joined.actions}>
+        <FrameworkSearch>
+          <WorkspaceSearch answers={answers} />
+          {shortcuts === false ? null : (
+            <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
+          )}
+          <ToastProvider>
+            <div className="flex h-dvh min-h-0 flex-col bg-ground">
+              {bar}
+              <div className="flex min-h-0 flex-1 flex-col">
+                <WorkspaceViewsProvider value={registry}>
+                  <ViewActionsContext.Provider value={screens}>
+                    <Composer
+                      workspace={workspace}
+                      registry={registry}
+                      skin={skin}
+                      onViewError={onViewError}
+                      empty={empty ?? undefined}
+                    />
+                  </ViewActionsContext.Provider>
+                </WorkspaceViewsProvider>
+              </div>
             </div>
-          </div>
-        </ToastProvider>
-      </FrameworkSearch>
+          </ToastProvider>
+        </FrameworkSearch>
+      </PublishedActionsProvider>
     </AdditionsProvider>
   );
 

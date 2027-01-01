@@ -4,8 +4,8 @@ A record belongs to one bounded context, and others know things about it: billin
 member owes, courses which ones they take. `recordPoint(entity)` is the place every record's screen
 has for that; `extensionPoint<T>(key)` opens one anywhere else (a portal's home, a menu).
 `UserWorkspace modules` is where the application says what it is made of: each area in one value
-(`ApplicationModule`), with its bounded contexts, its views, its entities, their models and what
-it adds to the others.
+(`ApplicationModule`), with its bounded contexts, its views, its entities, their models, what may be
+done to a record (`defineAction`) and what it adds to the others.
 
 ## The problem
 
@@ -250,6 +250,69 @@ export const accounting: ApplicationModule = {
 
 A view of nothing — a calculator, a till, a board — is a [`screenView`](workspace.md), and a way of
 looking at many records is a [named list](lists.md). Story 138.
+
+<a id="an-action-written-once"></a>
+
+### `defineAction(entity, …)`: what may be done to a record, written once
+
+«Post» an invoice was written on its screen, again on its row, and was not in ⌘K; the two that were
+there disagreed on when it is offered. The module that knows it writes it once, and publishes it:
+
+```tsx
+// accounting: it knows invoices; invoices does not know accounting
+export const post = defineAction(invoices, {
+  id: "accounting.post",
+  label: "Post",
+  command: accountingClient.invoice.post,
+  when: { field: "state", operator: "=", value: "draft" }, // offered only on the drafts
+  primary: true,
+  look: { icon: BookCheck },
+});
+
+export const voidInvoice = defineAction(invoices, {
+  id: "accounting.void",
+  label: "Void…",
+  command: accountingClient.invoice.void,
+  destructive: true, // what it would do is asked first, and shown
+  look: {
+    icon: BookX,
+    onRows: false,
+    ask: [{ name: "reason", label: "Reason", required: true }],
+  },
+});
+
+export const accounting: ApplicationModule = {
+  name: "accounting",
+  actions: [post, voidInvoice],
+};
+```
+
+| Where it is offered            | How                                                                              |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| The record's screen            | In the dock, after the screen's own; a destructive one, in «More»                |
+| The rows of its entity's lists | As an icon, when it has one; not in the trash, nor in a list opened to choose    |
+| ⌘K, over the record on screen  | With everything else the dock offers; it runs in the screen, with its window     |
+| A block about it (`Aggregate`) | With that record's steps, saying whose it is                                     |
+| A list or cards of one's own   | `<PublishedActions entity={invoices} />`, written in [`useActions`](PATTERNS.md) |
+
+- **It is the client's** (`@sincpro/client-framework/records`): when it is offered, its words and what is
+  sent are the same on a phone. `look` is what the web draws it with.
+- **A screen says it its own way** by writing it: an `<Action>` with the same `id` takes its place there. One
+  that offers none says `publishedActions={false}`, on `RecordScreen` and on `EntityList`.
+- **`when` is a hint, never protection**: the server decides, and its refusal is said in the window.
+- **One that breaks takes only itself**, is reported as `piece <id>` and is not offered.
+
+| Of an action       | What it is                                                                 |
+| ------------------ | -------------------------------------------------------------------------- |
+| `id`, `label`      | Its name, its module's first; its words, or a function of the record       |
+| `command`, `body`  | A method of the client or an operation of the entity; what it is sent with |
+| `when`, `disabled` | On which records it is offered; when it is offered and not to be pressed   |
+| `primary`          | THE action of the record; the screen's own goes first                      |
+| `destructive`      | Its dry run is asked first (`DryRunnable`, on the server)                  |
+| `look`             | `icon`, `shortcut`, `tucked` (in «More»), `ask`, `dialog`, `onRows`        |
+
+On a page of the application's own routes there is no workspace to give them:
+`<PublishedActionsProvider actions={joinedModules(modules).actions}>` does. Story 139.
 
 ### A place of your own
 

@@ -4,6 +4,7 @@ import type { RecordReading } from "@sincpro/client-framework/react";
 import type { Piece } from "@sincpro/client-framework/records";
 import { type AnyRecord, nameOf } from "@sincpro/criteria";
 import { dockActionOf } from "@sincpro/web-framework/web/entity/action/offer";
+import { PublishedActions } from "@sincpro/web-framework/web/entity/action/published";
 import { useActionScope } from "@sincpro/web-framework/web/entity/action/scope";
 import { actionsOf, type ScreenActions } from "@sincpro/web-framework/web/entity/dock";
 import {
@@ -29,8 +30,9 @@ export type RecordActions = Pick<ScreenState, "docked" | "drawn" | "hostActions"
  * Everything that is done to a record from its screen, in the order the dock draws it:
  *
  * 1. The screen's own: its `actions`, then the `<Action>`s written in it.
- * 2. What other bounded contexts add to the record (`recordPoint`).
- * 3. The steps of the other records on the screen (`Aggregate`) — then each action says whose it is.
+ * 2. What the modules publish on its records (`defineAction`), but one written here by its name.
+ * 3. What other bounded contexts add to the record (`recordPoint`).
+ * 4. The steps of the other records on the screen (`Aggregate`) — then each action says whose it is.
  * Final: the record's lifecycle; out of every reading, its surface closes.
  *
  * Actions the screen draws by hand stay in the rail, with the lifecycle's buttons beside them.
@@ -40,12 +42,15 @@ export function useRecordActions<T extends AnyRecord>(
   {
     actions,
     written,
+    offersPublished,
     added,
     others,
     close,
   }: {
     actions: ((record: RecordReading<T>) => ScreenActions) | undefined;
     written: ReactNode;
+    /** Whether what the modules publish on its records is offered too. */
+    offersPublished: boolean;
     added: readonly Piece<RecordAddition<T>>[];
     others: readonly DockAction[];
     close: () => void;
@@ -101,7 +106,12 @@ export function useRecordActions<T extends AnyRecord>(
       <>
         {lifecycle.dialog}
         {own.dialogs}
-        {recordScope.host(written)}
+        {recordScope.host(
+          <>
+            {written}
+            {offersPublished ? <PublishedActions entity={entity} /> : null}
+          </>,
+        )}
         {recordScope.window}
         {addedScope.host(<AddedActions pieces={added} />)}
         {addedScope.window}

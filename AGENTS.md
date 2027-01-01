@@ -61,6 +61,8 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 - **What draws is here; what is drawn is the client's** (`@sincpro/client-framework/records` and `/react`): a
   record and its draft, a list and its groups, the text of a value, the hooks over them. A rule that a phone
   would need too is written THERE, tested with no React. Here a hook only joins what a component draws.
+- **What a use case asks of the browser is in `device/`**, an adapter of each port of the client's: a download, a
+  notice, a preference, the network. What draws uses them too, and takes the browser by itself for nothing of these.
 - **`web/record/`, `web/board/` and `web/interaction/` import no composer** (`make doctor`): a form, a board and
   a process work outside a workspace. Nothing in `src/` imports `node:`, and @sincpro/client-framework is
   imported by its public entries only, never a path inside it.
@@ -134,6 +136,9 @@ parts, when something is a hook, a screen, where a component goes; this file is 
   component, not a mark —, `<Action>`s in a scope of their own (`RecordScreen.Added`), so an id a
   context repeats is not the screen's error. A `key` of the entity is the place: never ask the owner
   to export one.
+- **What a module publishes registers in the scope as any `<Action>`** (`PublishedActions`), and gives its
+  place to one written there with its `id`: that rule is the registry's (`entity/action/registry.ts`), never a
+  filter of who draws. ⌘K reads what the dock offers (`workspace/viewActions.ts`), not what is published.
 - **A block is about the record around it, never about the screen.** A part drawn inside a record's
   screen, a screen about several (`AggregatesScreen`) or a page with only an `AggregatesProvider` reads
   `useBlocksState` / `screenPart`; one that needs a single record is a `recordPart`, and says so where

@@ -171,6 +171,11 @@ Who answers is the workspace's: the bounded contexts of its modules. A view moun
 `UserWorkspace` says its own (`operations`). One record may be looked at in several ways, brought by any
 module: [`defineView`](extension.md#a-view-of-anothers-record).
 
+**⌘K acts on what is on screen.** Over a record it offers what the record's dock offers — the screen's
+actions, what modules publish ([`defineAction`](extension.md#an-action-written-once)), «Delete» — and runs it
+there, with the same window and the same refusal. While something is typed it offers none, as the dock.
+What a view adds by itself goes in `entityView`'s `actions`. Story 139.
+
 <a id="choose-in-a-named-list"></a>
 
 ### Choosing in a named list
@@ -277,11 +282,11 @@ own window. Story 128.
 
 ### What is everybody's, where people work, and what each area brings
 
-| Piece               | What it holds                                                                                                                           | Without it                                                                |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `GlobalContext`     | what is everybody's: the language, the currency, the time zone, who answers, the application's routes                                   | a use case and its hooks work alone; an entity's screens need it          |
-| `UserWorkspace`     | where people work: the windows, ⌘K, the keys, over the modules it is given                                                              | the application's own routes, below                                       |
-| `ApplicationModule` | what one area brings: its bounded contexts, its entities, its views and what it adds to the others' screens ([extension](extension.md)) | the application gives the workspace its `operations`, `views`, `entities` |
+| Piece               | What it holds                                                                                                                                                         | Without it                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `GlobalContext`     | what is everybody's: the language, the currency, the time zone, who answers, the application's routes                                                                 | a use case and its hooks work alone; an entity's screens need it          |
+| `UserWorkspace`     | where people work: the windows, ⌘K, the keys, over the modules it is given                                                                                            | the application's own routes, below                                       |
+| `ApplicationModule` | what one area brings: its bounded contexts, its entities, its views, what may be done to a record and what it adds to the others' screens ([extension](extension.md)) | the application gives the workspace its `operations`, `views`, `entities` |
 
 ```tsx
 export const payments: ApplicationModule = {

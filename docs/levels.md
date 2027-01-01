@@ -41,7 +41,7 @@ Composition in two directions:
 | 2 · Use cases  | `useServiceCommand`, `useServiceQuery`                                                                                       | a method of the client, or one's own    |
 | 3 · Records    | `useRecord`, `useListing` (the state), `RecordField`, `EntityPicker`, `Action` (the drawing)                                 | an entity                               |
 | 4 · Views      | `RecordScreen`, `EntityList` and their parts, `Dashboard`, `InteractionScreen`, `AggregatesScreen`, or a screen of one's own | an entity, a process, or nothing        |
-| 5 · Modules    | `ApplicationModule`, `defineView`, `recordPoint`, `extensionPoint`; `UserWorkspace`: windows, menu, search                   | views, entities, what it adds to others |
+| 5 · Modules    | `ApplicationModule`, `defineView`, `defineAction`, `recordPoint`, `extensionPoint`; `UserWorkspace`: windows, menu, search   | views, entities, what it adds to others |
 | 6 · Product    | `GlobalContext`, the modules it mounts, and the application's own router when it has one                                     | modules                                 |
 
 - **The highest level that solves it, first.** `<RecordScreen entity={dues} />` is the whole screen.
