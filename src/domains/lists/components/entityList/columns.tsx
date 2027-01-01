@@ -61,10 +61,10 @@ function editorsOf(editable: EditableColumns): Editors {
 /** The column that names a row, and so is the link to its record: the key, or — in a list that
  *  leaves it out, as a relation inside a record does — the record's name, else the first one. */
 function namingColumnOf(
+  key: string,
   meta: Meta | null | undefined,
   names: readonly string[] | undefined,
 ): string {
-  const key = keyFieldOf(meta);
   if (names === undefined || names.includes(key)) return key;
   return meta?.display && names.includes(meta.display) ? meta.display : (names[0] ?? key);
 }
@@ -84,7 +84,7 @@ function cellEditOf<T extends AnyRecord>(
     render: (row, done) => (
       <CellEdit
         entity={entity}
-        id={recordKeyOf(meta, row)}
+        id={recordKeyOf(meta ?? entity, row)}
         name={name}
         as={editor === true ? undefined : editor}
         done={done}
@@ -132,7 +132,7 @@ export function useListColumns<T extends AnyRecord, Operations extends EntityOpe
   const { tones } = presentationOf(entity);
   const written = useSameList(columns ?? NO_NAMES);
   const names = columns === undefined ? undefined : written;
-  const naming = namingColumnOf(meta, names);
+  const naming = namingColumnOf(keyFieldOf(meta ?? entity), meta, names);
 
   const drawn = useMemo<typeof cells>(() => {
     // Opened to choose, the row's press answers; with no workspace there is nowhere to go.
@@ -140,12 +140,12 @@ export function useListColumns<T extends AnyRecord, Operations extends EntityOpe
     return {
       ...cells,
       [naming]: (row: T) => {
-        const id = recordKeyOf(meta, row);
+        const id = recordKeyOf(meta ?? entity, row);
         const name = textOf(meta, naming, valueAt(meta, row, naming), locale) ?? id;
         return <RowLink api={api} entity={opened} id={id} trailKey={trailKey} name={name} />;
       },
     };
-  }, [api, cells, choosing, locale, meta, naming, opened, trailKey]);
+  }, [api, cells, choosing, entity, locale, meta, naming, opened, trailKey]);
 
   // As a record's form: with no `edit` nothing can save, and nothing is offered.
   const isStored = entity.operations.edit !== undefined;

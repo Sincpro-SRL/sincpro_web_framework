@@ -61,7 +61,7 @@ export function rowLooksOf<T extends AnyRecord, Operations extends EntityOperati
     );
   };
 
-  const key = keyFieldOf(meta);
+  const key = keyFieldOf(meta ?? entity);
   const display = nameFieldOf(meta);
   const facts = columns
     .filter(
@@ -80,7 +80,7 @@ export function rowLooksOf<T extends AnyRecord, Operations extends EntityOperati
       {
         name: recordNameOf(meta, row, locale),
         meta: [
-          saysKey ? recordKeyOf(meta, row) : null,
+          saysKey ? recordKeyOf(meta ?? entity, row) : null,
           ...facts.map(({ id }) => textAt(row, id)),
         ]
           .filter(Boolean)

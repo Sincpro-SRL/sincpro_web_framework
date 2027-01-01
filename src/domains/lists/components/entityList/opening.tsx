@@ -52,7 +52,7 @@ export function useListTrail<T extends AnyRecord, Operations extends EntityOpera
       entity: listing.entity,
       input: listing.input,
       question: listing.question as Criteria,
-      key: keyFieldOf(listing.meta),
+      key: keyFieldOf(listing.meta ?? listing.entity),
       ids: listing.rows.map(idOf),
       offset: pages ? Math.max(0, listing.page.from - 1) : 0,
       size: listing.page.size,

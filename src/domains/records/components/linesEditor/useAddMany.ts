@@ -46,7 +46,7 @@ export function useAddMany(
         void keysOf(selection, {
           transport: operations,
           entity: target,
-          identity: keyFieldOf(knownModelOf(metas, target)),
+          identity: keyFieldOf(knownModelOf(metas, target) ?? target),
           limit: BATCH_LIMIT,
         }).then(
           (keys) =>

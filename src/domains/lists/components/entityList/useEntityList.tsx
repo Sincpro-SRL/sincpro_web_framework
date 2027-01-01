@@ -196,7 +196,7 @@ export function useEntityList<
     () => (written === undefined ? cells : { ...cells, ...written }),
     [cells, written],
   );
-  const idOf = (row: T) => recordKeyOf(meta, row);
+  const idOf = (row: T) => recordKeyOf(meta ?? listing.entity, row);
   const [present, setPresent] = useState<string>(views[0] ?? "table");
   /** How the person left the columns: as they arranged them here, or as the view they opened. */
   const [columnsLeft, setColumnsLeft] = useState<Pick<SavedLook, "columns" | "layout">>({});

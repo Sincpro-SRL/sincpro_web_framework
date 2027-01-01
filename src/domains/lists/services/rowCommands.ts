@@ -21,7 +21,7 @@ import { useCallback, useState } from "react";
  */
 export type RowCommand<T, Operations extends EntityOperations = EntityOperations> = {
   [Name in CommandName<Operations>]: {
-    /** A Command the entity declares (`entity({ commands })`); a typed entity, only its own. */
+    /** A Command the entity declares (`records(model, { commands })`); a typed entity, only its own. */
     command: Name;
     label: string;
     icon: LucideIcon;
@@ -87,7 +87,7 @@ export function useRowCommands<
         (one.command === RESTORE ? entity.operations.restore : undefined);
       if (operation === undefined)
         throw new Error(`${entity.key} declares no command "${one.command}"`);
-      const id = recordKeyOf(meta, row);
+      const id = recordKeyOf(meta ?? entity, row);
       const gesture = `${one.command}\u0000${id}`;
       const retry = keys.get(gesture) ?? retryKeys();
       keys.set(gesture, retry);
@@ -131,7 +131,7 @@ export function useRowCommands<
         label: one.label,
         icon: one.icon,
         tone: one.tone,
-        disabled: running.has(`${one.command}\u0000${recordKeyOf(meta, row)}`),
+        disabled: running.has(`${one.command}\u0000${recordKeyOf(meta ?? entity, row)}`),
         onSelect: () => void run(one, row),
       }));
 

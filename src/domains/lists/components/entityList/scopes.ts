@@ -44,7 +44,7 @@ export function useListScopes<T extends AnyRecord, Operations extends EntityOper
     rows: useActionScope<T>({
       ...about,
       name: "EntityList.RowActions",
-      keyOf: (row) => recordKeyOf(meta, row),
+      keyOf: (row) => recordKeyOf(meta ?? entity, row),
       subjects: branches.rows.length === 0 ? rows : [...rows, ...branches.rows],
       record: true,
     }),

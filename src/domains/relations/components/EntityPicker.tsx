@@ -352,7 +352,7 @@ function Chooser<T extends AnyRecord>({
         publishedActions={false}
         // The whole set to choose from is searched with the bar and its builder, like any list.
         columns={columns}
-        onOpen={(row) => onChoose(recordKeyOf(listing.meta, row), row)}
+        onOpen={(row) => onChoose(recordKeyOf(listing.meta ?? listing.entity, row), row)}
       />
     </Dialog>
   );

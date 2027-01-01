@@ -134,7 +134,7 @@ export function EntityTags<T extends AnyRecord>({
     keysOf(selection, {
       transport: operations,
       entity: base,
-      identity: keyFieldOf(meta),
+      identity: keyFieldOf(meta ?? base),
       limit: BATCH_LIMIT,
     }).then(add, (failure: unknown) => toast?.show(refusalNotice(failure)));
   };

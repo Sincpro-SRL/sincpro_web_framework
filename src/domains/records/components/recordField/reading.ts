@@ -45,7 +45,7 @@ export function fieldsOfRecord({
   id: storedId,
 }: RecordReading<AnyRecord>): FieldsHolder {
   // A new one has an id before it is stored, the one it was given here (`newEntityId`).
-  const id = storedId === "" ? edit.values[keyFieldOf(meta)] : storedId;
+  const id = storedId === "" ? edit.values[keyFieldOf(meta ?? entity)] : storedId;
   return {
     meta,
     locale,

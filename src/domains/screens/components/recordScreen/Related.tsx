@@ -124,7 +124,8 @@ function RelatedCard<T extends AnyRecord>({
   const place = opening?.targets[0] ?? "page";
   const opens = opening !== null && opening.holds?.(entity.ref("")) !== false;
   const open = opens
-    ? (record: T) => opening.open(entity.ref(recordKeyOf(listing.meta, record)), place)
+    ? (record: T) =>
+        opening.open(entity.ref(recordKeyOf(listing.meta ?? entity, record)), place)
     : undefined;
   const all = entity.listRef(selection, ownName);
   const { actions, beside, blocks } = aggregateParts(children);

@@ -236,7 +236,7 @@ export function recordsBrowser(
     const entity = entityFor(framework.entities, browse.relation, framework.metas.get);
     if (entity === undefined) return;
     const meta = knownModelOf(framework.metas, entity);
-    const identity = keyFieldOf(meta);
+    const identity = keyFieldOf(meta ?? entity);
     const chosen = browse.chosen.map((one) => String(one.id));
     const scope =
       chosen.length === 0

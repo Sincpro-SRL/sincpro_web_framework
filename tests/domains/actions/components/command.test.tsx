@@ -176,3 +176,54 @@ test("an answer that comes while its screen is hidden is there on coming back", 
   assert.equal(send.busy, false);
   await act(async () => root.unmount());
 });
+
+test("a row command targets the model's numeric zero key without a field catalog", async () => {
+  const { container } = installDocument();
+  const { createRoot } = await import("react-dom/client");
+  const root = createRoot(container());
+  const issue = entity<{ number: number }>("project:issue", {
+    model: "Issue",
+    identity: "number",
+  });
+  const numbered = records(issue, {
+    search: operation<undefined, { issues: { number: number }[] }>({
+      identity: "project.QueryListIssues",
+      role: "search",
+      query: true,
+      entities: ["Issue"],
+      targets: {},
+    }),
+    commands: { stop: issues.operations.commands.stop },
+  });
+  const sent: unknown[] = [];
+  const row = { number: 0 };
+  const operations: OperationTransport = {
+    call: async (one, input) => {
+      if (one.query) return { issues: [row] } as never;
+      sent.push(input);
+      return null as never;
+    },
+  };
+  let stop!: () => void;
+  function Board() {
+    const listing = useListing(numbered);
+    const { rowActions } = useRowCommands(listing, [
+      { command: "stop", label: "Stop", icon: Send },
+    ]);
+    stop = rowActions(row)[0]!.onSelect;
+    return null;
+  }
+  try {
+    await act(async () =>
+      root.render(
+        <GlobalContext operations={operations}>
+          <Board />
+        </GlobalContext>,
+      ),
+    );
+    await act(async () => stop());
+    assert.deepEqual(sent, [{ issue_id: "0" }]);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

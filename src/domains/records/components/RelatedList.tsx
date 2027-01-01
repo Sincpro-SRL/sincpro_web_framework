@@ -115,7 +115,7 @@ function DrawnRelatedList<T extends AnyRecord>({
   const { metas } = useGlobalContext();
   const refOf = (row: T) => {
     const known = knownModelOf(metas, entity) ?? meta;
-    return entity.ref(recordKeyOf(known, row));
+    return entity.ref(recordKeyOf(known ?? entity, row));
   };
   const ways: Partial<EntityListProps<T>> =
     opening === null || opening.holds?.(entity.ref("")) === false
