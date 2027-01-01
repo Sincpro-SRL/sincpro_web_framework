@@ -229,10 +229,39 @@ export const LaQueQuitaDiceAntesQueHaria: Story = {
     const enero = await filaDe(canvasElement, "Cuota de enero");
     await userEvent.click(enero.getByRole("button", { name: "Olvidar la cuota" }));
     const ventana = within(await page.findByRole("dialog", { name: "Olvidar la cuota" }));
-    await expect(await ventana.findByText(/«Cuota de enero» deja de cobrarse/)).toBeVisible();
+    await waitFor(() =>
+      expect(ventana.getByText(/«Cuota de enero» deja de cobrarse/)).toBeVisible(),
+    );
     await expect(canvas.getByText("Cuota de enero")).toBeInTheDocument();
     await userEvent.click(ventana.getByRole("button", { name: "Hacerlo" }));
     await waitFor(() => expect(canvas.queryByText("Cuota de enero")).toBeNull());
+  },
+};
+
+export const SeEliminaDiciendoCual: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "«Eliminar» pregunta antes, también acá: a un servidor se le pide qué haría, y de tu fuente se dice cuál se va. Hasta que alguien confirma no se toca nada.",
+      },
+    },
+  },
+  render: () => <Aplicacion start={ENERO} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    await canvas.findByRole("textbox", { name: /Concepto/ });
+    await userEvent.click(canvas.getByRole("button", { name: /Más/ }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Eliminar/ }));
+    const ventana = within(await page.findByRole("dialog", { name: "Eliminar" }));
+    await waitFor(() =>
+      expect(ventana.getByText("«Cuota de enero» se elimina.")).toBeVisible(),
+    );
+    await userEvent.click(ventana.getByRole("button", { name: "Hacerlo" }));
+    await waitFor(() =>
+      expect(canvas.queryByRole("textbox", { name: /Concepto/ })).toBeNull(),
+    );
   },
 };
 
