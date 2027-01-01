@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
+import type { RecordsWith } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   EntityPicker,
@@ -10,7 +10,7 @@ import {
 /** What a `<RelationPicker>` takes: the entity a field points at, and the key it holds. */
 export type RelationPickerProps<MayBeEmpty extends boolean = false> = {
   /** The entity the field points at. */
-  target: Records;
+  target: RecordsWith<"search">;
   /** The key it holds; `null`, none. */
   value: string | null;
   /** What the field is called. */

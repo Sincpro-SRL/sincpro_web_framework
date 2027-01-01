@@ -6,7 +6,7 @@ import { type StagesProps, wayOf } from "@sincpro/web-framework/domains/lists/do
 import { test } from "vitest";
 
 import { CAMINO, importacionMeta } from "../../../../stories/support/importaciones";
-import { shipments } from "../../../../stories/support/imports-contract/imports/adapters/generated/entities";
+import { shipments } from "../../../../stories/support/imports-contract/imports/adapters/generated/records";
 
 const from = (...value: string[]) => ({ field: "state", operator: "in", value }) as const;
 

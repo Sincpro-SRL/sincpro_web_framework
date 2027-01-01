@@ -1,5 +1,6 @@
 "use client";
 
+import { hasRole } from "@sincpro/client-framework";
 import { useEntityFor } from "@sincpro/client-framework/react";
 import {
   fieldMetaOf,
@@ -51,7 +52,8 @@ export function LineCell({
   const own = controls[field];
   if (own !== undefined)
     return own({ ...control, line, setLine: (next) => set(sameLine(line, next)) });
-  if (relation === undefined || target === undefined)
+  // Nobody chooses among records that are not searched: the key is written as the value it is.
+  if (relation === undefined || target === undefined || !hasRole(target, "search"))
     return <ValueControl control={control} {...valueModelOf(definition, field, locale)} />;
 
   const key = valueAt(definition, line, relation.key);

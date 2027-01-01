@@ -1,7 +1,6 @@
 "use client";
 
-import { type Records, retryKeys } from "@sincpro/client-framework";
-import type { Rehearsal } from "@sincpro/client-framework/react";
+import { type Records, type Rehearsal, retryKeys } from "@sincpro/client-framework";
 import { useRunning } from "@sincpro/client-framework/react";
 import { asGesture, type Gesture } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";

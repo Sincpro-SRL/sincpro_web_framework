@@ -2,10 +2,9 @@
 // Version 90506c81fac92f3822ca4042c0a91919623386381a069f5c1558d30961db529d.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { entity, records } from "@sincpro/client-framework";
-import type * as Models from "../../domain/generated/index";
+import { entity } from "@sincpro/client-framework";
 
-import { operations } from "./client";
+import type * as Models from "./models";
 
 export const shipmentEntity = entity<Models.Shipment>("imports:shipment", {
   model: "Shipment",
@@ -37,15 +36,3 @@ export const shipmentEntity = entity<Models.Shipment>("imports:shipment", {
     "search": {"selection":{"field":"code","operator":"like","value":{"$":"param","name":"text"}}},
   },
 });
-export const shipments = records(shipmentEntity, {
-  search: operations.QueryShipments,
-  get: operations.QueryGetShipment,
-  edit: operations.CommandEditShipment,
-  commands: {
-    advance: operations.CommandAdvanceShipment,
-    startUpload: operations.CommandStartUpload,
-  },
-}, { drafts: true });
-
-/** The lists of «imports», for `GlobalContext entities`. */
-export const entities = [shipments] as const;

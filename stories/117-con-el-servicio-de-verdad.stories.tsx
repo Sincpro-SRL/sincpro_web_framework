@@ -17,7 +17,7 @@ import { ArrowRight } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { operations as commands } from "./support/imports-contract/imports/adapters/generated/client";
-import { shipments as generated } from "./support/imports-contract/imports/adapters/generated/entities";
+import { shipments as generated } from "./support/imports-contract/imports/adapters/generated/records";
 import type {
   ResponseStartUpload,
   Shipment,

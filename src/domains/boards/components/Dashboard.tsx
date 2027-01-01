@@ -26,7 +26,12 @@
  * map — inside the same board; and web-ui's `Board` below them, for a board with no period.
  */
 
-import { type EntityOperations, isDay, type Records } from "@sincpro/client-framework";
+import {
+  isDay,
+  type OperationsWith,
+  type Records,
+  type RecordsWith,
+} from "@sincpro/client-framework";
 import { type Listing, ReadingsBoundary, useListing } from "@sincpro/client-framework/react";
 import type { GroupLevel } from "@sincpro/client-framework/records";
 import { explain } from "@sincpro/client-framework/records";
@@ -119,7 +124,7 @@ export type BoardReadingOptions<T> = {
  */
 export function useBoardListing<
   T extends AnyRecord,
-  Operations extends EntityOperations = EntityOperations,
+  Operations extends OperationsWith<"search"> = OperationsWith<"search">,
 >(
   entity: Records<T, Operations>,
   { over, criteria }: BoardReadingOptions<T> = {},
@@ -260,7 +265,7 @@ type TileLook = { icon?: LucideIcon; hint?: ReactNode };
 /** What a `<Dashboard.Count>` takes: what is counted, and how the figure reads. */
 export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
   TileLook & {
-    entity: Records<T>;
+    entity: RecordsWith<"search", T>;
     label: string;
     /** The one figure the board leads with. */
     hero?: boolean;
@@ -304,7 +309,7 @@ function Count<T extends AnyRecord>({
 /** What a `<Dashboard.Chart>` takes: what is crossed by what, and how it is drawn. */
 export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
   TileLook & {
-    entity: Records<T>;
+    entity: RecordsWith<"search", T>;
     title: string;
     description?: ReactNode;
     rows: GroupLevel;

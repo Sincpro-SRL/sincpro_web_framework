@@ -1,7 +1,11 @@
 "use client";
 
-import { type Records, type RetryKeys, retryKeys } from "@sincpro/client-framework";
-import type { Rehearsal } from "@sincpro/client-framework/react";
+import {
+  type Records,
+  type Rehearsal,
+  type RetryKeys,
+  retryKeys,
+} from "@sincpro/client-framework";
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
   asGesture,
@@ -67,44 +71,27 @@ export function useActionRunner<Subject>(
   const change = (gesture: string, to: Partial<ActionRun>) =>
     setRuns((now) => new Map(now).set(gesture, { ...(now.get(gesture) ?? IDLE), ...to }));
 
-  /** The key a real run keeps until it is answered; a dry one touches nothing: one of its own. */
-  const retryOf = (gesture: string, dry: boolean): RetryKeys => {
-    if (dry) return retryKeys();
+  /** The key a run keeps until it is answered. */
+  const retryOf = (gesture: string): RetryKeys => {
     const kept = keys.current.get(gesture) ?? retryKeys();
     keys.current.set(gesture, kept);
     return kept;
   };
 
-  /** Sends the Command the action names, on the subject record. */
+  /** Runs the use case the action names, on the subject record. */
   const send = async (
     action: RegisteredAction,
     subject: Subject,
     asked: Asked,
     dry: boolean,
   ): Promise<unknown> => {
-    const { operation, inputFor } = action.published ?? writtenHere(action, scope);
+    const named = action.published ?? writtenHere(action, scope);
     if (framework === null)
       throw new Error(`Action "${action.id}" runs a command outside a GlobalContext.`);
-    if (dry && operation.dryRunnable !== true)
-      throw new Error(`${operation.identity} does not declare dry-run support`);
-    const input = inputFor(
-      subject as AnyRecord,
-      meta,
-      dry ? { ...asked, dry_run: true } : asked,
-    );
-    if (dry && input["dry_run"] !== true)
-      throw new Error(`${operation.identity} lost its dry-run flag`);
-    const retry = retryOf(gestureOf(action.id, subject), dry);
-    try {
-      const answer = await framework.operations.call(operation, input, {
-        idempotencyKey: retry.keyFor(input),
-      });
-      retry.settle(null);
-      return answer;
-    } catch (failure) {
-      retry.settle(failure);
-      throw failure;
-    }
+    const call = { operations: framework.operations, meta, asked };
+    const record = subject as AnyRecord;
+    if (dry) return named.rehearse(record, call);
+    return named.run(record, { ...call, keys: retryOf(gestureOf(action.id, subject)) });
   };
 
   /** What the application runs, or its dry run; the entity's Command when it says neither. */
@@ -117,7 +104,7 @@ export function useActionRunner<Subject>(
     const { run, rehearse } = action.props.current;
     if (dry && rehearse !== undefined) return rehearse(subject, asked);
     if (!dry && run !== undefined)
-      return asGesture(retryOf(gestureOf(action.id, subject), dry), asked, (gesture) =>
+      return asGesture(retryOf(gestureOf(action.id, subject)), asked, (gesture) =>
         run(subject, asked, gesture),
       );
     return send(action, subject, asked, dry);

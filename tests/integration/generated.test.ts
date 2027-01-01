@@ -6,7 +6,7 @@ import { test } from "vitest";
 import {
   issues,
   projects,
-} from "../../stories/support/forge-contract/project/adapters/generated/entities";
+} from "../../stories/support/forge-contract/project/adapters/generated/records";
 
 /**
  * Context: what @sincpro/client-framework generates from a contract is proven there, byte for

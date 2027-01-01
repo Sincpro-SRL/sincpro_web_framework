@@ -5,11 +5,12 @@ import {
   retryKeys,
   targeted,
   timeZoneNow,
+  withTargetsOf,
 } from "@sincpro/client-framework";
 import type { Listing } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import type { BodyOf, CommandName } from "@sincpro/client-framework/records";
-import { recordKeyOf, withTargetsOf } from "@sincpro/client-framework/records";
+import { recordKeyOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
 import type { RowAction } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
@@ -101,7 +102,9 @@ export function useRowCommands<
       setRunning((now) => new Set(now).add(gesture));
       setError(null);
       try {
-        await operations.call(operation, body, { idempotencyKey: retry.keyFor(body) });
+        await entity
+          .access(operations)
+          .run(operation, body, { idempotencyKey: retry.keyFor(body) });
         retry.settle(null);
         listing.reload();
       } catch (failure) {

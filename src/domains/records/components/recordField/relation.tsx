@@ -1,5 +1,6 @@
 "use client";
 
+import type { RecordsWith } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   type Pointed,
@@ -15,6 +16,7 @@ import { memo } from "react";
 
 type RelationFieldProps = FieldPiece &
   Pointed & {
+    target: RecordsWith<"search">;
     /** The field it is written by: `customer_id`. */
     keyName: string;
     /** The record chosen stays beside its key (`FieldsHolder`). */

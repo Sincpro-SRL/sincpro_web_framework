@@ -39,11 +39,11 @@ export function disabledOn(props: ActionProps<unknown>, subject: unknown): boole
   return typeof disabled === "function" ? disabled(subject) : disabled === true;
 }
 
-/** Whether what it would do is asked first, and shown: `rehearse`, or a Command that destroys. */
+/** Whether what it would do is asked first, and shown: `rehearse`, or a use case that destroys and
+ *  is not the screen's own `run`. */
 export function rehearses(props: ActionProps<unknown>): boolean {
   return (
-    props.rehearse !== undefined ||
-    (props.command !== undefined && props.destructive === true)
+    props.rehearse !== undefined || (props.run === undefined && props.destructive === true)
   );
 }
 

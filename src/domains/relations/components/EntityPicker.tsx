@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
+import type { RecordsWith } from "@sincpro/client-framework";
 import {
   excluding,
   useGlobalContext,
@@ -66,7 +66,7 @@ export type RecordChoice<T, MayBeEmpty extends boolean = false> = {
  */
 export type EntityPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = false> = {
   /** What is chosen from: an entity, or a named list of it (its cut, columns and title). */
-  entity: Records<T> | ListDefinition<T>;
+  entity: RecordsWith<"search", T> | ListDefinition<T>;
   /** The chooser's columns. Without it, the named list's, or every scalar field. */
   columns?: readonly FieldName<T>[];
   /** A button beside the field that opens the chooser: the server's literal search, as a table. */
@@ -326,7 +326,7 @@ function Chooser<T extends AnyRecord>({
   onChoose,
   onClose,
 }: {
-  entity: Records<T> | ListDefinition<T>;
+  entity: RecordsWith<"search", T> | ListDefinition<T>;
   columns?: readonly FieldName<T>[];
   criteria?: Criteria<T>;
   onChoose: (id: string, row: T) => void;

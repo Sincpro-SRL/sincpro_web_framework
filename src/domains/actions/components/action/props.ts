@@ -1,5 +1,4 @@
-import type { Operation } from "@sincpro/client-framework";
-import type { Rehearsal } from "@sincpro/client-framework/react";
+import type { Operation, Rehearsal } from "@sincpro/client-framework";
 import type { Gesture } from "@sincpro/client-framework/records";
 import type { AnyRecord, Expression } from "@sincpro/criteria";
 import type { ActionDialog } from "@sincpro/web-framework/domains/actions/components/ActionButton";

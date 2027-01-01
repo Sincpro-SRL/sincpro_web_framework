@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
+import type { Records, RecordsWith } from "@sincpro/client-framework";
 import { type Listing, useListing } from "@sincpro/client-framework/react";
 import { nameHeldBy, recordKeyOf } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
@@ -71,7 +71,7 @@ export function Related<T extends AnyRecord>(props: RecordRelatedProps<T>) {
 
 /** What a `<RecordScreen.Related>` takes: which records, and how each one reads here. */
 export type RecordRelatedProps<T extends AnyRecord> = {
-  entity: Records<T>;
+  entity: RecordsWith<"search", T>;
   /** Which ones: read off the screen's record. */
   where: Expression | ((record: never) => Expression);
   /** What they are to this record. Without it, their model's name. */

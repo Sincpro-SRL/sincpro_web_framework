@@ -2,6 +2,7 @@
 
 import {
   archivedOfRef,
+  hasRole,
   isEntityId,
   NEW_PARAM,
   type OperationTransport,
@@ -218,11 +219,17 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
 }
 
 /** The entity's list when the application writes none: opened under a named cut, it says
- *  whose it is («Facturas · Globex Bolivia»). */
+ *  whose it is («Facturas · Globex Bolivia»). One whose records nobody can search has none. */
 function listOf<T extends AnyRecord>(
   entity: Records<T>,
   name: string,
 ): ComponentType<ViewProps> {
+  if (!hasRole(entity, "search"))
+    return function NoList(): never {
+      throw new TypeError(
+        `${entity.key} has no search, so it has no list: give its view one (\`list\`), or open one of its records`,
+      );
+    };
   return function DefaultList({ api, resource }: ViewProps) {
     const of = scopeNameOf(resource);
     return (
@@ -316,6 +323,9 @@ function titleOf(ref: ResourceRef, name: string): string {
  * `matching`), so its spec is written here once instead of by hand per kind (forge wrote
  * eight). The screens stay the application's: `list` and `record` are its components.
  *
+ * An entity whose records nobody can search is a view of its records alone: it is offered neither
+ * in «Go to» nor in ⌘K's search.
+ *
  * A reference with no id is the list — opened to choose one when it carries `pick` — and one
  * with `new` is the record's own view with no id: the form of a record that does not exist yet
  * (`entity.newRef(values)`), which `useRecord(entity, resource)` fills with the model's defaults
@@ -343,6 +353,8 @@ export function entityView<T extends AnyRecord>(
   let meta: Meta | null = options.meta ?? null;
   const own = options.operations === undefined ? null : screensOperations(options.operations);
   const input = options.search?.input ?? {};
+  const isSearched = hasRole(entity, "search");
+  const isListed = isSearched || options.list !== undefined || options.load !== undefined;
 
   async function screens(): Promise<ComponentType<ViewProps>> {
     const loaded = options.load === undefined ? {} : await options.load();
@@ -377,7 +389,7 @@ export function entityView<T extends AnyRecord>(
       return meta?.name === undefined ? undefined : nameOf(meta, localeNow());
     },
     title: (ref) => titleOf(ref, options.name),
-    goto: options.goto ?? true,
+    goto: options.goto ?? isListed,
     icon: options.icon,
     actions: options.actions,
     load: () => {
@@ -389,7 +401,7 @@ export function entityView<T extends AnyRecord>(
     },
   };
   return searchedByWorkspace(spec, async (query, workspace) => {
-    if (query.trim() === "") return [];
+    if (query.trim() === "" || !isSearched) return [];
     meta ??=
       (workspace.metas === null ? entity.meta : knownModelOf(workspace.metas, entity)) ??
       null;

@@ -1,5 +1,5 @@
 "use client";
-import type { Rehearsal } from "@sincpro/client-framework/react";
+import type { Rehearsal } from "@sincpro/client-framework";
 import { isEmptyValue } from "@sincpro/client-framework/records";
 import {
   AskFields,

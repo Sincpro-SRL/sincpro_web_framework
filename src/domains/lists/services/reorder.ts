@@ -1,6 +1,5 @@
 "use client";
 
-import { targeted } from "@sincpro/client-framework";
 import type { Listing } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import {
@@ -8,7 +7,6 @@ import {
   placed,
   type Reordering,
   reorderingOf,
-  withTargetsOf,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useEffect, useMemo, useState } from "react";
@@ -33,8 +31,8 @@ export type Reorder<T> = {
 
 /**
  * A listing's rows put in their order by hand: when they may be dragged (`reorderingOf`), the
- * rows as the screen shows them while a move travels, and the move itself — one `Edit` of the
- * record moved through its entity's `edit` operation, or one per row when its group is respaced.
+ * rows as the screen shows them while a move travels, and the move itself — one edit of the
+ * record moved, or one per row when its group is respaced.
  *
  *     const reorder = useReorder(listing, idOf);
  *     <List.Table onReorder={reorder.move} />   // absent: no grip
@@ -81,17 +79,14 @@ export function useReorder<T extends AnyRecord>(
               for (const one of moves) {
                 const row: AnyRecord =
                   rows.find((candidate) => keyOf(candidate) === one.id) ?? {};
-                const edit = targeted(entity, editing, one.id, {
+                await entity.access(operations).save({
                   id: one.id,
+                  original: row,
+                  form: row,
                   values: { [reordering.handle]: one.value },
                   changed: [reordering.handle],
-                  version: 0,
-                  ...(typeof row["version"] === "number"
-                    ? { origin_version: row["version"] }
-                    : {}),
-                  action: "save",
+                  draft: null,
                 });
-                await operations.call(editing, withTargetsOf(editing, row, edit));
               }
             } catch (failure) {
               setError(failure);

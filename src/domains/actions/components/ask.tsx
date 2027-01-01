@@ -1,6 +1,6 @@
 "use client";
 
-import type { Records } from "@sincpro/client-framework";
+import { hasRole, type Records, type RecordsWith } from "@sincpro/client-framework";
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
   entityFor,
@@ -113,17 +113,19 @@ export type AskContext = {
   entityFor?: ((target: string) => Records | undefined) | undefined;
 };
 
-/** A many2one is chosen by its key, with the picker of the entity it points at — unless the action
- *  says how it is written: then it writes the name it gave. */
+/** A many2one is chosen by its key, with the picker of the entity it points at — unless nobody can
+ *  search its records, or the action says how it is written: then it writes the name it gave. */
 function chosenBy(
   { name, type, choices }: SaidField,
   { meta, entityFor }: AskContext,
-): { key: string; target: Records } | undefined {
+): { key: string; target: RecordsWith<"search"> } | undefined {
   const relation = relationFieldOf(meta, name);
   if (relation === undefined || relation.many || type !== undefined || choices !== undefined)
     return undefined;
   const target = entityFor?.(relation.target);
-  return target && { key: relation.key, target };
+  return target !== undefined && hasRole(target, "search")
+    ? { key: relation.key, target }
+    : undefined;
 }
 
 /**

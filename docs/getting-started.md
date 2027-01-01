@@ -48,8 +48,10 @@ application can write by hand. The model describes an invoice. A use of that mod
 the operations available to the screen. The host chooses the application services.
 
 ```ts
-// sales/adapters/generated/entities.ts — generated, never edited:
+// sales/domain/generated/entities.ts — what an invoice is; generated, never edited:
 export const invoiceEntity = entity<Models.Invoice>("sales:invoice", { model: "Invoice" });
+
+// sales/adapters/generated/records.ts — what may be done with them:
 export const invoices = records(invoiceEntity, {
   search: operations.listInvoices,
   get: operations.getInvoice,

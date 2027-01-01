@@ -1,4 +1,4 @@
-import type { Records } from "@sincpro/client-framework";
+import type { RecordsWith } from "@sincpro/client-framework";
 import { cardOf, relationOf, useListing, useSummaryOf } from "@sincpro/web-framework";
 import { RecordCard, RelationValue, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -29,7 +29,7 @@ export default meta;
 type Story = StoryObj;
 
 /** Every record of an entity, in the two sizes: its card, and its name as a many2one shows it. */
-function Tamaños({ entity }: { entity: Records }) {
+function Tamaños({ entity }: { entity: RecordsWith<"search"> }) {
   const listing = useListing(entity);
   const summarize = useSummaryOf(entity);
   if (listing.status === "loading") return <Skeleton rows={2} label="Cargando" />;
