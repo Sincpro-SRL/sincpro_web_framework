@@ -9,9 +9,9 @@ import type {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** What an action does with its record: a command of it — a use case of the application, or an
- *  operation of a server —, or the method of a generated client that calls one. Never its name: one
- *  misspelled would compile. */
+/** What an action does with its record, or with the ones chosen: a command of it — a use case of the
+ *  application, or an operation of a server —, or the method of a generated client that calls one.
+ *  Never its name: one misspelled would compile. */
 export type ActionCommand = CommandOfRecord | { readonly operation: Operation };
 
 /** What an `<Action>` takes: its words and look, when it is offered, and what it runs. */
@@ -63,10 +63,12 @@ export type ActionProps<
     | undefined;
   /**
    * In place of `run`: a command of the record, run on it with the idempotency key of its gesture
-   * (row and record scopes).
+   * (row and record scopes); over what is chosen, a command of the collection, which takes them at
+   * once.
    *
    *     command={due.commands.charge}
    *     command={paymentsClient.due.charge}
+   *     command={dues.commands.remind}            // in CollectionList.SelectionActions
    */
   command?: ActionCommand | undefined;
   /** What the command is asked with beside what was asked. */

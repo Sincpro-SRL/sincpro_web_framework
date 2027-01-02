@@ -2,6 +2,7 @@ import type { Collection, ListSelection, PivotAxes } from "@sincpro/client-frame
 import type {
   CatalogBox,
   CatalogPoint,
+  CollectionCommands,
   FieldName,
   Measures,
   NamedFilter,
@@ -54,12 +55,17 @@ export type ListCells<T> = Readonly<Partial<Record<string, (row: T) => ReactNode
 
 /**
  * What a screen says to a `CollectionList`: values, never regions — a region is a part
- * (`CollectionList.Bar`, `CollectionList.Table`…).
+ * (`CollectionList.Bar`, `CollectionList.Table`…). `Commands` are those of one of its rows; `Many`,
+ * the collection's own, which take the ones chosen.
  */
-export type CollectionListProps<T extends object, Commands = RecordCommands> = {
+export type CollectionListProps<
+  T extends object,
+  Commands = RecordCommands,
+  Many = CollectionCommands,
+> = {
   /** What it draws, with everything that can be asked of it: `useCollection(…)`, of rows, of a
    *  source or of a collection. Its pages, its search, its order and its groups are this one's. */
-  collection: Collection<T>;
+  collection: Collection<T, Many>;
   /**
    * Who answers for ONE of its rows: `defineRecord(…)`. With it a cell may be changed where it is
    * read (`editable`), rows put in order by hand, one field changed on many (`changeMany`) and the
@@ -200,12 +206,15 @@ export type CollectionListProps<T extends object, Commands = RecordCommands> = {
   /** The selection, held by the screen (`useSelection(collection)`): read and set from outside the
    *  list. Without it the list holds its own. */
   selection?: ListSelection<T> | undefined;
-  /** What to do with what is chosen, while something is — handed the selection to act on it
-   *  (`useBatchCommand`). As data, the view style draws it: in the bar in place of the search
-   *  in `traditional`, a pill floating at the bottom in `modern` («3 elegidas ✕ · Confirmar»).
-   *  Giving it makes the rows choosable: `selectable` is not needed with it. */
+  /** What to do with what is chosen, while something is — handed the selection to act on it, and the
+   *  list it is of: one by one (`useBatchCommand`), or all at once by a command of the collection
+   *  (`collection.commands.remind`). As data, the view style draws it: in the bar in place of the
+   *  search in `traditional`, a pill floating at the bottom in `modern` («3 elegidas ✕ ·
+   *  Confirmar»). Giving it makes the rows choosable: `selectable` is not needed with it. */
   selectionActions?:
-    ScreenActions | ((selection: ListSelection<T>) => ScreenActions) | undefined;
+    | ScreenActions
+    | ((selection: ListSelection<T>, collection: Collection<T, Many>) => ScreenActions)
+    | undefined;
   /**
    * The fields a person changes on every record chosen — «Cambiar un dato…» beside the
    * selection's actions —, each as an action asks for it (`AskField`): by name, or with a hint

@@ -108,9 +108,9 @@ function ChangeMany<T extends object>({
   fields: readonly AskField[];
   onClose: () => void;
 }) {
-  const { definition, meta } = collection;
+  const { definition, meta, params } = collection;
   const copy = frameworkCopy().batch;
-  const batch = useBatchEdit(definition, record);
+  const batch = useBatchEdit(definition, record, { params });
   const askForm = useAskFormOf();
   const nameOf = (field: AskField) => (typeof field === "string" ? field : field.name);
   const isBoolean = (name: string) => fieldMetaOf(meta, name)?.type === "boolean";

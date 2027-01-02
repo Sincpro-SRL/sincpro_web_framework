@@ -133,21 +133,14 @@ carries on with the contract's definition — regenerate.
 compiler:
 
 ```tsx
-const { record } = issueEntity;
-const send = useRecordCommand(record, record.commands.send);
-const answer = await send.run(issue.id, { message }); // answer: ResponseSendIssue | undefined
+const issue = useRecord(issueEntity.record, id);
+const answer = await issue.commands.send.run({ message }); // answer: ResponseSendIssue | undefined
 
-<CommandButton
-  definition={record}
-  command={record.commands.send}
-  id={issue.id}
-  body={{ message }}
-  label="Enviar"
-/>;
+<CommandButton command={issue.commands.send} body={{ message }} label="Enviar" />;
 ```
 
-The record's id goes in `run(id, …)`; the command knows which field of the body it goes in
-(`issue_id`). The key is never written twice.
+The record on screen knows its key, and the command which field of the body it goes in (`issue_id`): nobody
+writes it. Of a record that is not on screen, `useRecordCommand(record, record.commands.send).run(id, …)`.
 
 **Per-row actions**, with the commands of its record:
 
@@ -190,7 +183,7 @@ rewrote pieces that were already here. Each of these is one import:
 | The same screen creating, then becoming the created record                         | `EntityRecord` / `useRecordInWorkspace`: the reference is replaced by itself                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | «Save and new»: a pile of expenses, of products, one after another                 | `EntityRecord saveAndNew`; a function carries values from one to the next                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | «Are you sure?» before a destructive command                                       | `CommandButton destructive` / `ServiceButton`: the server's dry run is shown                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| «Delete» on a record, with the server's dry run                                    | nothing: the entity's `delete` route (role `delete`); `RecordLifecycle`, `useRecordLifecycle`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| «Delete» on a record, with the server's dry run                                    | nothing: the entity's `delete` route (role `delete`); `RecordLifecycle`, `record.remove`                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | A trash: put away, see it, bring back                                              | nothing on the record (`archive` / `restore` routes); `listView(trashOf(entity))` for the trash                                                                                                                                                                                                                                                                                                                                                                                                            |
 | A record this one points at, as a link that opens it                               | `RecordField` (read-only), `RelatedRecord`, `factsOf` — a key alone is named                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | «This member's payments (2)»                                                       | `useCount(payments, { selection })` + `api.open(payments.listRef(cut, name))`                                                                                                                                                                                                                                                                                                                                                                                                                              |

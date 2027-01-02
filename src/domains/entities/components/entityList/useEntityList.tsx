@@ -4,6 +4,8 @@ import type { Collection, CollectionOptions } from "@sincpro/client-framework/re
 import {
   canCreate,
   choosesMany,
+  type CollectionCommands,
+  type CollectionDefinition,
   type FieldName,
   isList,
   type ListDefinition,
@@ -40,11 +42,12 @@ type Asked<T extends object> = Pick<
 >;
 
 /** What an entity's list is told of itself, and of where its records open. */
-type Opened<T extends object, Commands> = {
+type Opened<T extends object, Commands, Many> = {
   /** What is listed: an entity, or a named list of one (`defineList`) with its cut, its columns,
    *  its filters and its title. */
   entity: Listed<T> & {
     readonly record?: RecordDefinition<T, Commands> | undefined;
+    readonly collection?: CollectionDefinition<T, Many> | undefined;
   };
   /**
    * The workspace this list is a view of. With it, a row opens its record as a page, the
@@ -93,15 +96,16 @@ type SaidByItself =
   | "trash";
 
 /** What an `<EntityList>` takes: what it lists, and anything a `CollectionList` takes. */
-export type EntityListProps<T extends object, Commands = RecordCommands> = Opened<
-  T,
-  Commands
-> &
-  Omit<CollectionListProps<T, Commands>, SaidByItself> &
+export type EntityListProps<
+  T extends object,
+  Commands = RecordCommands,
+  Many = CollectionCommands,
+> = Opened<T, Commands, Many> &
+  Omit<CollectionListProps<T, Commands, Many>, SaidByItself> &
   Asked<T> & {
     /** Its rows, when the screen holds them: `useCollection(dueEntity.collection, …)`. Without it the
      *  list opens its own, asked with what is said here (`criteria`, `order`, `pageSize`…). */
-    collection?: Collection<T> | undefined;
+    collection?: Collection<T, Many> | undefined;
   };
 
 /** What `useCrumbs` reads when the list is not in a workspace: no trail, and nothing to follow. */

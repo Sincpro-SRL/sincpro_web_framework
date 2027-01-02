@@ -10,13 +10,18 @@ import {
 } from "@sincpro/client-framework";
 import { runOnRecord } from "@sincpro/client-framework/records";
 import {
+  CollectionList,
   CommandButton,
   type CommandState,
+  EntityList,
+  EntityRecord,
   GlobalContext,
   useBatchCommand,
   useCollection,
+  useRecord,
   useRecordCommand,
   useRowCommands,
+  useSelection,
 } from "@sincpro/web-framework";
 import { Send } from "lucide-react";
 import { act, Activity } from "react";
@@ -125,13 +130,111 @@ function useMistakesTheCompilerCatches() {
         body={{ message: "…" }}
         label="Enviar"
       />
+      {/* @ts-expect-error — the button checks the body against its Command too */}
       <CommandButton
         definition={issueEntity.record}
         command={issueEntity.record.commands.send}
-        // @ts-expect-error — the button checks the body against its Command too
         body={{ mesage: "…" }}
         label="Enviar"
       />
+    </>
+  );
+}
+
+type Due = { id: string; concept: string; state: string };
+const due = defineRecord({
+  get: (id): Due => ({ id, concept: "January", state: "open" }),
+  commands: {
+    settle: (one, { method }: { method: string }) => ({ receipt: `${one.id} ${method}` }),
+    reopen: () => null,
+  },
+});
+const dues = defineCollection({
+  rows: [{ id: "c-1", concept: "January", state: "open" }] as Due[],
+  commands: {
+    remind: (chosen, { text }: { text: string }) =>
+      `${chosen.by === "keys" ? chosen.keys.length : "all"}: ${text}`,
+  },
+});
+
+const dueEntity = defineEntity({
+  name: "Due",
+  boundedContext: "payments",
+  collection: dues,
+  record: due,
+});
+
+/** The same of the record and of the collection on screen, which say whose they are. */
+function OnScreen() {
+  const record = useRecord(due, "c-1");
+  const list = useCollection(dues);
+  const { selection } = useSelection(list);
+  const receipts: string[] = [];
+  return (
+    <>
+      <CommandButton
+        command={record.commands.settle}
+        body={{ method: "cash" }}
+        label="Settle"
+        onDone={({ receipt }) => receipts.push(receipt)}
+      />
+      <CommandButton command={record.commands.settle} ask={["method"]} label="Settle…" />
+      <CommandButton command={record.commands.reopen} label="Reopen" />
+      <CommandButton
+        command={list.commands.remind}
+        chosen={selection}
+        ask={["text"]}
+        label="…"
+      />
+      {/* @ts-expect-error — by what method is neither said nor asked */}
+      <CommandButton command={record.commands.settle} label="Settle" />
+      {/* @ts-expect-error — a field the command does not take */}
+      <CommandButton command={record.commands.settle} body={{ way: "cash" }} label="Settle" />
+      <EntityRecord
+        entity={issueEntity}
+        actions={(issue) => [
+          <CommandButton
+            key="send"
+            command={issue.commands.send}
+            body={{ message: "…" }}
+            label="Enviar"
+          />,
+          // @ts-expect-error — a Command the record does not declare
+          <CommandButton key="sned" command={issue.commands.sned} label="Enviar" />,
+        ]}
+      />
+      <CollectionList
+        collection={list}
+        selectionActions={(chosen, { commands }) => [
+          <CommandButton
+            key="remind"
+            command={commands.remind}
+            chosen={chosen.selection}
+            body={{ text: "hi" }}
+            label="Remind"
+          />,
+          <CommandButton
+            key="remnd"
+            // @ts-expect-error — the collection has no such command
+            command={commands.remnd}
+            chosen={chosen.selection}
+            label=""
+          />,
+        ]}
+      />
+      <EntityList
+        entity={dueEntity}
+        selectionActions={(chosen, { commands }) => (
+          <CommandButton
+            command={commands.remind}
+            chosen={chosen.selection}
+            ask={["text"]}
+            label="Remind…"
+          />
+        )}
+      />
+      {/* @ts-expect-error — of which ones is not said */}
+      <CommandButton command={list.commands.remind} body={{ text: "hi" }} label="Remind" />
     </>
   );
 }
@@ -143,6 +246,7 @@ test("an entity's Commands are its contract's operations, by name", () => {
 
 test("what a typed Command takes is the compiler's to check: this file only has to compile", () => {
   assert.equal(typeof useMistakesTheCompilerCatches, "function");
+  assert.equal(typeof OnScreen, "function");
 });
 
 test("a Command for one record names it where its operation says, with the gesture's key", async () => {

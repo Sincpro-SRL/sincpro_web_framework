@@ -57,6 +57,7 @@ export function useListScopes<T extends object>(
       keyOf: () => "chosen",
       subjects: [],
       record: false,
+      chosenOf: collection as Collection,
     }),
   };
 }

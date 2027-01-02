@@ -2,7 +2,12 @@
 
 import type { ReadyRecord } from "@sincpro/client-framework/react";
 import { AggregatesContext } from "@sincpro/client-framework/react";
-import type { Piece } from "@sincpro/client-framework/records";
+import type {
+  OpenedEntity,
+  Piece,
+  RecordCommands,
+  RecordDefinition,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { actionsOf } from "@sincpro/web-framework/domains/actions/entrypoints";
 import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
@@ -192,6 +197,10 @@ export function useScreenState(part: string): RecordScreenState {
  * Another aggregate of the screen — the sale, from the invoice's block — is `useAggregate(sales)`:
  * it may still be on its way, and says so.
  */
+export function useScreenRecord<T extends object, Commands = RecordCommands>(
+  of: OpenedEntity<T, Commands> | RecordDefinition<T, Commands>,
+): ReadyRecord<T, Commands>;
+export function useScreenRecord<T extends object>(of?: RecordAbout<T>): ReadyRecord<T>;
 export function useScreenRecord<T extends object>(of?: RecordAbout<T>): ReadyRecord<T> {
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const state = useBlocksState("useScreenRecord");

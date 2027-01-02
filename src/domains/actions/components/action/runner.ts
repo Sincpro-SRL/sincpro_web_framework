@@ -1,15 +1,24 @@
 "use client";
 
 import { type RetryKeys, retryKeys } from "@sincpro/client-framework";
-import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
+import {
+  BATCH_LIMIT,
+  type Collection,
+  type ListSelection,
+  useGlobalContextIfAny,
+} from "@sincpro/client-framework/react";
 import {
   asGesture,
   type CommandOfRecord,
   defineRecord,
+  keyFieldOf,
+  type RecordCall,
   type RecordDefinition,
   recordKeyOf,
   type Rehearsal,
+  rehearseOnChosen,
   rehearseOnRecord,
+  runOnChosen,
   runOnRecord,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
@@ -28,6 +37,9 @@ export type ActionRunnerOptions<Subject> = {
   definition?: RecordDefinition | undefined;
   /** Whether the subject is a record: what `ask` fills from and `command` is run on. */
   record: boolean;
+  /** The collection on screen, when the subject is what is chosen of it: `command` is one of its
+   *  own, and takes them at once. */
+  chosenOf?: Pick<Collection, "definition" | "params"> | undefined;
   /** After an action ran — the list reads again. */
   afterRun?: (() => void) | undefined;
 };
@@ -65,7 +77,7 @@ const NOBODY_IN_PARTICULAR = defineRecord({ key: "action" }) as RecordDefinition
 export function useActionRunner<Subject>(
   scope: ActionRunnerOptions<Subject>,
 ): ActionRunner<Subject> {
-  const { keyOf, meta, afterRun, definition = NOBODY_IN_PARTICULAR } = scope;
+  const { keyOf, meta, afterRun, chosenOf, definition = NOBODY_IN_PARTICULAR } = scope;
   const framework = useGlobalContextIfAny();
   const [runs, setRuns] = useState<ReadonlyMap<string, ActionRun>>(() => new Map());
   const keys = useRef(new Map<string, RetryKeys>());
@@ -81,7 +93,23 @@ export function useActionRunner<Subject>(
     return kept;
   };
 
-  /** Runs the command the action names, on the subject record. */
+  /** Runs a command of the collection on what is chosen of it. */
+  const sendChosen = (
+    { definition: many, params }: NonNullable<typeof chosenOf>,
+    command: CommandOfRecord,
+    { selection }: ListSelection,
+    input: AnyRecord,
+    { call, keys, dry }: { call: RecordCall; keys: RetryKeys; dry: boolean },
+  ): Promise<unknown> => {
+    const identity = keyFieldOf(meta ?? many);
+    const own = { ...call, params, meta, identity, limit: BATCH_LIMIT };
+    if (dry) return rehearseOnChosen(many, command, selection, input, own);
+    return asGesture(keys, { selection, input }, (gesture) =>
+      runOnChosen(many, command, selection, input, { ...own, ...gesture }),
+    );
+  };
+
+  /** Runs the command the action names, on its subject. */
   const send = async (
     action: RegisteredAction,
     subject: Subject,
@@ -99,6 +127,12 @@ export function useActionRunner<Subject>(
         : published.run(record, { ...call, meta, asked, keys });
     const command = commandOf(action, scope);
     const input = { ...action.props.current.body?.(subject), ...asked };
+    if (chosenOf !== undefined)
+      return sendChosen(chosenOf, command, subject as ListSelection, input, {
+        call,
+        keys,
+        dry,
+      });
     const on = { id: recordKeyOf(meta ?? definition, record), record };
     if (dry) return rehearseOnRecord(definition, command, on, input, call);
     return asGesture(keys, input, (gesture) =>
@@ -157,16 +191,16 @@ export function useActionRunner<Subject>(
 /** The command of an action written here, as it is run; an error that says what is missing. */
 function commandOf<Subject>(
   { id, props }: RegisteredAction,
-  { name, record }: ActionRunnerOptions<Subject>,
+  { name, record, chosenOf }: ActionRunnerOptions<Subject>,
 ): CommandOfRecord {
-  if (!record)
+  if (!record && chosenOf === undefined)
     throw new Error(
-      `Action "${id}" in ${name} runs a command of a record: only a row or a record has one.`,
+      `Action "${id}" in ${name} runs a command: only a row, a record or what is chosen takes one.`,
     );
   const { command } = props.current;
   if (command === undefined)
     throw new Error(
-      `Action "${id}" in ${name} has nothing to run: give it a \`run\`, or a \`command\` of its record.`,
+      `Action "${id}" in ${name} has nothing to run: give it a \`run\`, or a \`command\`.`,
     );
   // A method of a client says which operation it calls.
   return "operation" in command ? command.operation : command;

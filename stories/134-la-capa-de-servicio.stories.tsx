@@ -115,13 +115,7 @@ function Ficha({ cliente }: Pick<ReturnType<typeof ventas>, "cliente">) {
     >
       <Record.Rail>
         <Record.Actions>
-          <CommandButton
-            definition={facturas.record}
-            command={facturas.record.commands.confirmar}
-            id={BORRADOR}
-            label="Confirmar"
-            onDone={factura.reload}
-          />
+          <CommandButton command={factura.commands.confirmar} label="Confirmar" />
           <Button
             size="sm"
             role="secondary"

@@ -413,8 +413,8 @@ together, a file each by what it does, its hooks included.
   (`targeted`, `runOnRecord`), and what else the operation needs comes from the record on screen
   (`withTargetsOf`). Where it travels — a path, a query, JSON-RPC params — is the wire adapter's
   (`restOperations`), never a hand-built path.
-- **A command is a value, never its name**: `useRecordCommand(record, record.commands.send)` takes its input and
-  its answer from it, and one that is not there does not compile. Written type arguments turn the check off
+- **A command is a value, never its name**, and it is on what is on screen: `record.commands.send.run({ message })`
+  takes its input and its answer from it, and one that is not there does not compile. Written type arguments turn the check off
   (TypeScript never infers part of a list).
 - **A Command executed on a gesture is `useServiceCommand`; a Command that reads is
   `useServiceQuery`.** Both take the bounded context and the Command, never a function around it:

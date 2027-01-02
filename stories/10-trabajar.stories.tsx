@@ -63,23 +63,13 @@ function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
         <Record.Actions>
           {record.state === "draft" ? (
             <CommandButton
-              definition={facturas.record}
-              command={facturas.record.commands.confirmar}
-              id={number}
+              command={factura.commands.confirmar}
               label="Confirmar"
               role="primary"
-              onDone={factura.reload}
             />
           ) : null}
           {record.state === "cancelled" ? null : (
-            <CommandButton
-              definition={facturas.record}
-              command={facturas.record.commands.anular}
-              id={number}
-              label="Anular"
-              destructive
-              onDone={factura.reload}
-            />
+            <CommandButton command={factura.commands.anular} label="Anular" destructive />
           )}
           <Button size="sm" role="ghost" onClick={() => servidor.alguienGuarda(number)}>
             Simular: otra persona guarda

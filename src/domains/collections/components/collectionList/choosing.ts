@@ -41,7 +41,9 @@ export function useListChoosing<T extends object>({
   held: ListSelection<T> | undefined;
   selectable: boolean;
   selectionActions:
-    ScreenActions | ((selection: ListSelection<T>) => ScreenActions) | undefined;
+    | ScreenActions
+    | ((selection: ListSelection<T>, collection: Collection<T>) => ScreenActions)
+    | undefined;
   /** The fields changed on every chosen record. */
   changeMany: readonly AskField[] | undefined;
   /** It is open to choose several: what was chosen is answered with it. */
@@ -106,7 +108,7 @@ export function useListChoosing<T extends object>({
         },
       ]
     : typeof selectionActions === "function"
-      ? selectionActions(chosen)
+      ? selectionActions(chosen, collection)
       : selectionActions;
   const forChosen = actionsOf(onChosen);
   // The ones written as `<Action>`s follow the screen's, while answering a chooser is not asked.

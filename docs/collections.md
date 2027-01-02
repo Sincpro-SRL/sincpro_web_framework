@@ -343,9 +343,26 @@ const chosen = useSelection(collection);
 useChosenGroups(chosen, groups); // `CollectionList` does it itself
 ```
 
-What the chosen rows offer is `selectionActions={(chosen) => [ … ]}`: actions as data, and one that
+What the chosen rows offer is `selectionActions={(chosen, collection) => [ … ]}`: actions as data, and one that
 asks for something first brings its own window (`useServiceAction`, `useCommandAction`), as in
-`actions`.
+`actions`. What is done with them **at once** is a command of the collection, drawn by the same button:
+
+```tsx
+<CollectionList
+  collection={dues}
+  selectionActions={(chosen, { commands }) => (
+    <CommandButton
+      command={commands.remind}
+      chosen={chosen.selection}
+      ask={["text"]}
+      label="Remind…"
+    />
+  )}
+/>
+```
+
+or written as an action, in the dock with the others: `<CollectionList.SelectionActions><Action id="remind"
+label="Remind…" command={dues.definition.commands.remind} ask={["text"]} /></CollectionList.SelectionActions>`.
 
 A group chosen whole that ends up past the pages of groups read keeps the last count known of it.
 Story 119; the order in which answers land is proved in client-framework, by gestures in any order.

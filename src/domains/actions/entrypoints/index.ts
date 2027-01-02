@@ -30,6 +30,8 @@ export {
   unansweredOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";
 export {
+  type BoundCommandProps,
+  type ChosenCommandProps,
   type CommandActionProps,
   CommandButton,
   type CommandButtonProps,

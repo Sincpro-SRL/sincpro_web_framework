@@ -28,8 +28,8 @@ export const RowActions = listPart<{ children?: ReactNode }>(
 );
 
 /** What is done to the chosen rows, written as `<Action>`s — their subject is the selection
- *  (`ListSelection`: the keys, or every row the search matches). Writing one makes the rows
- *  choosable. */
+ *  (`ListSelection`: the keys, or every row the search matches), and their `command` one of the
+ *  collection's, which takes them at once. Writing one makes the rows choosable. */
 export const SelectionActions = listPart<{ children?: ReactNode }>(
   "SelectionActions",
   () => null,

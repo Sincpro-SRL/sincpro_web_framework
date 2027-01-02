@@ -1,6 +1,6 @@
 "use client";
 
-import type { RecordCommands } from "@sincpro/client-framework/records";
+import type { CollectionCommands, RecordCommands } from "@sincpro/client-framework/records";
 import {
   EntityList,
   type EntityListProps,
@@ -14,10 +14,11 @@ import type { ReactNode } from "react";
 /**
  * What a `<ListScreen>` takes: an `EntityList`'s props, without what it reads from its view.
  */
-export type ListScreenProps<T extends object, Commands = RecordCommands> = EntityListProps<
-  T,
-  Commands
-> & {
+export type ListScreenProps<
+  T extends object,
+  Commands = RecordCommands,
+  Many = CollectionCommands,
+> = EntityListProps<T, Commands, Many> & {
   /** The list's tree, as `EntityList`'s. Without it, the default. */
   children?: ReactNode;
 };
@@ -38,13 +39,15 @@ export type ListScreenProps<T extends object, Commands = RecordCommands> = Entit
  * (its lines, its payments) must not become that silently. Saying which one is the screen is
  * the application's: `ListScreen` for the view, `EntityList` for a list inside something.
  */
-function ListScreenRoot<T extends object, Commands = RecordCommands>(
-  props: ListScreenProps<T, Commands>,
-) {
+function ListScreenRoot<
+  T extends object,
+  Commands = RecordCommands,
+  Many = CollectionCommands,
+>(props: ListScreenProps<T, Commands, Many>) {
   const api = useViewApi("ListScreen", props.api);
   return (
     <OpensOnPage api={api}>
-      <EntityList<T, Commands> {...props} api={api} />
+      <EntityList<T, Commands, Many> {...props} api={api} />
     </OpensOnPage>
   );
 }

@@ -1,7 +1,12 @@
 "use client";
 
-import { useRecord, useSummaryOf } from "@sincpro/client-framework/react";
-import { openedBy, type OpenedEntity, refusalOf } from "@sincpro/client-framework/records";
+import { type RecordReading, useRecord, useSummaryOf } from "@sincpro/client-framework/react";
+import {
+  openedBy,
+  type OpenedEntity,
+  type RecordCommands,
+  refusalOf,
+} from "@sincpro/client-framework/records";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { dirtyOf } from "@sincpro/web-framework/domains/records/entrypoints";
 import { useAuthorship } from "@sincpro/web-framework/domains/screens/components/recordScreen/authorship";
@@ -50,11 +55,12 @@ type ScreenView = Pick<ViewProps, "api" | "resource">;
  * `Record.Rail`), and a region wrapped in one of ours is not found. Before it, forge's console
  * carried these 150 lines itself (`shared/record_screen.tsx`).
  */
-export function useRecordScreen<T extends object>(
-  entity: OpenedEntity<T>,
+export function useRecordScreen<T extends object, Commands = RecordCommands>(
+  opened: OpenedEntity<T, Commands>,
   viewOrOptions: Partial<ScreenView> | RecordScreenOptions<T> = {},
   givenOptions: RecordScreenOptions<T> = {},
 ) {
+  const entity = opened as OpenedEntity<T>;
   // `(entity, options)` reads the view; `(entity, { api, resource }, options)` is given it.
   const given = "api" in viewOrOptions || "resource" in viewOrOptions;
   const own = given ? viewOrOptions : {};
@@ -80,7 +86,7 @@ export function useRecordScreen<T extends object>(
   const dirty = unsaved && { ...unsaved, onSaveAndNew: saveAndNew.run };
 
   return {
-    reading,
+    reading: reading as RecordReading<T, Commands>,
     /** How many «save and new» stored from this form: the key of a tree that starts clean for
      *  each. `0` until the first. */
     stored: saveAndNew.stored,

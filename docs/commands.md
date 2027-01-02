@@ -1,9 +1,9 @@
 # Commands and use cases: acting from a screen
 
-A screen acts in two ways. **A command of a record** — post an invoice, reject a receipt — is drawn
-with `CommandButton` or offered on each row (`commands`, `useRowCommands`), run with `useRecordCommand`,
-and on many chosen records with `useBatchCommand`; what is done with many at once is a command of their
-collection (`useCollectionCommand`). **A use case that is about no record** — a `Feature` or
+A screen acts in two ways. **A command of a record, or of the ones chosen** — post an invoice, remind these
+dues — is on what is on screen: `record.commands.post`, `collection.commands.remind`. It is run there, or handed
+to a `CommandButton`; it is offered on each row (`commands`, `useRowCommands`), and run once per record of a
+selection with `useBatchCommand`. **A use case that is about no record** — a `Feature` or
 `ApplicationService` of `@sincpro/client-framework` — is run with `useServiceCommand` and drawn
 with `ServiceButton`. They share one gesture: off while it runs, a refusal where it happened, a
 dry run before what destroys, and one idempotency key per gesture so a retry runs once.
@@ -36,9 +36,13 @@ ones ran.
 
 ## How Sincpro does it, and why
 
-- **A command is the value itself, never its name.** `command={issue.commands.close}`: one that is not there, or a
+- **A command is the value itself, never its name.** `command={record.commands.close}`: one that is not there, or a
   field it does not take, does not compile. Who answers it is an operation of a server or a function of the
   application, and the button does not know which.
+- **What is on screen knows which one it is.** Its definition and its key are not written again on each button, and when
+  a command is over the record — or the list — is read again, once.
+- **What it needs is said or asked.** A command that takes something does not compile on a button with neither `body` nor
+  `ask`.
 - **One that acts on something else says on which.** Sent without it, it would be refused for a field the person
   never saw: it fails before it leaves, and says what is missing.
 - **One key per gesture.** `runOnRecord` sends the record's id where the operation names it and the
@@ -224,6 +228,37 @@ run dry) and shows it:
 `run` receives what was asked and the gesture, which `execute` takes as it is; `<Action run>`
 receives the record first. One that does not pass it on is executed as a new one each time.
 
+### A command as a button: `CommandButton`
+
+Of the record on screen, of the ones chosen, or of any other record:
+
+```tsx
+const record = useRecord(due, "c-1");
+<CommandButton command={record.commands.settle} body={{ method: "cash" }} label="Settle" />;
+
+const list = useCollection(dues);
+const { selection } = useSelection(list);
+<CommandButton
+  command={list.commands.remind}
+  chosen={selection}
+  ask={["text"]}
+  label="Remind…"
+/>;
+
+// one that is not on screen: whose it is, and which
+<CommandButton definition={due} command={due.commands.reopen} id="c-7" label="Reopen" />;
+```
+
+| On                          | `command`                                                                                              | Besides                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| The record on screen        | `record.commands.settle` — the one `useRecord`, `useScreenRecord` or `actions={(record) => …}` answers | —                              |
+| The ones chosen of the list | `collection.commands.remind`                                                                           | `chosen`                       |
+| Any other record            | `due.commands.settle`, of its definition                                                               | `definition`, `id` or `record` |
+
+`useCommandAction` takes the same three, for a dock. Written as an `<Action>`, a command is the value of the
+definition, and its place says what it is run on: a row, the record, or — in `CollectionList.SelectionActions` — the
+ones chosen, by a command of their collection. Story 146.
+
 ### An action that asks first
 
 An action that asks before it runs says which answers it needs — «Confirmar» stays off, and the
@@ -232,13 +267,13 @@ the use case's to refuse:
 
 ```tsx
 <CommandButton
-  definition={receiptEntity.record}
-  command={receiptEntity.record.commands.reject}
-  record={receipt}
+  command={receipt.commands.reject}
   label="Reject…"
   ask={[{ name: "reason", label: "Reason", widget: "textarea", required: true }]}
 />
 ```
+
+A field is the record's of that name when it has one, filled with what it holds.
 
 ## What it does not do
 

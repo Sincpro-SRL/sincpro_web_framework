@@ -71,20 +71,16 @@ function Facturas() {
 /** An invoice screen of the application's own: its Commands as the dock's actions. */
 function Factura() {
   const screen = useRecordScreen(facturas);
-  const { id } = screen.reading;
+  const { commands } = screen.reading;
   const confirmar = useCommandAction({
-    definition: facturas.record,
-    command: facturas.record.commands.confirmar,
-    id,
+    command: commands.confirmar,
     label: "Confirmar",
     icon: Check,
     primary: true,
   });
   // It destroys: asked first what it would do, and drawn apart, in «Más acciones».
   const anular = useCommandAction({
-    definition: facturas.record,
-    command: facturas.record.commands.anular,
-    id,
+    command: commands.anular,
     label: "Anular",
     icon: Ban,
     destructive: true,

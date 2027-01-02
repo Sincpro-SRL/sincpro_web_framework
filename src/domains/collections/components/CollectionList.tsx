@@ -1,7 +1,7 @@
 "use client";
 
 import { ReadingsBoundary, useTree } from "@sincpro/client-framework/react";
-import type { RecordCommands } from "@sincpro/client-framework/records";
+import type { CollectionCommands, RecordCommands } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   Actions,
@@ -58,13 +58,19 @@ import type { ReactNode } from "react";
  * The root reads what is written (`readCollectionList`), asks `useCollectionList` for the rest and
  * hands web-ui's `List` the tree its parts resolve to: it decides nothing by itself.
  */
-function CollectionListRoot<T extends object, Commands = RecordCommands>({
+function CollectionListRoot<
+  T extends object,
+  Commands = RecordCommands,
+  Many = CollectionCommands,
+>({
   children,
-  ...props
-}: CollectionListProps<T, Commands> & {
+  ...given
+}: CollectionListProps<T, Commands, Many> & {
   /** The list's tree. Without it, the default: the bar, the faces of `views`, the notices. */
   children?: ReactNode;
 }) {
+  // Which commands the collection has is for who writes the list: here they are any.
+  const props = given as CollectionListProps<T, Commands>;
   const { collection, record } = props;
   const written = readCollectionList<T>(children);
   const branches = useTree(collection);

@@ -2,6 +2,7 @@
 
 import { type Collection, useCollection } from "@sincpro/client-framework/react";
 import {
+  type CollectionCommands,
   isList,
   type ListDefinition,
   type RecordCommands,
@@ -23,18 +24,24 @@ type Tree = {
 };
 
 /** Holds its own rows, unless the screen does: a hook is not asked for what is already there. */
-function EntityListRoot<T extends object, Commands = RecordCommands>({
-  collection,
-  criteria,
-  order,
-  pageSize,
-  params,
-  paging,
-  maxRows,
-  page,
-  tree,
-  ...list
-}: EntityListProps<T, Commands> & Tree) {
+function EntityListRoot<
+  T extends object,
+  Commands = RecordCommands,
+  Many = CollectionCommands,
+>(props: EntityListProps<T, Commands, Many> & Tree) {
+  // Which commands its collection has is for who writes the list: here they are any.
+  const {
+    collection,
+    criteria,
+    order,
+    pageSize,
+    params,
+    paging,
+    maxRows,
+    page,
+    tree,
+    ...list
+  } = props as EntityListProps<T, Commands> & Tree;
   const asked = { criteria, order, pageSize, params, paging, maxRows, page, tree };
   return collection === undefined ? (
     <OpenedList<T, Commands> {...list} asked={asked} />

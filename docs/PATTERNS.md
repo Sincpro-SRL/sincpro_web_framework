@@ -163,7 +163,8 @@ with a window, a dry run, a condition, my own hooks?**
 
 - **One component, one gesture.** `run` (a use case on its bounded context, executed with the
   gesture it is handed: `execute(command, gesture)`) or `command` (the operation itself — a
-  method of the client, a command of the record —, run on it with its idempotency key); `rehearse` / `destructive` ask the dry run first; `ask` opens its
+  method of the client, a command of the record, or of the collection over what is chosen —, run with its
+  idempotency key); `rehearse` / `destructive` ask the dry run first; `ask` opens its
   fields first; children are a window of the application's own, which reads `useActionSubject()`
   and ends with `useActionWindow()`. A refusal opens its window: never silent.
 - **`when` is a function or an expression.** `(pedido) => pedido.recibo !== null`, or a criteria

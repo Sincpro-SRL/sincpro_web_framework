@@ -270,12 +270,7 @@ function InvoiceView({ api, resource }: ViewProps) {
         <Record.Crumbs crumbs={crumbs} />
         {/* Always there on an edited record: without them web-ui remounts the paper on «dirty». */}
         <Record.Actions>
-          <CommandButton
-            definition={invoiceEntity.record}
-            command={invoiceEntity.record.commands.post}
-            record={invoice.record}
-            label="Post"
-          />
+          <CommandButton command={invoice.commands.post} label="Post" />
         </Record.Actions>
       </Record.Rail>
       <Record.Paper>

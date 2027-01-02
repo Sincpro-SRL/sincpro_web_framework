@@ -6,7 +6,11 @@ import {
   type ReadyRecord,
   type RecordReading,
 } from "@sincpro/client-framework/react";
-import type { FieldName, OpenedEntity } from "@sincpro/client-framework/records";
+import type {
+  FieldName,
+  OpenedEntity,
+  RecordCommands,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import type { ScreenActions } from "@sincpro/web-framework/domains/actions/entrypoints";
@@ -103,9 +107,12 @@ import { type ReactNode, useRef, useState } from "react";
 
 /** A record's screen, as an application writes it: how it names its record (`RecordScreenOptions`),
  *  what it shows and what it offers. */
-export type RecordScreenProps<T extends object> = Omit<RecordScreenOptions<T>, "unsaved"> & {
+export type RecordScreenProps<T extends object, Commands = RecordCommands> = Omit<
+  RecordScreenOptions<T>,
+  "unsaved"
+> & {
   /** Whose record it is. */
-  entity: OpenedEntity<T>;
+  entity: OpenedEntity<T, Commands>;
   /** The record it shows. Without it, the view's it is drawn in (`useView()`): a view's
    *  screen writes `<RecordScreen entity={…} />`, nothing handed down. */
   resource?: ViewProps["resource"] | undefined;
@@ -123,8 +130,10 @@ export type RecordScreenProps<T extends object> = Omit<RecordScreenOptions<T>, "
    * The record's own actions, beside «save / discard» and its lifecycle («Eliminar»). As data
    * (`DockAction`s) the view style draws them with the lifecycle's: the rail's buttons in
    * `traditional`, one floating pill in `modern`. A node drawn by hand stays in the rail.
+   *
+   *     actions={(invoice) => <CommandButton command={invoice.commands.post} label="Post" />}
    */
-  actions?: ((record: RecordReading<T>) => ScreenActions) | undefined;
+  actions?: ((record: RecordReading<T, Commands>) => ScreenActions) | undefined;
   /** The actions modules publish on its records (`defineAction`), after its own. On by default. */
   publishedActions?: boolean | undefined;
   /**
@@ -149,7 +158,11 @@ export type RecordScreenProps<T extends object> = Omit<RecordScreenOptions<T>, "
  * The root reads what is written (`readRecordScreen`), asks each concern of its own hook and hands
  * web-ui's `Record` the tree its parts resolve to: it decides nothing by itself.
  */
-function RecordScreenRoot<T extends object>(props: RecordScreenProps<T>) {
+function RecordScreenRoot<T extends object, Commands = RecordCommands>(
+  given: RecordScreenProps<T, Commands>,
+) {
+  // Which commands it has is for who writes the screen: here they are a record's, whichever.
+  const props = given as RecordScreenProps<T>;
   const { entity, links, fields, pages, autoReload } = props;
   const written = readRecordScreen(props.children);
   const view = useViewOf("RecordScreen", entity, props.api, props.resource);
@@ -316,8 +329,8 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
 });
 
 /** What an `<EntityRecord>` takes: a record's screen, without a tree of its own. */
-export type EntityRecordProps<T extends object> = Omit<
-  RecordScreenProps<T>,
+export type EntityRecordProps<T extends object, Commands = RecordCommands> = Omit<
+  RecordScreenProps<T, Commands>,
   "children" | "history"
 >;
 
@@ -329,9 +342,10 @@ export type EntityRecordProps<T extends object> = Omit<
  *     entityView(invoices, { name: "Facturas" })                     // this screen
  *     entityView(invoices, { …, record: (props) =>
  *       <EntityRecord {...props} entity={invoices} fields={["customer_id", "due_date"]}
- *         actions={(invoice) => <CommandButton definition={invoices.record}
- *           command={invoices.record.commands.post} … />} /> })
+ *         actions={(invoice) => <CommandButton command={invoice.commands.post} label="Post" />} /> })
  */
-export function EntityRecord<T extends object>(props: EntityRecordProps<T>) {
+export function EntityRecord<T extends object, Commands = RecordCommands>(
+  props: EntityRecordProps<T, Commands>,
+) {
   return <RecordScreen {...props} />;
 }
