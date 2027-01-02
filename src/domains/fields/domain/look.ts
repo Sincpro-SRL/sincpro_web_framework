@@ -110,6 +110,9 @@ export type RecordLook<T> = {
   /** The fields a table of them shows when the screen names none — on its own list and
    *  inside another record (a one2many) alike. Without it, every field but the stamps. */
   columns?: readonly (keyof T & string)[];
+  /** The faces a list of them offers, the first one shown, when neither the screen (`views`) nor its
+   *  tree names any: `["board", "table"]`. */
+  views?: readonly string[];
   /**
    * How the parts one holds look — the rows of a relation with no collection of its own (an
    * issue's runs, a tenant's members), by the relation's name, typed by the part:

@@ -22,7 +22,7 @@ export default meta;
 type Story = StoryObj;
 
 /** Where web-ui keeps a bar's recent searches, by the list's key — the entity's here. */
-const GUARDADAS = `sincpro-web-ui:search-recent:${facturas.kind}`;
+const GUARDADAS = `sincpro-web-ui:search-recent:${facturas.key}`;
 
 function olvidar() {
   try {

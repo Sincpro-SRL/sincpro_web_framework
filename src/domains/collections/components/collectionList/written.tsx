@@ -142,11 +142,6 @@ export function whereWritten(nodes: readonly ReactNode[]): ReactNode[] {
   ];
 }
 
-/** The faces a list's tree writes, when it is the whole list: then the ones offered are these. */
-export function writtenFacesOf(children: ReactNode): readonly string[] | undefined {
-  return readCollectionList(children).views;
-}
-
 /** A figure written alone goes where the figures do, with the others when there are. */
 function figuresOf(top: readonly ReactElement[]): ReactNode {
   const rows = top.filter((one) => one.type === Metrics);

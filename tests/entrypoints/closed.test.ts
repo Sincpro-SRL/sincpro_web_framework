@@ -50,7 +50,6 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   // collections
   reloadControlOf: { by: ["AutoReloadControl", "useAutoReload"] },
   wayOf: { by: ["stagesOf"] },
-  writtenFacesOf: { detail: "which faces a list's tree writes, for a list made of another" },
   // entities
   opensIn: { by: ["targetsFor"] },
   openOptions: { by: ["useOpen", "targetsFor"] },

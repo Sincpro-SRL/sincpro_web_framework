@@ -153,8 +153,10 @@ Stories 143 and 144 open them in a workspace.
 | `defineAction(entity, …)`             | an action on its records, offered on its rows, its screen and in ⌘K    | `<Action command={…} />`                      |
 
 `EntityList` takes everything `CollectionList` does, and has the same parts (`EntityList.Table`,
-`EntityList.RowActions`…). It opens its own collection, asked with `criteria`, `order`, `pageSize`, `params`,
-`paging` and `tree`; with `collection` it draws the one the screen holds, for another piece of it to read too.
+`EntityList.RowActions`…). What it says by itself — who stores one, where a row opens, what «New» starts, what a
+choice answers — is the screen's when the screen says it: `onCreate`, `nameCell`, `onChoose`, `record`… It opens its
+own collection, asked with `criteria`, `order`, `pageSize`, `params`, `paging` and `tree`; with `collection` it draws
+the one the screen holds, for another piece of it to read too.
 
 ### Records of your own
 

@@ -169,6 +169,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
   const views = viewsOf({
     asked: askedViews,
     written: writtenViews,
+    looked: look.views,
     configured: configuredViews({ pivot, ...catalogAsked }),
     embedded,
   });

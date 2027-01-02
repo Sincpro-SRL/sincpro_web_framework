@@ -273,19 +273,19 @@ One's own drawing takes `useFoldedPivot`: web-ui's `Pivot` for a grid or a chart
 
 ### What the list is told
 
-| Property                                                                 | What it says                                                                     |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `collection`                                                             | what is drawn: its pages, its search, its order and its groups are this one's    |
-| `record`                                                                 | who answers for one of its rows: what is edited in place, ordered and commanded  |
-| `look`                                                                   | the columns, the colour of each state, the card: `presented(dues, { tones })`    |
-| `columns`, `cells`, `yesNo`, `editable`                                  | which fields, and how each one is drawn or changed                               |
-| `views`, `faces`, and `pivot`, `queue`, `calendar`, `gantt`, `map`…      | the faces it offers                                                              |
-| `onOpen`, `onPeek`, `onOpenIn`, `onCreate`, `onChoose`, `onChooseMany`   | what a gesture does: the list opens nothing by itself                            |
-| `onOpenGroup`                                                            | a figure of its pivot was pressed: the group it counted                          |
-| `commands`, `rowActions`, `selectionActions`, `actions`                  | what is done with a row, with the ones chosen, and from the list                 |
-| `filters`, `facets`, `groupable`, `search`                               | what the bar offers                                                              |
-| `measures`                                                               | what each group works out: fields, or figures of one's own by their name         |
-| `savedViews`, `recent`, `arrangeable`, `autoReload`, `embedded`, `empty` | what is remembered, when it is read again, and that it is part of something else |
+| Property                                                                 | What it says                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `collection`                                                             | what is drawn: its pages, its search, its order and its groups are this one's            |
+| `record`                                                                 | who answers for one of its rows: what is edited in place, ordered and commanded          |
+| `look`                                                                   | the columns, the faces, the colour of each state, the card: `presented(dues, { tones })` |
+| `columns`, `cells`, `yesNo`, `editable`                                  | which fields, and how each one is drawn or changed                                       |
+| `views`, `faces`, and `pivot`, `queue`, `calendar`, `gantt`, `map`…      | the faces it offers                                                                      |
+| `onOpen`, `onPeek`, `onOpenIn`, `onCreate`, `onChoose`, `onChooseMany`   | what a gesture does: the list opens nothing by itself                                    |
+| `onOpenGroup`                                                            | a figure of its pivot was pressed: the group it counted                                  |
+| `commands`, `rowActions`, `selectionActions`, `actions`                  | what is done with a row, with the ones chosen, and from the list                         |
+| `filters`, `facets`, `groupable`, `search`                               | what the bar offers                                                                      |
+| `measures`                                                               | what each group works out: fields, or figures of one's own by their name                 |
+| `savedViews`, `recent`, `arrangeable`, `autoReload`, `embedded`, `empty` | what is remembered, when it is read again, and that it is part of something else         |
 
 ### A list screen
 
@@ -328,9 +328,10 @@ const savedViews: SavedViews = {
 };
 ```
 
-`list` is the name they are kept under: `<CollectionList savedViews="expenses" />`. An `EntityList` says its own —
-the named list's key (`defineList`), else its entity's kind — and `savedViews={false}` offers none; a list inside a
-record, or opened to choose, never does. A screen with its own `List` hands `saved` to `CollectionSearchBar`. Story 110.
+`list` is the name they are kept under: `<CollectionList savedViews="expenses" />`. An `EntityList` says its own, the
+key of what it lists — `payments:due`, or `payments:due-open` of a named list (`defineList`) —; with a name they are
+kept under that one, and `savedViews={false}` offers none. A list inside a record, or opened to choose, offers none by
+itself. A screen with its own `List` hands `saved` to `CollectionSearchBar`. Story 110.
 
 ### The columns each person arranges
 

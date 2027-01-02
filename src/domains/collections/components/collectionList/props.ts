@@ -105,8 +105,9 @@ export type CollectionListProps<
    * its facts, what a narrow panel wants), `board` (cards), `sheet` (a spreadsheet, every
    * cell a value — web-ui's, windowed) and `tiles` (a grid of pictures — a till's products, a
    * shop's items; asked for, never offered by itself: a set of invoices has no picture). The
-   * same set, the same search, the same page in each. Without it, the first four on a screen, and
-   * the table (rows when narrow) inside a record. The id of one of `faces` opens on that face.
+   * same set, the same search, the same page in each. Without it, the ones its look says
+   * (`RecordLook.views`), or the first four on a screen and the table (rows when narrow) inside a
+   * record. The id of one of `faces` opens on that face.
    */
   views?: readonly (View | (string & {}))[] | undefined;
   /**
@@ -517,21 +518,24 @@ export function configuredViews(
 }
 
 /**
- * The faces a list offers, in switcher order: the ones the screen names, else those its tree writes.
- * With none said, every one the columns make and the ones `configured`; inside a record, the table.
+ * The faces a list offers, in switcher order: the ones the screen names, else those its tree writes,
+ * else the ones its data look by (`RecordLook.views`). With none said, every one the columns make and
+ * the ones `configured`; inside a record, the table.
  */
 export function viewsOf({
   asked,
   written,
+  looked,
   configured,
   embedded,
 }: {
   asked: readonly string[] | undefined;
   written: readonly string[] | undefined;
+  looked: readonly string[] | undefined;
   configured: readonly View[];
   embedded: boolean;
 }): readonly string[] {
-  const said = asked ?? written;
+  const said = asked ?? written ?? looked;
   if (said !== undefined) return said;
   return embedded ? ["table"] : [...EVERY_VIEW, ...configured];
 }

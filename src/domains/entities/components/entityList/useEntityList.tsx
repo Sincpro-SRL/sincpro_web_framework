@@ -4,6 +4,7 @@ import type {
   CollectionDefinition,
   ListDefinition,
   RecordDefinition,
+  Selection,
 } from "@sincpro/client-framework";
 import type { CollectionCommands } from "@sincpro/client-framework/collections";
 import { ownCrumbs } from "@sincpro/client-framework/composition";
@@ -36,7 +37,9 @@ import {
   opensIn,
   targetsFor,
 } from "@sincpro/web-framework/domains/entities/services/openIn";
+import type { RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { OpenTarget } from "@sincpro/web-ui";
+import { useMemo } from "react";
 
 /** What an entity's list asks when it opens its own collection: what `useCollection` is told. */
 type Asked<T extends object> = Pick<
@@ -61,50 +64,36 @@ type Opened<T extends object, Commands, Many> = {
   api?: WorkspaceApi | undefined;
   /**
    * With `api`, and when somebody stores a new one, the bar offers «New», which opens the
-   * record's form with no id (`entity.newRef()`). `false` hides it — a list of what only a
-   * command produces, or a caller who may not create. A text is its words, the business's way:
-   * `create="Nueva noticia"` — and says the application creates it, even through a command of
-   * its own name and a record view of its own for the new one.
+   * record's form with no id (`entity.newRef()`) — or does what `onCreate` says. `false` hides it:
+   * a list of what only a command produces, or a caller who may not create. A text is its words,
+   * the business's way: `create="Nueva noticia"` — and says the application creates it, even
+   * through a command of its own name and a record view of its own for the new one.
    */
   create?: boolean | string | undefined;
   /**
    * The bar remembers, in this browser, the last searches put on this list, and offers them
-   * when it takes the focus empty («Recientes»). `true` keeps them under the list's key (a
-   * named list's, else its entity's); a text, under that name — one per tenant, say. Off by
+   * when it takes the focus empty («Recientes»). `true` keeps them under the key of what is listed
+   * (`payments:due`, a named list's own); a text, under that name — one per tenant, say. Off by
    * default: what was searched may name a customer, and whether a browser may keep it is the
    * application's call.
    */
   recent?: boolean | string | undefined;
   /** Whether it offers the person's saved views, where the application keeps them
-   *  (`GlobalContext savedViews`). `true` by default; never inside a record or a chooser. */
-  savedViews?: boolean | undefined;
+   *  (`GlobalContext savedViews`): under the key of what is listed, by default and only where the list
+   *  is the person's own — never inside a record nor while choosing —, or under the name given. */
+  savedViews?: boolean | string | undefined;
   /** The actions modules publish on its records (`defineAction`), on each row. On by default; never in
    *  the trash, nor while the list is open to choose. */
   publishedActions?: boolean | undefined;
 };
 
-/** What of a `CollectionList` an entity's list says by itself. */
-type SaidByItself =
-  | "collection"
-  | "record"
-  | "nameCell"
-  | "onCreate"
-  | "createLabel"
-  | "onChoose"
-  | "onChooseMany"
-  | "onSelect"
-  | "searchText"
-  | "recent"
-  | "savedViews"
-  | "trash";
-
-/** What an `<EntityList>` takes: what it lists, and anything a `CollectionList` takes. */
+/** What an `<EntityList>` takes: what it lists, and everything a `CollectionList` takes. */
 export type EntityListProps<
   T extends object,
   Commands = RecordCommands,
   Many = CollectionCommands,
 > = Opened<T, Commands, Many> &
-  Omit<CollectionListProps<T, Commands, Many>, SaidByItself> &
+  Omit<CollectionListProps<T, Commands, Many>, "collection" | "recent" | "savedViews"> &
   Asked<T> & {
     /** Its rows, when the screen holds them: `useCollection(dueEntity.collection, …)`. Without it the
      *  list opens its own, asked with what is said here (`criteria`, `order`, `pageSize`…). */
@@ -124,19 +113,16 @@ const NOTHING_TO_FOLLOW: {
 };
 const NO_WORKSPACE = NOTHING_TO_FOLLOW as WorkspaceApi;
 
-/**
- * Why the list is open: to browse, or to answer whoever asked for one record or several.
- *
- * Opened by `api.pick` (`entity.chooserRef()`), a row ANSWERS whoever asked, it does not open.
- * Asked for SEVERAL (`CHOOSE_MANY`, a many2many's «Buscar más…»), a row press ticks it, and
- * «Agregar (N)» answers what was chosen — the keys, or every record the list matches.
- */
-export function purposeOf(api: WorkspaceApi | undefined): {
-  choosing: boolean;
-  choosingMany: boolean;
-} {
-  const choosing = api?.self.params?.[PICK_PARAM] !== undefined;
-  return { choosing, choosingMany: choosing && choosesMany(api?.choosing?.question) };
+/** How its records look, with the faces a named list offers: those its tree writes win over them. */
+function useLook<T extends object>(
+  listed: Listed<T>,
+  asked: RecordLook<T> | undefined,
+): RecordLook<T> {
+  const views = asked?.views ?? (isList<T>(listed) ? listed.views : undefined);
+  return useMemo(() => {
+    const look = asked ?? presentationOf<T>(listed);
+    return views === undefined ? look : { ...look, views };
+  }, [listed, asked, views]);
 }
 
 /**
@@ -145,48 +131,53 @@ export function purposeOf(api: WorkspaceApi | undefined): {
  * this level adds, and it is values: a screen that wants one of them its way writes that one, and
  * one that wants none writes `CollectionList`.
  *
- * | The entity says                                     | `CollectionList` is told        |
- * | --------------------------------------------------- | ------------------------------- |
- * | who reads, stores and commands one (`record`)       | `record`                        |
- * | how one looks (`presented`)                         | `look`                          |
- * | its named list: title, columns, filters, faces      | `title`, `columns`, `filters`…  |
+ * | The entity says                                      | `CollectionList` is told         |
+ * | ---------------------------------------------------- | -------------------------------- |
+ * | who reads, stores and commands one (`record`)        | `record`                         |
+ * | how one looks (`presented`)                          | `look`                           |
+ * | its named list: title, columns, filters, faces       | `title`, `columns`, `look.views`… |
  * | where a record opens (`ref`), and the trail it walks | `onOpen`, `onOpenIn`, `nameCell` |
- * | where its list opens, cut to some (`listRef`)       | `onOpenGroup`                   |
- * | where a new one opens (`newRef`)                    | `onCreate`                      |
- * | that it was opened to choose (`chooserRef`)         | `onChoose`, `onChooseMany`      |
+ * | where its list opens, cut to some (`listRef`)        | `onOpenGroup`                    |
+ * | where a new one opens (`newRef`)                     | `onCreate`                       |
+ * | that it was opened to choose (`chooserRef`)          | `onChoose`, `onChooseMany`       |
+ * | the name its views are kept under (`key`)            | `savedViews`, `recent`           |
  *
  * What the screen asks wins over the named list's, which wins over how its records look, which wins
- * over their structure.
+ * over their structure. What is chosen is told to both: to the workspace and to the screen.
  */
 export function useEntityList<T extends object, Commands = RecordCommands>({
   entity: listed,
-  collection,
   api,
   create = true,
   recent = false,
   savedViews = true,
   publishedActions: _published,
-  look = presentationOf<T>(listed),
-  crumbs,
-  onOpen,
-  onOpenIn,
-  onOpenGroup,
-  openTargets,
-  ...list
+  ...asked
 }: Omit<EntityListProps<T, Commands>, keyof Asked<T> | "collection"> & {
   collection: Collection<T>;
 }): CollectionListProps<T, Commands> {
   const named = isList<T>(listed) ? (listed as ListDefinition<T>) : undefined;
   const entity = entityOf<T>(listed);
+  const { collection, embedded = false } = asked;
   const { meta } = collection;
-  const { embedded = false } = list;
   const idOf = (row: T) => recordKeyOf(meta ?? entity, row);
+  const look = useLook<T>(listed, asked.look);
 
-  // 1. Why it is open. What is part of something else — inside a record — or opened to choose is
-  // not the person's own list: its views are not kept, and it starts nothing.
-  const { choosing, choosingMany } = purposeOf(api);
-  const isOwn = !embedded && !choosing;
-  const key = named?.key ?? entity.kind;
+  // 1. Why it is open. Opened by `api.pick` (`entity.chooserRef()`), a press ANSWERS whoever asked, it
+  // does not open; asked for SEVERAL (`CHOOSE_MANY`, a many2many's «Buscar más…»), it ticks the row, and
+  // «Agregar (N)» answers what was chosen: the keys, or every record the list matches.
+  const isAsked = api?.self.params?.[PICK_PARAM] !== undefined;
+  const isAskedMany = isAsked && choosesMany(api?.choosing?.question);
+  const onChoose =
+    asked.onChoose ??
+    (isAsked && !isAskedMany ? (row: T) => api?.answer(entity.ref(idOf(row))) : undefined);
+  const onChooseMany =
+    asked.onChooseMany ??
+    (isAskedMany ? (chosen: Selection<T>) => api?.answer(chosen) : undefined);
+  const isChoosing = onChoose !== undefined || onChooseMany !== undefined;
+  // What is part of something else — inside a record — or opened to choose is not the person's own
+  // list: its views are not kept, and it starts nothing.
+  const isOwn = !embedded && !isChoosing;
 
   // 2. Where a record opens. On a page of the application's own, one may show the list and none its
   // records.
@@ -194,14 +185,12 @@ export function useEntityList<T extends object, Commands = RecordCommands>({
   const opened = named?.opens ?? entity;
   const isShown = opensIn(api, entity.ref(""));
   const refOf = (row: T) => rowRefOf(opened, idOf(row), trailKey);
-  const open =
-    onOpen ?? (api === undefined || !isShown ? undefined : (row: T) => api.open(refOf(row)));
+  const open = api === undefined || !isShown ? undefined : (row: T) => api.open(refOf(row));
   const openIn =
-    onOpenIn ??
-    (api === undefined || !isShown
+    api === undefined || !isShown
       ? undefined
       : (row: T, to: OpenTarget) =>
-          to === "page" ? api.open(refOf(row)) : api.open(refOf(row), openOptions(to)));
+          to === "page" ? api.open(refOf(row)) : api.open(refOf(row), openOptions(to));
   usePhone(api ?? NO_WORKSPACE); // where a row opens follows the mode (`targetsFor`)
   // What a figure of its pivot counted is a list of them, already cut to those. A reference carries
   // conditions: under what this one hangs from (`params`), or brought by name (`specification`), the
@@ -210,11 +199,10 @@ export function useEntityList<T extends object, Commands = RecordCommands>({
     Object.keys(collection.params).length === 0 &&
     collection.question.specification === undefined;
   const openGroup =
-    onOpenGroup ??
-    (choosing || !isSaidByConditions || !opensIn(api, entity.listRef({ all: [] }))
+    isChoosing || !isSaidByConditions || !opensIn(api, entity.listRef({ all: [] }))
       ? undefined
       : ({ criteria: { selection, archived }, name }: PressedGroup<T>) =>
-          api?.open(entity.listRef(selection ?? { all: [] }, name, archived)));
+          api?.open(entity.listRef(selection ?? { all: [] }, name, archived));
 
   // 3. «Nuevo» opens the record's form with no id, where one can be created — or where the
   // application said it creates one, naming the button.
@@ -233,24 +221,24 @@ export function useEntityList<T extends object, Commands = RecordCommands>({
   const trail = embedded || api === undefined ? undefined : ownCrumbs(following);
 
   return {
-    ...(list as Omit<CollectionListProps<T, Commands>, "collection">),
-    collection,
-    record: entity.record as RecordDefinition<T, Commands> | undefined,
+    ...asked,
+    record: asked.record ?? (entity.record as RecordDefinition<T, Commands> | undefined),
     look,
-    title: list.title ?? named?.title,
-    description: list.description ?? named?.description,
-    columns: list.columns ?? named?.columns,
-    filters: list.filters ?? named?.filters,
-    facets: list.facets ?? named?.facets,
-    groupable: list.groupable ?? named?.groupable,
-    trash: named?.trash === true,
-    crumbs: crumbs ?? trail,
-    onOpen: open,
-    onOpenIn: openIn,
-    onOpenGroup: openGroup,
-    openTargets: openTargets ?? (api === undefined ? undefined : targetsFor(api)),
+    title: asked.title ?? named?.title,
+    description: asked.description ?? named?.description,
+    columns: asked.columns ?? named?.columns,
+    filters: asked.filters ?? named?.filters,
+    facets: asked.facets ?? named?.facets,
+    groupable: asked.groupable ?? named?.groupable,
+    trash: asked.trash ?? named?.trash === true,
+    crumbs: asked.crumbs ?? trail,
+    onOpen: asked.onOpen ?? open,
+    onOpenIn: asked.onOpenIn ?? openIn,
+    onOpenGroup: asked.onOpenGroup ?? openGroup,
+    openTargets: asked.openTargets ?? (api === undefined ? undefined : targetsFor(api)),
     nameCell:
-      api === undefined
+      asked.nameCell ??
+      (api === undefined
         ? undefined
         : (row, name) => (
             <RowLink
@@ -260,19 +248,22 @@ export function useEntityList<T extends object, Commands = RecordCommands>({
               trailKey={trailKey}
               name={name}
             />
-          ),
-    onCreate: creating,
-    createLabel: typeof create === "string" ? create : undefined,
-    onChoose:
-      choosing && !choosingMany && api !== undefined
-        ? (onOpen ?? ((row) => api.answer(entity.ref(idOf(row)))))
-        : undefined,
-    onChooseMany:
-      choosingMany && api !== undefined ? (selection) => api.answer(selection) : undefined,
-    onSelect:
-      api === undefined ? undefined : (keys) => api.select(keys.map((id) => entity.ref(id))),
-    searchText: api?.self.params?.[QUERY_PARAM],
-    recent: recent === true ? key : recent === false ? undefined : recent,
-    savedViews: savedViews && isOwn ? key : undefined,
+          )),
+    onCreate: create === false ? undefined : (asked.onCreate ?? creating),
+    createLabel: asked.createLabel ?? (typeof create === "string" ? create : undefined),
+    onChoose,
+    onChooseMany,
+    onSelect: (keys) => {
+      api?.select(keys.map((id) => entity.ref(id)));
+      asked.onSelect?.(keys);
+    },
+    searchText: asked.searchText ?? api?.self.params?.[QUERY_PARAM],
+    recent: typeof recent === "string" ? recent : recent ? listed.key : undefined,
+    savedViews:
+      typeof savedViews === "string"
+        ? savedViews
+        : savedViews && isOwn
+          ? listed.key
+          : undefined,
   };
 }
