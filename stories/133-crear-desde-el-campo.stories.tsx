@@ -485,6 +485,9 @@ export const LoQueAcotaAlCampo: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(await canvas.findByRole("row", { name: "Urgente" })).toBeVisible();
 
+    // The field of labels goes on offering the next one: it is left, as a person leaves it.
+    await userEvent.tab();
+
     // A currency is chosen, never invented.
     const moneda = await canvas.findByRole("combobox", { name: /Moneda/ });
     await userEvent.type(moneda, "Guaraní");
