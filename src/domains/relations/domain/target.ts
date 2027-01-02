@@ -5,17 +5,9 @@ import {
   defineCollection,
   isCollectionDefinition,
   type RecordDefinition,
-  type RelationField,
   type ResourceRef,
 } from "@sincpro/client-framework/records";
-import type {
-  AnyRecord,
-  Archived,
-  Expression,
-  FieldMeta,
-  Meta,
-  Source,
-} from "@sincpro/criteria";
+import type { AnyRecord, Archived, Expression, Meta, Source } from "@sincpro/criteria";
 
 /**
  * What a field points at, as whoever draws it needs it: the ones there are to choose from, who makes
@@ -84,14 +76,3 @@ export function collectionOf<T extends object>(
     ? defineCollection<T>({ rows: from as readonly T[] })
     : defineCollection<T>({ source: from as Source<T> });
 }
-
-/** A field that holds the key of another record and does not say so: one chosen from what a screen
- *  says (`RecordField from`). */
-export const keyAlone = (name: string, field: FieldMeta): RelationField => ({
-  key: name,
-  relation: name,
-  target: name,
-  many: false,
-  held: false,
-  field,
-});

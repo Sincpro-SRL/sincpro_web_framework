@@ -6,7 +6,7 @@ import {
   type RecordReading,
 } from "@sincpro/client-framework/react";
 import type { FieldName } from "@sincpro/client-framework/records";
-import { fieldKindOf, fieldMetaOf, relationFieldOf } from "@sincpro/client-framework/records";
+import { fieldKindOf, relationFieldOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
   FieldControl,
@@ -29,7 +29,6 @@ import {
 import type { ChosenFrom } from "@sincpro/web-framework/domains/relations/entrypoints";
 import {
   isSearched,
-  keyAlone,
   useTarget,
 } from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import type { ReactNode } from "react";
@@ -131,13 +130,7 @@ export function RecordField<T extends object>({
   const field = { ...reading, bare };
   if (as !== undefined) return <OwnField {...field} as={as} />;
 
-  const said = fieldKindOf(meta, name, target);
-  // Chosen from what the screen says, a field that only holds a value holds the key of one of them.
-  const own = fieldMetaOf(meta, name);
-  const model =
-    from !== undefined && own !== undefined && said.kind === "plain"
-      ? ({ kind: "relation", target: from, relation: keyAlone(name, own) } as const)
-      : said;
+  const model = fieldKindOf(meta, name, target);
   switch (model.kind) {
     case "lines":
       return <LinesField {...field} record={record} model={model.field} look={lines} />;

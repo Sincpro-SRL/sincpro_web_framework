@@ -57,7 +57,6 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   chosenFrom: { by: ["RecordPicker", "RecordTags"] },
   collectionOf: { by: ["useDefinition"] },
   isSearched: { detail: "whether a target has a collection to choose from" },
-  keyAlone: { by: ["RecordField"] },
   targetFor: { by: ["entityFor"] },
   useOpeningOf: { by: ["useRecordOpening"] },
   useTarget: { by: ["useEntityFor"] },

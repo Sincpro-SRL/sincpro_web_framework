@@ -4,7 +4,6 @@ export {
   chosenFrom,
   collectionOf,
   isSearched,
-  keyAlone,
 } from "@sincpro/web-framework/domains/relations/domain/target";
 export { useOpeningOf } from "@sincpro/web-framework/domains/relations/services/opening";
 export {
