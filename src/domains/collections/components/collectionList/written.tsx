@@ -34,7 +34,8 @@ import { CONTRIBUTION } from "@sincpro/web-framework/domains/collections/compone
 import type { ListContributions } from "@sincpro/web-framework/domains/collections/components/collectionList/useCollectionList";
 import { partsIn, writtenIn } from "@sincpro/web-framework/domains/common/entrypoints";
 import { kindsIn, topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
-import type { ReactElement, ReactNode } from "react";
+import { List, slotOf } from "@sincpro/web-ui";
+import { Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
 
 /** What a list's tree says to its root, read once, before anything of it is drawn. */
 export type WrittenList<T extends object> = {
@@ -108,6 +109,37 @@ export function readCollectionList<T extends object>(children: ReactNode): Writt
         </>
       ),
   };
+}
+
+/** What web-ui's list has by name around its set: any other name in it is a face. */
+const AROUND = new Set<string | undefined>([undefined, "bar", "filters", "metrics"]);
+
+/**
+ * The tree, its parts resolved, with each block of one's own where it was written: before the first
+ * face, over the rows; after it, under them.
+ *
+ * Context: web-ui's list draws under the set whatever it has no name for, so a summary written
+ * between the bar and the table came out at the foot. What it draws over the rows is one region
+ * (`List.Metrics`): it is handed all that goes there, the figures among it, in the order written.
+ */
+export function whereWritten(nodes: readonly ReactNode[]): ReactNode[] {
+  const face = nodes.findIndex((node) => !AROUND.has(slotOf(node)));
+  const isOwn = (node: ReactNode, at: number) => at < face && slotOf(node) === undefined;
+  if (!nodes.some(isOwn)) return [...nodes];
+  const isOver = (node: ReactNode, at: number) =>
+    isOwn(node, at) || slotOf(node) === "metrics";
+  return [
+    ...nodes.filter((node, at) => !isOver(node, at)),
+    <List.Metrics key="over">
+      <div className="flex min-w-0 flex-col gap-2">
+        {nodes.filter(isOver).map((node, at) => (
+          <Fragment key={isValidElement(node) ? node.key : at}>
+            {slotOf(node) === "metrics" ? childrenOf(node as ReactElement) : node}
+          </Fragment>
+        ))}
+      </div>
+    </List.Metrics>,
+  ];
 }
 
 /** The faces a list's tree writes, when it is the whole list: then the ones offered are these. */

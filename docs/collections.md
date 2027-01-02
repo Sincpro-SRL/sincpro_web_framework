@@ -52,6 +52,9 @@ total.
 - **Three ways in.** `CollectionList` draws everything; its parts (`CollectionList.Bar`, `.Search`, `.Table`,
   `.Board`, `.Pager`, `.Queue`, `.Compare`…) leave one region yours; `useCollection` gives the state to draw your
   own. `readFirstPage` reads a page with no React at all.
+- **A block of yours goes where you write it.** Before the first face it is over the rows, and after it under them;
+  it reads the list it is in with `useScreenCollection`. How the set is looked at — its order, its columns, its
+  faces — is offered at the end of the bar whatever is written in it.
 - **It says what happened, and opens nothing.** A press is `onOpen`, «New» is `onCreate`, a choice is `onChoose`:
   where a record opens is the screen's, or the entity's.
 - **What is done with ONE row is the record's.** `record={due}` gives the list who stores one and its commands:

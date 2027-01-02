@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
 
 import type { AnyRecord } from "@sincpro/criteria";
-import { Action, CollectionList, type CollectionListProps } from "@sincpro/web-framework";
+import {
+  Action,
+  CollectionList,
+  type CollectionListProps,
+  useCollection,
+} from "@sincpro/web-framework";
 import {
   askedByFaces,
   readCollectionList,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/written";
 import { kindsIn, topOf } from "@sincpro/web-framework/domains/common/services/parts";
 import type { ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
 const remind = <Action id="remind" label="Remind" run={() => Promise.resolve()} />;
@@ -60,6 +66,36 @@ test("anything else is the whole tree: the faces offered are the ones written, a
   assert.deepEqual(readCollectionList(written).views, ["board", "table"]);
   assert.deepEqual(drawn(written), ["Bar", "Board", "Table", "RowActions", "Rows"]);
   assert.deepEqual(kindsIn(readCollectionList(<CollectionList.Rows />).treeOf([])), ["rows"]);
+});
+
+/** What is drawn of a list, in the order it is read: its blocks, its figures and its row. */
+function orderOf(tree: ReactNode): string[] {
+  const Dues = () => (
+    <CollectionList collection={useCollection([{ concept: "«row»" }])}>{tree}</CollectionList>
+  );
+  const said = [...renderToString(<Dues />).matchAll(/«[a-z]+»/g)].map(([one]) => one);
+  return [...new Set(said)];
+}
+
+test("a block of one's own is drawn where it is written: over the rows, or under them", () => {
+  const order = orderOf(
+    <>
+      <CollectionList.Bar />
+      <p>«first»</p>
+      <CollectionList.Metrics>«figures»</CollectionList.Metrics>
+      <>
+        <p>«second»</p>
+      </>
+      <CollectionList.Table />
+      <p>«last»</p>
+      <CollectionList.Rows />
+    </>,
+  );
+  assert.deepEqual(order, ["«first»", "«figures»", "«second»", "«row»", "«last»"]);
+});
+
+test("with no face written, what is written goes over the rows", () => {
+  assert.deepEqual(orderOf(<p>«mine»</p>), ["«mine»", "«row»"]);
 });
 
 test("each action is collected where it acts from", () => {

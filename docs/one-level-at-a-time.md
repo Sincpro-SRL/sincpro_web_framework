@@ -277,6 +277,7 @@ import {
   RecordField,
   useScreenCollection,
 } from "@sincpro/web-framework/records";
+import { FormSection } from "@sincpro/web-ui";
 
 /** A control of yours: it is handed the value, how to change it and its state. */
 const BigNote = ({ value, set, label }: FieldControl) => (
@@ -292,7 +293,10 @@ function NoteForm({ id }: { id: string }) {
   return (
     <RecordForm record={one} saveLabel="Keep the note">
       <p>{one.edit.values.note?.length ?? 0} letters</p>
-      <RecordField record={one} name="note" as={BigNote} />
+      <FormSection title="What was agreed">
+        <RecordField record={one} name="number" />
+        <RecordField record={one} name="note" as={BigNote} />
+      </FormSection>
     </RecordForm>
   );
 }
@@ -302,7 +306,8 @@ function HowMany() {
   const many = useScreenCollection(orders);
   return <p>{many.rows.length} on screen</p>;
 }
-/** By parts: there is what is written, and no more. */
+/** By parts: there is what is written, where it is written. `HowMany` is over the rows; after the
+ *  table it would be under them. */
 const OrdersToAnnotate = () => (
   <CollectionList collection={useCollection(orders)} record={order}>
     <CollectionList.Bar>

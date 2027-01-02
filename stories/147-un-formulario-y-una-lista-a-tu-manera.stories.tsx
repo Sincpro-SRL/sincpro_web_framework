@@ -18,7 +18,7 @@ import {
   useScreenCollection,
   useSelection,
 } from "@sincpro/web-framework";
-import { Block, IconButton, Tag } from "@sincpro/web-ui";
+import { FormSection, IconButton, Tag } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BellRing, HandCoins, Minus, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -46,7 +46,7 @@ const cuotaMeta = defineMeta({
   name: "Cuotas",
   search: ["concepto"],
   fields: {
-    id: field.text({ readonly: true }),
+    id: field.text({ label: "Código", readonly: true }),
     concepto: field.text({ label: "Concepto", required: true }),
     pendiente: field.integer({ label: "Pendiente" }),
     estado: field.choice(["abierta", "avisada", "pagada"], {
@@ -197,10 +197,10 @@ function FormularioPorPartes({ cuota }: Cobranza) {
   return (
     <RecordForm record={una} saveLabel="Guardar la cuota">
       <LoQueQueda una={una} />
-      <Block title="Qué se cobra">
+      <FormSection title="Qué se cobra">
         <RecordField record={una} name="concepto" />
         <RecordField record={una} name="pendiente" as={DeADiez} />
-      </Block>
+      </FormSection>
     </RecordForm>
   );
 }
@@ -208,7 +208,7 @@ function FormularioPorPartes({ cuota }: Cobranza) {
 export const Formulario2PorPartes: Story = {
   name: "Un formulario · 2 por partes",
   parameters: descripcion(
-    'Lo que va **adentro** reemplaza a los campos: los que elijas, en el orden y el bloque que elijas, uno con **tu control** y un bloque **tuyo** que lee lo que se está escribiendo. Guardar, lo obligatorio y lo rechazado siguen siendo del formulario.\n\n```tsx\n<RecordForm record={una} saveLabel="Guardar la cuota">\n  <LoQueQueda una={una} />\n  <Block title="Qué se cobra">\n    <RecordField record={una} name="concepto" />\n    <RecordField record={una} name="pendiente" as={DeADiez} />\n  </Block>\n</RecordForm>\n```',
+    'Lo que va **adentro** reemplaza a los campos: los que elijas, en el orden y la sección que elijas, uno con **tu control** y un bloque **tuyo** que lee lo que se está escribiendo. Guardar, lo obligatorio y lo rechazado siguen siendo del formulario.\n\n```tsx\n<RecordForm record={una} saveLabel="Guardar la cuota">\n  <LoQueQueda una={una} />\n  <FormSection title="Qué se cobra">\n    <RecordField record={una} name="concepto" />\n    <RecordField record={una} name="pendiente" as={DeADiez} />\n  </FormSection>\n</RecordForm>\n```',
   ),
   ...conCobranza(FormularioPorPartes, async (root, cobros) => {
     const canvas = within(root);
@@ -304,7 +304,7 @@ function LoQueSeDebe({ cuotas }: Pick<Cobranza, "cuotas">) {
   const total = lista.rows.reduce((suma, una) => suma + una.pendiente, 0);
   return (
     <p aria-label="Lo que se debe" className="rounded-lg bg-data px-4 py-3 text-surface">
-      Se deben Bs {total} en {lista.rows.length} cuotas
+      Se deben Bs {total} en lo que ves
     </p>
   );
 }
@@ -347,16 +347,23 @@ function ListaPorPartes({ cuotas, cuota }: Cobranza) {
 export const Lista2PorPartes: Story = {
   name: "Una lista · 2 por partes",
   parameters: descripcion(
-    'Escritas sus partes, está **sólo lo que escribes**: la barra sin nombre, un bloque tuyo entre la barra y la tabla, una celda tuya y una acción en cada fila. Un bloque lee la lista en la que está con `useScreenCollection`.\n\n```tsx\n<CollectionList collection={lista} record={cuota} columns={["concepto", "pendiente"]}>\n  <CollectionList.Bar>\n    <CollectionList.Search />\n    <CollectionList.Pager />\n  </CollectionList.Bar>\n  <LoQueSeDebe cuotas={cuotas} />\n  <CollectionList.Table />\n  <CollectionList.Column name="pendiente" cell={Monto} />\n  <CollectionList.RowActions>\n    <Action id="cobrar" label="Cobrar Bs 50" command={cuota.commands.cobrar} body={{ monto: 50 }} />\n  </CollectionList.RowActions>\n</CollectionList>\n```',
+    'Escritas sus partes, está **lo que escribes, donde lo escribes**: la barra sin nombre, un bloque tuyo entre la barra y la tabla —después de la tabla saldría debajo—, una celda tuya y una acción en cada fila. Un bloque lee la lista en la que está con `useScreenCollection`.\n\n```tsx\n<CollectionList collection={lista} record={cuota} columns={["concepto", "pendiente"]}>\n  <CollectionList.Bar>\n    <CollectionList.Search />\n    <CollectionList.Pager />\n  </CollectionList.Bar>\n  <LoQueSeDebe cuotas={cuotas} />\n  <CollectionList.Table />\n  <CollectionList.Column name="pendiente" cell={Monto} />\n  <CollectionList.RowActions>\n    <Action id="cobrar" label="Cobrar Bs 50" command={cuota.commands.cobrar} body={{ monto: 50 }} />\n  </CollectionList.RowActions>\n</CollectionList>\n```',
   ),
   ...conCobranza(ListaPorPartes, async (root) => {
     const canvas = within(root);
     await expect(await canvas.findByText("Bs 120")).toBeVisible();
     await expect(canvas.queryByRole("heading", { name: "Cuotas" })).toBeNull();
-    const seDebe = () => canvas.getByLabelText("Lo que se debe").textContent;
-    await expect(seDebe()).toBe("Se deben Bs 510 en 8 cuotas");
+    const loQueSeDebe = canvas.getByLabelText("Lo que se debe");
+    await expect(loQueSeDebe).toHaveTextContent("Se deben Bs 510 en lo que ves");
+    // It is drawn where it is written: before the table.
+    const tabla = canvas.getByRole("table");
+    await expect(loQueSeDebe.compareDocumentPosition(tabla)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     await userEvent.click(canvas.getAllByRole("button", { name: "Cobrar Bs 50" })[0]!);
-    await waitFor(() => expect(seDebe()).toBe("Se deben Bs 460 en 8 cuotas"));
+    await waitFor(() =>
+      expect(loQueSeDebe).toHaveTextContent("Se deben Bs 460 en lo que ves"),
+    );
     await seBusca(root, filasDe(root));
   }),
 };

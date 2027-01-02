@@ -51,7 +51,9 @@ context. Never wrap a web-ui slot in a component.
 or hidden inside a component of the application, throws («… is drawn by its root»). Where it is
 DRAWN is web-ui's: `Notices` and `Advice` are the record's notices (`Record.Notice`), written at
 the top or in the paper — the blocking one stays in view between the rail and the paper, the rest
-gather in the rail's indicator; none goes among the fields.
+gather in the rail's indicator; none goes among the fields. **A block of the application is drawn where it is
+written**: in the paper, among the fields; in a list, over the rows when it comes before the first face and under
+them when it comes after.
 
 | Root             | At its top                                       | Inside                                                                                                                                      |
 | ---------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |

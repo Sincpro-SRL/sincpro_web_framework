@@ -203,13 +203,13 @@ Who reads it, who stores it, what a change previews and what else may be done wi
 
 ### The form
 
-| Property              | What it says                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `record`              | what is drawn, with everything that can be done with it                                 |
-| `fields`, `columns`   | which fields and in what order, and how many stand side by side                         |
-| `children`            | its fields written one by one: `RecordField`s, and blocks of one's own                  |
-| `saveLabel`           | what its button says                                                                    |
-| `onSaved`, `onCancel` | it was stored, as it was left; it was left without storing. It opens and closes nothing |
+| Property              | What it says                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `record`              | what is drawn, with everything that can be done with it                                                                                            |
+| `fields`, `columns`   | which fields and in what order, and how many stand side by side                                                                                    |
+| `children`            | its fields written one by one: `RecordField`s, several in a `FormSection` of web-ui with its title, and blocks of one's own, where each is written |
+| `saveLabel`           | what its button says                                                                                                                               |
+| `onSaved`, `onCancel` | it was stored, as it was left; it was left without storing. It opens and closes nothing                                                            |
 
 ### A record screen of your own: the parts
 

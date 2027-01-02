@@ -76,6 +76,12 @@ export function kindsIn(children: ReactNode): string[] {
   return kinds;
 }
 
+/** What came out of one node, each keyed under it: two of them never collide. */
+const under = (node: ReactElement, nodes: readonly ReactNode[]): ReactNode[] =>
+  nodes.map((one) =>
+    isValidElement(one) ? cloneElement(one, { key: `${node.key}${one.key}` }) : one,
+  );
+
 /**
  * The tree as web-ui reads it: each part replaced by what it resolves to, and the children of
  * any web-ui slot that carries a tree (`Record.Paper`, `List.Bar`) resolved in turn. Fragments
@@ -89,17 +95,13 @@ export function resolveParts<State>(children: ReactNode, state: State): ReactNod
       return;
     }
     if (child.type === Fragment) {
-      out.push(...resolveParts((child.props as { children?: ReactNode }).children, state));
+      const inside = (child.props as { children?: ReactNode }).children;
+      out.push(...under(child, resolveParts(inside, state)));
       return;
     }
     const found = partOf<State>(child);
     if (found !== undefined) {
-      // The written key goes in front: two parts of the same kind stay apart.
-      out.push(
-        ...Children.toArray(found[RESOLVE](child.props, state)).map((one) =>
-          isValidElement(one) ? cloneElement(one, { key: `${child.key}${one.key}` }) : one,
-        ),
-      );
+      out.push(...under(child, Children.toArray(found[RESOLVE](child.props, state))));
       return;
     }
     const slotted = (child.type as { __slot?: string }).__slot !== undefined;

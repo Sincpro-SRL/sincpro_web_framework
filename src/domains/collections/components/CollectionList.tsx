@@ -60,6 +60,7 @@ import {
 import {
   askedByFaces,
   readCollectionList,
+  whereWritten,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/written";
 import { resolveParts } from "@sincpro/web-framework/domains/common/entrypoints";
 import { List } from "@sincpro/web-ui";
@@ -129,7 +130,7 @@ function CollectionListRoot<
     <ReadingsBoundary readings={state.readings}>
       <ListContext.Provider value={state}>
         <List<AnyRecord> {...state.root}>
-          {resolveParts(written.treeOf(state.views), state)}
+          {whereWritten(resolveParts(written.treeOf(state.views), state))}
         </List>
         {/* What the tree wrote as actions — drawn by the list with its own, from here. */}
         {screen.host(written.actions.screen)}
@@ -166,14 +167,16 @@ function CollectionListRoot<
  *
  *     <CollectionList collection={collection}>
  *       <CollectionList.Bar />                                     ← crumbs, title, search, pager
+ *       <WhatIsOwed />                                             ← the application's own, over the rows
  *       <CollectionList.Table />
  *       <CollectionList.Board />
- *       <InvoicesMap />                                            ← the application's own block
+ *       <InvoicesMap />                                            ← and under them
  *     </CollectionList>
  *
  * The same rules as `RecordScreen` (docs/PATTERNS.md): with no children it draws the default;
  * with children only what is written — the faces offered are the faces written; a part written
- * empty draws its default content. A block of the application reads the list with
+ * empty draws its default content. A block of the application is drawn where it is written — before
+ * the first face, over the rows; after it, under them — and reads the list with
  * `useScreenCollection`.
  *
  * Built for sets of any size: in `pages` mode (the default) the screen holds ONE page and walks
