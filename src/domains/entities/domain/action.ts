@@ -21,7 +21,10 @@ import type {
  * It is the client's `defineAction`, whose `look` is the web's. One a screen writes itself with the
  * same `id` — `<Action id="register.charge" …>` — takes its place there.
  */
-export const defineAction: <Record extends object>(
+export const defineAction: <
+  Record extends object,
+  Command extends client.ActionCommand<Record> = client.ActionCommand<Record>,
+>(
   entity: Entity<Record>,
-  spec: client.RecordActionSpec<Record, RecordActionLook>,
+  spec: client.RecordActionSpec<Record, RecordActionLook<Command>, Command>,
 ) => RecordAction = client.defineAction;

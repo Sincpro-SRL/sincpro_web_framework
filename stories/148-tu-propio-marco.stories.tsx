@@ -18,7 +18,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { metasOfTables } from "./support/entidad";
 import { enElPapel } from "./support/papel";
 import { servidorVentas } from "./support/servidor";
-import { clientes, type Factura, facturas } from "./support/ventas";
+import { clientes, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/148 · Tu propio marco",
@@ -42,7 +42,7 @@ const VISTAS = [
   entityView(clientes, { name: "Clientes" }),
 ];
 const ACCIONES = [
-  defineAction<Factura>(facturas, {
+  defineAction(facturas, {
     id: "contabilidad.publicar",
     label: "Publicar",
     command: facturas.record.commands.confirmar,

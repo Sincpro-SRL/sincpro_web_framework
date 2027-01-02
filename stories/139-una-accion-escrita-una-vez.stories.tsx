@@ -45,7 +45,7 @@ const LAS_DOS: Filter<Factura> = ["number", "in", [BORRADOR, "F-2026-0003"]];
 
 /* ── Contabilidad: conoce la factura; Ventas no la conoce a ella ───────────────────────────── */
 
-const publicar = defineAction<Factura>(facturas, {
+const publicar = defineAction(facturas, {
   id: "contabilidad.publicar",
   label: "Publicar",
   command: facturas.record.commands.confirmar,
@@ -56,7 +56,7 @@ const publicar = defineAction<Factura>(facturas, {
 });
 
 /** It undoes: what it would do is asked first, and its reason with it. */
-const anular = defineAction<Factura>(facturas, {
+const anular = defineAction(facturas, {
   id: "contabilidad.anular",
   label: "Anular en el libro…",
   command: facturas.record.commands.anular,
@@ -76,7 +76,7 @@ const contabilidad: ApplicationModule = {
 
 // What it is drawn with is the web's, checked where it is written.
 // @ts-expect-error a look has no `icno`
-defineAction<Factura>(facturas, { id: "contabilidad.mal", label: "Mal", command: facturas.record.commands.anular, look: { icno: BookX } }); // prettier-ignore
+defineAction(facturas, { id: "contabilidad.mal", label: "Mal", command: facturas.record.commands.anular, look: { icno: BookX } }); // prettier-ignore
 
 /* ── La aplicación: Ventas, con su ficha o la del framework, y quien publica ───────────────── */
 

@@ -6,17 +6,20 @@ import type { AnyRecord } from "@sincpro/criteria";
 import type { ActionProps } from "@sincpro/web-framework/domains/actions/components/action/props";
 import { useRegisteredAction } from "@sincpro/web-framework/domains/actions/components/action/registered";
 import { ActionScopeContext } from "@sincpro/web-framework/domains/actions/components/action/registry";
+import type { AskField } from "@sincpro/web-framework/domains/actions/components/ask";
 import { Isolated } from "@sincpro/web-framework/domains/common/entrypoints";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 
-/** How the web draws an action a module publishes: the `look` of `defineAction`. */
-export type RecordActionLook = Pick<
-  ActionProps,
-  "icon" | "tucked" | "shortcut" | "ask" | "dialog"
-> & {
-  /** On the rows of its entity's lists too — a row draws icons: it needs one. On by default. */
-  onRows?: boolean | undefined;
-};
+/** How the web draws an action a module publishes: the `look` of `defineAction`. What a person is
+ *  asked for is what its command takes. */
+export type RecordActionLook<Command extends client.ActionCommand = client.ActionCommand> =
+  Pick<
+    ActionProps<AnyRecord, unknown, readonly AskField[], Command>,
+    "icon" | "tucked" | "shortcut" | "ask" | "dialog"
+  > & {
+    /** On the rows of its entity's lists too — a row draws icons: it needs one. On by default. */
+    onRows?: boolean | undefined;
+  };
 
 /** An action on a record, as a module of the web publishes it. */
 export type RecordAction = client.RecordAction<RecordActionLook>;

@@ -1,7 +1,7 @@
+export type { ActionCommand } from "@sincpro/client-framework/composition";
 export { Action } from "@sincpro/web-framework/domains/actions/components/action/Action";
 export type { OfferedAction } from "@sincpro/web-framework/domains/actions/components/action/offer";
 export type {
-  ActionCommand,
   ActionProps,
   CommandBody,
 } from "@sincpro/web-framework/domains/actions/components/action/props";

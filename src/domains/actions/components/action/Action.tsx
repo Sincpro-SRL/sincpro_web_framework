@@ -1,8 +1,8 @@
 "use client";
 
+import type { ActionCommand } from "@sincpro/client-framework/composition";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
-  ActionCommand,
   ActionProps,
   ToldOrAsked,
 } from "@sincpro/web-framework/domains/actions/components/action/props";

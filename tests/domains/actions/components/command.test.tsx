@@ -13,6 +13,7 @@ import type { CommandState } from "@sincpro/client-framework/screens";
 import {
   CollectionList,
   CommandButton,
+  defineAction,
   EntityList,
   EntityRecord,
   GlobalContext,
@@ -140,6 +141,31 @@ function useMistakesTheCompilerCatches() {
     </>
   );
 }
+
+/** What a module publishes on an issue: what it sends and what it asks a person are fields its Command
+ *  takes, checked where they are written. */
+const words = { id: "project.send", label: "Enviar", command: commands.send };
+export const publishedActions = [
+  defineAction(issueEntity, { ...words, look: { ask: ["message"] } }),
+  defineAction(issueEntity, {
+    ...words,
+    body: () => ({ message: "…" }),
+    look: { icon: Send },
+  }),
+  // @ts-expect-error — a person is not asked for a field the Command does not take
+  defineAction(issueEntity, { ...words, look: { ask: ["mesage"] } }),
+  // @ts-expect-error — nor is one sent
+  defineAction(issueEntity, { ...words, body: () => ({ mesage: "…" }) }),
+  // @ts-expect-error — what the web draws it with is the web's: a look has no such field
+  defineAction(issueEntity, { ...words, look: { icno: Send } }),
+  // A use case of one's own says no more of what it takes than what it reads.
+  defineAction(issueEntity, {
+    id: "project.note",
+    label: "Anotar…",
+    command: (issue, { text }, call) => `${issue.id} ${text} ${call.idempotencyKey}`,
+    look: { ask: ["text"] },
+  }),
+];
 
 type Due = { id: string; concept: string; state: string };
 const due = defineRecord({
