@@ -279,6 +279,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
   const { totalled, paging } = useListPaging({
     collection,
     groups: grouping.groups,
+    crossing: isPivot ? crossing : null,
     grouped: grouping.grouped,
     records: grouping.records,
     columns: table.columns,

@@ -34,16 +34,27 @@ export type DrawnPivot<T extends object> = {
   columnOf: (key: PivotKey) => PivotLine<T> | undefined;
 };
 
+/** What a level below a subtotal reads as: nothing, and never «no date», which is what web-ui makes of an
+ *  empty key. */
+const BLANK = " ";
+
 /** One side of a crossing as web-ui draws it, each of its keys with the line it is of. */
 function drawnSide<T extends object>(
   lines: readonly PivotLine<T>[],
   levels: readonly Level[],
   { meta, locale }: ReadWith,
 ): { axis: PivotAxis; lineOf: ReadonlyMap<string, PivotLine<T>> } {
-  const none = frameworkCopy().list.noValue;
+  const { noValue, subtotal } = frameworkCopy().list;
   const known = new Map<string, string>();
   const taken = new Set<string>();
-  /** How a group reads, told apart from the ones beside it that read the same. */
+  /** What something reads as, told apart from the ones beside it that read the same. */
+  const named = (read: string, inside: PivotKey): string => {
+    let own = read;
+    for (let nth = 2; taken.has(pathKey([...inside, own])); nth += 1)
+      own = `${read} (${String(nth)})`;
+    taken.add(pathKey([...inside, own]));
+    return own;
+  };
   const nameOf = (bucket: Bucket<T>, level: Level | undefined, inside: PivotKey): string => {
     const key = groupKeyOf(bucket);
     // The period itself: web-ui reads it by the level's grain.
@@ -51,20 +62,21 @@ function drawnSide<T extends object>(
     const place = pathKey([...inside, "", key]);
     const said = known.get(place);
     if (said !== undefined) return said;
-    const read = key === "" ? none : groupNameOf(bucket, meta, locale, key, level);
-    let own = read;
-    for (let nth = 2; taken.has(pathKey([...inside, own])); nth += 1)
-      own = `${read} (${String(nth)})`;
+    const own = named(
+      key === "" ? noValue : groupNameOf(bucket, meta, locale, key, level),
+      inside,
+    );
     known.set(place, own);
-    taken.add(pathKey([...inside, own]));
     return own;
   };
   const lineOf = new Map<string, PivotLine<T>>();
   const keys = lines.map((line) => {
-    const key = line.path.reduce<PivotKey>(
+    const path = line.path.reduce<PivotKey>(
       (inside, bucket, depth) => [...inside, nameOf(bucket, levels[depth], inside)],
       [],
     );
+    const below = levels.slice(path.length + 1).map(() => BLANK);
+    const key = line.isSubtotal ? [...path, named(subtotal, path), ...below] : path;
     lineOf.set(pathKey(key), line);
     return key;
   });
@@ -97,9 +109,11 @@ function drawnSide<T extends object>(
  *
  * With no columns, each row's own figures are its only column: a table of a set by one of its fields, and
  * a chart of one series.
+ *
+ * A subtotal is a row, or a column, like the others: «Oruro · Total», before the products of Oruro.
  */
 export function pivotOf<T extends object>(
-  { rows, columns, levels, cellOf, figures }: Crossed<T>,
+  { rows, columns, levels, cellOf, total, figures }: Crossed<T>,
   read: ReadWith,
 ): DrawnPivot<T> {
   const down = drawnSide(rows, levels.rows, read);
@@ -143,7 +157,9 @@ export function pivotOf<T extends object>(
         return line && other && drawn(cellOf(line, other));
       },
       rowTotal: isCrossed ? totalOfRow : undefined,
-      columnTotal: isCrossed ? (key) => drawn(columnOf(key)?.total) : undefined,
+      // With one column, what is under it is everything.
+      columnTotal: (key) => drawn(isCrossed ? columnOf(key)?.total : total),
+      total: drawn(total),
     },
     rowOf,
     columnOf,

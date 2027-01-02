@@ -275,6 +275,7 @@ function LoQueMasSeVendio() {
           },
           order: "-Vendido",
           limit: 2,
+          subtotals: true,
         }}
       />
       <Dashboard title="Cómo fue el año">
@@ -303,7 +304,7 @@ function LoQueMasSeVendio() {
 export const LoQueMasSeVendioYAQuePrecio: Story = {
   name: "Lo que más se vendió, y a qué precio",
   parameters: descripcion(
-    'Un lado del cruce puede tener **los niveles que hagan falta** —el producto dentro de su región—, y las columnas pueden no estar: cada fila con sus cifras. `order` y `limit` traen las que más vendieron. Una cifra puede **estar hecha de otras**, una vez contestadas: el precio medio es lo vendido entre las unidades de todo el grupo, nunca un promedio de promedios.\n\n```ts\npivot={{\n  rows: ["region", "producto"],\n  measures: {\n    Vendido: measure.sum("monto"),\n    Unidades: measure.sum("unidades"),\n    "Precio medio": calculated(["Vendido", "Unidades"], (vendido, unidades) => vendido / unidades),\n    Parte: shareOf("Vendido"),\n  },\n  order: "-Vendido",\n  limit: 2,\n}}\n```\n\nEscribir mal una cifra, u ordenar por una que nadie calcula, no compila.',
+    'Un lado del cruce puede tener **los niveles que hagan falta** —el producto dentro de su región—, y las columnas pueden no estar: cada fila con sus cifras. `order` y `limit` traen las que más vendieron, y con `subtotals` cada región dice cuánto vendió en total, antes de sus productos. Una cifra puede **estar hecha de otras**, una vez contestadas: el precio medio es lo vendido entre las unidades de todo el grupo, nunca un promedio de promedios.\n\n```ts\npivot={{\n  rows: ["region", "producto"],\n  measures: {\n    Vendido: measure.sum("monto"),\n    Unidades: measure.sum("unidades"),\n    "Precio medio": calculated(["Vendido", "Unidades"], (vendido, unidades) => vendido / unidades),\n    Parte: shareOf("Vendido"),\n  },\n  order: "-Vendido",\n  limit: 2,\n  subtotals: true,\n}}\n```\n\nEscribir mal una cifra, u ordenar por una que nadie calcula, no compila.',
   ),
   render: () => (
     <GlobalContext language="es" region="es-BO">
@@ -314,14 +315,32 @@ export const LoQueMasSeVendioYAQuePrecio: Story = {
     const canvas = within(canvasElement);
     const tabla = await canvas.findByRole("table");
     await waitFor(() => expect(within(tabla).getByText("Precio medio")).toBeVisible());
-    const filas = within(tabla).getAllByRole("row").slice(1);
-    // Two regions, every product inside each.
-    const regiones = new Set(ventasDelAnio(5_000).map(({ region }) => region));
-    await expect(regiones.size).toBeGreaterThan(2);
-    const productos = new Set(ventasDelAnio(5_000).map(({ producto }) => producto));
-    await expect(filas.filter((fila) => /%/.test(fila.textContent ?? ""))).toHaveLength(
-      2 * productos.size,
-    );
+    const ventas = ventasDelAnio(5_000);
+    const vendidoPor = (region: string) =>
+      ventas
+        .filter((venta) => venta.region === region)
+        .reduce((total, { monto }) => total + monto, 0);
+    const regiones = [...new Set(ventas.map(({ region }) => region))];
+    const productos = new Set(ventas.map(({ producto }) => producto));
+    const mejores = regiones
+      .toSorted((una, otra) => vendidoPor(otra) - vendidoPor(una))
+      .slice(0, 2);
+    await expect(regiones.length).toBeGreaterThan(2);
+    await expect(canvas.getByText(`2 de ${String(regiones.length)}`)).toBeVisible();
+    // Each region with what it sold in all, every product inside it, and the two together at the foot.
+    const filas = within(tabla)
+      .getAllByRole("row")
+      .filter((fila) => /%/.test(fila.textContent));
+    await expect(filas).toHaveLength(2 * (productos.size + 1) + 1);
+    const escrito = (monto: number) => new Intl.NumberFormat("es-BO").format(monto);
+    for (const region of mejores) {
+      const fila = within(tabla)
+        .getAllByRole("row")
+        .find(({ textContent }) => textContent.startsWith(`${region}Total`));
+      await expect(fila).toHaveTextContent(escrito(vendidoPor(region)));
+    }
+    const total = mejores.reduce((suma, region) => suma + vendidoPor(region), 0);
+    await expect(filas.at(-1)).toHaveTextContent(escrito(total));
     await expect(
       await canvas.findByRole("heading", { name: "Cuánto creció cada trimestre" }),
     ).toBeVisible();

@@ -16,6 +16,8 @@ import {
   axisSpans,
   chartFromPivot,
   installCopy,
+  pathKey,
+  type PivotKey,
   SPANISH_COPY,
 } from "@sincpro/web-ui";
 import { expect, test } from "vitest";
@@ -203,6 +205,75 @@ test("each level of a side is a level of the grid: a product inside its region",
   ]);
 });
 
+test("a region is a row before its products, and a year a column after its quarters", async () => {
+  const reading = await readPivot(sales, {
+    rows: ["region", "product"],
+    columns: [
+      ["sold_on", "year"],
+      ["sold_on", "quarter"],
+    ],
+    measures: { Vendido },
+    subtotals: true,
+  });
+  const { pivot, rowOf, columnOf } = pivotOf(reading, { meta: sales.meta, locale: "es" });
+  const read = (key: PivotKey) => axisLabels(pivot.columns, key);
+  expect(pivot.rows.keys).toEqual([
+    ["Este", "Total"],
+    ["Este", "Leche"],
+    ["Norte", "Total"],
+    ["Norte", "Leche"],
+    ["Norte", "Pan"],
+    ["Sur", "Total"],
+    ["Sur", "Pan"],
+  ]);
+  expect(pivot.columns.keys.map(read)).toEqual([
+    ["2026", "T1"],
+    ["2026", "T2"],
+    ["2026", "Total"],
+    ["2027", "T1"],
+    ["2027", "Total"],
+  ]);
+  const sold = (row: PivotKey, column: PivotKey) =>
+    pivot.cell(row, column)?.values["Vendido"];
+  const [, , year] = pivot.columns.keys;
+  expect([sold(["Norte", "Total"], year!), sold(["Norte", "Pan"], year!)]).toEqual([
+    150, 100,
+  ]);
+  expect(pivot.rowTotal?.(["Norte", "Total"])?.values).toEqual({ Vendido: 150 });
+  expect(pivot.columnTotal?.(year!)?.values).toEqual({ Vendido: 450 });
+  expect(pivot.total?.values).toEqual({ Vendido: 480 });
+  // Pressed, each says which group it is.
+  expect(rowOf(["Norte", "Total"])?.total.value).toBe("Norte");
+  expect(columnOf(year!)?.total.value).toBe("2026");
+});
+
+test("a subtotal is never taken for a product that is called as it", async () => {
+  const oneCalledSo = defineCollection({
+    rows: [
+      { id: 1, region: "Norte", product: "Total", sold_on: "2026-01-05", amount: 100 },
+      { id: 2, region: "Norte", product: "Pan", sold_on: "2026-01-05", amount: 50 },
+    ],
+  });
+  const reading = await readPivot(oneCalledSo, {
+    rows: ["region", "product", ["sold_on", "month"]],
+    measures: { Vendido: measure.sum("amount") },
+    subtotals: true,
+  });
+  const { pivot, rowOf } = pivotOf(reading, { meta: oneCalledSo.meta, locale: "es" });
+  const { keys } = pivot.rows;
+  expect(new Set(keys.map(pathKey)).size, "no two rows under one key").toBe(keys.length);
+  const countOf = (key: PivotKey) => pivot.cell(key, ["Vendido"])?.count;
+  expect(keys.map((key) => [rowOf(key)?.total.value, countOf(key)])).toEqual([
+    ["Norte", 2],
+    ["Pan", 1],
+    ["2026-01", 1],
+    ["Total", 1],
+    ["2026-01", 1],
+  ]);
+  // Below the line of a group there is nothing: never «sin fecha».
+  expect(axisLabels(pivot.rows, keys[0]!)).toEqual(["Norte", "Total", " "]);
+});
+
 test("with no columns each row has its figures: a table, and a chart of one series", async () => {
   const read = { meta: sales.meta, locale: "es" };
   const one = pivotOf(
@@ -219,6 +290,8 @@ test("with no columns each row has its figures: a table, and a chart of one seri
   const chart = chartFromPivot(one.pivot);
   expect(chart.series.map(({ label }) => label)).toEqual(["Vendido"]);
   expect(chart.values).toEqual([[300], [150]]);
+  // Under its only column, what the two sold together: of the ones that came.
+  expect(one.pivot.columnTotal?.(["Vendido"])?.values).toEqual({ Vendido: 450 });
 
   const several = pivotOf(
     await readPivot(

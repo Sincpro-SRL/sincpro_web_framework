@@ -222,6 +222,7 @@ it as a face, and a board as a chart:
     },
     order: "-Sold",
     limit: 10,
+    subtotals: true,
   }}
 />
 
@@ -231,6 +232,10 @@ it as a face, and a board as a chart:
   rows={[["sold_on", "quarter"]]} measures={{ Sold: measure.sum("amount"), Growth: growthOf("Sold") }}
   measure="Growth" />
 ```
+
+With `subtotals` a group that holds others is a line too — each region before its products, each year after its
+quarters —, and the foot and the corner say what everything shown came to. An average cannot be told from those of its
+groups, so there it says nothing: written as made of others, it is told too.
 
 A figure is a field, worked out as its structure says (`measures: ["amount"]`), or one of its own, called as it is
 written: measured, or made of others once they are answered. The groups of a list and its stages take the same, but the

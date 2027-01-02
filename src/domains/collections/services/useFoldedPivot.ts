@@ -40,11 +40,15 @@ export function useFoldedPivot<T extends object, const Name extends string = str
   axes: PivotAxes<NoInfer<T>, Name> | null,
 ): FoldedPivotReading<T> {
   const { status, error, reload, figures, ...crossing } = usePivot(collection, axes);
-  const { rows, columns, levels, cellOf, rowsCount } = crossing;
+  const { rows, columns, levels, cellOf, total, rowsCount } = crossing;
   const { meta, locale } = collection;
   const { pivot, rowOf, columnOf } = useMemo(
-    () => pivotOf<T>({ rows, columns, levels, cellOf, rowsCount, figures }, { meta, locale }),
-    [rows, columns, levels, cellOf, rowsCount, figures, meta, locale],
+    () =>
+      pivotOf<T>(
+        { rows, columns, levels, cellOf, total, rowsCount, figures },
+        { meta, locale },
+      ),
+    [rows, columns, levels, cellOf, total, rowsCount, figures, meta, locale],
   );
   return {
     status,

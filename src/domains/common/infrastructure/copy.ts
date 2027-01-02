@@ -54,6 +54,8 @@ export type FrameworkCopy = ClientCopy & {
     groups: (groups: number, records: number) => string;
     /** The foot adds up the rows in hand, and they are not the whole set. */
     pageTotals: string;
+    /** In a pivot, what a group that holds others comes to: «Oruro · Total», before its products. */
+    subtotal: string;
   };
   record: {
     /** A draft this caller kept is back on screen. */
@@ -309,6 +311,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "group" : "groups"} · ${records} ${records === 1 ? "record" : "records"}`,
     pageTotals: "Totals of this page",
+    subtotal: "Total",
   },
   record: {
     ...ENGLISH_CLIENT_COPY.record,
@@ -446,6 +449,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "grupo" : "grupos"} · ${records} ${records === 1 ? "registro" : "registros"}`,
     pageTotals: "Totales de esta página",
+    subtotal: "Total",
   },
   record: {
     ...SPANISH_CLIENT_COPY.record,
