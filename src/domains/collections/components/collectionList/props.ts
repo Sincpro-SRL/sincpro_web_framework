@@ -100,7 +100,7 @@ export type CollectionListProps<
    *
    *     yesNo={{ published: { look: "switch", onToggle: (course, on) => publish.run(course.id, on) } }}
    */
-  yesNo?: Readonly<Partial<Record<string, YesNoColumn<T>>>> | undefined;
+  yesNo?: Readonly<Partial<Record<FieldName<T>, YesNoColumn<T>>>> | undefined;
   /**
    * The ways to look at the set, the first one shown: `table` (columns), `rows` (a name and
    * its facts, what a narrow panel wants), `board` (cards), `sheet` (a spreadsheet, every
@@ -234,7 +234,7 @@ export type CollectionListProps<
    *
    *     changeMany={["due_date", { name: "salesperson_id", hint: "Se le avisa por correo" }]}
    */
-  changeMany?: readonly AskField[] | undefined;
+  changeMany?: readonly AskField<FieldName<T>>[] | undefined;
   /**
    * A button that reads the list again.
    * Beside it, how often it does so alone: `true` lets the person choose, starting off;
@@ -319,7 +319,7 @@ export type CollectionQueue<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Queue` takes. */
   options?: Omit<ListQueue<T>, "titleOf" | "categoryOf" | "numbered">;
   /** The field that names the lane. Without it, the groups of a grouped list, else one lane. */
-  category?: string;
+  category?: FieldName<T>;
   /** Each one's place in its lane — 1, 2, 3 —, said unless this is `false`. */
   numbered?: boolean;
 };
@@ -329,13 +329,13 @@ export type CollectionCompare<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Compare` takes. */
   options?: Omit<ListCompare<T, string>, "fields" | "titleOf">;
   /** The fields compared, in this order. Without them, the columns on screen. */
-  fields?: readonly string[];
+  fields?: readonly FieldName<T>[];
   /** Per-field overrides, including custom equality, summary and ranking. */
-  widgets?: Readonly<Partial<Record<string, Partial<Omit<CompareField<T>, "id">>>>>;
+  widgets?: Readonly<Partial<Record<FieldName<T>, Partial<Omit<CompareField<T>, "id">>>>>;
   /** The fields of number that say how far each record is from the first. */
-  delta?: readonly string[];
+  delta?: readonly FieldName<T>[];
   /** The fields that rank, and which end of each is the best: `{ price: "min" }`. */
-  best?: Readonly<Partial<Record<string, CompareBest>>>;
+  best?: Readonly<Partial<Record<FieldName<T>, CompareBest>>>;
 };
 
 /** The review: which fields each record shows. */
@@ -343,7 +343,7 @@ export type CollectionReview<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Review` takes. */
   options?: Omit<ListReview<T>, "fields" | "titleOf">;
   /** The fields each record shows, in this order. Without them, the columns on screen. */
-  fields?: readonly string[];
+  fields?: readonly FieldName<T>[];
 };
 
 /** The calendar: the field the record starts on, and optionally the one it ends on. */
@@ -354,21 +354,21 @@ export type CollectionCalendar<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Calendar` takes: the day it opens on, its scales. */
   options?: Omit<ListCalendar<T>, "titleOf" | "startOf" | "endOf" | "allDayOf">;
   /** The field of the day, or the instant, it starts on. */
-  start: string;
+  start: FieldName<T>;
   /** The field it ends on. Without it, it lasts what web-ui gives one with no end. */
-  end?: string;
+  end?: FieldName<T>;
 };
 
 /** The Gantt: the fields the span starts and ends on. */
 export type CollectionGantt<T extends object = AnyRecord> = {
-  /** Model text below the task name, unless options.detailOf supplies the content. */
-  detail?: string;
+  /** The field read under the task's name, unless `options.detailOf` says what goes there. */
+  detail?: FieldName<T>;
   /** Anything else web-ui's `List.Gantt` takes. */
   options?: Omit<ListGantt<T>, "titleOf" | "startOf" | "endOf">;
   /** The field the span starts on. */
-  start: string;
+  start: FieldName<T>;
   /** The field it ends on; a record without one lasts its first day. */
-  end: string;
+  end: FieldName<T>;
 };
 
 /** The timeline: when it starts, optionally when it ends, and the field of the row. */
@@ -379,11 +379,11 @@ export type CollectionTimeline<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Timeline` takes: the day it opens on, its scale. */
   options?: Omit<ListTimeline<T>, "titleOf" | "startOf" | "endOf" | "rowOf">;
   /** The field of the day, or the instant, it starts on. */
-  start: string;
+  start: FieldName<T>;
   /** The field it ends on. Without it, it lasts its first day. */
-  end?: string;
+  end?: FieldName<T>;
   /** The field that names its row: a customer, a room. The records of none have a row too. */
-  row: string;
+  row: FieldName<T>;
 };
 
 /** The map: coordinate fields, or a function; routes the application already computed. */
@@ -394,9 +394,9 @@ export type CollectionMap<T extends object = AnyRecord> = {
   /** Anything else web-ui's `RecordMap` takes. */
   options?: Omit<RecordMapViewProps<T>, "set" | "at" | "labelOf" | "onMove" | "routes">;
   /** The field of its latitude. */
-  lat?: string;
+  lat?: FieldName<T>;
   /** The field of its longitude. */
-  lng?: string;
+  lng?: FieldName<T>;
   /** Where a record is, when no two fields say it; `null` for one with no place. */
   at?: (row: T) => CatalogPoint | null;
   /** Lines over the map, already computed by the application. */
@@ -414,13 +414,13 @@ export type CollectionPlan<T extends object = AnyRecord> = {
   /** What the drawing is of, for whoever does not see it. */
   label: string;
   /** The field of its left edge, in percent of the drawing. */
-  x?: string;
+  x?: FieldName<T>;
   /** The field of its top edge, in percent. */
-  y?: string;
+  y?: FieldName<T>;
   /** The field of its width, in percent. */
-  width?: string;
+  width?: FieldName<T>;
   /** The field of its height, in percent. */
-  height?: string;
+  height?: FieldName<T>;
   /** Its box, when no fields say it; `null` for one with no place yet. */
   boxOf?: (row: T) => CatalogBox | null;
   /** A record dragged or stretched on the drawing. Without it, none can be. */

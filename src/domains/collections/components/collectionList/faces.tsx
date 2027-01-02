@@ -151,8 +151,11 @@ export const Review = listPart<CollectionReview>(
   "review",
 );
 
+/** What a `<CollectionList.Calendar>` takes: what the list's own `calendar` did not say. */
+export type ListCalendarProps<T extends object = AnyRecord> = Partial<CollectionCalendar<T>>;
+
 /** When each record of the page happens. */
-export const Calendar = listPart<Partial<CollectionCalendar>>(
+export const Calendar = listPart<ListCalendarProps>(
   "Calendar",
   (_props, { catalog }) =>
     catalog.calendar === undefined ? null : (
@@ -161,16 +164,22 @@ export const Calendar = listPart<Partial<CollectionCalendar>>(
   "calendar",
 );
 
+/** What a `<CollectionList.Gantt>` takes: what the list's own `gantt` did not say. */
+export type ListGanttProps<T extends object = AnyRecord> = Partial<CollectionGantt<T>>;
+
 /** Each record of the page as a span. */
-export const Gantt = listPart<Partial<CollectionGantt>>(
+export const Gantt = listPart<ListGanttProps>(
   "Gantt",
   (_props, { catalog }) =>
     catalog.gantt === undefined ? null : <List.Gantt<AnyRecord> {...catalog.gantt} />,
   "gantt",
 );
 
+/** What a `<CollectionList.Timeline>` takes: what the list's own `timeline` did not say. */
+export type ListTimelineProps<T extends object = AnyRecord> = Partial<CollectionTimeline<T>>;
+
 /** Records of the page in rows across time. */
-export const Timeline = listPart<Partial<CollectionTimeline>>(
+export const Timeline = listPart<ListTimelineProps>(
   "Timeline",
   (_props, { catalog }) =>
     catalog.timeline === undefined ? null : (
@@ -179,13 +188,17 @@ export const Timeline = listPart<Partial<CollectionTimeline>>(
   "timeline",
 );
 
+/** What a `<CollectionList.Map>` takes: where each record is, or a map of the application's own. */
+export type ListMapProps<T extends object = AnyRecord> = CollectionMap<T> & {
+  /** The application's own map, drawn from the same set. */
+  children?: (set: ListSet<T>) => ReactNode;
+};
+
 /**
  * Records on a map. Empty, it draws web-ui's `RecordMap` from `map={{ lat, lng }}`.
  * Children draw the application's own map from the same set — Leaflet stays optional.
  */
-export const MapFace = listPart<
-  CollectionMap<AnyRecord> & { children?: (set: ListSet<AnyRecord>) => ReactNode }
->(
+export const MapFace = listPart<ListMapProps>(
   "Map",
   (props, { catalog, collection }) => {
     // What the part says of itself is in it already (`askedByFaces`).
@@ -210,8 +223,11 @@ export const MapFace = listPart<
   "map",
 );
 
+/** What a `<CollectionList.Plan>` takes: what the list's own `plan` did not say. */
+export type ListPlanProps<T extends object = AnyRecord> = Partial<CollectionPlan<T>>;
+
 /** Records on a drawing of the place. */
-export const Plan = listPart<Partial<CollectionPlan<AnyRecord>>>(
+export const Plan = listPart<ListPlanProps>(
   "Plan",
   (_props, { catalog }) =>
     catalog.plan === undefined ? null : <List.Plan<AnyRecord> {...catalog.plan} />,

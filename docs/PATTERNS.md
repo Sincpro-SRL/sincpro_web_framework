@@ -64,6 +64,11 @@ gather in the rail's indicator; none goes among the fields.
 they are added to it. Writing a region (`Bar`, `Table`, `Rail`, `Paper`) is still writing the
 whole tree. See §1b.
 
+**A part is told whose the fields it names are.** Inside a tree the compiler cannot tell what the root holds:
+`<CollectionList.Queue<Due> category="state" />` and `<RecordScreen.Fields<Due> names={["concept"]} />` refuse a
+field a due does not have, and not told they take any text. A part that takes the root's own type names what it
+takes (`CollectionQueue`, `RecordFieldsProps`), for a component that wraps it.
+
 **Not** a component with thirty props. A prop is right for a value (`entity`, `fields`,
 `actions`); a region is a part. What a root knows before it draws lives in its controller hook
 (`useCollectionList`, `useRecordScreen`), never mixed with its tree. `EntityList` is the same root told what an

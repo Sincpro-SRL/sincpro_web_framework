@@ -4,6 +4,7 @@ import { type RecordReading, useStored } from "@sincpro/client-framework/react";
 import {
   errorAt,
   fieldAliasesOf,
+  type FieldName,
   isPlaceOf,
   placeLabelsOf,
 } from "@sincpro/client-framework/records";
@@ -33,14 +34,14 @@ import {
 } from "react";
 
 /** What a step of a wizard takes: who it is, what it is called, and the fields it asks for. */
-export type WizardStepProps = {
+export type WizardStepProps<T extends object = AnyRecord> = {
   /** Who the step is: what `step` and `onStepChange` speak. */
   id: string;
   title: string;
   /** One sentence under the title: what this step asks for. */
   description?: string;
   /** The record's fields this step writes, drawn as the record draws them, in this order. */
-  fields?: readonly string[];
+  fields?: readonly FieldName<T>[];
   /** What the forward button says from this step: on the last, what finishing does. */
   nextLabel?: string;
   /** What the step adds under its fields: a summary, a block of the application's. */
@@ -213,4 +214,6 @@ export function Wizard<T extends object>({
   );
 }
 
-Wizard.Step = Step;
+/** Told whose its fields are, one that record does not have does not compile:
+ *  `<Wizard.Step<Invoice> id="customer" title="Customer" fields={["customer_id"]} />`. */
+Wizard.Step = Step as <T extends object = AnyRecord>(props: WizardStepProps<T>) => ReactNode;

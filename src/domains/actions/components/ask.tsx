@@ -53,10 +53,10 @@ import type { ReactNode } from "react";
  * server only to be refused (422). Only the presence is checked here — how long or what shape an
  * answer must have is the use case's rule, and its refusal lands on the field.
  */
-export type AskField =
-  | string
+export type AskField<Name extends string = string> =
+  | Name
   | {
-      name: string;
+      name: Name;
       /** Its word on screen — the structure's for a field of that name when not given. */
       label?: string;
       /** The type of its value as the model writes it — `text` (the default), `number`, `date`,
@@ -77,6 +77,18 @@ export type AskField =
        *  field. «Confirmar» stays off while it is empty. */
       required?: boolean;
     };
+
+/** What a command takes, each under its name; any, of one that does not say what it takes. */
+type Taken<Input> = Input extends unknown
+  ? string extends keyof Input
+    ? string
+    : [keyof Input] extends [never]
+      ? string
+      : keyof Input & string
+  : never;
+
+/** A field a command may ask the person for: one of the ones it takes. */
+export type AskOf<Input> = AskField<Taken<NonNullable<Input>>>;
 
 /** A field ready to draw: its name, its label, its control. */
 export type AskedField = {

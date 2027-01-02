@@ -8,6 +8,7 @@ import {
   stagesOf,
   valueAt,
 } from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
 import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { wayOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";
 import { stagesCopy } from "@sincpro/web-framework/domains/common/entrypoints/internal";
@@ -110,10 +111,10 @@ export const Stages = recordPart<StagesProps>("Stages", (asked, { reading }) => 
  * application's Command, an `<Action>` of the screen. Nothing when nothing is asked, on the last
  * stage and off the path.
  */
-export function NextStage(asked: StagesProps) {
+export function NextStage<T extends object = AnyRecord>(asked: StagesProps<T>) {
   const state = useScreenState("NextStage");
   const { reading } = state;
-  const { next, later } = stillAskedOf(reading, asked);
+  const { next, later } = stillAskedOf(reading, asked as StagesProps);
   const copy = stagesCopy();
   const done = next === undefined ? 0 : next.needs.length - next.missing.length;
   return (

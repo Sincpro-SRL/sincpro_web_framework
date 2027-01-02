@@ -1,7 +1,11 @@
 "use client";
 
 import type { ReadyRecord } from "@sincpro/client-framework/react";
-import { fieldLabelOf, isEmptyField } from "@sincpro/client-framework/records";
+import {
+  fieldLabelOf,
+  type FieldName,
+  isEmptyField,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { RecordField } from "@sincpro/web-framework/domains/records/entrypoints";
@@ -9,8 +13,24 @@ import { useScreenState } from "@sincpro/web-framework/domains/screens/component
 import { FormSection, goToField } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useRef } from "react";
 
-/** A field drawn the screen's way inside `RecordScreen.Fields`: its control, and the record. */
-export type FieldDrawn = (control: FieldControl, record: ReadyRecord<AnyRecord>) => ReactNode;
+/** A field drawn the screen's way inside `RecordScreen.Fields`: its control, and the record. One
+ *  that several records share says of none — `FieldDrawn` —, and every one of them takes it. */
+export type FieldDrawn<T extends object = object> = (
+  control: FieldControl,
+  record: ReadyRecord<T>,
+) => ReactNode;
+
+/** What a `<RecordScreen.Fields>` takes: which fields, and what its section is called. */
+export type RecordFieldsProps<T extends object = AnyRecord> = {
+  /** Which ones, in this order. Without it, the screen's. */
+  names?: readonly FieldName<T>[] | undefined;
+  /** What heads the section. */
+  title?: string | undefined;
+  /** What the section is for, under its title. */
+  hint?: string | undefined;
+  /** The ones drawn the screen's way, by their name. */
+  controls?: Readonly<Partial<Record<FieldName<T>, FieldDrawn<T>>>> | undefined;
+};
 
 /**
  * The record's fields in web-ui's form grid: two columns on a page and in a modal, one in a
@@ -19,18 +39,13 @@ export type FieldDrawn = (control: FieldControl, record: ReadyRecord<AnyRecord>)
  * pictures, a year — is drawn by `controls`, with the field's control and the record. A section
  * of one field that bears its name («Sesiones», the sessions) does not name it twice: the field
  * is drawn bare under the section's title.
+ *
+ * Said whose they are, one that record does not have does not compile:
+ *
+ *     <RecordScreen.Fields<Invoice> names={["customer_id", "due_date"]} />
  */
-export function Fields({
-  names,
-  title,
-  hint,
-  controls,
-}: {
-  names?: readonly string[] | undefined;
-  title?: string | undefined;
-  hint?: string | undefined;
-  controls?: Readonly<Partial<Record<string, FieldDrawn>>> | undefined;
-}) {
+export function Fields<T extends object = AnyRecord>(given: RecordFieldsProps<T>) {
+  const { names, title, hint, controls } = given as RecordFieldsProps;
   const state = useScreenState("Fields");
   const shown = names ?? state.fields;
   const { cursorFor, screen, reading } = state;

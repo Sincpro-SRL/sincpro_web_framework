@@ -27,6 +27,7 @@ import {
 } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import {
   type AskField,
+  type AskOf,
   type Described,
   useAskFormOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";
@@ -52,13 +53,13 @@ type CommandWords<Answer> = {
 /**
  * What the command is asked with, as it says it takes: said where the button is written (`body`),
  * asked of the person first — the fields of a window, `["method"]` —, or part and part. One that
- * needs something takes one of the two.
+ * needs something takes one of the two, and what is asked for is something it takes.
  */
 type CommandGiven<Input> =
   Partial<Input> extends Input
-    ? { body?: NoInfer<Input>; ask?: readonly AskField[] }
-    : | { body: NoInfer<Input>; ask?: readonly AskField[] }
-      | { body?: Partial<NoInfer<Input>>; ask: readonly AskField[] };
+    ? { body?: NoInfer<Input>; ask?: readonly AskOf<Input>[] }
+    : | { body: NoInfer<Input>; ask?: readonly AskOf<Input>[] }
+      | { body?: Partial<NoInfer<Input>>; ask: readonly AskOf<Input>[] };
 
 /** A command of the record on screen: `record.commands.settle`, which already knows which one. */
 export type BoundCommandProps<Answer, Input> = CommandWords<Answer> &
@@ -89,7 +90,7 @@ export type CommandActionProps<Command extends CommandOfRecord> = CommandWords<
   /** What it is asked with: what the command says it takes. */
   body?: CommandInput<Command>;
   /** The fields it asks for before it runs, sent in its body: `["areas"]`. */
-  ask?: readonly AskField[];
+  ask?: readonly AskOf<CommandInput<Command>>[];
 };
 
 /** How much a button stands out among the others, as web-ui's `Button`. */

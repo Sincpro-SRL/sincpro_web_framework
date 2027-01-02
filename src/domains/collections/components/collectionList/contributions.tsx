@@ -1,5 +1,7 @@
 "use client";
 
+import type { FieldName } from "@sincpro/client-framework/records";
+import type { AnyRecord } from "@sincpro/criteria";
 import {
   CONTRIBUTION,
   listPart,
@@ -13,8 +15,8 @@ import type { ComponentType, ReactNode } from "react";
  * What each row offers, written as `<Action>`s — their subject is the row:
  *
  *     <CollectionList.RowActions>
- *       <Action id="confirmar" label="Confirmar" icon={Check} command="confirmar"
- *         when={["state", "=", "draft"]} />
+ *       <Action id="confirmar" label="Confirmar" icon={Check}
+ *         command={invoice.commands.confirm} when={["state", "=", "draft"]} />
  *       <AccionRecibo />
  *     </CollectionList.RowActions>
  *
@@ -55,8 +57,8 @@ export const Metrics = listPart<{ children?: ReactNode }>(
   CONTRIBUTION,
 );
 
-/** What an `<CollectionList.Column>` takes: the field its column is of, and what draws its cells. */
-export type ListColumnProps<T> = { name: string; cell: ComponentType<{ row: T }> };
+/** What a `<CollectionList.Column>` takes: the field its column is of, and what draws its cells. */
+export type ListColumnProps<T> = { name: FieldName<T>; cell: ComponentType<{ row: T }> };
 
 /**
  * A cell of a column drawn by a COMPONENT — over the model's text, and over `cells` —, handed its
@@ -65,12 +67,8 @@ export type ListColumnProps<T> = { name: string; cell: ComponentType<{ row: T }>
  *     function CeldaPersona({ row }: { row: Colegiado }) { … }
  *     <CollectionList.Column name="nombre_completo" cell={CeldaPersona} />
  */
-export const ColumnPart = listPart<ListColumnProps<never>>(
+export const Column = listPart<ListColumnProps<AnyRecord>>(
   "Column",
   () => null,
   CONTRIBUTION,
 );
-/** Typed by its component: `row` is what the cell written asks for. */
-export const Column = ColumnPart as (<T>(props: ListColumnProps<T>) => null) & {
-  displayName: string;
-};

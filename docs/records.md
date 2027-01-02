@@ -555,7 +555,8 @@ whole line in a dialog, opened with its pencil. Both read the line's own model.
 
 `columns` names them in order: a relation by its name or by its key — `product` and `product_code`
 are one column —, and a part of an embedded value by its path. `cells`, `tones` and `controls` take
-the same names. Story 132.
+the same names, all of them of a line of that field (`LineOf<Order, "lines">`): another does not
+compile. Story 132.
 
 ### Lines pasted from a spreadsheet
 

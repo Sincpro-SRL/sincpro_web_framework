@@ -3,7 +3,7 @@ import {
   Bar,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/bar";
 import {
-  ColumnPart,
+  Column,
   Metrics,
   RowActions,
   SelectionActions,
@@ -73,7 +73,7 @@ export function readCollectionList<T extends object>(children: ReactNode): Writt
   const top = topOf(children);
   const isDefault = top.every(contributes);
   const views = isDefault ? [] : kindsIn(children).filter((kind) => kind !== CONTRIBUTION);
-  const columns = partsIn(children, ColumnPart);
+  const columns = partsIn(children, Column);
   return {
     views: views.length === 0 ? undefined : views,
     cells:

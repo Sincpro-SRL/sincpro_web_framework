@@ -1,4 +1,3 @@
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   type CollectionFace,
   dirtyOf,
@@ -30,6 +29,7 @@ import {
   facturaMeta,
   FACTURAS,
   facturas,
+  type Linea,
   VENTAS,
 } from "./support/ventas";
 
@@ -53,7 +53,7 @@ const EDITABLE = FACTURAS.find(
 const PRIMERA = EDITABLE.lines.items[0]!;
 
 /** A quantity written with two buttons: a widget of the screen's own, in the cell and the dialog. */
-function Cantidad(control: LineControl): ReactNode {
+function Cantidad(control: LineControl<Linea>): ReactNode {
   const now = Number(control.value ?? 0);
   return (
     <span className="flex items-center gap-1">
@@ -67,9 +67,9 @@ function Cantidad(control: LineControl): ReactNode {
 }
 
 /** A line's delivery: a sub-model of the line, opened in a modal from a button in its row. */
-function Entrega({ line }: { line: AnyRecord }) {
+function Entrega({ line }: { line: Partial<Linea> }) {
   const [abierta, setAbierta] = useState(false);
-  const pedidas = Number(line["quantity"] ?? 0);
+  const pedidas = line.quantity ?? 0;
   return (
     <>
       <Button size="sm" role="ghost" onClick={() => setAbierta(true)}>
@@ -77,7 +77,7 @@ function Entrega({ line }: { line: AnyRecord }) {
       </Button>
       <Dialog
         open={abierta}
-        title={`Entrega de ${String(line["product"])}`}
+        title={`Entrega de ${line.product ?? "la línea"}`}
         onClose={() => setAbierta(false)}
       >
         <p className="text-meta">
@@ -88,9 +88,9 @@ function Entrega({ line }: { line: AnyRecord }) {
   );
 }
 
-const LINEAS_A_MI_MANERA: LinesLook = {
+const LINEAS_A_MI_MANERA: LinesLook<Linea> = {
   columns: ["product", "quantity", "subtotal"],
-  cells: { product: (line) => <Tag title="Del catálogo">{String(line["product"])}</Tag> },
+  cells: { product: (line) => <Tag title="Del catálogo">{line.product}</Tag> },
   controls: { quantity: Cantidad },
   extra: [{ id: "entrega", header: "Entrega", cell: (line) => <Entrega line={line} /> }],
 };
@@ -232,7 +232,7 @@ export const UnaCaraPropia: Story = {
 };
 
 const FACTURAS_PROPIAS = {
-  cells: { number: (row: AnyRecord) => <span>{String(row["number"])} · propia</span> },
+  cells: { number: (factura: Factura) => <span>{factura.number} · propia</span> },
 };
 
 function ClienteConSusFacturas() {

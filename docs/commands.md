@@ -42,7 +42,7 @@ ones ran.
 - **What is on screen knows which one it is.** Its definition and its key are not written again on each button, and when
   a command is over the record — or the list — is read again, once.
 - **What it needs is said or asked.** A command that takes something does not compile on a button with neither `body` nor
-  `ask`.
+  `ask`, and what is asked is something it takes: `ask={["methodd"]}` does not compile either.
 - **One that acts on something else says on which.** Sent without it, it would be refused for a field the person
   never saw: it fails before it leaves, and says what is missing.
 - **One key per gesture.** `runOnRecord` sends the record's id where the operation names it and the

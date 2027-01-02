@@ -245,7 +245,8 @@ ones that compare a group with those beside it. Every option, and what each is f
 [A set, crossed](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/analysis.md).
 
 What is misspelt does not compile — a field, a figure, the one the rows are put in order by —, and it is the same over a
-type, an interface or a class. A condition put together apart says whose it is: `selection.any<Sale>(…)`.
+type, an interface or a class. A condition put together apart says whose it is: `selection.any<Sale>(…)`. So does a face
+written as a part: `<CollectionList.Queue<Sale> category="region" />`.
 
 **A figure pressed is the records it counted.** `onOpenGroup` is handed that group: how many they are, the question that
 reads them (`criteria`) and how it reads (`name`: «North · Bread»). Where they are shown is the screen's, and the same

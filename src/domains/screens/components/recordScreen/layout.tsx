@@ -1,6 +1,6 @@
 "use client";
 
-import { isPlaceOf } from "@sincpro/client-framework/records";
+import { type FieldName, isPlaceOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Fields } from "@sincpro/web-framework/domains/screens/components/recordScreen/fields";
@@ -98,7 +98,7 @@ export type RecordDisclosureProps<T extends object = AnyRecord> = {
   id: string;
   title: string;
   /** Its fields. */
-  names?: readonly string[] | undefined;
+  names?: readonly FieldName<T>[] | undefined;
   /** What it says closed: a count, a date, «Nothing yet». A function reads the record it is about:
    *  on a screen about several, inside one of their blocks. */
   detail?: ReactNode | ((record: T) => ReactNode);

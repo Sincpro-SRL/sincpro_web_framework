@@ -67,7 +67,8 @@ them.
 - **A view needs no entity.** A calculator, a till, a board or the settings of a printer is a `screenView`: it
   opens, is searched and is composed as any other.
 - **A name that is not there does not compile.** A field is one of the record's (`FieldName<Due>`), a command is
-  the value itself, and what a screen asks by itself only reads.
+  the value itself and asks for what it takes, and what a screen asks by itself only reads. A part written inside a
+  screen is told whose its fields are: `<CollectionList.Queue<Due> category="state" />`.
 - **Horizontal composition goes one way.** Who adds knows the place; the place knows nobody: a block, an action
   or a whole view of another module's record ([extension](extension.md)). When several areas take part in one
   process, an `ApplicationService` coordinates it, never the screen.
@@ -320,12 +321,35 @@ closed says which public one does the same (`tests/entrypoints/closed.test.ts`).
 ```tsx
 useServiceQuery(paymentsClient.due.charge, { due_id });       // it writes
 <RecordField record={due} name="due_dat" />                   // the record has no such field
+<RecordField record={sale} name="lines" lines={{ columns: ["skuu"] }} />   // nor has a line of it
+<CollectionList collection={dues} gantt={{ start: "sold_on", end: "due_dat" }} />
+<CommandButton command={due.commands.settle} ask={["methodd"]} label="Settle" /> // it takes no such thing
 <Action id="charge" label="Charge" command="charge" />        // a command is the value, not its name
 ```
 
 `FieldName<Due>` is the type of a field's name: the record's own fields, and the parts of a value it
 embeds by their path (`receipt.number`). A template drawn over any record that is a fact
 (`<T extends Fact>`) names what every fact has. A record nobody typed takes any text.
+
+What is handed the collection, the record or the command reads the names from it. **A part written inside a
+screen cannot see what that screen holds: it is told.**
+
+```tsx
+<CollectionList collection={dues}>
+  <CollectionList.Queue<Due> category="state" />
+</CollectionList>
+
+<RecordScreen entity={dueEntity}>
+  <RecordScreen.Paper>
+    <RecordScreen.Fields<Due> names={["concept", "due_date"]} />
+  </RecordScreen.Paper>
+</RecordScreen>
+```
+
+Not told, it takes any text. A column needs no telling: it reads them from its cell, `({ row }: { row: Due }) => …`.
+
+What a field is compared with is not checked: `["state", "=", "opne"]` compiles, and finds none. Neither are the
+values of `exits`, `only` and `tones`.
 
 ## What it does not do
 

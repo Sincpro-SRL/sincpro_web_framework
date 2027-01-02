@@ -13,6 +13,7 @@ import {
 } from "@sincpro/web-framework/domains/collections/components/collectionList/bar";
 import {
   Column,
+  type ListColumnProps,
   Metrics,
   RowActions,
   SelectionActions,
@@ -23,6 +24,11 @@ import {
   Compare,
   Faces,
   Gantt,
+  type ListCalendarProps,
+  type ListGanttProps,
+  type ListMapProps,
+  type ListPlanProps,
+  type ListTimelineProps,
   MapFace,
   Pivot,
   Plan,
@@ -39,7 +45,12 @@ import {
   Stages,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/figures";
 import { Notices } from "@sincpro/web-framework/domains/collections/components/collectionList/notices";
-import type { CollectionListProps } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
+import type {
+  CollectionCompare,
+  CollectionListProps,
+  CollectionQueue,
+  CollectionReview,
+} from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 import { useListScopes } from "@sincpro/web-framework/domains/collections/components/collectionList/scopes";
 import { ListContext } from "@sincpro/web-framework/domains/collections/components/collectionList/state";
 import {
@@ -53,6 +64,38 @@ import {
 import { resolveParts } from "@sincpro/web-framework/domains/common/entrypoints";
 import { List } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
+
+/**
+ * The parts that name a field. One written inside a list cannot see what the list holds, so whose
+ * the fields are is said where it matters, and then one they do not have does not compile:
+ *
+ *     <CollectionList.Queue<Due> category="state" />
+ *
+ * A column learns it from its cell: `row` is what the component asks for.
+ */
+type FieldParts = {
+  Column: <T extends object>(props: ListColumnProps<T>) => ReactNode;
+  Queue: <T extends object = AnyRecord>(props: CollectionQueue<T>) => ReactNode;
+  Compare: <T extends object = AnyRecord>(props: CollectionCompare<T>) => ReactNode;
+  Review: <T extends object = AnyRecord>(props: CollectionReview<T>) => ReactNode;
+  Calendar: <T extends object = AnyRecord>(props: ListCalendarProps<T>) => ReactNode;
+  Gantt: <T extends object = AnyRecord>(props: ListGanttProps<T>) => ReactNode;
+  Timeline: <T extends object = AnyRecord>(props: ListTimelineProps<T>) => ReactNode;
+  Map: <T extends object = AnyRecord>(props: ListMapProps<T>) => ReactNode;
+  Plan: <T extends object = AnyRecord>(props: ListPlanProps<T>) => ReactNode;
+};
+
+const FIELD_PARTS = {
+  Column,
+  Queue,
+  Compare,
+  Review,
+  Calendar,
+  Gantt,
+  Timeline,
+  Map: MapFace,
+  Plan,
+} as FieldParts;
 
 /**
  * The root reads what is written (`readCollectionList`), asks `useCollectionList` for the rest and
@@ -149,7 +192,6 @@ export const CollectionList = Object.assign(CollectionListRoot, {
   Metrics,
   Metric,
   Stages,
-  Column,
   Bar,
   Crumbs,
   Identity,
@@ -162,14 +204,7 @@ export const CollectionList = Object.assign(CollectionListRoot, {
   Pivot,
   Board,
   Tiles,
-  Queue,
-  Compare,
-  Review,
-  Calendar,
-  Gantt,
-  Timeline,
-  Map: MapFace,
-  Plan,
   Faces,
   Notices,
+  ...FIELD_PARTS,
 });

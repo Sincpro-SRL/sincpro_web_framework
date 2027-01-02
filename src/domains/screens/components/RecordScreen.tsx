@@ -16,6 +16,7 @@ import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import type { ScreenActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   type AutoReload,
+  type StagesProps,
   useAutoReload,
 } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { reloadControlOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";
@@ -62,6 +63,7 @@ import {
 import type { RecordScreenOptions } from "@sincpro/web-framework/domains/screens/components/recordScreen/options";
 import {
   Pages,
+  type RecordPagesProps,
   useOpenPage,
 } from "@sincpro/web-framework/domains/screens/components/recordScreen/pages";
 import { Paper } from "@sincpro/web-framework/domains/screens/components/recordScreen/paper";
@@ -297,6 +299,9 @@ function RecordScreenRoot<T extends object, Commands = RecordCommands>(
  * drawn inside the paper (`Fields`, `Sections`) is an ordinary component that reads the screen
  * from context. Anything else — web-ui's own slots, the application's components — passes as it
  * was written.
+ *
+ * A part cannot see which record its screen opens. Told whose the fields are, one it does not have
+ * does not compile: `<RecordScreen.Fields<Invoice> names={["customer_id"]} />`.
  */
 export const RecordScreen = Object.assign(RecordScreenRoot, {
   Rail,
@@ -305,7 +310,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Reload,
   Smart,
   Metrics,
-  Stages,
+  Stages: Stages as <T extends object = AnyRecord>(props: StagesProps<T>) => ReactNode,
   NextStage,
   Actions,
   Paper,
@@ -322,7 +327,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Related,
   WhenVisible,
   Advice,
-  Pages,
+  Pages: Pages as <T extends object = AnyRecord>(props: RecordPagesProps<T>) => ReactNode,
   Added,
   Audit,
   Activity,

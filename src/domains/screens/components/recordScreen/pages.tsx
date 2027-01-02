@@ -1,7 +1,12 @@
 "use client";
 
-import { fieldLabelOf, fieldMetaOf, holdsFile } from "@sincpro/client-framework/records";
-import type { Meta } from "@sincpro/criteria";
+import {
+  fieldLabelOf,
+  fieldMetaOf,
+  type FieldName,
+  holdsFile,
+} from "@sincpro/client-framework/records";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { RecordField } from "@sincpro/web-framework/domains/records/entrypoints";
 import {
@@ -12,6 +17,14 @@ import {
 } from "@sincpro/web-framework/domains/screens/components/recordScreen/state";
 import { Record } from "@sincpro/web-ui";
 import { cloneElement, type ReactElement, type ReactNode, useEffect, useState } from "react";
+
+/** What a `<RecordScreen.Pages>` takes: which fields are its pages, or pages of one's own. */
+export type RecordPagesProps<T extends object = AnyRecord> = {
+  /** Which ones, in this order. Without it, every one the record has. */
+  names?: readonly FieldName<T>[];
+  /** The application's own pages, web-ui's `Record.Page`s. */
+  children?: ReactNode;
+};
 
 /**
  * The one2many and the fields of several files as pages of a notebook — `names` chooses and orders
@@ -28,44 +41,41 @@ import { cloneElement, type ReactElement, type ReactNode, useEffect, useState } 
  * from there on: what was typed, searched or is being sent in one survives a look at another. A
  * refused save draws them all: what has to be corrected may be in one nobody opened.
  */
-export const Pages = recordPart<{ names?: readonly string[]; children?: ReactNode }>(
-  "Pages",
-  ({ names, children }, state) => {
-    const { reading, page, setPage } = state;
-    const tabs = (names ?? state.pages).filter((name) => isPageOf(reading, name));
-    const pages: readonly ReactElement<WrittenPage>[] =
-      children === undefined
-        ? tabs.map((name) => (
-            <Record.Page
-              key={name}
-              id={name}
-              label={fieldLabelOf(reading.meta, name, reading.locale)}
-            >
-              <RecordField record={reading} name={name} bare />
-            </Record.Page>
-          ))
-        : (topOf(children) as ReactElement<WrittenPage>[]);
-    if (children === undefined && pages.length === 0) return null;
-    // One this notebook does not draw is not opened: it would be left blank, with no tab chosen.
-    const ids = pages.map(({ props }) => props.id);
-    const current = (page !== undefined && ids.includes(page) ? page : ids[0]) ?? "";
-    return (
-      <Record.Pages current={current} onChange={setPage}>
-        {state.sectioned
-          ? (children ?? pages)
-          : pages.map((one) =>
-              // web-ui draws the open page's children: the same element in every page, so that
-              // React keeps it when another one opens.
-              cloneElement(
-                one,
-                { key: one.props.id },
-                <OpenedPages pages={pages} current={current} />,
-              ),
-            )}
-      </Record.Pages>
-    );
-  },
-);
+export const Pages = recordPart<RecordPagesProps>("Pages", ({ names, children }, state) => {
+  const { reading, page, setPage } = state;
+  const tabs = (names ?? state.pages).filter((name) => isPageOf(reading, name));
+  const pages: readonly ReactElement<WrittenPage>[] =
+    children === undefined
+      ? tabs.map((name) => (
+          <Record.Page
+            key={name}
+            id={name}
+            label={fieldLabelOf(reading.meta, name, reading.locale)}
+          >
+            <RecordField record={reading} name={name} bare />
+          </Record.Page>
+        ))
+      : (topOf(children) as ReactElement<WrittenPage>[]);
+  if (children === undefined && pages.length === 0) return null;
+  // One this notebook does not draw is not opened: it would be left blank, with no tab chosen.
+  const ids = pages.map(({ props }) => props.id);
+  const current = (page !== undefined && ids.includes(page) ? page : ids[0]) ?? "";
+  return (
+    <Record.Pages current={current} onChange={setPage}>
+      {state.sectioned
+        ? (children ?? pages)
+        : pages.map((one) =>
+            // web-ui draws the open page's children: the same element in every page, so that
+            // React keeps it when another one opens.
+            cloneElement(
+              one,
+              { key: one.props.id },
+              <OpenedPages pages={pages} current={current} />,
+            ),
+          )}
+    </Record.Pages>
+  );
+});
 
 /** The page of the notebook a person opened. The next one of a pile (`stored`) starts on its
  *  first. */

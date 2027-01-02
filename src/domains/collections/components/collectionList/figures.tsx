@@ -89,6 +89,13 @@ export function Metric<T extends object = AnyRecord>({
   );
 }
 
+/** What a `<CollectionList.Stages>` takes: which way, and what each stage of it works out. */
+export type ListStagesProps<T extends object = AnyRecord> = StagesProps<T> & {
+  /** What each stage works out under its count — how many and how much: `measures={["value"]}`, or
+   *  figures of one's own by their name. */
+  measures?: Measures<T>;
+};
+
 /**
  * The way the list's records go: a figure per stage, in order, with how many stand there —
  * «Pedido 2 › Factura 4 › Packing list 3 › Embarque 0» —, and pressed, the list narrowed to it.
@@ -105,14 +112,8 @@ export function Metric<T extends object = AnyRecord>({
  * number of stages; the colour of each is its state's (`tones`). `measures={["value"]}` works each
  * stage out in that same question and says it under its count.
  */
-export function Stages({
-  measures,
-  ...asked
-}: StagesProps & {
-  /** What each stage works out under its count — how many and how much: `measures={["value"]}`, or
-   *  figures of one's own by their name. */
-  measures?: Measures;
-}) {
+export function Stages<T extends object = AnyRecord>(given: ListStagesProps<T>) {
+  const { measures, ...asked } = given as ListStagesProps;
   const { collection, look } = useListState("CollectionList.Stages");
   const { definition, meta, pin } = collection;
   const way = wayOf("CollectionList.Stages", { ...definition, look }, meta, asked);

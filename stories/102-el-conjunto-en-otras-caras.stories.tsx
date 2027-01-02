@@ -12,12 +12,12 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 import {
   type Cliente,
   clienteMeta,
   CLIENTES,
-  clientes,
   type Factura,
   facturaMeta,
   FACTURAS,
@@ -342,6 +342,7 @@ const SEDES: Sede[] = CLIENTES.map((cliente, i) => ({
 }));
 
 const sedes = defineCollection<Sede>({ meta: sedeMeta, rows: SEDES });
+const sedesDelServidor = restEntity<Sede>("ventas:sede", { list: "/sedes" });
 
 const PLANO =
   "data:image/svg+xml," +
@@ -351,10 +352,10 @@ const PLANO =
 
 export const EnElMapaYElPlano: Story = {
   render: function Render() {
-    const collection = useCollection(clientes.collection, { pageSize: 8 });
+    const collection = useCollection(sedesDelServidor.collection, { pageSize: 8 });
     return (
       <EntityList
-        entity={clientes}
+        entity={sedesDelServidor}
         collection={collection}
         columns={["name", "city"]}
         views={["table", "map", "plan"]}
@@ -365,7 +366,7 @@ export const EnElMapaYElPlano: Story = {
   },
   decorators: [
     (Story) => (
-      <Escenario tables={{ "/clientes": { meta: sedeMeta, rows: SEDES } }} latency={40}>
+      <Escenario tables={{ "/sedes": { meta: sedeMeta, rows: SEDES } }} latency={40}>
         <Story />
       </Escenario>
     ),

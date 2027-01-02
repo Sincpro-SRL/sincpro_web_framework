@@ -9,6 +9,7 @@ import {
   defaultFields,
   differenceOf,
   fieldLabelOf,
+  type FieldName,
   isDayField,
   keyTextOf,
   nameFieldOf,
@@ -90,7 +91,7 @@ function queueLookOf<T extends object>(asked: {
         : categoriesOf(meta, category, locale, collection.rows),
     metaOf: (row: T) => {
       const named = nameFieldOf(meta);
-      const fact = shownOf(meta, columns, undefined).find((name) => name !== named);
+      const fact = shownOf<T>(meta, columns).find((name) => name !== named);
       if (fact === undefined) return "";
       return textOf(meta, fact, valueAt(meta, row, fact), locale) ?? "";
     },
@@ -98,13 +99,9 @@ function queueLookOf<T extends object>(asked: {
   };
 }
 
-function shownOf(
-  meta: Meta | null | undefined,
-  columns: readonly string[] | undefined,
-  asked: readonly string[] | undefined,
-): readonly string[] {
-  return asked ?? columns ?? defaultFields(meta);
-}
+/** The fields on screen, all of them the structure's: the columns shown, or the ones it has. */
+const shownOf = <T,>(meta: Meta | null | undefined, columns: readonly string[] | undefined) =>
+  (columns ?? defaultFields(meta)) as readonly FieldName<T>[];
 
 function toneOfRecord<T extends object>(
   collection: Collection<T>,
@@ -124,7 +121,7 @@ const signOf = ({ isPositive }: { isPositive: boolean }) => (isPositive ? "+" : 
 function compareFieldsOf<T extends object>(
   collection: Collection<T>,
   { tones }: RecordLook<T>,
-  names: readonly string[],
+  names: readonly FieldName<T>[],
   cells: Readonly<Partial<Record<string, (row: T) => ReactNode>>> | undefined,
   compared: CollectionCompare<T> | undefined,
 ): CompareField<T>[] {
@@ -243,8 +240,8 @@ export function catalogLooksOf<T extends object>(asked: {
 
   // Both faces already name the record in the header. Keep explicit fields
   // and custom cells, even when the application also uses them as titles.
-  const display = nameFieldOf(meta);
-  const names = shownOf(meta, columns, undefined);
+  const display = nameFieldOf(meta) as FieldName<T>;
+  const names = shownOf<T>(meta, columns);
   const details = names.filter((name) => name !== display);
   const defaults = cells?.[display] || !details.length ? names : details;
   const compareNames =

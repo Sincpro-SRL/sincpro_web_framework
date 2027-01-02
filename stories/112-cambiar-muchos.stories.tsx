@@ -1,4 +1,5 @@
 import { defineMeta, field } from "@sincpro/client-framework";
+import type { FieldName } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   type AskField,
@@ -13,7 +14,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 import { applied, servidorVentas } from "./support/servidor";
-import { clientes, facturas } from "./support/ventas";
+import { clientes, type Factura, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/112 · Cambiar un dato en muchos",
@@ -37,9 +38,10 @@ const COLUMNAS = [
   "payment",
   "notes",
 ] as const;
-const CAMPOS: readonly AskField[] = ["notes", "due_date", "payment", "urgent"];
+type Campos = readonly AskField<FieldName<Factura>>[];
+const CAMPOS: Campos = ["notes", "due_date", "payment", "urgent"];
 
-function Facturas({ campos }: { campos: readonly AskField[] }) {
+function Facturas({ campos }: { campos: Campos }) {
   return <EntityList entity={facturas} columns={COLUMNAS} changeMany={campos} />;
 }
 
@@ -47,7 +49,7 @@ function Ventas({
   campos = CAMPOS,
   conBorrador,
 }: {
-  campos?: readonly AskField[];
+  campos?: Campos;
   /** Una factura con un borrador guardado antes. */
   conBorrador?: string;
 }) {
@@ -240,7 +242,7 @@ export const UnaParteDeUnValor: Story = {
   },
 };
 
-const FRASES: readonly AskField[] = [
+const FRASES: Campos = [
   {
     name: "notes",
     hint: "Lo ve quien cobra",

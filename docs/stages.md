@@ -41,7 +41,8 @@ The day the backend adds «inspected», the screen shows nothing between two sta
   and every place reads it. The stages are never listed: a list is the backend's enum copied again,
   and the stage it adds tomorrow would be missing between two others, with nothing failing.
 - **A stretch of the way is said where it is drawn**: `<CollectionList.Stages only={["packed",
-"shipped"]} />` in the warehouse's list.
+"shipped"]} />` in the warehouse's list. Another field's way, and what each stage adds up to, name fields of the record
+  once it is told which: `<CollectionList.Stages<Shipment> field="customs" measures={["value"]} />`.
 - **One question for all the counts.** The server groups the list's own search by the field and
   answers how many are in each, whatever the number of stages; a stage nobody is in reads 0. A
   count that could not be read is «—», never 0. `measures={["value"]}` works out each stage in that same

@@ -4,6 +4,7 @@ import { useBatchEdit, useNameOf } from "@sincpro/client-framework/react";
 import {
   type CollectionDefinition,
   fieldMetaOf,
+  type FieldName,
   type FieldValues,
   isEmptyValue,
   type RecordDefinition,
@@ -49,7 +50,7 @@ export function useChangeMany<T extends object>(
   /** Who stores one of them: without it, nothing is changed. */
   record: RecordDefinition<T, unknown> | undefined,
   chosen: ListSelection<T>,
-  fields: readonly AskField[] | undefined,
+  fields: readonly AskField<FieldName<T>>[] | undefined,
 ): { dock: readonly DockAction[]; window: ReactNode } {
   const [open, setOpen] = useState(false);
   if (fields === undefined || fields.length === 0 || record?.save === undefined)

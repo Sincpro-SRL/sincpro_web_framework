@@ -1,10 +1,16 @@
 import type { Operation } from "@sincpro/client-framework";
-import type { CommandOfRecord, Gesture, Rehearsal } from "@sincpro/client-framework/records";
+import type {
+  CommandInput,
+  CommandOfRecord,
+  Gesture,
+  Rehearsal,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Filter } from "@sincpro/criteria";
 import type { ActionDialog } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import type {
   AnswersOf,
   AskField,
+  AskOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -14,11 +20,17 @@ import type { ReactNode } from "react";
  *  Never its name: one misspelled would compile. */
 export type ActionCommand = CommandOfRecord | { readonly operation: Operation };
 
+/** What a command says it takes, whoever calls it. */
+type TakenBy<Command> = Command extends { readonly operation: infer Called }
+  ? CommandInput<Called>
+  : CommandInput<Command>;
+
 /** What an `<Action>` takes: its words and look, when it is offered, and what it runs. */
 export type ActionProps<
   Subject = AnyRecord,
   Answer = unknown,
   Fields extends readonly AskField[] = readonly AskField[],
+  Command extends ActionCommand = ActionCommand,
 > = {
   /** Unique in its scope — two with the same id is an error, never a silent overwrite. */
   id: string;
@@ -70,14 +82,14 @@ export type ActionProps<
    *     command={paymentsClient.due.charge}
    *     command={dues.commands.remind}            // in CollectionList.SelectionActions
    */
-  command?: ActionCommand | undefined;
+  command?: Command | undefined;
   /** What the command is asked with beside what was asked. */
   body?: ((subject: Subject) => AnyRecord) | undefined;
   /** The command destroys: its dry run is asked first and shown. */
   destructive?: boolean | undefined;
   /** The fields it asks for before it runs, read as the record's fields of that name.
-   *  What `run` receives is typed by them (`AnswersOf`). */
-  ask?: Fields | undefined;
+   *  What `run` receives is typed by them (`AnswersOf`); of a `command`, each is one it takes. */
+  ask?: (Fields & readonly AskOf<TakenBy<Command>>[]) | undefined;
   /** What its window says over the default (the label without «…»). */
   dialog?: ActionDialog | undefined;
   /** What only this screen does next — a download, a toast. What it changed, every reading

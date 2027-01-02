@@ -13,7 +13,7 @@ import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { Tag } from "@sincpro/web-ui";
 
 /** What a `<NextStageTag>` takes: the record, what it is one of, and how its stages are read. */
-export type NextStageTagProps<T extends object> = StagesProps & {
+export type NextStageTagProps<T extends object> = StagesProps<T> & {
   /** What it is one of — a collection, a record, an entity —: its structure, and how it looks. */
   of: {
     readonly key: string;
@@ -42,7 +42,7 @@ export function NextStageTag<T extends object>({
 }: NextStageTagProps<T>) {
   const { metas, locale } = useGlobalContext();
   const meta = knownModelOf(metas, of);
-  const way = wayOf("NextStageTag", { ...of, look: lookOf(of) }, meta, asked);
+  const way = wayOf("NextStageTag", { ...of, look: lookOf(of) }, meta, asked as StagesProps);
   const [next] =
     way === undefined ? [] : stagesAhead(meta, record, way.field, { ...way.path, locale });
   if (next === undefined || next.needs.length === 0) return null;

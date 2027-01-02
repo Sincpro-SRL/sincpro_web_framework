@@ -5,7 +5,7 @@ import {
   readField,
   type RecordReading,
 } from "@sincpro/client-framework/react";
-import type { FieldName } from "@sincpro/client-framework/records";
+import type { FieldName, LineOf } from "@sincpro/client-framework/records";
 import { fieldKindOf, relationFieldOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
@@ -35,12 +35,13 @@ import type { ReactNode } from "react";
 
 /**
  * What a `<RecordField>` takes: the record, the field by its name, and what replaces a default.
+ * What it says of the records a field holds (`lines`, `list`) names the fields of one of them.
  */
-export type RecordFieldProps<T extends object> = {
+export type RecordFieldProps<T extends object, Name extends FieldName<T> = FieldName<T>> = {
   /** The record on screen, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** The field, or a part of an embedded value by its path: `receipt.number`. */
-  name: FieldName<T>;
+  name: Name;
   /** The control, the screen's way, in place of the one the structure asks for. */
   as?: (control: FieldControl) => ReactNode;
   /**
@@ -54,10 +55,10 @@ export type RecordFieldProps<T extends object> = {
   bare?: boolean;
   /** Lines (a one2many that the record holds and saves), the screen's way: where a line is written,
    *  which columns, a cell or a control of its own, columns that are not fields, the dialog. */
-  lines?: LinesLook;
+  lines?: LinesLook<LineOf<T, Name>>;
   /** A one2many of records somewhere else, the screen's way: anything `CollectionList` takes — its
    *  cells, row actions, commands, faces of its own. What it passes wins over the defaults. */
-  list?: RelatedListLook<AnyRecord>;
+  list?: RelatedListLook<LineOf<T, Name>>;
   /** A file, or several, the screen's way: whether the camera or the microphone is offered beside
    *  the file dialog, what the dialog offers first; and of several, whether they are a grid of
    *  pictures or a list. */
@@ -110,7 +111,7 @@ const sentApartOf = (
  *     <RecordField record={pago} name="recibo.numero" />
  *     <RecordField record={visit} name="note" file={{ microphone: true, accept: "audio/*" }} />
  */
-export function RecordField<T extends object>({
+export function RecordField<T extends object, Name extends FieldName<T>>({
   record: given,
   name,
   as,
@@ -119,7 +120,7 @@ export function RecordField<T extends object>({
   lines,
   list,
   file,
-}: RecordFieldProps<T>) {
+}: RecordFieldProps<T, Name>) {
   const record = given as RecordReading<AnyRecord>;
   const { meta } = record;
   const pointed = useTarget(relationFieldOf(meta, name)?.target);
@@ -133,7 +134,14 @@ export function RecordField<T extends object>({
   const model = fieldKindOf(meta, name, target);
   switch (model.kind) {
     case "lines":
-      return <LinesField {...field} record={record} model={model.field} look={lines} />;
+      return (
+        <LinesField
+          {...field}
+          record={record}
+          model={model.field}
+          look={lines as LinesLook | undefined}
+        />
+      );
     case "related":
       // Their own list, filtered to this record by whoever has them — never the page the
       // record happened to bring — and a row opens its record.
@@ -143,7 +151,7 @@ export function RecordField<T extends object>({
             record={record}
             name={name}
             from={model.target as ChosenFrom<AnyRecord>}
-            {...list}
+            {...(list as RelatedListLook<AnyRecord> | undefined)}
           />
         </FieldBlock>
       );

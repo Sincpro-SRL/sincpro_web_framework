@@ -6,7 +6,17 @@ export {
 export { useChangeMany } from "@sincpro/web-framework/domains/collections/components/changeMany";
 export { CollectionList } from "@sincpro/web-framework/domains/collections/components/CollectionList";
 export type { ListColumnProps } from "@sincpro/web-framework/domains/collections/components/collectionList/contributions";
-export type { ListMetricProps } from "@sincpro/web-framework/domains/collections/components/collectionList/figures";
+export type {
+  ListCalendarProps,
+  ListGanttProps,
+  ListMapProps,
+  ListPlanProps,
+  ListTimelineProps,
+} from "@sincpro/web-framework/domains/collections/components/collectionList/faces";
+export type {
+  ListMetricProps,
+  ListStagesProps,
+} from "@sincpro/web-framework/domains/collections/components/collectionList/figures";
 export type {
   CollectionCalendar,
   CollectionCompare,

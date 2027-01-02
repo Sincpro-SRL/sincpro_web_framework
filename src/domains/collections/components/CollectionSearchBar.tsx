@@ -1,7 +1,12 @@
 "use client";
 
 import type { Collection, Groups } from "@sincpro/client-framework/react";
-import type { NamedFilter, SavedFilter, SavedLook } from "@sincpro/client-framework/records";
+import type {
+  FieldName,
+  NamedFilter,
+  SavedFilter,
+  SavedLook,
+} from "@sincpro/client-framework/records";
 import {
   filterInInstants,
   filterInWallTime,
@@ -94,10 +99,10 @@ export type CollectionSearchBarProps<T extends object> = {
   groups?: Groups<T>;
   /** The fields «Group by» offers, in this order — among those the model lets split the set.
    *  Without it, every one it does. */
-  groupable?: readonly string[];
+  groupable?: readonly FieldName<T>[];
   /** The fields a typed text is offered to be looked up in, in order. Without it, the ones the
    *  structure's search template names, else its display (`facetsOf`). */
-  facets?: readonly string[];
+  facets?: readonly FieldName<T>[];
   /** A text to start on, put as the literal search chip — what was typed in a picker whose
    *  «Buscar más…» opened this list. */
   seed?: string;

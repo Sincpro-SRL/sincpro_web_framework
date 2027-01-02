@@ -26,6 +26,7 @@ export {
   type AskField,
   type AskForm,
   askFormOf,
+  type AskOf,
   type Described,
   unansweredOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";

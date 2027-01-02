@@ -28,7 +28,7 @@ export const hitoMeta = defineMeta({
     orden: field.integer({ label: "Orden", widget: "handle" }),
     version: field.integer({ label: "Versión", readonly: true }),
   },
-  defaultOrder: "orden,anio",
+  defaultOrder: ["orden", "anio"],
 });
 
 export const hitos = restEntity<Hito>("historia:hito", {

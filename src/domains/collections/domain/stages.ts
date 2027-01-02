@@ -1,15 +1,15 @@
 import type { SummaryFields } from "@sincpro/client-framework";
-import type { StagesAsked } from "@sincpro/client-framework/records";
+import type { FieldName, StagesAsked } from "@sincpro/client-framework/records";
 import { summaryFieldsOf } from "@sincpro/client-framework/records";
-import type { Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { Tone } from "@sincpro/web-ui";
 
 /** Which way is drawn, when it is not the one their look declares. */
-export type StagesProps = {
+export type StagesProps<T extends object = AnyRecord> = {
   /** The field that says where a record stands. Without it, its state
    *  (`summary.state`, or the structure's `state` / `status`). */
-  field?: string | undefined;
+  field?: FieldName<T> | undefined;
   /** The values that are ways out. Without it, the ones their look declares
    *  (`RecordLook.exits`). */
   exits?: readonly string[] | undefined;

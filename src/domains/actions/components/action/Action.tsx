@@ -1,7 +1,10 @@
 "use client";
 
 import type { AnyRecord } from "@sincpro/criteria";
-import type { ActionProps } from "@sincpro/web-framework/domains/actions/components/action/props";
+import type {
+  ActionCommand,
+  ActionProps,
+} from "@sincpro/web-framework/domains/actions/components/action/props";
 import { useRegisteredAction } from "@sincpro/web-framework/domains/actions/components/action/registered";
 import { ActionScopeContext } from "@sincpro/web-framework/domains/actions/components/action/registry";
 import type { AskField } from "@sincpro/web-framework/domains/actions/components/ask";
@@ -56,7 +59,8 @@ export function Action<
   Subject = AnyRecord,
   Answer = unknown,
   const Fields extends readonly AskField[] = readonly AskField[],
->(props: ActionProps<Subject, Answer, Fields>) {
+  Command extends ActionCommand = ActionCommand,
+>(props: ActionProps<Subject, Answer, Fields, Command>) {
   const scope = useContext(ActionScopeContext);
   if (scope === null)
     throw new Error(

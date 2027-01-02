@@ -2,7 +2,11 @@
 
 import type { Collection } from "@sincpro/client-framework/react";
 import { type ListSelection, useSelection } from "@sincpro/client-framework/react";
-import type { RecordDefinition, Selection } from "@sincpro/client-framework/records";
+import type {
+  FieldName,
+  RecordDefinition,
+  Selection,
+} from "@sincpro/client-framework/records";
 import type { AskField } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   actionsOf,
@@ -45,7 +49,7 @@ export function useListChoosing<T extends object>({
     | ((selection: ListSelection<T>, collection: Collection<T>) => ScreenActions)
     | undefined;
   /** The fields changed on every chosen record. */
-  changeMany: readonly AskField[] | undefined;
+  changeMany: readonly AskField<FieldName<T>>[] | undefined;
   /** It is open to choose several: what was chosen is answered with it. */
   onChooseMany: ((chosen: Selection<T>) => void) | undefined;
   /** Told what is chosen, by key, each time it changes. */
