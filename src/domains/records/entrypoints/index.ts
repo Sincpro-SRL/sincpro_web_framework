@@ -56,8 +56,5 @@ export {
   type WizardProps,
   type WizardStepProps,
 } from "@sincpro/web-framework/domains/records/components/Wizard";
-export {
-  dirtyOfAggregates,
-  refusalOfAggregates,
-} from "@sincpro/web-framework/domains/records/domain/aggregates";
+export { dirtyOfAggregates } from "@sincpro/web-framework/domains/records/domain/aggregates";
 export { dirtyOf } from "@sincpro/web-framework/domains/records/domain/dirty";

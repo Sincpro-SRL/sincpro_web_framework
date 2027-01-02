@@ -1,7 +1,10 @@
 "use client";
 
-import type { Aggregates } from "@sincpro/client-framework/react";
-import { AggregatesProvider } from "@sincpro/client-framework/react";
+import {
+  type Aggregates,
+  AggregatesProvider,
+  refusalOfAggregates,
+} from "@sincpro/client-framework/react";
 import type { ResourceRef } from "@sincpro/client-framework/records";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import {
@@ -16,10 +19,7 @@ import {
 } from "@sincpro/web-framework/domains/common/entrypoints";
 import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { opensIn } from "@sincpro/web-framework/domains/entities/entrypoints/internal";
-import {
-  dirtyOfAggregates,
-  refusalOfAggregates,
-} from "@sincpro/web-framework/domains/records/entrypoints";
+import { dirtyOfAggregates } from "@sincpro/web-framework/domains/records/entrypoints";
 import { Aggregate } from "@sincpro/web-framework/domains/screens/components/recordScreen/Aggregate";
 import { BlockActions } from "@sincpro/web-framework/domains/screens/components/recordScreen/blocks";
 import {

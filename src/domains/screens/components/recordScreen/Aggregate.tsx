@@ -42,8 +42,6 @@ import {
   useState,
 } from "react";
 
-/** The words, the state and the ways in of a record that is not the screen's: what the screen's
- *  own says in its heading. The screen's own entity is the screen's record: nothing read again. */
 /** What a `<RecordScreen.Aggregate>` takes: which record it is, and how its block is headed. */
 export type RecordAggregateProps<T extends object> = BlockRecord<T> & {
   /** What heads its block. Without it, its model's name. */
@@ -145,6 +143,8 @@ function AggregateFrame({
   );
 }
 
+/** The screen's own record as one of its blocks: nothing is read again, and its name and its state
+ *  are already in the screen's heading. */
 function OwnAggregate<T extends object>({
   title,
   hint,

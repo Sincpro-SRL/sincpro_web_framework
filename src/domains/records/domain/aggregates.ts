@@ -1,12 +1,8 @@
-import type { Aggregates, RecordReading } from "@sincpro/client-framework/react";
 import {
-  fieldErrorsOf,
-  nameHeldBy,
-  placeLabelOf,
-  placeLabelsOf,
-  refusalOf,
-} from "@sincpro/client-framework/records";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
+  aggregateNameOf,
+  type Aggregates,
+  missingOfAggregates,
+} from "@sincpro/client-framework/react";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { handInTyped } from "@sincpro/web-framework/domains/records/domain/handIn";
 import type { DirtyState } from "@sincpro/web-ui";
@@ -14,20 +10,17 @@ import type { DirtyState } from "@sincpro/web-ui";
 /**
  * The «save / discard» of several aggregates, for `<Record dirty={…}>` or a bar of the
  * application's: `dirtyOf` for all of them. It says which ones it stores when they are more than
- * one, and while a required field is empty, which one and whose.
+ * one, and while a required field is empty, which one and whose. What the last save left undone is
+ * the client's `refusalOfAggregates`.
  *
  *     <Record identity={{ title: "Sale 42" }} dirty={dirtyOfAggregates(aggregates)}
  *       error={refusalOfAggregates(aggregates)}>
  */
 export function dirtyOfAggregates(aggregates: Aggregates): DirtyState | undefined {
-  const { pending, missing, changes } = aggregates;
+  const { pending, changes } = aggregates;
   if (pending.length === 0) return undefined;
   const copy = frameworkCopy().record;
-  const isSeveral = pending.length > 1;
-  const lacking = missing.flatMap(({ reading, fields }) => {
-    const labels = placeLabelsOf(reading.meta, fields, reading.edit.values, reading.locale);
-    return isSeveral ? labels.map((one) => `${one} (${aggregateName(reading)})`) : labels;
-  });
+  const missing = missingOfAggregates(aggregates);
   return {
     onSave: () => {
       handInTyped();
@@ -36,48 +29,7 @@ export function dirtyOfAggregates(aggregates: Aggregates): DirtyState | undefine
     onDiscard: aggregates.discard,
     saving: aggregates.saving,
     changes: changes === 0 ? undefined : changes,
-    detail: isSeveral ? copy.savesTogether(pending.map(aggregateName)) : undefined,
-    blocked: lacking.length === 0 ? undefined : copy.missing(lacking),
+    detail: pending.length > 1 ? copy.savesTogether(pending.map(aggregateNameOf)) : undefined,
+    blocked: missing.length === 0 ? undefined : copy.missing(missing),
   };
-}
-
-/**
- * What the last save of several left undone, in a sentence: which one was refused and why, and
- * which ones were stored before it — or, stored by one use case, that none was. `null` when it left
- * nothing.
- */
-export function refusalOfAggregates({ outcome, pending }: Aggregates): string | null {
-  if (outcome === null || outcome.isComplete) return null;
-  const { refused, saved } = outcome;
-  const copy = frameworkCopy().record;
-  const said = (names: readonly RecordReading<AnyRecord>[], reason: string) =>
-    `${copy.refusedTogether(names.map(aggregateName), saved.map(aggregateName))} ${reason}`.trim();
-  if (refused === null)
-    return pending.length === 0
-      ? null
-      : said(pending, outcome.failure == null ? "" : refusalOf(outcome.failure));
-  const { conflict, failure, missing } = refused.edit;
-  // An empty required field is said beside the save, which waits for it.
-  if (missing.length > 0) return null;
-  return said([refused], conflict ? copy.conflict : failure == null ? "" : reasonOf(refused));
-}
-
-/** Why one was refused: what the server said of its fields, which is what to correct — and nothing
- *  once they were written again —, or of the whole. */
-function reasonOf({ edit, meta, locale }: RecordReading<AnyRecord>): string {
-  if (Object.keys(fieldErrorsOf(edit.failure)).length === 0) return refusalOf(edit.failure);
-  return Object.entries(edit.errors)
-    .map(([place, message]) => {
-      const label = placeLabelOf(meta, place, edit.values, locale);
-      return label === undefined ? message : `${label}: ${message}`;
-    })
-    .join(" ");
-}
-
-/** An aggregate in a sentence about several: «Invoice F-118», or «Invoice» while it is new. */
-function aggregateName({ meta, record, isNew, locale }: RecordReading<AnyRecord>): string {
-  const model = nameOf(meta, locale);
-  const name = isNew || record === null ? "" : (nameHeldBy(meta, record, locale) ?? "");
-  if (name === "") return model;
-  return name.toLowerCase().startsWith(model.toLowerCase()) ? name : `${model} ${name}`;
 }

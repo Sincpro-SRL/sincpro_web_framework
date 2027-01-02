@@ -1,96 +1,52 @@
 # Several aggregates in one screen
 
 A sale, its invoice and its deliveries are three records of three owners, and a person follows them as
-one thing. `useAggregates` says which ones they are and governs them together; `AggregatesProvider`
-shares them, so that any section asks for its own; `AggregatesScreen` is the screen already made. The
-invoice's section is written once, and drawn on the invoice's record, on the sale's follow-up and on a
-page of the portal.
+one thing. What governs them — which one is read off another, what is unsaved in any, one save for
+all — is client-framework's `useAggregates`, the same in a browser and on a phone:
+[Several records, one save](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/aggregates.md).
+Here is what draws them: `AggregatesScreen`, the screen already made, and the block of one record that
+any screen takes. The invoice's section is written once, and drawn on the invoice's record, on the
+sale's follow-up and on a page of the portal.
 
 ## The problem
 
-A record screen is about ONE record: its title, its save and what it waits for are that record's.
-Whatever else is drawn on it is a guest, which is edited and saved apart. That is right for an invoice
-that shows its customer. It is not right for the screen that follows a sale: the sale, the invoice and
-the deliveries move by turns, and none is the owner of the others.
+A record screen is about ONE record: its title, its bar and its actions are that record's. Whatever
+else is drawn on it is a guest. That is right for an invoice that shows its customer. It is not right
+for the screen that follows a sale, where the sale, the invoice and the deliveries move by turns and
+none is the owner of the others.
 
-Written by hand with one hook per record, each of those screens solves the same five things again:
-
-1. The invoice is read off the sale, so it waits for it — and there may be none yet.
-2. Storing the sale changes what the invoice is read off, and what was being typed in the invoice
-   vanishes.
-3. Two «Save» buttons, or one that sends two requests and forgets to say that only the first arrived.
-4. A sale and its invoice created together: the invoice needs a key that does not exist yet.
-5. Leaving with something typed in the second record asks nobody.
+Drawn by hand, each of those screens settles the same things again: the invoice's section is written
+once more and drifts from the invoice's own screen; the actions of three records compete for one bar,
+and nobody can tell whose «Cancel» it is; there are two «Save», or one that does not say what it
+stores; and the tab has no name, because no record gives it one.
 
 ## The engineering concept
 
-- **[Aggregate](https://martinfowler.com/bliki/DDD_Aggregate.html)**: a cluster of objects stored as a
-  unit. It is the boundary of a transaction, so a screen over three of them has three transactions, and
-  says so.
+- **[Composite](https://refactoring.guru/design-patterns/composite)**: one piece and a group of them are
+  treated the same. The block of a record is drawn alone or among others, and does not know which.
 - **[Presentation Model](https://martinfowler.com/eaaDev/PresentationModel.html)**: the state and the
-  behaviour of a screen, apart from what draws it. `useAggregates` is that object for several
-  aggregates; the widgets read it.
-- **Provider and context**, the shape of React Hook Form's
-  [`FormProvider`](https://react-hook-form.com/docs/formprovider): the form is made once, and any field
-  under it finds it.
-
-It is deliberately not a [Unit of Work](https://martinfowler.com/eaaCatalog/unitOfWork.html): a browser
-cannot undo what a server stored. All or nothing is a rule of the business, and rules live in the
-backend — see [All or nothing](#all-or-nothing).
+  behaviour of a screen are apart from what draws it. `useAggregates` is that object; the widgets here
+  read it.
 
 ## How the industry solves it, and the alternatives
 
-| Approach                                           | How                                                   | Trade-off                                                                                                    |
-| -------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| One model per form (Odoo)                          | The invoice's fields are `related` fields of the sale | One save for free; the sale's model grows with every screen, and the invoice is written past its own rules   |
-| One form over a composite answer                   | An endpoint per screen returns and takes everything   | One request; each screen is an endpoint, and its write repeats the rules of three contexts                   |
-| One hook per record, by hand                       | `useRecord` three times                               | Nothing to learn; the five things above, in every screen                                                     |
-| Sincpro: each aggregate its own, governed together | `useAggregates({ sale: …, invoice: … })`              | Each one is read, validated and stored by its own operations; a screen says what was stored and what was not |
-
-Three shapes of the hook itself were weighed:
-
-| Shape                                                 | Why, or why not                                                                                       |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Readings made outside: `useAggregates(sale, invoice)` | The invoice's `useRecord` runs before anybody can hold it while the sale is being stored              |
-| A builder: `aggregates().with("sale", …).with(…)`     | Order is explicit and typed; a chain is made again on every render, and reads unlike every other hook |
-| **An object of declarations** (chosen)                | Names, types and order in one literal; each declaration reads the ones before it, already typed       |
+| Approach                                                        | How                                             | Trade-off                                                                                                 |
+| --------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| A screen per record, joined by links (Odoo's smart buttons)     | The invoice opens from a button of the sale     | Nothing to write; following one sale is going back and forth, and each is stored on its own               |
+| A screen written for the three                                  | Its sections are its own                        | It fits the case; the invoice is drawn again, and is not the one its own screen draws                     |
+| Sincpro: a section per record, and a screen that takes them all | `RecordScreen.Aggregate`, in any of the screens | Written once; the section may not assume which screen is around it, and asks for its record by what it is |
 
 ## How Sincpro does it, and why
 
-- **Each one is declared by its name.** Everything is inferred from its record:
-  `records.invoice.record?.total` is typed, and a field that does not exist does not compile.
-- **Which one it is may be read off the ones before it.** `opened` as a function receives them; one
-  still on its way is waited for, and two that hang off the same sale are asked for at once.
-- **None is a state of its own.** `null`, `undefined` or an empty key is `absent`: never the form of a
-  new record nobody asked for. A new one is said: `{ new: {} }`, with what it starts with.
-- **What is being typed is never taken away.** Whatever the sale answers after it is stored, the invoice
-  being typed into stays until it is saved or discarded. Only another sale opened starts them over.
-- **One save, in the order they are written.** It stops at the first one refused. What was stored is
-  stored: pressed again, only the rest travels. `outcome` says which ones, and the bar writes it.
-- **A new one is stored after the ones it points at.** `foreignKeys` says what it takes from them; until
-  then nobody is asked for that field, and a save that waits for it says so of the sale, not of a key.
 - **The sections do not know where they are.** `RecordScreen.Aggregate` is the same block on a record's
   screen, here and in a page: each is about its record, never about the screen.
 - **One place for the workflow.** The actions of every aggregate are in the dock, with one call to action,
-  each saying whose it is, in the order their sections are written. With no dock around — a page of the application's —, each block draws its own.
-
-```mermaid
-sequenceDiagram
-  actor Person
-  participant Screen as useAggregates
-  participant Sales as sales
-  participant Billing as billing
-  Person->>Screen: save()
-  Screen->>Screen: a required field is empty? nothing travels
-  Screen->>Sales: Edit(sale)
-  Sales-->>Screen: stored, with its key
-  Screen->>Billing: Edit(invoice, sale_id)
-  Billing-->>Screen: refused: the tax number has letters
-  Screen-->>Person: Saved: Sale 42. Not saved: Invoice 118. Tax number: digits only.
-  Person->>Screen: corrects it, save()
-  Screen->>Billing: Edit(invoice)
-  Billing-->>Screen: stored
-```
+  each saying whose it is, in the order their sections are written. With no dock around — a page of the
+  application's —, each block draws its own.
+- **One bar for the save.** It says which ones it stores when they are more than one, what it waits for
+  and whose it is, and, when one is refused, which were stored before it and why that one was not.
+- **The screen is told its name.** None of its records is its owner, so `title` is the screen's to say. In
+  a view of the workspace it names the tab, and leaving with something unsaved in any of them asks.
 
 ### Which screen is it?
 
@@ -101,30 +57,27 @@ sequenceDiagram
 | Moves one process forward, and the server says which step follows | [`InteractionScreen`](interactions.md)                     |
 | Reads what they add up to, among thousands                        | [A list](collections.md) over a read model of the backend  |
 
-### All or nothing
-
-When both or neither must be stored, it is ONE Command of the backend, in one transaction. The screen
-does not change: `store` is what the same save calls.
+### The screen
 
 ```tsx
-const aggregates = useAggregates(
-  {
+function SaleFollowUp({ id }: { id: string }) {
+  const aggregates = useAggregates({
     sale: { record: saleEntity.record, opened: id },
     invoice: {
       record: invoiceEntity.record,
       opened: ({ sale }) => sale.record?.invoice_id,
     },
-  },
-  {
-    store: ({ sale, invoice }) =>
-      salesBoundedContext.execute(
-        new CommandCorrectSale(sale.id, sale.edit.values, invoice.edit.values),
-      ),
-  },
-);
+  });
+  const { sale } = aggregates.records;
+  return (
+    <AggregatesScreen aggregates={aggregates} title={sale.record?.number}>
+      <AggregatesScreen.Aggregate entity={saleEntity} />
+      <AggregatesScreen.Aggregate entity={invoiceEntity} absent="Not invoiced yet" />
+      <DeliverySections />
+    </AggregatesScreen>
+  );
+}
 ```
-
-Refused, it throws: nothing was stored, nothing typed is lost, and the bar says why.
 
 ### N of one
 
@@ -149,8 +102,8 @@ A list that may be long is a list: `CollectionList embedded`, with its pages.
 
 ## Executable example
 
-The invoice is read off the sale. A section finds its own aggregate and says how it stands; nobody handed
-it down, and nobody asked for an invoice before knowing which one:
+A page of the application's own, with its bar: the invoice's section finds its aggregate, and the bar is
+there only while something is unsaved.
 
 ```tsx runnable
 import assert from "node:assert/strict";
@@ -203,19 +156,6 @@ function SaleFollowUp({ id }: { id: string | null }) {
 assert.equal(renderToString(<SaleFollowUp id="S-42" />), "<p>Reading the invoice…</p>");
 // There is none: it says so, and no form of a new one is drawn.
 assert.equal(renderToString(<SaleFollowUp id={null} />), "<p>Not invoiced yet</p>");
-
-// Reading one that is written after it is a mistake of the declaration, said at once.
-function Backwards() {
-  useAggregates({
-    invoice: { record: invoice, opened: ({ sale }) => sale.record?.invoice_id },
-    sale: { record: sale, opened: "S-42" },
-  });
-  return null;
-}
-assert.throws(
-  () => renderToString(<Backwards />),
-  /"invoice" reads "sale", which is not written before it/,
-);
 ```
 
 What takes a browser — one save for all, one refused and resumed, both created, the same section in three
@@ -223,43 +163,17 @@ screens, all or nothing — is story 131.
 
 ## Reference
 
-### `useAggregates(declarations, options?)`
-
-| Declaration   | What it is                                                                                                                                       |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `record`      | Who answers for it: `defineRecord(…)`, or an entity's `record`                                                                                   |
-| `opened`      | Its key, a new one (`{ new: {} }`) or none (`null`); or a function of the aggregates written before it. Reading one written after it is an error |
-| `foreignKeys` | What a new one takes from the ones before it when it is stored                                                                                   |
-
-| Option    | What it does                                                                                                                      |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `onSaved` | Everything was stored: each one with its key, the ones just created too. Never told of a sale that is no longer the one on screen |
-| `store`   | Stores them all with one use case, in place of one save each                                                                      |
-
-The names are the same on every render: one that may not be there is said by its `opened`, `null`.
-
-| Answer                         | What it is                                                                                                                                                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `records`                      | Each one by its name: what `useRecord` answers, or `status: "absent"`                                                                                                          |
-| `unsaved`, `changes`, `saving` | Of all of them                                                                                                                                                                 |
-| `pending`                      | What a save stores now, in its order                                                                                                                                           |
-| `missing`                      | The required fields left empty, by aggregate: while there are any, nothing travels                                                                                             |
-| `save()`                       | Stores what is unsaved, and resolves with the `outcome`. Pressed twice, it is the same save                                                                                    |
-| `outcome`                      | The last save: `isComplete`, the ones `saved`, the one `refused` — its reason in its own `edit` — and the `failure` of `store`. `null` once discarded or another one is opened |
-| `discard()`, `reload()`        | Of all of them                                                                                                                                                                 |
-
-### Around it
-
 | Piece                                                                 | What it does                                                                                                                                                |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AggregatesProvider aggregates`                                       | Shares them. It draws nothing                                                                                                                               |
-| `useAggregate(record, name?)`                                         | One of them, from any section. Two of one record are told apart by the name they were declared with                                                         |
-| `useAggregatesContext()`                                              | What governs them: for a save button of the application's                                                                                                   |
-| `useJoinedAggregate(reading)`                                         | A record a block reads by itself enters the save while the block is on screen. `RecordScreen.Aggregate` does it                                             |
-| `useScreenRecord(entity)`                                             | Inside a `RecordScreen.Aggregate`, its record: always read                                                                                                  |
-| `dirtyOfAggregates(aggregates)`                                       | «Save / Discard» for web-ui's `<Record dirty>` or a bar of the application's: which ones it stores, and what it waits for                                   |
-| `refusalOfAggregates(aggregates)`                                     | What the last save left undone, in a sentence                                                                                                               |
 | `AggregatesScreen aggregates title subtitle tag moment actions links` | The screen: without children, one block per aggregate; with them, what the paper holds. Its parts are the ones of `RecordScreen` that need no single record |
+| `RecordScreen.Aggregate entity id name`                               | The block of one record, in any screen: its heading, its fields and its actions. Among the aggregates of a screen it needs no `id`                          |
+| `useScreenRecord(entity)`                                             | Inside that block, its record: always read                                                                                                                  |
+| `dirtyOfAggregates(aggregates)`                                       | «Save / Discard» for web-ui's `<Record dirty>` or a bar of the application's: which ones it stores, and what it waits for                                   |
+
+`useAggregates`, `AggregatesProvider`, `useAggregate`, `useJoinedAggregate` and the sentence of what a save
+left undone, `refusalOfAggregates`, are client-framework's, and are imported from here too. Their
+reference is in
+[its page](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/aggregates.md#reference).
 
 `AggregatesScreen.Actions` belongs to an aggregate, inside its `AggregatesScreen.Aggregate`. What is
 about several of them — one Command over all — is the screen's `actions`.
@@ -269,11 +183,7 @@ Outside one it is the same screen, with no crumbs.
 
 ## What it does not do
 
-- **It does not undo.** One stored before another was refused stays stored, and the screen says so. All
-  or nothing is `store`, over one Command of the backend.
-- **It does not create N new children.** One new record is declared; a list of new lines is the lines of
-  its parent ([records](records.md)), stored with it.
-- **It does not read on the server.** `useRecord` takes a server's reading (`initial`); the set does not
-  yet, and reads in the browser.
-- **It does not keep a draft of the set.** Each record that keeps drafts keeps its own.
 - **A folded section does not unfold by itself** when what it holds is refused: the bar names it.
+- **It does not undo what was stored**, and it reads in the browser, not on the server: see what
+  [client-framework's page](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/aggregates.md#what-it-does-not-do)
+  says of it.

@@ -58,8 +58,6 @@ export type FrameworkCopy = ClientCopy & {
   record: {
     /** A draft this caller kept is back on screen. */
     restored: string;
-    /** Someone saved it after it was read: nothing was overwritten. */
-    conflict: string;
     reload: string;
     keep: string;
     loading: string;
@@ -105,8 +103,6 @@ export type FrameworkCopy = ClientCopy & {
     discardAggregate: string;
     /** Several records saved together: which ones a save stores, by their names. */
     savesTogether: (names: readonly string[]) => string;
-    /** What a save left undone, and the ones stored before it. */
-    refusedTogether: (refused: readonly string[], saved: readonly string[]) => string;
   };
   picker: {
     /** The button beside a many2one that opens the chooser over the whole set. */
@@ -313,8 +309,6 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   record: {
     ...ENGLISH_CLIENT_COPY.record,
     restored: "A draft you kept is back. Save it or discard it.",
-    conflict:
-      "Someone saved this record after you opened it. Nothing was overwritten: read it again.",
     reload: "Read it again",
     keep: "Keep draft",
     loading: "Loading the record",
@@ -343,8 +337,6 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     saveAggregate: "Save",
     discardAggregate: "Discard",
     savesTogether: (names) => `Saves ${names.join(", ")}.`,
-    refusedTogether: (refused, saved) =>
-      `${saved.length === 0 ? "" : `Saved: ${saved.join(", ")}. `}Not saved: ${refused.join(", ")}.`,
   },
   picker: {
     browse: "Search all",
@@ -450,8 +442,6 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
   record: {
     ...SPANISH_CLIENT_COPY.record,
     restored: "Volvió un borrador que guardaste. Guardalo o descartalo.",
-    conflict:
-      "Alguien guardó este registro después de que lo abriste. No se pisó nada: volvé a leerlo.",
     reload: "Volver a leer",
     keep: "Guardar borrador",
     loading: "Cargando el registro",
@@ -481,8 +471,6 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     saveAggregate: "Guardar",
     discardAggregate: "Descartar",
     savesTogether: (names) => `Se guarda ${names.join(", ")}.`,
-    refusedTogether: (refused, saved) =>
-      `${saved.length === 0 ? "" : `Se guardó: ${saved.join(", ")}. `}No se guardó: ${refused.join(", ")}.`,
   },
   picker: {
     browse: "Buscar en todos",
@@ -625,9 +613,8 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
   },
   record: {
     ...SPANISH_FRAMEWORK_COPY.record,
+    ...SPANISH_CLIENT_COPY_TU.record,
     restored: "Volvió un borrador que guardaste. Guárdalo o descártalo.",
-    conflict:
-      "Alguien guardó este registro después de que lo abriste. No se pisó nada: vuelve a leerlo.",
   },
   batch: {
     ...SPANISH_FRAMEWORK_COPY.batch,
