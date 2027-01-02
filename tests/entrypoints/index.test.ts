@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
+import * as client from "@sincpro/client-framework";
 import * as react from "@sincpro/client-framework/react";
-import * as records from "@sincpro/client-framework/records";
 import * as entry from "@sincpro/web-framework";
 import { test } from "vitest";
 
@@ -27,7 +27,8 @@ test("a record, a list and the hooks over them are offered here too, and are the
   // One module instance: a context of one copy is not seen by the hooks of another.
   assert.equal(entry.useRecord, react.useRecord);
   assert.equal(entry.GlobalContext, react.GlobalContext);
-  assert.equal(entry.textOf, records.textOf);
+  assert.equal(entry.textOf, client.textOf);
+  assert.equal(entry.defineEntity, client.defineEntity);
 });
 
 test("what an application runs is @sincpro/client-framework's, never re-exported here", () => {

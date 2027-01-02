@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReadyRecord, RecordReading } from "@sincpro/client-framework/react";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import type { ReadyRecord } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -20,14 +21,14 @@ function noticesOf(
   putRestoredAway: () => void,
 ): ReactNode[] {
   const copy = frameworkCopy().record;
-  const { conflict, restored } = reading.edit;
+  const { conflict, restored, takeTheirs } = reading.edit;
   return [
     conflict ? (
       <Record.Notice
         key="conflict"
         tone="bad"
         action={
-          <Button size="sm" role="secondary" onClick={reading.reload}>
+          <Button size="sm" role="secondary" onClick={takeTheirs}>
             {copy.reload}
           </Button>
         }

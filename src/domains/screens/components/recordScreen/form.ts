@@ -1,10 +1,6 @@
-import type { ReadyRecord } from "@sincpro/client-framework/react";
-import {
-  fieldAliasesOf,
-  type FieldName,
-  formOf,
-  summaryFieldsOf,
-} from "@sincpro/client-framework/records";
+import { fieldAliasesOf, type FieldName } from "@sincpro/client-framework/fields";
+import { formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
+import type { ReadyRecord } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { isPageOf } from "@sincpro/web-framework/domains/screens/components/recordScreen/pages";

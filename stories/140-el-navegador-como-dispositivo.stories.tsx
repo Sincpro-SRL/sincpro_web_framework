@@ -1,13 +1,11 @@
+import { BoundedContext, Command, servicesWith } from "@sincpro/client-framework";
 import {
-  BoundedContext,
-  Command,
   Connectivity,
   type FileSharing,
   type Preference,
   Preferences,
-  servicesWith,
   type UserNotifier,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/device";
 import {
   browserDownloads,
   browserNetwork,

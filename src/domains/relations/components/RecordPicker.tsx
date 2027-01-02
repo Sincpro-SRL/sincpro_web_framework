@@ -1,23 +1,15 @@
 "use client";
 
-import type { MetaOf } from "@sincpro/client-framework";
-import {
-  excluding,
-  useCollection,
-  useDefinition,
-  useGlobalContext,
-  useLatest,
-  useLookup,
-} from "@sincpro/client-framework/react";
-import {
-  type Asking,
-  askingOf,
-  type CollectionDefinition,
-  type FieldName,
-  knownModelOf,
-  type RecordDefinition,
-  recordKeyOf,
-} from "@sincpro/client-framework/records";
+import type {
+  Asking,
+  CollectionDefinition,
+  MetaOf,
+  RecordDefinition,
+} from "@sincpro/client-framework";
+import { askingOf } from "@sincpro/client-framework/collections";
+import { type FieldName, knownModelOf, recordKeyOf } from "@sincpro/client-framework/fields";
+import { useCollection, useGlobalContext, useLookup } from "@sincpro/client-framework/react";
+import { excluding, useDefinition, useLatest } from "@sincpro/client-framework/screens";
 import { type Criteria, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf, type RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
@@ -293,7 +285,7 @@ export function RecordPicker<T extends object, MayBeEmpty extends boolean = fals
       // Typed text is the literal search; the options are its answer, drawn whole.
       onSearch={lookup.searchable ? lookup.search : undefined}
       // «Loading» only before there is anything: refining keeps the ten on screen.
-      loading={lookup.loading && lookup.options.length === 0}
+      loading={lookup.status === "loading" && lookup.options.length === 0}
       // No «load more»: ten, and past them the literal search or the chooser.
       clearable={clearable === true && disabled !== true}
       onOpen={opens === undefined || !value ? undefined : opens}

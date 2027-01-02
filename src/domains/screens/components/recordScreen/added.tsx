@@ -1,13 +1,13 @@
 "use client";
 
-import { reportError } from "@sincpro/client-framework";
-import { useAdded } from "@sincpro/client-framework/react";
+import type { Entity } from "@sincpro/client-framework";
 import {
-  type Entity,
   type ExtensionPoint,
   extensionPoint,
   type Piece,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/composition";
+import { reportError } from "@sincpro/client-framework/observability";
+import { useAdded } from "@sincpro/client-framework/screens";
 import { filled, Isolated } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { RecordAddition } from "@sincpro/web-framework/domains/screens/components/recordScreen/addition";
 import type { RelatedLink } from "@sincpro/web-framework/domains/screens/components/recordScreen/links";

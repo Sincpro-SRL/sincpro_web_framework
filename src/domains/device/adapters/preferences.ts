@@ -1,8 +1,5 @@
-import {
-  type KeptPreferences,
-  logger,
-  type PreferenceStore,
-} from "@sincpro/client-framework";
+import type { KeptPreferences, PreferenceStore } from "@sincpro/client-framework/device";
+import { logger } from "@sincpro/client-framework/observability";
 
 /**
  * What a person chose, kept in this browser under whose it is: two people who share a computer

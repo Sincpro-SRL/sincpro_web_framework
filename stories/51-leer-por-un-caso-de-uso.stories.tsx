@@ -131,11 +131,11 @@ function Cuenta({ app }: { app: ReturnType<typeof asociacion> }) {
         ))}
       </div>
       <p aria-label="Saldo" className="text-meta">
-        {saldo.status === "ready" && saldo.response !== undefined
-          ? `${saldo.response.member}: ${saldo.response.balance}`
+        {saldo.status === "ready" && saldo.answer !== undefined
+          ? `${saldo.answer.member}: ${saldo.answer.balance}`
           : "Leyendo…"}
       </p>
-      <Button size="sm" onClick={() => void pagar.execute(new CommandPagar(quien, "20"))}>
+      <Button size="sm" onClick={() => void pagar.run(new CommandPagar(quien, "20"))}>
         Pagar 20
       </Button>
     </div>
@@ -190,8 +190,8 @@ function CuentaConSesion({ app }: { app: ReturnType<typeof asociacion> }) {
         Entrar como Beto
       </Button>
       <p aria-label="Saldo" className="text-meta">
-        {saldo.status === "ready" && saldo.response !== undefined
-          ? `${saldo.response.member}: ${saldo.response.balance}`
+        {saldo.status === "ready" && saldo.answer !== undefined
+          ? `${saldo.answer.member}: ${saldo.answer.balance}`
           : "Leyendo…"}
       </p>
       <p aria-label="Pedidos" className="text-meta">

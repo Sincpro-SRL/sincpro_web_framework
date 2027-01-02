@@ -17,7 +17,7 @@ export type LifecycleDone = RecordMove;
 
 /** What moves the record, as a button starts it: one that is not there is never offered. */
 const startedBy = (move: BoundCommand<null, never> | undefined): ButtonAction<null> => ({
-  busy: move?.busy ?? false,
+  isRunning: move?.isRunning ?? false,
   error: move?.error ?? null,
   rehearsal: move?.rehearsal ?? null,
   run: async () => move?.run(),

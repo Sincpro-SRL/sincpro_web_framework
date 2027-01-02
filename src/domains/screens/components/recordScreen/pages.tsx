@@ -5,7 +5,7 @@ import {
   fieldMetaOf,
   type FieldName,
   holdsFile,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
 import { RecordField } from "@sincpro/web-framework/domains/records/entrypoints";

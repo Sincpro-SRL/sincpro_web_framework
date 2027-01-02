@@ -251,10 +251,10 @@ export const SoloPendientes: Story = {
     return visible ? (
       <BatchProgress
         batch={{
-          running: false,
+          isRunning: false,
           progress: null,
           error: null,
-          result: {
+          answer: {
             done: 1,
             failed: 0,
             skipped: 1,

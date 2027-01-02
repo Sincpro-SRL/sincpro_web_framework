@@ -1,10 +1,9 @@
-import { field } from "@sincpro/client-framework";
+import { defineCollection, field } from "@sincpro/client-framework";
+import { comparisonOf } from "@sincpro/client-framework/collections";
 import { GlobalContext } from "@sincpro/client-framework/react";
-import { defineCollection } from "@sincpro/client-framework/records";
 import type { Meta as ModelMeta } from "@sincpro/criteria";
 import {
   CollectionList,
-  comparisonOf,
   EntityList,
   numberTextOf,
   useCollection,

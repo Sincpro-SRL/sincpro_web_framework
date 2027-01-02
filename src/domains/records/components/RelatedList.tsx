@@ -1,20 +1,22 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { useGlobalContext, useRelated } from "@sincpro/client-framework/react";
-import type { FieldName } from "@sincpro/client-framework/records";
+import type { RecordDefinition } from "@sincpro/client-framework";
 import {
   backReference,
-  canCreate,
   defaultFields,
-  fieldStateOf,
+  type FieldName,
   isKeyValue,
   keyFieldOf,
   knownModelOf,
-  type RecordDefinition,
   recordKeyOf,
   STAMPS,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import {
+  type RecordReading,
+  useGlobalContext,
+  useRelated,
+} from "@sincpro/client-framework/react";
+import { canCreate, fieldStateOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {

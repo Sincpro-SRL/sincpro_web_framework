@@ -1,13 +1,13 @@
 "use client";
 
-import { changeNamesOf } from "@sincpro/client-framework";
+import { changeNamesOf } from "@sincpro/client-framework/contracts";
+import { useGlobalContext } from "@sincpro/client-framework/react";
 import {
   type Readings,
-  useGlobalContext,
   useLatest,
   useOwnReadings,
   useReadingOf,
-} from "@sincpro/client-framework/react";
+} from "@sincpro/client-framework/screens";
 import { browserNetwork } from "@sincpro/web-framework/domains/device/entrypoints";
 import { useCallback, useEffect, useRef, useState } from "react";
 

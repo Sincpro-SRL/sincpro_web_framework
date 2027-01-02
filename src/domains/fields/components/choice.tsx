@@ -1,7 +1,8 @@
 "use client";
 
-import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
-import { keyTextOf, knownModelOf, textOf } from "@sincpro/client-framework/records";
+import { textOf } from "@sincpro/client-framework";
+import { keyTextOf, knownModelOf } from "@sincpro/client-framework/fields";
+import { useGlobalContextIfAny } from "@sincpro/client-framework/screens";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   lookOf,

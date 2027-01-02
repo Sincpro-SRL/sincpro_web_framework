@@ -1,7 +1,8 @@
 "use client";
 
+import { explain, refusalOf } from "@sincpro/client-framework";
+import { SelectionTooLarge } from "@sincpro/client-framework/collections";
 import type { BatchState } from "@sincpro/client-framework/react";
-import { explain, refusalOf, SelectionTooLarge } from "@sincpro/client-framework/records";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Button, Callout, ProgressBar, RecordLink } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
@@ -15,7 +16,7 @@ export type BatchProgressProps<Answer> = {
   /** The batch it follows: `useBatch(…)`, `useBatchCommand(…)`. */
   batch: Pick<
     BatchState<Answer>,
-    "running" | "progress" | "result" | "error" | "retry" | "stop" | "reset"
+    "isRunning" | "progress" | "answer" | "error" | "retry" | "stop" | "reset"
   >;
 };
 
@@ -37,9 +38,9 @@ export function BatchProgress<Answer>({
   onOpen,
 }: BatchProgressProps<Answer>) {
   const copy = frameworkCopy().batch;
-  const { running, progress, result, error } = batch;
+  const { isRunning, progress, answer, error } = batch;
 
-  if (running && progress !== null)
+  if (isRunning && progress !== null)
     return (
       <div className="flex items-center gap-3">
         <ProgressBar
@@ -70,19 +71,19 @@ export function BatchProgress<Answer>({
     );
   }
 
-  if (result === null || result.outcomes.length === 0) return null;
-  const failures = result.outcomes.filter((one) => one.status === "failed");
-  const complete = result.failed === 0 && result.skipped === 0;
+  if (answer === undefined || answer.outcomes.length === 0) return null;
+  const failures = answer.outcomes.filter((one) => one.status === "failed");
+  const complete = answer.failed === 0 && answer.skipped === 0;
   const action =
-    result.skipped === 0
+    answer.skipped === 0
       ? copy.retry
-      : result.failed === 0
+      : answer.failed === 0
         ? copy.resume
         : copy.retryAndResume;
   return (
     <Callout
-      tone={complete ? "good" : result.failed > 0 && result.done === 0 ? "bad" : "warn"}
-      title={copy.outcome(result.done, result.failed, result.skipped)}
+      tone={complete ? "good" : answer.failed > 0 && answer.done === 0 ? "bad" : "warn"}
+      title={copy.outcome(answer.done, answer.failed, answer.skipped)}
       onDismiss={batch.reset}
       action={
         complete ? undefined : (

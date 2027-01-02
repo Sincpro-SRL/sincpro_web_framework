@@ -2,9 +2,9 @@ import {
   memoryTransport,
   type ResourceRef,
   restOperations,
-  type Transport,
   TransportError,
 } from "@sincpro/client-framework";
+import type { Transport } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useWorkspace, type ViewProps } from "@sincpro/web-composer";
 import { EntityList, EntityRecord, entityView, UserWorkspace } from "@sincpro/web-framework";

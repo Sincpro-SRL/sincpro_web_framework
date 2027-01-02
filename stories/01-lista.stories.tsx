@@ -1,5 +1,6 @@
+import type { FieldName } from "@sincpro/client-framework/fields";
 import type { Criteria } from "@sincpro/criteria";
-import { EntityList, type FieldName, useCollection } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";

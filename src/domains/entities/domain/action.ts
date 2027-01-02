@@ -1,4 +1,5 @@
-import * as client from "@sincpro/client-framework/records";
+import type { Entity } from "@sincpro/client-framework";
+import * as client from "@sincpro/client-framework/composition";
 import type {
   RecordAction,
   RecordActionLook,
@@ -21,6 +22,6 @@ import type {
  * same `id` — `<Action id="register.charge" …>` — takes its place there.
  */
 export const defineAction: <Record extends object>(
-  entity: client.Entity<Record>,
+  entity: Entity<Record>,
   spec: client.RecordActionSpec<Record, RecordActionLook>,
 ) => RecordAction = client.defineAction;

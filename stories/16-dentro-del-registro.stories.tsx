@@ -1,8 +1,9 @@
-import { restOperations, type Transport } from "@sincpro/client-framework";
+import { restOperations } from "@sincpro/client-framework";
+import type { FieldName } from "@sincpro/client-framework/fields";
+import type { Transport } from "@sincpro/client-framework/server";
 import {
   EntityPicker,
   entityView,
-  type FieldName,
   RecordScreen,
   Refused,
   RelatedList,

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import { entityView, lookupOf, presented } from "@sincpro/web-framework";
+import { lookupOf } from "@sincpro/client-framework/records";
+import { entityView, presented } from "@sincpro/web-framework";
 import { test } from "vitest";
 
 import {

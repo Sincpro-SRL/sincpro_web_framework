@@ -3,12 +3,12 @@ import {
   Command,
   memoryTransport,
   type OperationTransport,
-  processChanges,
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
+import { cachedOperations } from "@sincpro/client-framework/queries";
+import { processChanges } from "@sincpro/client-framework/server";
 import {
-  cachedOperations,
   EntityList,
   GlobalContext,
   ServiceButton,

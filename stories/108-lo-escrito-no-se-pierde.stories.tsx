@@ -1,10 +1,6 @@
-import {
-  type CallOptions,
-  memoryTransport,
-  type Method,
-  readRoute,
-  restOperations,
-} from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { CallOptions } from "@sincpro/client-framework/contracts";
+import { type Method, readRoute } from "@sincpro/client-framework/server";
 import {
   Action,
   entityView,

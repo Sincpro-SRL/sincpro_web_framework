@@ -1,12 +1,11 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { SavedView, SavedViews } from "@sincpro/client-framework/collections";
 import {
   browserSavedViews,
   defineList,
   EntityList,
   entityView,
   type ListDefinition,
-  type SavedView,
-  type SavedViews,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";

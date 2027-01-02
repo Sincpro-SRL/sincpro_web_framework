@@ -1,7 +1,7 @@
 "use client";
 
-import { useSameList } from "@sincpro/client-framework/react";
-import type * as client from "@sincpro/client-framework/records";
+import type * as client from "@sincpro/client-framework/composition";
+import { useSameList } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { ActionProps } from "@sincpro/web-framework/domains/actions/components/action/props";
 import { useRegisteredAction } from "@sincpro/web-framework/domains/actions/components/action/registered";

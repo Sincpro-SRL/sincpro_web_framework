@@ -1,5 +1,6 @@
-import type { SummaryFields } from "@sincpro/client-framework";
-import { type ChoiceOf, summaryFieldsOf, valueAt } from "@sincpro/client-framework/records";
+import type { SummaryFields } from "@sincpro/client-framework/contracts";
+import { type ChoiceOf, valueAt } from "@sincpro/client-framework/fields";
+import { summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
 import type { ComponentProps } from "react";

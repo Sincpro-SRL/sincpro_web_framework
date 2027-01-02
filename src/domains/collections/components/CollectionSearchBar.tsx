@@ -1,17 +1,15 @@
 "use client";
 
-import type { Collection, Groups } from "@sincpro/client-framework/react";
-import type {
-  FieldName,
-  NamedFilter,
-  SavedFilter,
-  SavedLook,
-} from "@sincpro/client-framework/records";
 import {
   filterInInstants,
   filterInWallTime,
   groupableOf,
-} from "@sincpro/client-framework/records";
+  type SavedFilter,
+  type SavedLook,
+} from "@sincpro/client-framework/collections";
+import type { NamedFilter } from "@sincpro/client-framework/entities";
+import type { FieldName } from "@sincpro/client-framework/fields";
+import type { Collection, Groups } from "@sincpro/client-framework/react";
 import {
   type AnyRecord,
   type Expression,

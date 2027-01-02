@@ -1,8 +1,11 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
-import { useGlobalContext } from "@sincpro/client-framework/react";
-import { csvOf, exportCollection, exportColumnsOf } from "@sincpro/client-framework/records";
+import {
+  csvOf,
+  exportCollection,
+  exportColumnsOf,
+} from "@sincpro/client-framework/collections";
+import { type Collection, useGlobalContext } from "@sincpro/client-framework/react";
 import { nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { browserDownloads } from "@sincpro/web-framework/domains/device/entrypoints";

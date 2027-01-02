@@ -86,13 +86,12 @@ piece that broke would take only its place:
 import assert from "node:assert/strict";
 
 import { defineEntity, defineMeta, field } from "@sincpro/client-framework";
+import { extensionPoint } from "@sincpro/client-framework/composition";
+import { AdditionsProvider, useAdded } from "@sincpro/client-framework/screens";
 import {
-  AdditionsProvider,
   type ApplicationModule,
-  extensionPoint,
   Isolated,
   recordPoint,
-  useAdded,
   useScreenRecord,
 } from "@sincpro/web-framework";
 import type { ComponentType } from "react";

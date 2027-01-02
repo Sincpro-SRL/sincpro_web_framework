@@ -1,4 +1,4 @@
-import type { Network, NetworkReading } from "@sincpro/client-framework";
+import type { Network, NetworkReading } from "@sincpro/client-framework/device";
 
 /**
  * The browser's connection, as the client's `Connectivity` asks for it.

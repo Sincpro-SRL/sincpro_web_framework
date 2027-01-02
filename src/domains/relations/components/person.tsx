@@ -1,6 +1,6 @@
 "use client";
 
-import { useSummaryOf } from "@sincpro/client-framework/react";
+import { useSummaryOf } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { RelationTarget } from "@sincpro/web-framework/domains/relations/domain/target";
 import type { RecordOpening } from "@sincpro/web-framework/domains/relations/services/opening";

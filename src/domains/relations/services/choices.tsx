@@ -1,23 +1,24 @@
 "use client";
 
-import type { MetaStore, OperationTransport, UseCaseCall } from "@sincpro/client-framework";
-import { BATCH_LIMIT, useGlobalContext } from "@sincpro/client-framework/react";
 import {
   type CollectionDefinition,
   type Entity,
   explain,
-  fieldErrorsOf,
-  keyFieldOf,
+  type OperationTransport,
+  type Selection,
+} from "@sincpro/client-framework";
+import {
   keysOf,
-  knownModelOf,
-  lookupOf,
   type NameBook,
   readMatching,
   searchedAlone,
-  type Selection,
   SelectionTooLarge,
-  summaryOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import type { MetaStore, UseCaseCall } from "@sincpro/client-framework/contracts";
+import { keyFieldOf, knownModelOf } from "@sincpro/client-framework/fields";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { fieldErrorsOf, lookupOf, summaryOf } from "@sincpro/client-framework/records";
+import { BATCH_LIMIT } from "@sincpro/client-framework/screens";
 import type { AnyRecord, Expression, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";

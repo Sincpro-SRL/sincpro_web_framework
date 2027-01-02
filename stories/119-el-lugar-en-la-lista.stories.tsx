@@ -1,8 +1,8 @@
+import type { Paging } from "@sincpro/client-framework/collections";
 import type { Criteria } from "@sincpro/criteria";
 import {
   defineList,
   EntityList,
-  type Paging,
   type RowCommand,
   useCollection,
   useGroups,

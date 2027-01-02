@@ -1,11 +1,6 @@
+import type { NamedFilter } from "@sincpro/client-framework/entities";
 import type { AnyRecord, Criteria } from "@sincpro/criteria";
-import {
-  dirtyOf,
-  EntityList,
-  type NamedFilter,
-  RecordField,
-  useRecord,
-} from "@sincpro/web-framework";
+import { dirtyOf, EntityList, RecordField, useRecord } from "@sincpro/web-framework";
 import { Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";

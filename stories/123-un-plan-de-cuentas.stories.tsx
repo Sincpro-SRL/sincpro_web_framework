@@ -1,4 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { type ListScope, ListScopeProvider } from "@sincpro/client-framework/screens";
 import type { Criteria, Problem } from "@sincpro/criteria";
 import {
   Action,
@@ -6,8 +7,6 @@ import {
   EntityList,
   EntityPicker,
   GlobalContext,
-  type ListScope,
-  ListScopeProvider,
   useCollection,
   useCount,
 } from "@sincpro/web-framework";

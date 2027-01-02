@@ -1,13 +1,10 @@
 "use client";
 
-import type { ReadyRecord } from "@sincpro/client-framework/react";
-import { AggregatesContext } from "@sincpro/client-framework/react";
-import type {
-  OpenedEntity,
-  Piece,
-  RecordCommands,
-  RecordDefinition,
-} from "@sincpro/client-framework/records";
+import type { RecordDefinition } from "@sincpro/client-framework";
+import type { Piece } from "@sincpro/client-framework/composition";
+import type { OpenedEntity } from "@sincpro/client-framework/entities";
+import type { RecordCommands } from "@sincpro/client-framework/records";
+import { AggregatesContext, type ReadyRecord } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { actionsOf } from "@sincpro/web-framework/domains/actions/entrypoints";
 import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";

@@ -1,8 +1,8 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
-import { useGlobalContext } from "@sincpro/client-framework/react";
-import { keyFieldOf, trailKeyOf } from "@sincpro/client-framework/records";
+import { trailKeyOf } from "@sincpro/client-framework/collections";
+import { keyFieldOf } from "@sincpro/client-framework/fields";
+import { type Collection, useGlobalContext } from "@sincpro/client-framework/react";
 import type { Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { useEffect, useId } from "react";

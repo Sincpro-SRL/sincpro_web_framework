@@ -1,6 +1,7 @@
 "use client";
 
-import { useDefinition, useNameOf } from "@sincpro/client-framework/react";
+import { useNameOf } from "@sincpro/client-framework/react";
+import { useDefinition } from "@sincpro/client-framework/screens";
 import {
   type ChosenFrom,
   chosenFrom,

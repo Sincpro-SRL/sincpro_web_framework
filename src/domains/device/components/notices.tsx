@@ -1,7 +1,7 @@
 "use client";
 
-import type { UserNotice, UserNotifier } from "@sincpro/client-framework";
-import { useLatest } from "@sincpro/client-framework/react";
+import type { UserNotice, UserNotifier } from "@sincpro/client-framework/device";
+import { useLatest } from "@sincpro/client-framework/screens";
 import { type Tone, useToast } from "@sincpro/web-ui";
 import { useEffect } from "react";
 

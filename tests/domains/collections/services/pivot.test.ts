@@ -1,11 +1,11 @@
+import { defineCollection } from "@sincpro/client-framework";
 import {
   calculated,
-  defineCollection,
   type PivotAxes,
   readCollection,
   readPivot,
   shareOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
 import { type AnyRecord, type Bucket, type Criteria, measure } from "@sincpro/criteria";
 import {
   installFrameworkCopy,

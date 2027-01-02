@@ -208,7 +208,7 @@ actions, and `RecordScreen.Stages` puts its bar in the rail — with or without 
 
 ## 2. Each level is used without the one above
 
-**Question: which piece do I take?** The one that solves the screen, and the one below only in the part that does
+**Question: which piece do I take?** The one that solves the screen, and one of a level below only in the part that does
 not fit ([the levels](levels.md)):
 
 | You have…                            | Many                                         | One                                              |

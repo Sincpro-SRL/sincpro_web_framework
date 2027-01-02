@@ -1,14 +1,15 @@
 "use client";
 
 import { newEntityId } from "@sincpro/client-framework";
-import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
 import {
   type SavedView,
   type SavedViews,
   viewsFrom,
   withInitial,
   withView,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { useLatest } from "@sincpro/client-framework/screens";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   useCursorOnOpen,

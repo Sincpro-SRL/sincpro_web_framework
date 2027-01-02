@@ -1,7 +1,9 @@
 "use client";
 
+import type { Entity } from "@sincpro/client-framework";
+import { placeOf, stepIn } from "@sincpro/client-framework/collections";
+import { TRAIL_PARAM } from "@sincpro/client-framework/entities";
 import { useGlobalContext } from "@sincpro/client-framework/react";
-import { type Entity, placeOf, stepIn, TRAIL_PARAM } from "@sincpro/client-framework/records";
 import type { ViewProps } from "@sincpro/web-composer";
 import { refusalNotice } from "@sincpro/web-framework/domains/relations/entrypoints";
 import { inSameView } from "@sincpro/web-framework/domains/views/entrypoints/internal";

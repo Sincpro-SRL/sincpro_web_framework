@@ -1,7 +1,9 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type {
+  ConversationMessage,
+  ConversationSource,
+} from "@sincpro/client-framework/conversations";
 import {
-  type ConversationMessage,
-  type ConversationSource,
   entityView,
   RecordConversation,
   RecordScreen,

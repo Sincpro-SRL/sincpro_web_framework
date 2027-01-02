@@ -9,8 +9,8 @@ import {
   configureProcess,
   restTransport,
   servicesWith,
-  type Transport,
 } from "@sincpro/client-framework";
+import type { Transport } from "@sincpro/client-framework/server";
 import {
   configureServerProcess,
   registerServerTracing,

@@ -1,14 +1,11 @@
 "use client";
 
-import { type Collection, useLatest, useSameList } from "@sincpro/client-framework/react";
-import type { RecordDefinition, SavedLook } from "@sincpro/client-framework/records";
-import {
-  fieldStateOf,
-  keyFieldOf,
-  recordKeyOf,
-  textOf,
-  valueAt,
-} from "@sincpro/client-framework/records";
+import { type RecordDefinition, textOf } from "@sincpro/client-framework";
+import type { SavedLook } from "@sincpro/client-framework/collections";
+import { keyFieldOf, recordKeyOf, valueAt } from "@sincpro/client-framework/fields";
+import type { Collection } from "@sincpro/client-framework/react";
+import { fieldStateOf } from "@sincpro/client-framework/records";
+import { useLatest, useSameList } from "@sincpro/client-framework/screens";
 import type { Meta } from "@sincpro/criteria";
 import type {
   CollectionListProps,

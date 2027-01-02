@@ -4,11 +4,10 @@ import {
   memoryTransport,
   type OperationTransport,
   restOperations,
-  scopeNameOf,
-  scopeOfRef,
 } from "@sincpro/client-framework";
+import { scopeNameOf, scopeOfRef, trashOf } from "@sincpro/client-framework/entities";
 import type { ViewProps } from "@sincpro/web-composer";
-import { entityView, trashOf } from "@sincpro/web-framework";
+import { entityView } from "@sincpro/web-framework";
 import { searchedIn } from "@sincpro/web-framework/domains/workspace/services/viewSearch";
 import { test } from "vitest";
 

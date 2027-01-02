@@ -1,12 +1,16 @@
 "use client";
 
 import {
+  fieldKindOf,
+  type FieldName,
+  type LineOf,
+  relationFieldOf,
+} from "@sincpro/client-framework/fields";
+import {
   fieldsOfRecord,
   readField,
   type RecordReading,
 } from "@sincpro/client-framework/react";
-import type { FieldName, LineOf } from "@sincpro/client-framework/records";
-import { fieldKindOf, relationFieldOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
   FieldControl,
@@ -67,7 +71,7 @@ export type RecordFieldProps<T extends object, Name extends FieldName<T> = Field
 
 /** What a file field needs besides itself: the record it is sent apart from. */
 const sentApartOf = (
-  { definition, id, edit, record, refresh }: RecordReading<AnyRecord>,
+  { definition, id, edit, record, reload }: RecordReading<AnyRecord>,
   name: string,
 ): Omit<SentApart, "isImage"> => ({
   definition,
@@ -75,7 +79,7 @@ const sentApartOf = (
   stored: record?.[name],
   hold: edit.hold,
   notSent: edit.notSent,
-  refresh,
+  reload,
   sitting: `${edit.key} ${name}`,
 });
 

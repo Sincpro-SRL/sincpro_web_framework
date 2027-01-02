@@ -1,6 +1,6 @@
 "use client";
 
-import { withoutEchoes } from "@sincpro/client-framework/records";
+import { withoutEchoes } from "@sincpro/client-framework/conversations";
 import {
   Isolated,
   type NoProps,

@@ -1,7 +1,7 @@
 "use client";
 
+import type { ListedEntity } from "@sincpro/client-framework/entities";
 import { useCounts } from "@sincpro/client-framework/react";
-import type { ListedEntity } from "@sincpro/client-framework/records";
 import type { Filter } from "@sincpro/criteria";
 import type { ResourceRef, WorkspaceApi } from "@sincpro/web-composer";
 import type { SmartLink } from "@sincpro/web-ui";

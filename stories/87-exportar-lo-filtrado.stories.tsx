@@ -1,4 +1,5 @@
-import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { Transport } from "@sincpro/client-framework/server";
 import { entityView, ListScreen, UserWorkspace } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";

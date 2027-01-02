@@ -1,15 +1,11 @@
 "use client";
 
-import type { LatestWriter } from "@sincpro/client-framework/react";
-import { BATCH_LIMIT, useGlobalContext } from "@sincpro/client-framework/react";
-import {
-  addManyOf,
-  type CollectionDefinition,
-  keyFieldOf,
-  keysOf,
-  knownModelOf,
-  writtenLine,
-} from "@sincpro/client-framework/records";
+import type { CollectionDefinition } from "@sincpro/client-framework";
+import { keysOf } from "@sincpro/client-framework/collections";
+import { keyFieldOf, knownModelOf } from "@sincpro/client-framework/fields";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { addManyOf, writtenLine } from "@sincpro/client-framework/records";
+import { BATCH_LIMIT, type LatestWriter } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { LinesLook } from "@sincpro/web-framework/domains/records/components/linesEditor/look";
 import type { LinesModel } from "@sincpro/web-framework/domains/records/components/linesEditor/model";

@@ -3,14 +3,13 @@ import {
   restOperations,
   restTransport,
 } from "@sincpro/client-framework";
+import { readRecordOnServer, type RecordRead } from "@sincpro/client-framework/records";
 import { createTestApi } from "@sincpro/web-composer";
 import {
   dirtyOf,
   EntityRecord,
   GlobalContext,
-  readRecordOnServer,
   RecordField,
-  type RecordRead,
   type RecordReading,
   Refused,
   useRecord,

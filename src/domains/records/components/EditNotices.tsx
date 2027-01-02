@@ -1,12 +1,8 @@
 "use client";
 
+import { isPlaceOf, placeLabelOf } from "@sincpro/client-framework/fields";
 import type { RecordReading } from "@sincpro/client-framework/react";
-import {
-  fieldErrorsOf,
-  isPlaceOf,
-  pathOfAdvice,
-  placeLabelOf,
-} from "@sincpro/client-framework/records";
+import { fieldErrorsOf, pathOfAdvice } from "@sincpro/client-framework/records";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Button, Callout, FormProblems } from "@sincpro/web-ui";
 
@@ -19,7 +15,7 @@ export type EditNoticesProps<T extends object> = { reading: RecordReading<T> };
  * `RecordScreen.Notices` says the same in the frame of a record's screen.
  */
 export function EditNotices<T extends object>({ reading }: EditNoticesProps<T>) {
-  const { conflict, restored, discard } = reading.edit;
+  const { conflict, restored, discard, takeTheirs } = reading.edit;
   const copy = frameworkCopy().record;
   return (
     <>
@@ -32,7 +28,7 @@ export function EditNotices<T extends object>({ reading }: EditNoticesProps<T>) 
       ) : null}
       {conflict ? (
         <Callout tone="bad" title={copy.conflict}>
-          <Button size="sm" role="secondary" onClick={reading.reload}>
+          <Button size="sm" role="secondary" onClick={takeTheirs}>
             {copy.reload}
           </Button>
         </Callout>

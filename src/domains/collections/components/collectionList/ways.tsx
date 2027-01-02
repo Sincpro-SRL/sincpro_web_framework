@@ -1,7 +1,7 @@
 "use client";
 
 import type { ListSelection } from "@sincpro/client-framework/react";
-import { useLatest } from "@sincpro/client-framework/react";
+import { useLatest } from "@sincpro/client-framework/screens";
 import {
   actionsOf,
   type OfferedAction,

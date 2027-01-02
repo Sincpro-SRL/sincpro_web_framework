@@ -2,10 +2,10 @@ import {
   defineMeta,
   field,
   memoryTransport,
-  type Method,
   restOperations,
   TransportError,
 } from "@sincpro/client-framework";
+import type { Method } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   entityView,

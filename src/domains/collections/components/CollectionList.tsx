@@ -1,7 +1,8 @@
 "use client";
 
+import type { CollectionCommands } from "@sincpro/client-framework/collections";
 import { ReadingsBoundary, useTree } from "@sincpro/client-framework/react";
-import type { CollectionCommands, RecordCommands } from "@sincpro/client-framework/records";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   Actions,

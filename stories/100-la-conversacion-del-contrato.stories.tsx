@@ -5,8 +5,8 @@ import {
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import type { EntityMessage } from "@sincpro/client-framework/conversations";
 import {
-  type EntityMessage,
   entityView,
   RecordScreen,
   useEntityConversation,

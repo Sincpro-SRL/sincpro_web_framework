@@ -9,7 +9,7 @@ from, and what is not live.
 ## Turning it on: one prop
 
 ```tsx
-import { noticeHub, serverSentNotices } from "@sincpro/client-framework";
+import { noticeHub, serverSentNotices } from "@sincpro/client-framework/server";
 
 const notices = useMemo(
   () =>

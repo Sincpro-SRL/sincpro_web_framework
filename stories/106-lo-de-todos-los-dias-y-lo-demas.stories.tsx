@@ -1,10 +1,10 @@
 import {
   memoryTransport,
-  type Method,
   type ResourceRef,
   restOperations,
   TransportError,
 } from "@sincpro/client-framework";
+import type { Method } from "@sincpro/client-framework/server";
 import {
   EntityList,
   entityView,

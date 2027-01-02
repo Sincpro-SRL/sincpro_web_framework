@@ -2,15 +2,14 @@ import {
   AnsweredByServer,
   apiOf,
   BoundedContext,
-  boundedContextOperations,
   defineMeta,
   field,
   memoryTransport,
   operation,
   type OperationTransport,
-  type RemoteCommand,
   restOperations,
 } from "@sincpro/client-framework";
+import { boundedContextOperations, type RemoteCommand } from "@sincpro/client-framework/core";
 import type { AnyRecord } from "@sincpro/criteria";
 import { presented } from "@sincpro/web-framework";
 

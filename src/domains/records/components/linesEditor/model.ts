@@ -1,18 +1,19 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { useGlobalContext } from "@sincpro/client-framework/react";
+import {
+  fieldMetaOf,
+  type RelationField,
+  relationFieldOf,
+} from "@sincpro/client-framework/fields";
+import { type RecordReading, useGlobalContext } from "@sincpro/client-framework/react";
 import {
   addingOf,
   type Declared,
-  fieldMetaOf,
   type LineAdding,
   lineFields,
   lineFormFields,
   lineIdentityOf,
   lineKey,
-  type RelationField,
-  relationFieldOf,
   writtenInCell,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";

@@ -1,6 +1,6 @@
+import { calculated } from "@sincpro/client-framework/collections";
 import { measure } from "@sincpro/criteria";
 import {
-  calculated,
   CollectionList,
   Dashboard,
   defineCollection,

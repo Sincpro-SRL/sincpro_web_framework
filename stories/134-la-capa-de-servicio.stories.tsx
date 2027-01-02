@@ -2,19 +2,17 @@ import {
   AnsweredByServer,
   apiOf,
   ApplicationService,
-  bindableOperations,
   BoundedContext,
-  boundedContextOperations,
   Command,
-  commandOf,
   configureProcess,
   memoryTransport,
   operation,
-  type OperationOptions,
   type OperationTransport,
-  type RemoteOperation,
   restOperations,
 } from "@sincpro/client-framework";
+import type { OperationOptions, RemoteOperation } from "@sincpro/client-framework/contracts";
+import { boundedContextOperations, commandOf } from "@sincpro/client-framework/core";
+import { bindableOperations } from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
 import {
   CommandButton,
@@ -119,8 +117,8 @@ function Ficha({ cliente }: Pick<ReturnType<typeof ventas>, "cliente">) {
           <Button
             size="sm"
             role="secondary"
-            disabled={confirmar.busy}
-            onClick={() => void confirmar.execute({ id: BORRADOR })}
+            disabled={confirmar.isRunning}
+            onClick={() => void confirmar.run({ id: BORRADOR })}
           >
             Confirmar, a mano
           </Button>
@@ -341,8 +339,8 @@ function Pagos() {
         <div className="flex gap-3">
           <Button
             size="sm"
-            disabled={pagar.busy}
-            onClick={() => void pagar.execute(new CommandPagarCuotas(["enero", "febrero"]))}
+            disabled={pagar.isRunning}
+            onClick={() => void pagar.run(new CommandPagarCuotas(["enero", "febrero"]))}
           >
             Pagar enero y febrero
           </Button>
@@ -354,7 +352,7 @@ function Pagos() {
           />
         </div>
         {pagar.error ? <Refused error={pagar.error} /> : null}
-        {pagar.response ? <p className="text-meta">Recibos {pagar.response}</p> : null}
+        {pagar.answer ? <p className="text-meta">Recibos {pagar.answer}</p> : null}
         <ol aria-label="Lo que recibió el servidor" className="list-decimal pl-5 text-meta">
           {recibido.map((que, at) => (
             <li key={at}>{que}</li>

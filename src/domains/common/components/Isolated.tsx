@@ -1,6 +1,6 @@
 "use client";
 
-import { reportError } from "@sincpro/client-framework";
+import { reportError } from "@sincpro/client-framework/observability";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/infrastructure/copy";
 import { Button, Failed, Skeleton } from "@sincpro/web-ui";
 import { Component, type ReactNode, Suspense } from "react";

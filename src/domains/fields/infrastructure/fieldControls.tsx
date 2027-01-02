@@ -1,6 +1,6 @@
 "use client";
 
-import type { ValueKind, ValueSaid } from "@sincpro/client-framework/records";
+import type { ValueKind, ValueSaid } from "@sincpro/client-framework/fields";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 

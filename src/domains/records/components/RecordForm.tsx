@@ -1,13 +1,10 @@
 "use client";
 
-import { type RecordReading, useStored } from "@sincpro/client-framework/react";
-import {
-  canCreate,
-  type FieldName,
-  formOf,
-  placeLabelsOf,
-  type RecordDefinition,
-} from "@sincpro/client-framework/records";
+import type { RecordDefinition } from "@sincpro/client-framework";
+import { type FieldName, placeLabelsOf } from "@sincpro/client-framework/fields";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { canCreate, formOf } from "@sincpro/client-framework/records";
+import { useStored } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
@@ -86,7 +83,7 @@ export function RecordForm<T extends object>({
       className="flex min-w-0 flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (isPressed && !edit.saving) void store();
+        if (isPressed && !edit.isSaving) void store();
       }}
     >
       <EditNotices reading={record} />
@@ -114,7 +111,7 @@ export function RecordForm<T extends object>({
           <Button
             size="sm"
             role="secondary"
-            disabled={edit.saving || (onCancel === undefined && !edit.dirty)}
+            disabled={edit.isSaving || (onCancel === undefined && !edit.dirty)}
             onClick={onCancel ?? edit.discard}
           >
             {onCancel === undefined ? copy.record.discardAggregate : copy.command.cancel}
@@ -123,7 +120,7 @@ export function RecordForm<T extends object>({
             size="sm"
             role="primary"
             type="submit"
-            busy={edit.saving}
+            busy={edit.isSaving}
             disabled={!isPressed}
           >
             {saveLabel ?? copy.record.saveAggregate}

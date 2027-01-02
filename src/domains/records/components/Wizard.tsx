@@ -1,13 +1,14 @@
 "use client";
 
-import { type RecordReading, useStored } from "@sincpro/client-framework/react";
 import {
-  errorAt,
   fieldAliasesOf,
   type FieldName,
   isPlaceOf,
   placeLabelsOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { errorAt } from "@sincpro/client-framework/records";
+import { useStored } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   frameworkCopy,
@@ -206,7 +207,7 @@ export function Wizard<T extends object>({
         onCurrentChange={go}
         onFinish={() => void finish()}
         onCancel={onCancel}
-        busy={edit.saving}
+        busy={edit.isSaving}
       >
         {resolveParts<WizardState>(children, { reading: held, asked, blockedOf })}
       </StepFlow>

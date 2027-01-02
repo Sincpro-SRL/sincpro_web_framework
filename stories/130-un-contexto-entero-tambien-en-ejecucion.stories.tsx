@@ -1,22 +1,21 @@
 import {
   AnsweredByServer,
   BoundedContext,
-  boundedContextOperations,
   memoryTransport,
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { extensionPoint } from "@sincpro/client-framework/composition";
+import { boundedContextOperations } from "@sincpro/client-framework/core";
+import { AdditionsProvider, useAdded } from "@sincpro/client-framework/screens";
 import { useWorkspace } from "@sincpro/web-composer";
 import {
-  AdditionsProvider,
   type ApplicationModule,
   type Entity,
   entityView,
-  extensionPoint,
   GlobalContext,
   Isolated,
   recordPoint,
-  useAdded,
   UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";

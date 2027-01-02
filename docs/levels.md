@@ -1,8 +1,9 @@
 # The levels, from a button to a product
 
 A screen is built from below: a datum, a component, a use case, many data or one, how they are drawn, a name,
-a module, a product. **Each level is the one below, already put together, and is used by itself**: an
-application starts at the highest one that solves its screen and goes down only in the part that asks for it.
+a module, a product. **Each level is made with pieces of any level below it, and is used by itself**: an
+application starts at the highest one that solves its screen and, in the part that asks for it, goes down to the
+one it needs, with no need to go through those in between.
 What each level adds and which architecture it follows is client-framework's page,
 [The levels](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/levels.md); this one is how
 they are built on the web. New here? [One level at a time, from zero](one-level-at-a-time.md).
@@ -18,8 +19,9 @@ there is no model of three rows. Written by hand, the first is quick and the thi
 
 Composition in two directions:
 
-- **Vertical**: a piece is made of pieces of the level below. The list of an entity is the list of a
-  collection, told what the entity knows of itself.
+- **Vertical**: a piece is made of pieces of the levels below it, whichever it needs. The list of an entity is the
+  list of a collection, told what the entity knows of itself; a button of it that charges a due is a component
+  and a use case, with nothing in between.
 - **Horizontal**: a screen is made of what several areas give — the payment's own data, the dues it covers, its
   journal entry — and none of them imports the other.
 
@@ -108,9 +110,9 @@ import {
   field,
   Query,
   type RecordOf,
-  type RowsAnswer,
   servicesWith,
 } from "@sincpro/client-framework";
+import type { RowsAnswer } from "@sincpro/client-framework/contracts";
 import type { Criteria } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
 import { Block, Button } from "@sincpro/web-ui";
@@ -152,13 +154,13 @@ const DUES: readonly Due[] = [
 function DueSummary(props: {
   concept: string;
   pending: number;
-  busy: boolean;
+  isCharging: boolean;
   onCharge: () => void;
 }) {
   return (
     <Block title={props.concept}>
       Owes {props.pending}
-      <Button disabled={props.busy} onClick={props.onCharge}>
+      <Button disabled={props.isCharging} onClick={props.onCharge}>
         Charge
       </Button>
     </Block>
@@ -212,8 +214,8 @@ function ChargeButton({ due }: { due: Due }) {
     <DueSummary
       concept={due.concept}
       pending={due.pending}
-      busy={charge.busy}
-      onCharge={() => void charge.execute(new CommandChargeDue(due.id))}
+      isCharging={charge.isRunning}
+      onCharge={() => void charge.run(new CommandChargeDue(due.id))}
     />
   );
 }

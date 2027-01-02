@@ -1,11 +1,8 @@
 "use client";
 
+import type { ListedEntity } from "@sincpro/client-framework/entities";
+import { nameHeldBy, recordKeyOf } from "@sincpro/client-framework/fields";
 import { type Collection, useCollection } from "@sincpro/client-framework/react";
-import {
-  type ListedEntity,
-  nameHeldBy,
-  recordKeyOf,
-} from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Criteria,

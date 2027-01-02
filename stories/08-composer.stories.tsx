@@ -1,4 +1,10 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import {
+  type ListedEntity,
+  openedBy,
+  type OpenedEntity,
+} from "@sincpro/client-framework/entities";
+import { type FieldName, valueAt } from "@sincpro/client-framework/fields";
 import type { AnyRecord } from "@sincpro/criteria";
 import { Composer, useCrumbs, useWorkspace, type ViewProps } from "@sincpro/web-composer";
 import { createRegistry } from "@sincpro/web-composer/domain";
@@ -6,15 +12,10 @@ import {
   EntityList,
   entityView,
   factsOf,
-  type FieldName,
   GlobalContext,
-  type ListedEntity,
-  openedBy,
-  type OpenedEntity,
   Refused,
   textOf,
   useRecord,
-  valueAt,
 } from "@sincpro/web-framework";
 import { Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";

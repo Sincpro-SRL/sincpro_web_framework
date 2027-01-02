@@ -1,11 +1,8 @@
 "use client";
 
-import type { ReadyRecord } from "@sincpro/client-framework/react";
-import {
-  fieldLabelOf,
-  type FieldName,
-  isEmptyField,
-} from "@sincpro/client-framework/records";
+import { fieldLabelOf, type FieldName } from "@sincpro/client-framework/fields";
+import { isEmptyField } from "@sincpro/client-framework/records";
+import type { ReadyRecord } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { RecordField } from "@sincpro/web-framework/domains/records/entrypoints";

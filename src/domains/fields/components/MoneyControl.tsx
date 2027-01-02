@@ -6,7 +6,7 @@ import {
   isCurrency,
   numberHeldBy,
   typedNumber,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
 import {
   type FieldControl,
   ownWordsOf,

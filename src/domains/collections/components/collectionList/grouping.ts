@@ -1,13 +1,12 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
+import { categoryOf, type Measures } from "@sincpro/client-framework/collections";
 import {
-  type ChosenGroup,
+  type Collection,
   type ListSelection,
-  splitOf,
   useGroups,
 } from "@sincpro/client-framework/react";
-import { categoryOf, type Measures } from "@sincpro/client-framework/records";
+import { type ChosenGroup, splitOf } from "@sincpro/client-framework/screens";
 import type { Expression } from "@sincpro/criteria";
 import {
   drawnLevel,
@@ -144,7 +143,8 @@ export function useListGrouping<T extends object>({
     pathOfRow: (id: string) => places.rows.get(id),
     chosenGroupOf,
     /** How many records were counted — never the sum of the groups in hand. */
-    records: groups.records ?? groups.buckets.reduce((sum, bucket) => sum + bucket.count, 0),
+    records:
+      groups.recordsCount ?? groups.buckets.reduce((sum, bucket) => sum + bucket.count, 0),
     /** web-ui `List`'s `group`, while the set is grouped. */
     grouping: grouped
       ? {

@@ -2,16 +2,18 @@ import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
 import {
-  attachmentOf,
   defaultFields,
   holdsFile,
   holdsRichText,
-  installFrameworkCopy,
   renditionUrl,
   richTextPlainOf,
-  SPANISH_FRAMEWORK_COPY,
   storedFileOf,
   storedFilesOf,
+} from "@sincpro/client-framework/fields";
+import {
+  attachmentOf,
+  installFrameworkCopy,
+  SPANISH_FRAMEWORK_COPY,
   textOf,
 } from "@sincpro/web-framework";
 import { test } from "vitest";

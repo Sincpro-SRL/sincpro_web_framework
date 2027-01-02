@@ -81,8 +81,8 @@ doctor:
 	if $(SCAN) 'from "(react|react-dom|@sincpro/web-ui|@sincpro/web-composer)["/]|from "$(PACKAGE)/domains/' src/domains/testing | grep -vE '/domains/(testing/|common/infrastructure/copy")' | $(NOT_COMMENT); then \
 		echo >&2 "✘ testing/ importing what draws — it runs in Node, where a stylesheet does not load"; found=1; \
 	fi; \
-	if $(SCAN) 'from "@sincpro/client-framework/' src | grep -vE 'client-framework/(records|react|sentry|opentelemetry)"' | $(NOT_COMMENT); then \
-		echo >&2 "✘ a path inside @sincpro/client-framework — import one of its entries"; found=1; \
+	if $(SCAN) 'from "@sincpro/client-framework/' src | grep -vE 'client-framework/[a-z]+"' | $(NOT_COMMENT); then \
+		echo >&2 "✘ a path inside @sincpro/client-framework — import one of its doors"; found=1; \
 	fi; \
 	if [ "$$found" = "1" ]; then exit 1; fi; \
 	echo "✓ no traps found"

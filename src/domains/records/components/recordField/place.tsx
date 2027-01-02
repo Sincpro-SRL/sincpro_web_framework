@@ -1,8 +1,8 @@
 "use client";
 
+import { fieldLabelOf, type FieldView, viewOf } from "@sincpro/client-framework/fields";
+import type { UploadAbout } from "@sincpro/client-framework/files";
 import { type FieldReading, useGlobalContext } from "@sincpro/client-framework/react";
-import type { UploadAbout } from "@sincpro/client-framework/records";
-import { fieldLabelOf, type FieldView, viewOf } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { Field, FormSection } from "@sincpro/web-ui";
 import { type ReactNode, useId, useMemo } from "react";

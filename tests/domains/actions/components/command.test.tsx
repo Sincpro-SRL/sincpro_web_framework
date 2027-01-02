@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 
 import {
-  chosen,
   defineCollection,
   defineEntity,
   defineRecord,
   operation,
   type OperationTransport,
 } from "@sincpro/client-framework";
+import { chosen } from "@sincpro/client-framework/collections";
 import { runOnRecord } from "@sincpro/client-framework/records";
+import type { CommandState } from "@sincpro/client-framework/screens";
 import {
   CollectionList,
   CommandButton,
-  type CommandState,
   EntityList,
   EntityRecord,
   GlobalContext,
@@ -298,14 +298,14 @@ test("an answer that comes while its screen is hidden is there on coming back", 
   await see("visible");
   let ran: Promise<unknown> = Promise.resolve();
   await act(async () => void (ran = send.run("i 7")));
-  assert.equal(send.busy, true);
+  assert.equal(send.isRunning, true);
   await see("hidden");
   await act(async () => {
     answer({ run_id: "r-1" });
     await ran;
   });
   await see("visible");
-  assert.equal(send.busy, false);
+  assert.equal(send.isRunning, false);
   await act(async () => root.unmount());
 });
 

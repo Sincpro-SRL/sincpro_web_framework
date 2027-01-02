@@ -1,12 +1,7 @@
-import type { Method } from "@sincpro/client-framework";
+import type { LineAdding } from "@sincpro/client-framework/records";
+import type { Method } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
-import {
-  dirtyOf,
-  type LineAdding,
-  RecordField,
-  type RecordReading,
-  useRecord,
-} from "@sincpro/web-framework";
+import { dirtyOf, RecordField, type RecordReading, useRecord } from "@sincpro/web-framework";
 import { Button, Record, Skeleton, ToastProvider } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";

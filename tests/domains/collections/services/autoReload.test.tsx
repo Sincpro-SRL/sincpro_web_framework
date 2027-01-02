@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  type Change,
-  changeFeed,
   configureProcess,
   memoryTransport,
   Query,
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
+import { useWrites } from "@sincpro/client-framework/screens";
+import { type Change, changeFeed } from "@sincpro/client-framework/server";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import {
   type AutoReload,
@@ -17,7 +17,6 @@ import {
   ReadingsBoundary,
   useAutoReload,
   useServiceQuery,
-  useWrites,
 } from "@sincpro/web-framework";
 import { act, type ReactNode } from "react";
 import { afterEach, beforeEach, test, vi } from "vitest";

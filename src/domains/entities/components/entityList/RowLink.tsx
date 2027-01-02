@@ -1,6 +1,7 @@
 "use client";
 
-import { type ResourceRef, TRAIL_PARAM } from "@sincpro/client-framework/records";
+import type { ResourceRef } from "@sincpro/client-framework";
+import { TRAIL_PARAM } from "@sincpro/client-framework/entities";
 import { RecordLink, type WorkspaceApi } from "@sincpro/web-composer";
 import type { PlacesOfPage } from "@sincpro/web-framework/domains/entities/services/openIn";
 import { type MouseEvent, useMemo } from "react";

@@ -1,4 +1,5 @@
-import type { FieldName, LineAdding } from "@sincpro/client-framework/records";
+import type { FieldName } from "@sincpro/client-framework/fields";
+import type { LineAdding } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
   ChoiceTones,

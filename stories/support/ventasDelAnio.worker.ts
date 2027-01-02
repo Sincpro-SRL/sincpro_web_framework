@@ -1,4 +1,4 @@
-import { answerInWorker, cachedSource, fromLoader } from "@sincpro/client-framework";
+import { answerInWorker, cachedSource, fromLoader } from "@sincpro/client-framework/sources";
 
 import { ventaMeta, ventasDelAnio } from "./ventasDelAnio";
 

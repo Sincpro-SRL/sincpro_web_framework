@@ -1,10 +1,6 @@
-import type { Operation } from "@sincpro/client-framework";
-import type {
-  CommandInput,
-  CommandOfRecord,
-  Gesture,
-  Rehearsal,
-} from "@sincpro/client-framework/records";
+import type { Operation, Rehearsal } from "@sincpro/client-framework/contracts";
+import type { Gesture } from "@sincpro/client-framework/queries";
+import type { CommandInput, CommandOfRecord } from "@sincpro/client-framework/records";
 import type { AnyRecord, Filter } from "@sincpro/criteria";
 import type { ActionDialog } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import type {

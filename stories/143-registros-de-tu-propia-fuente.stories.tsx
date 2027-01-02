@@ -7,9 +7,9 @@ import {
   type OperationTransport,
   Query,
   type RecordOf,
-  type RowsAnswer,
   servicesWith,
 } from "@sincpro/client-framework";
+import type { RowsAnswer } from "@sincpro/client-framework/contracts";
 import type { Criteria } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
 import {

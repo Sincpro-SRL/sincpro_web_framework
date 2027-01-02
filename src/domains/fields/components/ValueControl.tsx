@@ -1,6 +1,5 @@
 "use client";
 
-import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
 import {
   keyTextOf,
   numberHeldBy,
@@ -8,7 +7,8 @@ import {
   type ValueChoice,
   valueKindOf,
   type ValueSaid,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework/values";
 import { MoneyControl } from "@sincpro/web-framework/domains/fields/components/MoneyControl";
 import {
   type FieldControl,

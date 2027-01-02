@@ -2,7 +2,13 @@
 // Version 90506c81fac92f3822ca4042c0a91919623386381a069f5c1558d30961db529d.
 // Do not edit: regenerate it (`sincpro-client generate`).
 
-import { type ApiOf, apiOf, operation, type OperationTransport, type Overrides } from "@sincpro/client-framework";
+import {
+  type ApiOf,
+  apiOf,
+  operation,
+  type OperationTransport,
+  type Overrides,
+} from "@sincpro/client-framework";
 
 import type * as dto from "../../domain/generated/index";
 

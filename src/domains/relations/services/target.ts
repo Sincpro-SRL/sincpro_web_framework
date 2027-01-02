@@ -1,8 +1,8 @@
 "use client";
 
-import type { MetaStore } from "@sincpro/client-framework";
-import { useEntityFor } from "@sincpro/client-framework/react";
-import { entityFor } from "@sincpro/client-framework/records";
+import type { MetaStore } from "@sincpro/client-framework/contracts";
+import { entityFor } from "@sincpro/client-framework/entities";
+import { useEntityFor } from "@sincpro/client-framework/screens";
 import type { RelationTarget } from "@sincpro/web-framework/domains/relations/domain/target";
 
 /**

@@ -1,13 +1,15 @@
 "use client";
 
-import type { TreeBranches } from "@sincpro/client-framework/react";
+import { explain } from "@sincpro/client-framework";
+import type { SavedLook } from "@sincpro/client-framework/collections";
+import { recordKeyOf } from "@sincpro/client-framework/fields";
 import {
   type ListSelection,
-  useChosenGroups,
+  type TreeBranches,
   useGlobalContext,
 } from "@sincpro/client-framework/react";
-import type { RecordCommands, SavedLook } from "@sincpro/client-framework/records";
-import { explain, recordKeyOf } from "@sincpro/client-framework/records";
+import type { RecordCommands } from "@sincpro/client-framework/records";
+import { useChosenGroups } from "@sincpro/client-framework/screens";
 import { type AnyRecord, type Fields, nameOf } from "@sincpro/criteria";
 import type { OfferedAction } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { catalogLooksOf } from "@sincpro/web-framework/domains/collections/components/collectionList/catalogLooks";
@@ -434,7 +436,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     /** What happened to a gesture on the list: rows moved elsewhere, a command refused. */
     notices: {
       movedElsewhere: rows.reorder.elsewhere,
-      dismissMoved: rows.reorder.dismiss,
+      dismissMoved: rows.reorder.reset,
       refused: rows.refused,
       /** A branch of the tree could not be read, or holds more than the list grows to. */
       branch: branches?.error == null ? null : explain(branches.error),

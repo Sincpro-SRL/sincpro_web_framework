@@ -1,6 +1,6 @@
 "use client";
 
-import { type FieldName, isPlaceOf } from "@sincpro/client-framework/records";
+import { type FieldName, isPlaceOf } from "@sincpro/client-framework/fields";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Fields } from "@sincpro/web-framework/domains/screens/components/recordScreen/fields";

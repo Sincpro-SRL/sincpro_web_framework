@@ -2,7 +2,7 @@ import {
   completeMeta,
   metaFromSchema,
   type SchemaComponents,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/contracts";
 import type { Meta as ModelMeta } from "@sincpro/criteria";
 import { factsOf } from "@sincpro/web-framework";
 import { Record } from "@sincpro/web-ui";

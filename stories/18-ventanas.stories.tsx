@@ -1,4 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { openedBy } from "@sincpro/client-framework/entities";
 import { Destination, useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   chooserIn,
@@ -6,7 +7,6 @@ import {
   EntityPicker,
   entityView,
   ListScreen,
-  openedBy,
   RecordField,
   Refused,
   useCollection,

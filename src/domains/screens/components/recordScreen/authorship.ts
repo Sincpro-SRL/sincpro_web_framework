@@ -1,7 +1,6 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { useHistory, usePeopleOf } from "@sincpro/client-framework/react";
+import { type RecordReading, useHistory, usePeopleOf } from "@sincpro/client-framework/react";
 import type { HistoryEntry, RecordSummary } from "@sincpro/client-framework/records";
 import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { Stamp } from "@sincpro/web-framework/domains/screens/components/recordScreen/options";
@@ -22,7 +21,7 @@ export function useAuthorship<T extends object>(
   options: { history?: boolean | undefined },
 ): { history: HistoryEntry[] | undefined; audit: RecordAudit | undefined } {
   const { definition, id, isNew, record } = reading;
-  const read = useHistory(
+  const { entries } = useHistory(
     definition,
     isNew || options.history === false ? "" : id,
     [record],
@@ -31,7 +30,7 @@ export function useAuthorship<T extends object>(
     },
   );
   const personOf = usePeopleOf([
-    ...(read ?? []).map((one) => one.by),
+    ...(entries ?? []).map((one) => one.by),
     summary?.created.by,
     summary?.updated.by,
   ]);
@@ -43,7 +42,7 @@ export function useAuthorship<T extends object>(
   const created = stampOf(summary?.created);
   const updated = stampOf(summary?.updated);
   return {
-    history: read?.map((one) => (one.by == null ? one : { ...one, by: personOf(one.by) })),
+    history: entries?.map((one) => (one.by == null ? one : { ...one, by: personOf(one.by) })),
     audit:
       created === undefined && updated === undefined
         ? undefined

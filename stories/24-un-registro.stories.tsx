@@ -1,5 +1,6 @@
-import type { ListedEntity } from "@sincpro/client-framework";
-import { cardOf, relationOf, useCollection, useSummaryOf } from "@sincpro/web-framework";
+import type { ListedEntity } from "@sincpro/client-framework/entities";
+import { useSummaryOf } from "@sincpro/client-framework/screens";
+import { cardOf, relationOf, useCollection } from "@sincpro/web-framework";
 import { RecordCard, RelationValue, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";

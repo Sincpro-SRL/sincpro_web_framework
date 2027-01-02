@@ -1,12 +1,10 @@
 "use client";
 
+import type { ListDefinition } from "@sincpro/client-framework";
+import type { CollectionCommands } from "@sincpro/client-framework/collections";
+import { isList } from "@sincpro/client-framework/entities";
 import { type Collection, useCollection } from "@sincpro/client-framework/react";
-import {
-  type CollectionCommands,
-  isList,
-  type ListDefinition,
-  type RecordCommands,
-} from "@sincpro/client-framework/records";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { CollectionList } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { writtenFacesOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";

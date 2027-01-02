@@ -1,20 +1,21 @@
 "use client";
 
-import type { Collection, CollectionOptions } from "@sincpro/client-framework/react";
+import type {
+  CollectionDefinition,
+  ListDefinition,
+  RecordDefinition,
+} from "@sincpro/client-framework";
+import type { CollectionCommands } from "@sincpro/client-framework/collections";
+import { ownCrumbs } from "@sincpro/client-framework/composition";
 import {
-  canCreate,
   choosesMany,
-  type CollectionCommands,
-  type CollectionDefinition,
   isList,
-  type ListDefinition,
-  ownCrumbs,
   PICK_PARAM,
   QUERY_PARAM,
-  type RecordCommands,
-  type RecordDefinition,
-  recordKeyOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/entities";
+import { recordKeyOf } from "@sincpro/client-framework/fields";
+import type { Collection, CollectionOptions } from "@sincpro/client-framework/react";
+import { canCreate, type RecordCommands } from "@sincpro/client-framework/records";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import type {
   CollectionListProps,

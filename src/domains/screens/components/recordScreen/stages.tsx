@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  changeAt,
-  keyTextOf,
-  type StageAhead,
-  stagesAhead,
-  stagesOf,
-  valueAt,
-} from "@sincpro/client-framework/records";
+import { changeAt, keyTextOf, valueAt } from "@sincpro/client-framework/fields";
+import { type StageAhead, stagesAhead, stagesOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { wayOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";

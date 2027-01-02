@@ -1,6 +1,7 @@
 "use client";
 
-import { keyTextOf, textOf, valueAt } from "@sincpro/client-framework/records";
+import { textOf } from "@sincpro/client-framework";
+import { keyTextOf, valueAt } from "@sincpro/client-framework/fields";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
   CollectionCalendar,

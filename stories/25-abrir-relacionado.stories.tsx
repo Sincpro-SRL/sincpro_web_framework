@@ -1,8 +1,8 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { openedBy } from "@sincpro/client-framework/entities";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   entityView,
-  openedBy,
   RelatedRecord,
   useRecord,
   useRecordInWorkspace,

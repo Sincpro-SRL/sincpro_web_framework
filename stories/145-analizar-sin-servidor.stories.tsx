@@ -1,10 +1,7 @@
 import {
-  cachedSource,
   defineCollection,
   defineMeta,
   field,
-  fromLoader,
-  fromWorker,
   type RecordOf,
 } from "@sincpro/client-framework";
 import {
@@ -12,7 +9,8 @@ import {
   growthOf,
   readEveryRow,
   shareOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import { cachedSource, fromLoader, fromWorker } from "@sincpro/client-framework/sources";
 import { measure } from "@sincpro/criteria";
 import {
   CollectionList,

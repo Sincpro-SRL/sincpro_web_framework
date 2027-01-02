@@ -1,4 +1,5 @@
-import type { MetaStore, OperationTransport } from "@sincpro/client-framework";
+import type { OperationTransport } from "@sincpro/client-framework";
+import type { MetaStore } from "@sincpro/client-framework/contracts";
 import type { SearchHit, ViewSpec } from "@sincpro/web-composer";
 import { redefinedView } from "@sincpro/web-framework/domains/views/entrypoints/internal";
 

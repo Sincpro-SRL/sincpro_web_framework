@@ -1,8 +1,9 @@
 "use client";
 
-import { useLatestWriter, useUploads } from "@sincpro/client-framework/react";
-import type { Published } from "@sincpro/client-framework/records";
-import { relatedOf } from "@sincpro/client-framework/records";
+import { relatedOf } from "@sincpro/client-framework";
+import type { Published } from "@sincpro/client-framework/files";
+import { useUploads } from "@sincpro/client-framework/react";
+import { useLatestWriter } from "@sincpro/client-framework/screens";
 import type { FileLook } from "@sincpro/web-framework/domains/fields/components/fileControl";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 import {
@@ -29,7 +30,7 @@ export type FilesControlProps = FilesLook & {
   /** Pictures: their dialog offers images only, and they are drawn as a grid. */
   image?: boolean;
   /** The application answered no value for one: the backend already put it in the record, which
-   *  is to be read again (`RecordReading.refresh`). */
+   *  is to be read again (`RecordReading.reload`). */
   onStored?: () => void;
   /** Told of each file as it leaves: it answers whether it got there (`Editing.hold`: a save
    *  pressed meanwhile waits for it). */

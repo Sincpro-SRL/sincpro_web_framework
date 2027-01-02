@@ -1,6 +1,6 @@
 "use client";
-import type { Rehearsal } from "@sincpro/client-framework";
-import { isEmptyValue } from "@sincpro/client-framework/records";
+import type { Rehearsal } from "@sincpro/client-framework/contracts";
+import { isEmptyValue } from "@sincpro/client-framework/fields";
 import {
   AskFields,
   type AskForm,
@@ -50,7 +50,7 @@ export type ButtonAction<Answer> = {
   run: (asked?: Asked) => Promise<Answer | undefined>;
   /** Asks first what it would do — a dry run: the action destroys something. */
   rehearse?: ((asked?: Asked) => Promise<Rehearsal | undefined>) | undefined;
-  busy: boolean;
+  isRunning: boolean;
   error: unknown;
   /** What the last dry run said it would do. */
   rehearsal: Rehearsal | null;
@@ -123,7 +123,7 @@ export function AskDialog<Answer>({
           <Button
             size="sm"
             role="primary"
-            disabled={action.busy || unanswered.length > 0}
+            disabled={action.isRunning || unanswered.length > 0}
             onClick={() => void confirm()}
           >
             {rehearsing && action.rehearsal !== null ? copy.confirm : copy.send}
@@ -189,7 +189,7 @@ export function ActionButton<Answer>({
       <Button
         size="sm"
         role={destructive ? "secondary" : role}
-        disabled={disabled || gesture.busy}
+        disabled={disabled || gesture.isRunning}
         onClick={gesture.start}
       >
         {label}
@@ -211,7 +211,7 @@ export function dockedOf(
       ...look,
       id,
       label,
-      disabled: disabled || gesture.busy,
+      disabled: disabled || gesture.isRunning,
       onSelect: gesture.start,
     },
     dialog: gesture.dialog,
@@ -232,7 +232,7 @@ export type ActionGesture = {
   /** Starts it: opens what it asks, asks first what it would do (it destroys), or runs. */
   start: () => void;
   /** It runs: not offered again until it ends. */
-  busy: boolean;
+  isRunning: boolean;
   /** Its window — what it asks, what it would do, a refusal —; `null` while closed. Put it
    *  anywhere on the screen: it opens over everything. */
   dialog: ReactNode;
@@ -263,7 +263,7 @@ export function useActionGesture<Answer>(
   if (form !== undefined)
     return {
       start: () => setOpen(true),
-      busy: action.busy,
+      isRunning: action.isRunning,
       dialog: open ? (
         <AskDialog action={action} form={form} words={words} onClose={close} onDone={done} />
       ) : null,
@@ -280,7 +280,7 @@ export function useActionGesture<Answer>(
   };
   return {
     start: () => void (destructive ? rehearse() : run()),
-    busy: action.busy,
+    isRunning: action.isRunning,
     dialog: open ? (
       <ConsequenceDialog
         action={action}
@@ -325,7 +325,7 @@ export function ConsequenceDialog<Answer>({
             <Button
               size="sm"
               role="primary"
-              disabled={action.busy || action.rehearsal === null}
+              disabled={action.isRunning || action.rehearsal === null}
               onClick={onConfirm}
             >
               {copy.confirm}

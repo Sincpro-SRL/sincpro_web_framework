@@ -8,8 +8,8 @@ import {
   Command,
   configureProcess,
   servicesWith,
-  type Tracer,
 } from "@sincpro/client-framework";
+import type { Tracer } from "@sincpro/client-framework/observability";
 import { browserTracer } from "@sincpro/web-framework/telemetry";
 import {
   configureServerProcess,

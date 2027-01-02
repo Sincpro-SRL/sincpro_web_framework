@@ -1,16 +1,15 @@
-import type { Collection, ListSelection } from "@sincpro/client-framework/react";
+import type { RecordDefinition, Selection } from "@sincpro/client-framework";
 import type {
   CatalogBox,
   CatalogPoint,
   CollectionCommands,
-  FieldName,
   Measures,
-  NamedFilter,
   PivotAxes,
-  RecordCommands,
-  RecordDefinition,
-  Selection,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import type { NamedFilter } from "@sincpro/client-framework/entities";
+import type { FieldName } from "@sincpro/client-framework/fields";
+import type { Collection, ListSelection } from "@sincpro/client-framework/react";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import type { AnyRecord, Filter } from "@sincpro/criteria";
 import type {
   AskField,

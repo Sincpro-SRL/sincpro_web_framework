@@ -1,12 +1,10 @@
 "use client";
 
-import { type RecordReading, useRecord, useSummaryOf } from "@sincpro/client-framework/react";
-import {
-  openedBy,
-  type OpenedEntity,
-  type RecordCommands,
-  refusalOf,
-} from "@sincpro/client-framework/records";
+import { refusalOf } from "@sincpro/client-framework";
+import { openedBy, type OpenedEntity } from "@sincpro/client-framework/entities";
+import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
+import type { RecordCommands } from "@sincpro/client-framework/records";
+import { useSummaryOf } from "@sincpro/client-framework/screens";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { dirtyOf } from "@sincpro/web-framework/domains/records/entrypoints";
 import { useAuthorship } from "@sincpro/web-framework/domains/screens/components/recordScreen/authorship";

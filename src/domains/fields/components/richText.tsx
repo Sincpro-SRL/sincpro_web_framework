@@ -1,7 +1,7 @@
 "use client";
 
+import { sendFile, uploadRefusalOf } from "@sincpro/client-framework/files";
 import { useGlobalContext } from "@sincpro/client-framework/react";
-import { sendFile, uploadRefusalOf } from "@sincpro/client-framework/records";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 import { useRichTextSettings } from "@sincpro/web-framework/domains/fields/infrastructure/richTextSettings";
 import { type RichTextImages, RichTextInput, RichTextValue } from "@sincpro/web-ui";

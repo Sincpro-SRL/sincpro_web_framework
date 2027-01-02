@@ -184,16 +184,16 @@ function ShipmentRecord() {
 
 ## Reference
 
-| Piece                                         | What it does                                                                                                                    |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `presented(entity, { exits })`                | Which values of the state are ways out. The rest are the way; without it, all of them                                           |
-| `CollectionList.Stages` / `ListScreen.Stages` | A figure per stage, alone or in `Metrics`; pressed, the list narrowed to it. `measures` works out its fields                    |
-| `NextStageTag of record`                      | «Missing: …» or «Ready for …», in a cell, a row or a card                                                                       |
-| `RecordScreen.Stages`                         | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper                                    |
-| — in a screen written by parts                | At the top, as `Actions`: the bar goes to the rail, and a `Paper` left empty asks the same                                      |
-| `RecordScreen.NextStage`                      | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own                                         |
-| `useStages(collection, field, options)`       | `exits`, `only`, `measures` → `{ stages: [{ id, value, label, count, measures }], figures, loading }`, to draw them another way |
-| `stagesOf`, `stagesAhead`                     | The logic with no React: the way, and what each stage ahead asks for                                                            |
+| Piece                                         | What it does                                                                                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `presented(entity, { exits })`                | Which values of the state are ways out. The rest are the way; without it, all of them                                                         |
+| `CollectionList.Stages` / `ListScreen.Stages` | A figure per stage, alone or in `Metrics`; pressed, the list narrowed to it. `measures` works out its fields                                  |
+| `NextStageTag of record`                      | «Missing: …» or «Ready for …», in a cell, a row or a card                                                                                     |
+| `RecordScreen.Stages`                         | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper                                                  |
+| — in a screen written by parts                | At the top, as `Actions`: the bar goes to the rail, and a `Paper` left empty asks the same                                                    |
+| `RecordScreen.NextStage`                      | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own                                                       |
+| `useStages(collection, field, options)`       | `exits`, `only`, `measures` → `{ stages: [{ id, value, label, count, measures }], figures, status, error, reload }`, to draw them another way |
+| `stagesOf`, `stagesAhead`                     | The logic with no React: the way, and what each stage ahead asks for                                                                          |
 
 Every part takes `field`, for a way that is not the entity's state — a payment's, a delivery's —,
 its own `exits`, and `only`: exactly those stages, in that order. Told whose the field is

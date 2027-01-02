@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 
 import {
   BoundedContext,
-  boundedContextOperations,
   configureProcess,
   defineMeta,
   defineRecord,
@@ -10,8 +9,8 @@ import {
   field,
   operation,
   type RecordOf,
-  type RemoteCommand,
 } from "@sincpro/client-framework";
+import { boundedContextOperations, type RemoteCommand } from "@sincpro/client-framework/core";
 import { readRecordOnServer, type RecordRead } from "@sincpro/client-framework/records";
 import { GlobalContext, RecordField, useRecord } from "@sincpro/web-framework";
 import { FormStyleProvider } from "@sincpro/web-ui";

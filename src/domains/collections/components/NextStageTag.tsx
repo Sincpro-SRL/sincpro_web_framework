@@ -1,8 +1,9 @@
 "use client";
 
-import type { SummaryFields } from "@sincpro/client-framework";
+import type { SummaryFields } from "@sincpro/client-framework/contracts";
+import { fieldLabelOf, knownModelOf } from "@sincpro/client-framework/fields";
 import { useGlobalContext } from "@sincpro/client-framework/react";
-import { fieldLabelOf, knownModelOf, stagesAhead } from "@sincpro/client-framework/records";
+import { stagesAhead } from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
 import {
   type StagesProps,

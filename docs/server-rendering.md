@@ -74,8 +74,8 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
+import { prefetchQueries } from "@sincpro/client-framework/queries";
 import { GlobalContext, HydrationBoundary, useServiceQuery } from "@sincpro/web-framework";
-import { prefetchQueries } from "@sincpro/client-framework/records";
 import { renderToString } from "react-dom/server";
 
 class QueryBalance extends Query<{ member: string; balance: string }> {
@@ -98,7 +98,7 @@ members.feature(QueryBalance)(
 
 function Balance({ member }: { member: string }) {
   const balance = useServiceQuery(members, new QueryBalance(member));
-  return <p>{`${balance.status}:${balance.response?.balance ?? "-"}`}</p>;
+  return <p>{`${balance.status}:${balance.answer?.balance ?? "-"}`}</p>;
 }
 
 const state = await prefetchQueries([[members, new QueryBalance("M-1")]]);
@@ -133,7 +133,7 @@ query — no `initial` prop:
 
 ```tsx
 // a route's loader or a Server Component — plain logic, no screen loaded
-import { prefetchQueries } from "@sincpro/client-framework/records";
+import { prefetchQueries } from "@sincpro/client-framework/queries";
 const state = await prefetchQueries([[membersBoundedContext, new QueryBalance(memberId)]]);
 return (
   <HydrationBoundary state={state}>

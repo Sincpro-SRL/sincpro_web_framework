@@ -112,9 +112,9 @@ function PayOrderButton({ number }: { number: string }) {
   return (
     <OrderSummary
       number={number}
-      isPaid={pay.response !== undefined}
-      isPaying={pay.busy}
-      onPay={() => void pay.execute(new CommandPayOrder(number))}
+      isPaid={pay.answer !== undefined}
+      isPaying={pay.isRunning}
+      onPay={() => void pay.run(new CommandPayOrder(number))}
     />
   );
 }

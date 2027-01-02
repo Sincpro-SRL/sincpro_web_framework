@@ -1,10 +1,10 @@
-import type { PivotReading } from "@sincpro/client-framework/react";
 import {
   type Crossing,
-  fieldLabelOf,
   groupKeyOf,
   type PivotLine,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import { fieldLabelOf } from "@sincpro/client-framework/fields";
+import type { PivotReading } from "@sincpro/client-framework/react";
 import type { AnyRecord, Bucket, Level, Meta } from "@sincpro/criteria";
 import { drawnLevel } from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";

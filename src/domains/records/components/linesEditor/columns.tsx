@@ -1,10 +1,5 @@
-import {
-  fieldMetaOf,
-  holdsFile,
-  valueAt,
-  viewOf,
-  writtenLine,
-} from "@sincpro/client-framework/records";
+import { fieldMetaOf, holdsFile, valueAt, viewOf } from "@sincpro/client-framework/fields";
+import { writtenLine } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { FilesShown } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import { LineCell } from "@sincpro/web-framework/domains/records/components/linesEditor/LineCell";

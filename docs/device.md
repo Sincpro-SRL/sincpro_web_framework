@@ -54,13 +54,8 @@ The use case knows no browser. What it told before the application was drawn is 
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import {
-  BoundedContext,
-  Command,
-  type FileSharing,
-  servicesWith,
-  type UserNotifier,
-} from "@sincpro/client-framework";
+import { BoundedContext, Command, servicesWith } from "@sincpro/client-framework";
+import type { FileSharing, UserNotifier } from "@sincpro/client-framework/device";
 import { memoryFileSharing } from "@sincpro/client-framework/testing";
 import { toastNotifier } from "@sincpro/web-framework";
 

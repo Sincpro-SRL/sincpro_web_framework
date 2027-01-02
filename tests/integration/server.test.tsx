@@ -6,14 +6,13 @@ import {
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { firstQuestion, readFirstPage } from "@sincpro/client-framework/collections";
 import type { Criteria } from "@sincpro/criteria";
 import {
   type Collection,
   defineList,
-  firstQuestion,
   GlobalContext,
   installFrameworkCopy,
-  readFirstPage,
   SPANISH_FRAMEWORK_COPY,
   useCollection,
 } from "@sincpro/web-framework";

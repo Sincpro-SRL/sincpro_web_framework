@@ -1,4 +1,5 @@
-import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { Transport } from "@sincpro/client-framework/server";
 import type { Criteria } from "@sincpro/criteria";
 import {
   defineList,

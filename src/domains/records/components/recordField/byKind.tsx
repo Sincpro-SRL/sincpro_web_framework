@@ -1,6 +1,11 @@
-import type { FieldsHolder } from "@sincpro/client-framework/react";
-import type { FieldKind } from "@sincpro/client-framework/records";
-import { fieldLabelOf, keyTextOf, valueAt, viewOf } from "@sincpro/client-framework/records";
+import {
+  type FieldKind,
+  fieldLabelOf,
+  keyTextOf,
+  valueAt,
+  viewOf,
+} from "@sincpro/client-framework/fields";
+import type { FieldsHolder } from "@sincpro/client-framework/screens";
 import { ShownFiles } from "@sincpro/web-framework/domains/records/components/recordField/files";
 import type { FieldPiece } from "@sincpro/web-framework/domains/records/components/recordField/place";
 import { RelationField } from "@sincpro/web-framework/domains/records/components/recordField/relation";

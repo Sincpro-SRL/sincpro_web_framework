@@ -1,7 +1,8 @@
 "use client";
 
-import { useDefinition, useNameOf } from "@sincpro/client-framework/react";
-import { textOf } from "@sincpro/client-framework/records";
+import { textOf } from "@sincpro/client-framework";
+import { useNameOf } from "@sincpro/client-framework/react";
+import { useDefinition } from "@sincpro/client-framework/screens";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   type ChosenFrom,

@@ -360,8 +360,9 @@ Nothing has to be written, and people will notice:
 - **Leaving asks by `edit.unsaved`, not `edit.dirty`**: a file on its way, or one that did not arrive,
   counts. A screen of its own that guards its exit reads it too. A control of its own that sends
   files says them with `edit.hold(work, name)` and `edit.notSent(name, is)`.
-- **A screen that reads its record again after doing something calls `reading.refresh()`**, which
-  keeps what was typed and does nothing in a conflict; `reload()` is the person's, and drops it.
+- **A screen that reads its record again after doing something calls `reading.reload()`**, which
+  keeps what was typed and does nothing in a conflict; taking what somebody else stored is the person's
+  (`reading.edit.takeTheirs()`), and drops it.
 - **«?» opens the list of keys that work on the screen**, and Ctrl+/ (⌘/) while typing. An application
   that already answers «?» passes `shortcuts={false}` to `UserWorkspace`.
 

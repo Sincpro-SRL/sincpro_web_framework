@@ -1,18 +1,9 @@
-import {
-  field,
-  memoryTransport,
-  restOperations,
-  type Transport,
-} from "@sincpro/client-framework";
+import { field, memoryTransport, restOperations } from "@sincpro/client-framework";
+import { trashOf } from "@sincpro/client-framework/entities";
+import type { Transport } from "@sincpro/client-framework/server";
 import type { AnyRecord, Criteria, Meta as Model } from "@sincpro/criteria";
 import { useWorkspace } from "@sincpro/web-composer";
-import {
-  entityView,
-  ListScreen,
-  listView,
-  trashOf,
-  UserWorkspace,
-} from "@sincpro/web-framework";
+import { entityView, ListScreen, listView, UserWorkspace } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";

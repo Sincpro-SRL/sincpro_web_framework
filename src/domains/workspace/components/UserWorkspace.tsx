@@ -1,30 +1,25 @@
 "use client";
 
-import {
-  boundedContextOperations,
-  type ChangeFeed,
-  type OperationTransport,
-  processChanges,
-  processContext,
-  reportError,
-} from "@sincpro/client-framework";
-import {
-  AdditionsProvider,
-  GlobalContext,
-  type GlobalContextProps,
-  type GlobalContextValue,
-  ModelDefinitions,
-  useGlobalContextIfAny,
-  useSameList,
-} from "@sincpro/client-framework/react";
+import type { Entity, OperationTransport } from "@sincpro/client-framework";
+import { joinedModules } from "@sincpro/client-framework/composition";
+import { processContext } from "@sincpro/client-framework/context";
+import { boundedContextOperations } from "@sincpro/client-framework/core";
+import type { DateStyle } from "@sincpro/client-framework/fields";
+import { reportError } from "@sincpro/client-framework/observability";
 import {
   type CachedOperations,
   cachedOperations,
   type CacheOptions,
-  type DateStyle,
-  type Entity,
-  joinedModules,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/queries";
+import { GlobalContext, type GlobalContextProps } from "@sincpro/client-framework/react";
+import {
+  AdditionsProvider,
+  type GlobalContextValue,
+  ModelDefinitions,
+  useGlobalContextIfAny,
+  useSameList,
+} from "@sincpro/client-framework/screens";
+import { type ChangeFeed, processChanges } from "@sincpro/client-framework/server";
 import type { Meta } from "@sincpro/criteria";
 import {
   Composer,

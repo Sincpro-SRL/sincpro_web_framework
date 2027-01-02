@@ -1,7 +1,7 @@
 "use client";
 
+import { fieldLabelOf } from "@sincpro/client-framework/fields";
 import type { Collection, Groups } from "@sincpro/client-framework/react";
-import { fieldLabelOf } from "@sincpro/client-framework/records";
 import type { FoldedPivotReading } from "@sincpro/web-framework/domains/collections/services/useFoldedPivot";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Button, type DataColumn, Pagination, Tag } from "@sincpro/web-ui";
@@ -62,7 +62,7 @@ export function useListPaging<T extends object>({
   const { page, count, meta, locale } = collection;
   const partial =
     collection.paging === "pages"
-      ? page.hasPrev || page.hasNext
+      ? page.hasPrevious || page.hasNext
       : collection.hasMore || collection.capped;
   const totalled =
     !grouped &&
@@ -88,7 +88,7 @@ export function useListPaging<T extends object>({
           /* The range is touched to choose how many rows fit — in both styles. */
           pageSize={page.size}
           onPageSizeChange={collection.resize}
-          onPrev={page.hasPrev ? collection.prev : undefined}
+          onPrev={page.hasPrevious ? collection.previous : undefined}
           onNext={page.hasNext ? collection.next : undefined}
         />
       );

@@ -1,12 +1,7 @@
-import {
-  bindableTransport,
-  type CallOptions,
-  configureProcess,
-  memoryTransport,
-  processContext,
-  restOperations,
-  type Transport,
-} from "@sincpro/client-framework";
+import { configureProcess, memoryTransport, restOperations } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import type { CallOptions } from "@sincpro/client-framework/contracts";
+import { bindableTransport, type Transport } from "@sincpro/client-framework/server";
 import { EntityList, GlobalContext, useCollection } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";

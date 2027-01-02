@@ -100,12 +100,8 @@ import {
 } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
-import {
-  type Collection,
-  CollectionList,
-  readFirstPage,
-  useCollection,
-} from "@sincpro/web-framework";
+import { readFirstPage } from "@sincpro/client-framework/collections";
+import { type Collection, CollectionList, useCollection } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 
 const lineMeta = defineMeta({

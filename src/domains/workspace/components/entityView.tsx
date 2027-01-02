@@ -1,26 +1,27 @@
 "use client";
 
-import {
-  isEntityId,
-  type OperationTransport,
-  processContext,
-  screensOperations,
+import type {
+  Entity,
+  ListDefinition,
+  OperationTransport,
+  ResourceRef,
+  Selection,
 } from "@sincpro/client-framework";
-import { ListScopeProvider, useGlobalContext } from "@sincpro/client-framework/react";
+import { processContext } from "@sincpro/client-framework/context";
 import {
   archivedOfRef,
   CHOOSE_MANY,
-  type Entity,
   isListed,
-  knownModelOf,
-  type ListDefinition,
   NEW_PARAM,
   type OpenedEntity,
-  type ResourceRef,
   scopeNameOf,
   scopeOfRef,
-  type Selection,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/entities";
+import { knownModelOf } from "@sincpro/client-framework/fields";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { ListScopeProvider } from "@sincpro/client-framework/screens";
+import { screensOperations } from "@sincpro/client-framework/server";
+import { isEntityId } from "@sincpro/client-framework/values";
 import {
   type AnyRecord,
   type Archived,

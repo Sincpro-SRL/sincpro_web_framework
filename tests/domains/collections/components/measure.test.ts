@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 
 import { memoryTransport } from "@sincpro/client-framework";
-import { type AnyRecord, type Bucket, measure } from "@sincpro/criteria";
 import {
   detailOf,
   fieldTotalOf,
   figuresOf,
   measuresOf,
   sumsOf,
-} from "@sincpro/web-framework";
+} from "@sincpro/client-framework/collections";
+import { type AnyRecord, type Bucket, measure } from "@sincpro/criteria";
 import { aggregateOf } from "@sincpro/web-framework/domains/collections/components/columns";
 import { test } from "vitest";
 

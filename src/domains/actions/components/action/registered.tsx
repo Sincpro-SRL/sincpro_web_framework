@@ -1,7 +1,7 @@
 "use client";
 
-import { useLatest } from "@sincpro/client-framework/react";
-import type { RecordAction } from "@sincpro/client-framework/records";
+import type { RecordAction } from "@sincpro/client-framework";
+import { useLatest } from "@sincpro/client-framework/screens";
 import {
   sameSignature,
   signatureOf,

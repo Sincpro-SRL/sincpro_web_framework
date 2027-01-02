@@ -1,4 +1,5 @@
-import { isEntityId, restOperations, restTransport } from "@sincpro/client-framework";
+import { restOperations, restTransport } from "@sincpro/client-framework";
+import { isEntityId } from "@sincpro/client-framework/values";
 import {
   dirtyOf,
   EntityPicker,

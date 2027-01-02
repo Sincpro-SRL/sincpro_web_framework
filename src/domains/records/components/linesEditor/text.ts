@@ -1,4 +1,5 @@
-import { textOf, valueAt } from "@sincpro/client-framework/records";
+import { textOf } from "@sincpro/client-framework";
+import { valueAt } from "@sincpro/client-framework/fields";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { LinesModel } from "@sincpro/web-framework/domains/records/components/linesEditor/model";
 

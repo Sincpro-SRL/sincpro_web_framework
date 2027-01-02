@@ -1,4 +1,5 @@
 import { restOperations, restTransport } from "@sincpro/client-framework";
+import { openedBy } from "@sincpro/client-framework/entities";
 import {
   Composer,
   type ResourceRef,
@@ -15,7 +16,6 @@ import {
   factsOf,
   GlobalContext,
   ListScreen,
-  openedBy,
   RecordField,
   Refused,
   useCollection,

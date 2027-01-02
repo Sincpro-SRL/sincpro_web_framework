@@ -86,9 +86,9 @@ This framework exists to walk between them: **extensible first, ordered always.*
    deterministic precedence. Components are swapped by typed reference, inserted at anchors the
    server publishes, and overridden by creating something new. Never by patching, never by a widget
    named in a string, never by an anchor found in the DOM.
-6. **Defaults, never cages.** Every piece is made of the public pieces of the level below it, and is
+6. **Defaults, never cages.** Every piece is made of the public pieces of the levels below it, and is
    used by itself: a structure, a use case, many data or one, how they are drawn, a name for them, a module.
-   Any level can be dropped while keeping the one below. Adding a piece obliges nothing; removing it
+   Any level can be left while keeping those below. Adding a piece obliges nothing; removing it
    breaks nothing.
 7. **All logic lives in services.** A _Feature_ is one use case; an _ApplicationService_
    orchestrates the Features of its own domain. Components draw, entrypoints compose, and nothing

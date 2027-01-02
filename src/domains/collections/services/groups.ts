@@ -1,13 +1,13 @@
-import type { Groups } from "@sincpro/client-framework/react";
+import { explain } from "@sincpro/client-framework";
 import {
   detailOf,
-  explain,
   type Figure,
   figuresOf,
   groupKeyOf,
   groupNameOf,
   measuresOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import type { Groups } from "@sincpro/client-framework/react";
 import type { Bucket, Level, Meta } from "@sincpro/criteria";
 import { type GroupGrain, pathKey, type Pile } from "@sincpro/web-ui";
 

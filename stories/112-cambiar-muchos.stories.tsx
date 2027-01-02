@@ -1,5 +1,5 @@
 import { defineMeta, field } from "@sincpro/client-framework";
-import type { FieldName } from "@sincpro/client-framework/records";
+import type { FieldName } from "@sincpro/client-framework/fields";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   type AskField,

@@ -4,7 +4,7 @@ import {
   installClientCopy,
   SPANISH_CLIENT_COPY,
   SPANISH_CLIENT_COPY_TU,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
 
 /**
  * Every word the framework writes on its own, in one table — the way `@sincpro/web-ui` and the

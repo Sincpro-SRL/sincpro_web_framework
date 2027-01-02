@@ -1,20 +1,14 @@
-import {
-  type Draft,
-  memoryTransport,
-  type Method,
-  restOperations,
-  restTransport,
-  type Transport,
-  type Uploaded,
-} from "@sincpro/client-framework";
+import { memoryTransport, restOperations, restTransport } from "@sincpro/client-framework";
+import type { SavedViews } from "@sincpro/client-framework/collections";
+import type { Draft } from "@sincpro/client-framework/contracts";
+import type { Uploads } from "@sincpro/client-framework/files";
+import type { Method, Transport, Uploaded } from "@sincpro/client-framework/server";
 import type { AnyRecord, Criteria, Meta, Problem } from "@sincpro/criteria";
 import {
   type Entity,
   GlobalContext,
   type RichTextSettings,
   RichTextSettingsProvider,
-  type SavedViews,
-  type Uploads,
 } from "@sincpro/web-framework";
 import { type ReactNode, useMemo, useState } from "react";
 

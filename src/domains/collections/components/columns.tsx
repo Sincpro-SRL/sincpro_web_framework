@@ -1,19 +1,19 @@
 "use client";
 
-import type { Total } from "@sincpro/client-framework";
+import { textOf } from "@sincpro/client-framework";
+import { fieldTotalOf } from "@sincpro/client-framework/collections";
+import type { Total } from "@sincpro/client-framework/contracts";
 import {
   BOOKKEEPING,
   defaultFields,
   fieldMetaOf,
-  fieldTotalOf,
   holdsFile,
   isKeyValue,
   relationFieldOf,
   sortKeyOf,
-  textOf,
   valueAt,
   viewOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
 import type { FieldMeta, Meta } from "@sincpro/criteria";
 import type { ChoiceTones } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
