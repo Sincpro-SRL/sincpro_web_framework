@@ -307,13 +307,13 @@ of them.
 
 ### From where each level is imported
 
-| Level | Door                                                         | It never brings                 |
-| ----- | ------------------------------------------------------------ | ------------------------------- |
-| 0, 3  | `@sincpro/client-framework`, and its `/react` and `/records` | anything drawn                  |
-| 4     | `@sincpro/web-framework/records`                             | an entity's screen, a workspace |
-| 5     | `@sincpro/web-framework/views`                               | a workspace                     |
-| 6     | `@sincpro/web-framework/workspace`                           | —                               |
-| all   | `@sincpro/web-framework`                                     | —                               |
+| Level | Door                                                                                             | It never brings                 |
+| ----- | ------------------------------------------------------------------------------------------------ | ------------------------------- |
+| 0, 3  | `@sincpro/client-framework`, its `/react`, and a door for each part: `/collections`, `/records`… | anything drawn                  |
+| 4     | `@sincpro/web-framework/records`                                                                 | an entity's screen, a workspace |
+| 5     | `@sincpro/web-framework/views`                                                                   | a workspace                     |
+| 6     | `@sincpro/web-framework/workspace`                                                               | —                               |
+| all   | `@sincpro/web-framework`                                                                         | —                               |
 
 What a built-in screen does, an application does with public pieces: a test holds it, and each name that is
 closed says which public one does the same (`tests/entrypoints/closed.test.ts`).

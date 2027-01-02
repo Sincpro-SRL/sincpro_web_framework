@@ -248,8 +248,8 @@ A hook exists when it does one of these, and its name says which:
 | reads the root around it                            | `useScreen<Thing>`       | `useScreenRecord`                               |
 
 A hook that only renames another hook, or passes its arguments through, is not written: call the
-one below. The pure function a binding hook wraps is `@sincpro/client-framework/records`', so a server or a
-test uses it without React.
+one below. The pure function a binding hook wraps is the client's — `textOf` of `@sincpro/client-framework`,
+`summaryOf` of its `/records` —, so a server or a test uses it without React.
 
 A reading answers a union by `status` (`loading | ready | failed`); a screen narrows it once, at
 the root, never in every block.
