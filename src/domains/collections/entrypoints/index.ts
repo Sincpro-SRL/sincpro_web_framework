@@ -52,18 +52,11 @@ export {
 export { browserSavedViews } from "@sincpro/web-framework/domains/collections/components/savedViews";
 export type { StagesProps } from "@sincpro/web-framework/domains/collections/domain/stages";
 export { useListExport } from "@sincpro/web-framework/domains/collections/services/export";
-export {
-  groupableOf,
-  pilesOf,
-} from "@sincpro/web-framework/domains/collections/services/groups";
+export { pilesOf } from "@sincpro/web-framework/domains/collections/services/groups";
 export {
   pivotOf,
   type PressedGroup,
 } from "@sincpro/web-framework/domains/collections/services/pivot";
-export {
-  type Reorder,
-  useReorder,
-} from "@sincpro/web-framework/domains/collections/services/reorder";
 export {
   type RowCommand,
   type RowCommands,

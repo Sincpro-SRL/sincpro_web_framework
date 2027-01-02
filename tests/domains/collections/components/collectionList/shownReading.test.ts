@@ -41,7 +41,7 @@ const groups = (more: Partial<Groups<AnyRecord>> = {}) =>
 const crossed = (values: readonly string[]) => {
   const rows = values.map((value) => {
     const total = { field: "state", value, count: 1, criteria: {} };
-    return { key: value, path: [total], total, isSubtotal: false };
+    return { key: value, path: [total], names: [value], total, isSubtotal: false };
   });
   const levels = { rows: [{ field: "state" }], columns: [{ field: "payment" }] };
   const answered = { rows, columns: [], levels, rowsCount: rows.length, figures: [] };

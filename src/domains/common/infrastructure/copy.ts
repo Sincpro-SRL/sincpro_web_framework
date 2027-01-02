@@ -48,8 +48,6 @@ export type FrameworkCopy = ClientCopy & {
     dropped: (fields: readonly string[]) => string;
     /** A row put in its place by hand was dropped among another group's: nothing was written. */
     reorderElsewhere: string;
-    /** A group whose record the caller may not read: it is counted, and it has no name. */
-    noAccess: string;
     /** «12 groups · 187 records»: what the grouping split. */
     groups: (groups: number, records: number) => string;
     /** The foot adds up the rows in hand, and they are not the whole set. */
@@ -307,7 +305,6 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     dropped: (fields) =>
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
     reorderElsewhere: "A row only moves among the rows of its own group.",
-    noAccess: "No access",
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "group" : "groups"} · ${records} ${records === 1 ? "record" : "records"}`,
     pageTotals: "Totals of this page",
@@ -445,7 +442,6 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     dropped: (fields) =>
       `El servidor ignoró una condición sobre ${fields.join(", ")}: la lista muestra más de lo pedido.`,
     reorderElsewhere: "Una fila solo se mueve entre las de su mismo grupo.",
-    noAccess: "Sin acceso",
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "grupo" : "grupos"} · ${records} ${records === 1 ? "registro" : "registros"}`,
     pageTotals: "Totales de esta página",

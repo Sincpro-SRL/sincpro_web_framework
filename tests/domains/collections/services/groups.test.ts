@@ -6,7 +6,6 @@ import type { AnyRecord, Bucket, Criteria } from "@sincpro/criteria";
 import {
   areGroups,
   explain,
-  groupableOf,
   installFrameworkCopy,
   isGroupedAnswer,
   levelQuestion,
@@ -125,26 +124,6 @@ test("«group by» over REST reads the groups the backend answers beside the rec
   );
   assert.equal(shownUnder.piles[0]?.detail, undefined);
   assert.deepEqual(shownUnder.piles[0]?.totals, { amount_total: 1204933 });
-});
-
-test("a to-one splits a set, and one level of its record does; a to-many does not", () => {
-  const offered = groupableOf(facturaMeta, "es");
-  const byField = Object.fromEntries(offered.map((one) => [one.field, one.label]));
-  assert.equal(byField["customer"], "Cliente");
-  assert.equal(byField["customer.city"], "Cliente › Ciudad");
-  assert.equal(byField["lines"], undefined);
-  assert.equal(byField["customer.id"], undefined);
-  assert.equal(byField["version"], undefined);
-  // The relation, then its paths, in the model's order.
-  const customerAt = offered.findIndex((one) => one.field === "customer");
-  assert.equal(offered[customerAt + 1]?.field, "customer.name");
-  // The screen's own list still wins, a path only when it names it.
-  assert.deepEqual(
-    groupableOf(facturaMeta, "es", ["customer.city", "lines", "state"]).map(
-      (one) => one.field,
-    ),
-    ["customer.city", "state"],
-  );
 });
 
 test("a group's name is the one the server sent, and a hidden record is not its id", () => {

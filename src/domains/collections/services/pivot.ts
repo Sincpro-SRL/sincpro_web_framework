@@ -6,13 +6,9 @@ import {
   type PivotLine,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord, Bucket, Level, Meta } from "@sincpro/criteria";
-import {
-  drawnLevel,
-  groupNameOf,
-} from "@sincpro/web-framework/domains/collections/services/groups";
+import { drawnLevel } from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
-  axisLabels,
   pathKey,
   type Pivot,
   type PivotAxis,
@@ -56,7 +52,7 @@ function drawnSide<T extends object>(
   levels: readonly Level[],
   { meta, locale }: ReadWith,
 ): { axis: PivotAxis; lineOf: ReadonlyMap<string, PivotLine<T>> } {
-  const { noValue, subtotal } = frameworkCopy().list;
+  const { subtotal } = frameworkCopy().list;
   const known = new Map<string, string>();
   const taken = new Set<string>();
   /** What something reads as, told apart from the ones beside it that read the same. */
@@ -67,24 +63,27 @@ function drawnSide<T extends object>(
     taken.add(pathKey([...inside, own]));
     return own;
   };
-  const nameOf = (bucket: Bucket<T>, level: Level | undefined, inside: PivotKey): string => {
+  const keyOf = (
+    bucket: Bucket<T>,
+    name: string,
+    level: Level | undefined,
+    inside: PivotKey,
+  ): string => {
     const key = groupKeyOf(bucket);
     // The period itself: web-ui reads it by the level's grain.
     if (level?.grain != null) return key;
     const place = pathKey([...inside, "", key]);
-    const said = known.get(place);
-    if (said !== undefined) return said;
-    const own = named(
-      key === "" ? noValue : groupNameOf(bucket, meta, locale, key, level),
-      inside,
-    );
+    const own = known.get(place) ?? named(name, inside);
     known.set(place, own);
     return own;
   };
   const lineOf = new Map<string, PivotLine<T>>();
   const keys = lines.map((line) => {
     const path = line.path.reduce<PivotKey>(
-      (inside, bucket, depth) => [...inside, nameOf(bucket, levels[depth], inside)],
+      (inside, bucket, depth) => [
+        ...inside,
+        keyOf(bucket, line.names[depth] ?? "", levels[depth], inside),
+      ],
       [],
     );
     const below = levels.slice(path.length + 1).map(() => BLANK);
@@ -148,13 +147,11 @@ export function pivotOf<T extends object>(
   const groupOf = (row: PivotKey, column?: PivotKey): PressedGroup<T> | undefined => {
     const line = rowOf(row);
     if (!opens || line === undefined) return undefined;
-    const said = axisLabels(down.axis, row.slice(0, line.path.length));
-    if (!isCrossed || column === undefined) return { ...line.total, name: said.join(" · ") };
+    if (!isCrossed || column === undefined)
+      return { ...line.total, name: line.names.join(" · ") };
     const other = columnOf(column);
     const group = other && cellOf(line, other);
-    if (group === undefined) return undefined;
-    const above = axisLabels(across.axis, column.slice(0, other?.path.length));
-    return { ...group, name: [...said, ...above].join(" · ") };
+    return group && { ...group, name: [...line.names, ...other.names].join(" · ") };
   };
   const [only, ...others] = figures;
   // Several figures name themselves over their columns; one alone is named by its column.

@@ -2,7 +2,11 @@
 
 import type { Collection, Groups } from "@sincpro/client-framework/react";
 import type { NamedFilter, SavedFilter, SavedLook } from "@sincpro/client-framework/records";
-import { filterInInstants, filterInWallTime } from "@sincpro/client-framework/records";
+import {
+  filterInInstants,
+  filterInWallTime,
+  groupableOf,
+} from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Expression,
@@ -11,10 +15,7 @@ import {
   readFilter,
 } from "@sincpro/criteria";
 import { useSavedViews } from "@sincpro/web-framework/domains/collections/components/savedViews";
-import {
-  drawnLevel,
-  groupableOf,
-} from "@sincpro/web-framework/domains/collections/services/groups";
+import { drawnLevel } from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { facetsOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {

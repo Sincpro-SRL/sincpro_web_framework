@@ -395,6 +395,7 @@ const collection = useCollection(invoices);
 const groups = useGroups(collection);
 const chosen = useSelection(collection);
 useChosenGroups(chosen, groups); // `CollectionList` does it itself
+groups.buckets.map((group) => groups.nameOf(group)); // «Paid», «November 2026»: as the list writes them
 ```
 
 What the chosen rows offer is `selectionActions={(chosen, collection) => [ … ]}`: actions as data, and one that

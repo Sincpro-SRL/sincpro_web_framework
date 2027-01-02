@@ -1,10 +1,9 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
+import { type Collection, useReorder } from "@sincpro/client-framework/react";
 import { explain, type RecordDefinition } from "@sincpro/client-framework/records";
 import type { OfferedAction } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { rowActionOf } from "@sincpro/web-framework/domains/actions/entrypoints/internal";
-import { useReorder } from "@sincpro/web-framework/domains/collections/services/reorder";
 import {
   type RowCommand,
   useRowCommands,

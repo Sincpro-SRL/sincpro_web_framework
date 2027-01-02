@@ -6,15 +6,11 @@ import {
   type ListSelection,
   splitOf,
   useGroups,
-  useNamesOf,
 } from "@sincpro/client-framework/react";
 import { categoryOf, type Measures } from "@sincpro/client-framework/records";
 import type { Expression } from "@sincpro/criteria";
 import {
   drawnLevel,
-  keyedLevels,
-  keysOfPiles,
-  namedPiles,
   pilesOf,
 } from "@sincpro/web-framework/domains/collections/services/groups";
 import { type DataColumn, type ListProps, pathKey, type Pile } from "@sincpro/web-ui";
@@ -104,7 +100,7 @@ export function useListGrouping<T extends object>({
         )
       : [],
   );
-  const { piles: keyedPiles, bucketAt } = pilesOf(
+  const { piles, bucketAt } = pilesOf(
     groups.buckets,
     groups.levels,
     meta,
@@ -114,11 +110,6 @@ export function useListGrouping<T extends object>({
     underColumns,
     groups,
   );
-  // A group by a key reads its record's name: the keys of the groups in hand, one request per
-  // collection.
-  const keyed = keyedLevels(meta, groups.levels);
-  const nameOf = useNamesOf(keysOfPiles(keyedPiles, keyed));
-  const piles = namedPiles(keyedPiles, keyed, nameOf);
   // What is open is the groups' (it survives a search); a group above another is drawn open
   // only once its level arrived — an empty open group would read as one with no rows.
   const collapsed = [...bucketAt].flatMap(([key, bucket]) =>
