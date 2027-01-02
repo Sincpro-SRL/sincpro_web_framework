@@ -10,7 +10,7 @@ import {
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
-import type { OperationOptions, RemoteOperation } from "@sincpro/client-framework/contracts";
+import type { RemoteOperation, SendOptions } from "@sincpro/client-framework/contracts";
 import { boundedContextOperations, commandOf } from "@sincpro/client-framework/core";
 import { bindableOperations } from "@sincpro/client-framework/server";
 import { memoryTracer } from "@sincpro/client-framework/testing";
@@ -308,7 +308,7 @@ function pagos(rechazadas: readonly string[], anotar: (que: string) => void) {
   const pendientes = new Set(rechazadas);
   const recibos = new Map<string, string>();
   const server = bindableOperations({
-    call: async <T,>(_asked: RemoteOperation, input: unknown, options?: OperationOptions) => {
+    call: async <T,>(_asked: RemoteOperation, input: unknown, options?: SendOptions) => {
       const { cuota } = input as { cuota: string };
       const clave = options?.idempotencyKey ?? "";
       const recibo = recibos.get(clave) ?? `R-${recibos.size + 1}`;

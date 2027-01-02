@@ -14,7 +14,7 @@ import {
   type RecordDefinition,
   TransportError,
 } from "@sincpro/client-framework";
-import type { OperationOptions, RemoteOperation } from "@sincpro/client-framework/contracts";
+import type { RemoteOperation, SendOptions } from "@sincpro/client-framework/contracts";
 import {
   boundedContextOperations,
   commandOf,
@@ -90,7 +90,7 @@ function paymentsOver(
 ) {
   const asked: Asked[] = [];
   const server = bindableOperations({
-    call: async <T,>(one: RemoteOperation, input: unknown, options?: OperationOptions) => {
+    call: async <T,>(one: RemoteOperation, input: unknown, options?: SendOptions) => {
       const call = { identity: one.identity, input, key: options?.idempotencyKey };
       asked.push(call);
       return answer(call) as T;

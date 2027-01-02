@@ -50,13 +50,12 @@ function serverByCompany() {
   };
   // A transport of the platform's own: it says a run may bind it, so the run's context reaches it.
   const transport: Transport = bindableTransport({
-    list: (route, criteria, signal, options) =>
-      companyOf(options).list(route, criteria, signal, options),
-    one: (route, signal, options) => companyOf(options).one(route, signal, options),
-    read: <T,>(route: string, signal?: AbortSignal, options?: CallOptions) =>
-      companyOf(options).read!<T>(route, signal, options),
-    send: (method, route, body, signal, options) =>
-      companyOf(options).send(method, route, body, signal, options),
+    list: (route, criteria, options) => companyOf(options).list(route, criteria, options),
+    one: (route, options) => companyOf(options).one(route, options),
+    read: <T,>(route: string, options?: CallOptions) =>
+      companyOf(options).read!<T>(route, options),
+    send: (method, route, body, options) =>
+      companyOf(options).send(method, route, body, options),
   });
   return { transport, said };
 }

@@ -50,7 +50,7 @@ function Etapa({ row }: { row: Importacion }) {
 /** The list: how many wait in each stage over the rows, and the same set as a board. */
 function Importaciones() {
   return (
-    <ListScreen entity={importaciones} views={["table", "rows", "board"]}>
+    <ListScreen entity={importaciones} faces={["table", "rows", "board"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages />
       </ListScreen.Metrics>

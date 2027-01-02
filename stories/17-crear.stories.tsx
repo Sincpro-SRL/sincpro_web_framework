@@ -271,8 +271,8 @@ function NuevoCliente() {
     <Record identity={{ title: cliente.isNew ? "Nuevo cliente" : cliente.record.name }}>
       <Record.Rail>
         <Record.Actions>
-          {edit.keep === undefined ? null : (
-            <Button size="sm" role="ghost" onClick={() => void edit.keep?.()}>
+          {edit.saveDraft === undefined ? null : (
+            <Button size="sm" role="ghost" onClick={() => void edit.saveDraft?.()}>
               Guardar borrador
             </Button>
           )}

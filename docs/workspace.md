@@ -66,7 +66,7 @@ To choose one record from many:
   `EntityList` and `EntityRecord` from the model; `list` and `record` replace either.
 - **A picker chooses in the view of what it chooses from.** Over an entity, «Search more…» is
   the entity's list; over a named list (`defineList`) that the workspace holds as a view
-  (`listView`), it is THAT view — its title, columns, filters, facets and views, or the screen
+  (`listView`), it is THAT view — its title, columns, filters, facets and faces, or the screen
   the application wrote for it —, searched on what was typed and under the picker's cut. Why:
   - **One declaration serves every place.** The same list is a page, an entry in ⌘K (or not,
     `goto: false`) and the chooser of every picker over it; its columns change once.

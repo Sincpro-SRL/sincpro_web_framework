@@ -22,12 +22,12 @@ import {
 import { useListPaging } from "@sincpro/web-framework/domains/collections/components/collectionList/paging";
 import {
   type CollectionListProps,
-  configuredViews,
+  configuredFaces,
   type EditableColumns,
   emptyOf,
   type ListCells,
   NO_COMMANDS,
-  viewsOf,
+  offeredFaces,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 import { useListRowActions } from "@sincpro/web-framework/domains/collections/components/collectionList/rowActions";
 import { rowLooksOf } from "@sincpro/web-framework/domains/collections/components/collectionList/rowLooks";
@@ -72,7 +72,7 @@ function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
     // At its ceiling a branch offers no next page: the list says to search (`capped`).
     countOf: (row) => (branches.hasMore(row) ? branches.countOf(row) : undefined),
     onMore: branches.more,
-    open: branches.open,
+    open: branches.opened,
     onOpenChange: (_open, { row }) => branches.toggle(row),
   };
 }
@@ -109,7 +109,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     cells: askedCells,
     yesNo,
     editable: askedEditable,
-    views: askedViews,
+    faces: askedFaces,
     title,
     description,
     crumbs,
@@ -130,7 +130,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     search = "bar",
     searchText = "",
     recent,
-    savedViews: keptAs,
+    savedViews: savedAs,
     arrangeable,
     measures,
     filters = NO_FILTERS,
@@ -146,7 +146,6 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     trash = false,
     commands = NO_COMMANDS,
     rowActions: askedRowActions,
-    faces,
     queue,
     compare,
     review,
@@ -157,7 +156,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     plan,
   }: CollectionListProps<T, Commands>,
   /** The faces the screen's tree writes, when it writes one (`CollectionList.Table`…). */
-  writtenViews?: readonly string[],
+  writtenFaces?: readonly string[],
   /** What the tree wrote besides — actions, columns (`CollectionList.tsx` collects them). */
   contributed: ListContributions<T> = {},
 ) {
@@ -166,11 +165,11 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
   const reloading = useAutoReload(autoReload, { of: definition });
   const columns = askedColumns ?? look.columns;
   const catalogAsked = { queue, compare, review, calendar, gantt, timeline, map, plan };
-  const views = viewsOf({
-    asked: askedViews,
-    written: writtenViews,
-    looked: look.views,
-    configured: configuredViews({ pivot, ...catalogAsked }),
+  const faces = offeredFaces({
+    asked: askedFaces,
+    written: writtenFaces,
+    looked: look.faces,
+    configured: configuredFaces({ pivot, ...catalogAsked }),
     embedded,
   });
   const { meta, locale } = collection;
@@ -183,9 +182,9 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     [cells, written],
   );
   const idOf = (row: T) => recordKeyOf(meta ?? definition, row);
-  const [present, setPresent] = useState<string>(views[0] ?? "table");
+  const [present, setPresent] = useState(faces.first);
   /** How the person left the columns: as they arranged them here, or as the view they opened. */
-  const [columnsLeft, setColumnsLeft] = useState<Pick<SavedLook, "columns" | "layout">>({});
+  const [layout, setLayout] = useState<ColumnLayout>();
 
   // 2. The box search: opened on what was typed in a picker, it starts searched; then its text is a
   // draft until Enter — typing asks nothing.
@@ -209,10 +208,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     changeMany: choosing ? undefined : changeMany,
     onChooseMany,
     onSelect,
-    compare:
-      compare !== undefined ||
-      views.includes("compare") ||
-      writtenViews?.includes("compare") === true,
+    compare: compare !== undefined || faces.ids.includes("compare"),
     contributed: contributed.selection,
   });
 
@@ -243,7 +239,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     cells: cellsNow,
     yesNo,
     editable,
-    columnsLeft,
+    layout,
     embedded,
     choosing,
     nameCell,
@@ -255,7 +251,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     naming: table.naming,
     openInOf: ways.openInOf,
   });
-  const isPivot = present === "pivot" && views.includes("pivot");
+  const isPivot = present === "pivot" && faces.ids.includes("pivot");
   // Only the face on screen asks.
   const crossing = useFoldedPivot(collection, isPivot ? (pivot ?? null) : null);
   const grouping = useListGrouping({
@@ -310,7 +306,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     columns,
     cells: cellsNow,
     ...catalogAsked,
-    views,
+    offered: faces.ids,
   });
 
   const { groups, grouped } = grouping;
@@ -361,7 +357,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     meta,
     locale,
     embedded,
-    views,
+    faces,
     present,
     root,
     /** The bar's pieces. */
@@ -381,14 +377,14 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
       asked: searchText,
       recent,
       saved:
-        keptAs === undefined
+        savedAs === undefined
           ? undefined
           : {
-              list: keptAs,
-              look: { face: present, layout: table.layout },
+              list: savedAs,
+              look: { face: present, layout },
               onLook: (look: SavedLook) => {
-                if (views.includes(look.face)) setPresent(look.face);
-                setColumnsLeft({ columns: look.columns, layout: look.layout });
+                if (faces.ids.includes(look.face)) setPresent(look.face);
+                setLayout(look.layout);
               },
             },
       draft,
@@ -407,9 +403,9 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     /** The faces' pieces: the same set read as a table, rows, a sheet, a pivot, cards, tiles. */
     face: {
       columns: table.columns,
-      arrangeable: arrangeable ?? (keptAs !== undefined && savedViews !== undefined),
-      columnsLayout: table.layout,
-      arrangeColumns: (layout: ColumnLayout) => setColumnsLeft({ layout }),
+      arrangeable: arrangeable ?? (savedAs !== undefined && savedViews !== undefined),
+      columnsLayout: layout,
+      arrangeColumns: setLayout,
       totalled,
       rowActions: rows.rowActions,
       // A record of a tree is moved to another place by its field, never dragged among the rest.
@@ -430,7 +426,6 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
             },
       cardOfRow: looks.cardOf,
       tileOfRow: looks.tileOf,
-      faces: faces ?? [],
     },
     /** The catalog faces: field names mapped onto web-ui's functions over the record. */
     catalog,

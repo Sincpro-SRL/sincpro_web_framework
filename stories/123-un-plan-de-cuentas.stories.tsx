@@ -40,7 +40,7 @@ const plan = defineList(cuentas, {
   columns: ["codigo", "nombre", "estado", "saldo"],
   tree: { parent: "padre_id", holds: "debajo" },
   groupable: ["estado"],
-  views: ["table", "rows"],
+  faces: ["table", "rows"],
 });
 
 /** Lo que se le preguntó al servidor, y si ahora contesta. */

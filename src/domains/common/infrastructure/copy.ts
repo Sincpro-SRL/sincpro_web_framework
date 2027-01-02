@@ -32,7 +32,8 @@ export type FrameworkCopy = ClientCopy & {
     builder: string;
     /** A person's saved views of a list (`GlobalContext savedViews`). */
     saveView: string;
-    keepView: string;
+    /** The button of its window. */
+    storeView: string;
     manageViews: string;
     viewName: string;
     viewInitial: string;
@@ -56,10 +57,10 @@ export type FrameworkCopy = ClientCopy & {
     subtotal: string;
   };
   record: {
-    /** A draft this caller kept is back on screen. */
+    /** A draft this caller saved is back on screen. */
     restored: string;
     reload: string;
-    keep: string;
+    saveDraft: string;
     loading: string;
     /** Under a relation that brought one page of its records: how many it shows, of how many — a
      *  floor when `exact` is false («at least 1000»). */
@@ -288,7 +289,7 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     searchBar: "Search, or # to pick a field…",
     builder: "Criteria builder",
     saveView: "Save this view…",
-    keepView: "Save",
+    storeView: "Save",
     manageViews: "Manage views…",
     viewName: "Name",
     viewInitial: "Open the list on this view",
@@ -308,9 +309,9 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
   },
   record: {
     ...ENGLISH_CLIENT_COPY.record,
-    restored: "A draft you kept is back. Save it or discard it.",
+    restored: "A draft you saved is back. Save the record or discard it.",
     reload: "Read it again",
-    keep: "Keep draft",
+    saveDraft: "Save draft",
     loading: "Loading the record",
     partial: (shown, total, exact = true) =>
       `Showing ${shown} of ${exact ? "" : "at least "}${total}.`,
@@ -419,7 +420,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     searchBar: "Buscar, o # para elegir el campo…",
     builder: "Constructor de criteria",
     saveView: "Guardar esta vista…",
-    keepView: "Guardar",
+    storeView: "Guardar",
     manageViews: "Administrar vistas…",
     viewName: "Nombre",
     viewInitial: "Abrir la lista con esta vista",
@@ -443,7 +444,7 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     ...SPANISH_CLIENT_COPY.record,
     restored: "Volvió un borrador que guardaste. Guardalo o descartalo.",
     reload: "Volver a leer",
-    keep: "Guardar borrador",
+    saveDraft: "Guardar borrador",
     loading: "Cargando el registro",
     partial: (shown, total, exact = true) =>
       `Se muestran ${shown} de ${exact ? "" : "al menos "}${total}.`,

@@ -5,17 +5,14 @@ import {
   type RecordDefinition,
   type Selection,
 } from "@sincpro/client-framework";
+import type { CommandAnswer, CommandInput } from "@sincpro/client-framework/contracts";
 import { knownModelOf, recordKeyOf } from "@sincpro/client-framework/fields";
 import {
   type BoundCommand,
   useGlobalContext,
   useRecordCommand,
 } from "@sincpro/client-framework/react";
-import type {
-  CommandAnswer,
-  CommandInput,
-  CommandOfRecord,
-} from "@sincpro/client-framework/records";
+import type { CommandOfRecord } from "@sincpro/client-framework/records";
 import type { CollectionCommandState } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import {

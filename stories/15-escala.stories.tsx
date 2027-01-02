@@ -146,7 +146,7 @@ export const ElMismoConjuntoEnVariasVistas: Story = {
       <EntityList
         entity={movimientos}
         collection={collection}
-        views={["rows", "table", "board"]}
+        faces={["rows", "table", "board"]}
         columns={["id", "concept", "account", "amount"]}
       />
     );

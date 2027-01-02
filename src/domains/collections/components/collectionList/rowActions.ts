@@ -66,7 +66,8 @@ export function useListRowActions<T extends object, Commands>({
     [isRestored],
   );
   const rowCommands = useRowCommands(collection, record, commands, moves);
-  const reorder = useReorder(collection, record, idOf, !grouped && !choosing);
+  // Split in groups, or opened to choose, a row has no place to be dragged to.
+  const reorder = useReorder(collection, grouped || choosing ? undefined : record, idOf);
   const refusal = rowCommands.error ?? reorder.error;
   return {
     /** The row's actions, for the table; none at all when nothing is offered. */

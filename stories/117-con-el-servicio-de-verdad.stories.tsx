@@ -50,7 +50,7 @@ const importaciones = presented(shipmentEntity, {
 
 function Importaciones() {
   return (
-    <ListScreen entity={importaciones} views={["table"]}>
+    <ListScreen entity={importaciones} faces={["table"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages measures={["value"]} />
       </ListScreen.Metrics>

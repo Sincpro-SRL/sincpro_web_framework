@@ -43,7 +43,7 @@ export function LineForm({ model, edit, draft, set }: LineFormProps) {
       [line, definition],
     ),
     // A line travels whole, and its cell names at once what was chosen here.
-    keepsChosen: true,
+    storesChosen: true,
     owner: definition?.aggregate ?? name,
     ownerId: id === null || id === undefined || id === "" ? null : String(id),
   };

@@ -1,11 +1,11 @@
 "use client";
 
 import type { RecordDefinition } from "@sincpro/client-framework";
+import type { CommandInput } from "@sincpro/client-framework/contracts";
 import { recordKeyOf } from "@sincpro/client-framework/fields";
 import { asGesture } from "@sincpro/client-framework/queries";
 import { type Collection, useGlobalContext } from "@sincpro/client-framework/react";
 import {
-  type CommandInput,
   moveRecord,
   type RecordCall,
   type RecordCommands,

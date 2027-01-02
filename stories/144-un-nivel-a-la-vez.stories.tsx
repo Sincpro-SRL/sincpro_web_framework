@@ -137,7 +137,7 @@ export const ConLoQueEsCadaDato: Story = {
         <CollectionList
           collection={salas}
           columns={["sala", "capacidad", "estado"]}
-          views={["table", "board"]}
+          faces={["table", "board"]}
         />
       </Pantalla>
     );

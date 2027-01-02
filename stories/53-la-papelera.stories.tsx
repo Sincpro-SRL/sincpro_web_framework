@@ -96,23 +96,23 @@ function servidor(): Transport {
   };
   return {
     ...memory,
-    read: (route, signal, options) => {
+    read: (route, options) => {
       const [path = route, query = ""] = route.split("?");
       const params = new URLSearchParams(query);
       const written = params.get("criteria");
-      if (written === null) return memory.read!(route, signal, options);
+      if (written === null) return memory.read!(route, options);
       params.set(
         "criteria",
         JSON.stringify(live(JSON.parse(written) as Criteria<AnyRecord>)),
       );
-      return memory.read!(`${path}?${params.toString()}`, signal, options);
+      return memory.read!(`${path}?${params.toString()}`, options);
     },
   };
 }
 
 /** The trash, and the same counted by city. */
 function PapeleraPorCiudad() {
-  return <ListScreen entity={papelera} views={["table", "pivot"]} pivot={{ rows: "city" }} />;
+  return <ListScreen entity={papelera} faces={["table", "pivot"]} pivot={{ rows: "city" }} />;
 }
 
 function App() {

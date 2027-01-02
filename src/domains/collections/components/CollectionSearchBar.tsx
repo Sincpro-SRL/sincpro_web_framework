@@ -250,7 +250,7 @@ export function CollectionSearchBar<T extends object>({
       place(view.filters as SearchCriteria[]);
       collection.orderBy(view.order);
       if (groups !== undefined && !sameLevels(view.levels, levels)) groups.group(view.levels);
-      saved?.onLook({ face: view.face, columns: view.columns, layout: view.layout });
+      saved?.onLook({ face: view.face, layout: view.layout });
     },
     untouched: () =>
       put.length === 0 &&

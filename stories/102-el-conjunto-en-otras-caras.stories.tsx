@@ -49,7 +49,7 @@ export const ColaPorEstado: Story = {
         entity={facturas}
         collection={collection}
         columns={COLUMNAS}
-        views={["table", "queue"]}
+        faces={["table", "queue"]}
         queue={{ category: "state", numbered: true }}
       />
     );
@@ -84,7 +84,7 @@ export const CompararLasElegidas: Story = {
         entity={facturas}
         collection={collection}
         columns={COLUMNAS}
-        views={["table", "compare"]}
+        faces={["table", "compare"]}
         compare={{
           delta: ["amount_total"],
           widgets: {
@@ -146,7 +146,7 @@ export const RevisarLaPagina: Story = {
         entity={facturas}
         collection={collection}
         columns={COLUMNAS}
-        views={["table", "review"]}
+        faces={["table", "review"]}
         review
       />
     );
@@ -179,7 +179,7 @@ export const EnElTiempo: Story = {
         entity={facturas}
         collection={collection}
         columns={COLUMNAS}
-        views={["table", "timeline", "calendar", "gantt"]}
+        faces={["table", "timeline", "calendar", "gantt"]}
         timeline={{
           range: true,
           options: { defaultDate: new Date(2026, 1, 12), defaultScale: "month" },
@@ -274,7 +274,7 @@ function PorCliente() {
       entity={facturas}
       collection={collection}
       columns={COLUMNAS}
-      views={["table", "queue", "timeline"]}
+      faces={["table", "queue", "timeline"]}
       queue={{ category: "customer" }}
       timeline={{
         options: { defaultDate: new Date(2026, 1, 12), defaultScale: "month" },
@@ -357,7 +357,7 @@ export const EnElMapaYElPlano: Story = {
         entity={sedesDelServidor}
         collection={collection}
         columns={["name", "city"]}
-        views={["table", "map", "plan"]}
+        faces={["table", "map", "plan"]}
         map={{ lat: "lat", lng: "lng" }}
         plan={{ image: PLANO, label: "Planta", x: "x", y: "y" }}
       />
@@ -393,7 +393,7 @@ export const ElMapaPideLoQueMuestra: Story = {
         <CollectionList
           collection={collection}
           columns={["name", "city"]}
-          views={["map", "table"]}
+          faces={["map", "table"]}
           map={{
             lat: "lat",
             lng: "lng",
@@ -441,7 +441,7 @@ export const Vencimientos: Story = {
         cells={{
           customer_name: (invoice) => <strong>Cliente · {invoice.customer_name}</strong>,
         }}
-        views={["table", "gantt"]}
+        faces={["table", "gantt"]}
         gantt={{
           start: "invoice_date",
           end: "due_date",

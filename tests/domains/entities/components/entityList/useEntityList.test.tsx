@@ -12,7 +12,6 @@ import {
   useCollection,
   useEntityList,
 } from "@sincpro/web-framework";
-import { viewsOf } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 import { renderToString } from "react-dom/server";
 import { test } from "vitest";
 
@@ -36,7 +35,7 @@ const dueEntity = defineEntity<Due>({
 const openDues = defineList(dueEntity, {
   id: "open",
   title: "Open",
-  views: ["board", "table"],
+  faces: ["board", "table"],
 });
 
 /** The workspace a list is a view of: what it asks for, and what it is told. */
@@ -142,14 +141,8 @@ test("the views a person keeps are under the key of what is listed", () => {
   assert.equal(told({ savedViews: false }).savedViews, undefined);
 });
 
-test("a named list offers its faces until the screen or its tree names others", () => {
-  const { look } = told({ entity: openDues });
-  assert.deepEqual(look?.views, ["board", "table"]);
-  assert.deepEqual(told({ entity: openDues, look: { views: ["table"] } }).look?.views, [
-    "table",
-  ]);
-  const faces = { looked: look?.views, asked: undefined, configured: [], embedded: false };
-  assert.deepEqual(viewsOf({ ...faces, written: undefined }), ["board", "table"]);
-  assert.deepEqual(viewsOf({ ...faces, written: ["sheet"] }), ["sheet"]);
-  assert.deepEqual(viewsOf({ ...faces, written: ["sheet"], asked: ["rows"] }), ["rows"]);
+test("a named list offers its faces until the screen says others", () => {
+  assert.deepEqual(told({ entity: openDues }).look?.faces, ["board", "table"]);
+  const look = { faces: ["table"] as const };
+  assert.deepEqual(told({ entity: openDues, look }).look?.faces, ["table"]);
 });

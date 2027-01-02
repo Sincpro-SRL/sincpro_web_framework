@@ -56,7 +56,7 @@ export function fieldByKind(
           id={keyTextOf(valueAt(meta, holder.values, key))}
           held={valueAt(meta, holder.values, relation)}
           isHeld={held}
-          keepsChosen={holder.keepsChosen}
+          storesChosen={holder.storesChosen}
           keyName={key}
         />
       );

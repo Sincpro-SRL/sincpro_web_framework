@@ -188,8 +188,6 @@ const CON_SUS_LINEAS: CollectionFace<Factura> = {
   ),
 };
 
-const CARAS = [CON_SUS_LINEAS];
-
 function ListaConCaraPropia() {
   const [abierta, setAbierta] = useState("—");
   return (
@@ -197,8 +195,7 @@ function ListaConCaraPropia() {
       <EntityList
         entity={facturas}
         pageSize={5}
-        views={["con-lineas", "table"]}
-        faces={CARAS}
+        faces={[CON_SUS_LINEAS, "table"]}
         onOpen={(row) => setAbierta(row.number)}
       />
       <p aria-label="Abierta" className="px-4 pb-4 text-meta text-muted">

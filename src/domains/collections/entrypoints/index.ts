@@ -31,7 +31,6 @@ export type {
   CollectionSet,
   CollectionTimeline,
   EditableColumns,
-  View,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 export { useScreenCollection } from "@sincpro/web-framework/domains/collections/components/collectionList/state";
 export {

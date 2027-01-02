@@ -60,7 +60,7 @@ export const SoloLasQueLaPantallaDice: Story = {
         entity={facturas}
         collection={collection}
         columns={COLUMNAS}
-        views={["sheet", "table"]}
+        faces={["sheet", "table"]}
       />
     );
   },
@@ -80,7 +80,7 @@ export const LaPlanillaMuestraLaPagina: Story = {
         entity={facturas}
         collection={collection}
         columns={COLUMNAS}
-        views={["sheet"]}
+        faces={["sheet"]}
       />
     );
   },
@@ -104,7 +104,7 @@ export const UnaCeldaVaciaNoEsUnaQueFalta: Story = {
         entity={facturas}
         collection={collection}
         columns={["number", "notes", "tags"]}
-        views={["sheet"]}
+        faces={["sheet"]}
       />
     );
   },

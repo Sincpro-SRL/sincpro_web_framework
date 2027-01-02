@@ -94,11 +94,11 @@ function Formulario({ factura }: { factura: RecordReading<Factura> }) {
           <RecordField record={factura} name="amount_total" />
         </div>
         {/* In the body and not the rail: while something is unsaved, web-ui's record shows
-            «Guardar / Descartar» in place of its actions — and a draft is kept exactly then. */}
-        {edit.keep === undefined || !edit.dirty ? null : (
+            «Guardar / Descartar» in place of its actions — and a draft is saved exactly then. */}
+        {edit.saveDraft === undefined || !edit.dirty ? null : (
           <div className="px-4 pt-4">
-            <Button size="sm" role="secondary" onClick={() => void edit.keep?.()}>
-              {copy.keep}
+            <Button size="sm" role="secondary" onClick={() => void edit.saveDraft?.()}>
+              {copy.saveDraft}
             </Button>
           </div>
         )}

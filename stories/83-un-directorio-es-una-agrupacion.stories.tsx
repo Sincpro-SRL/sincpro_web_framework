@@ -23,7 +23,7 @@ type Story = StoryObj;
 const directorio = defineList(miembros, {
   id: "directorio",
   title: "Miembros del colegio",
-  views: ["rows"],
+  faces: ["rows"],
   groupBy: "organo",
   // The bodies in the directory's order, not the alphabet's.
   groupOrder: [{ field: "organo", descending: true }],

@@ -157,7 +157,7 @@ export const shipmentEntity = presented(generated.shipmentEntity, {
 
 function Shipments() {
   return (
-    <ListScreen entity={shipmentEntity} views={["table", "board"]}>
+    <ListScreen entity={shipmentEntity} faces={["table", "board"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages />
       </ListScreen.Metrics>

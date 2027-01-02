@@ -21,14 +21,11 @@ export function useAuthorship<T extends object>(
   options: { history?: boolean | undefined },
 ): { history: HistoryEntry[] | undefined; audit: RecordAudit | undefined } {
   const { definition, id, isNew, record } = reading;
-  const { entries } = useHistory(
-    definition,
-    isNew || options.history === false ? "" : id,
-    [record],
-    {
-      tones: lookOf<T>(definition).facts,
-    },
-  );
+  const isRead = !isNew && options.history !== false;
+  const { entries } = useHistory(definition, isRead ? id : "", {
+    dependencies: [record],
+    tones: lookOf<T>(definition).facts,
+  });
   const personOf = usePeopleOf([
     ...(entries ?? []).map((one) => one.by),
     summary?.created.by,

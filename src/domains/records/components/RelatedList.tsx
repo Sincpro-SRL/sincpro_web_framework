@@ -144,7 +144,7 @@ function DrawnRelatedList<T extends object>({
           onOpenIn: (row, to) => opening.open(refOf(row, target), to),
           openTargets: opening.targets,
           // Not on a page, a list inside the form starts as rows; the table stays a click away.
-          ...(opening.narrow === true ? { views: ["rows", "table"] as const } : {}),
+          ...(opening.narrow === true ? { faces: ["rows", "table"] as const } : {}),
         };
   // The value the rows point back with.
   const here = pointing?.value;

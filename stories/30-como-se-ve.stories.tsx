@@ -1,10 +1,10 @@
+import type { FaceName } from "@sincpro/client-framework/collections";
 import {
   EntityList,
   EntityPicker,
   EntityTags,
   presented,
   useCollection,
-  type View,
 } from "@sincpro/web-framework";
 import { Field, Tag } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -20,7 +20,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'El **nombre** de un registro es del backend (`meta.display`, el `display_name` de Odoo) y sus partes, del resumen (`entity(…, { summary })`). **Cómo se dibuja** se declara una vez, con la entidad: `presented(entidad, { option, row, card, tile })`. Cada tamaño contesta las props de la pieza de web-ui para ese tamaño —la opción de un selector (`PickerItem`), una fila (`RowOf`), una tarjeta (`RecordCard`), un mosaico (`RecordCard layout="tile"`)— y van **encima** del default: se da sólo lo que cambia. Sin presentación todo queda como estaba.\n\nLa opción se usa en `EntityPicker`, en `EntityTags` (su nombre y su cara) y en ⌘K (su nombre y su detalle, que son texto); la fila, en la cara «filas» de `EntityList` y en la tarjeta del tablero cuando no hay `card`; la tarjeta, en el tablero; el mosaico, en la cara «Mosaicos» (`views={["tiles"]}`, sólo si se pide: una lista de facturas no tiene foto) —abrirlos sigue siendo de la lista—.',
+          'El **nombre** de un registro es del backend (`meta.display`, el `display_name` de Odoo) y sus partes, del resumen (`entity(…, { summary })`). **Cómo se dibuja** se declara una vez, con la entidad: `presented(entidad, { option, row, card, tile })`. Cada tamaño contesta las props de la pieza de web-ui para ese tamaño —la opción de un selector (`PickerItem`), una fila (`RowOf`), una tarjeta (`RecordCard`), un mosaico (`RecordCard layout="tile"`)— y van **encima** del default: se da sólo lo que cambia. Sin presentación todo queda como estaba.\n\nLa opción se usa en `EntityPicker`, en `EntityTags` (su nombre y su cara) y en ⌘K (su nombre y su detalle, que son texto); la fila, en la cara «filas» de `EntityList` y en la tarjeta del tablero cuando no hay `card`; la tarjeta, en el tablero; el mosaico, en la cara «Mosaicos» (`faces={["tiles"]}`, sólo si se pide: una lista de facturas no tiene foto) —abrirlos sigue siendo de la lista—.',
       },
     },
   },
@@ -105,10 +105,10 @@ export const EnElSelector: Story = {
 
 function Lista({
   entity,
-  views = ["rows", "board"],
+  faces = ["rows", "board"],
 }: {
   entity: typeof clientes;
-  views?: readonly View[];
+  faces?: readonly FaceName[];
 }) {
   const collection = useCollection(entity.collection, { paging: "more" });
   const [abierto, setAbierto] = useState("");
@@ -117,7 +117,7 @@ function Lista({
       <EntityList
         entity={entity}
         collection={collection}
-        views={views}
+        faces={faces}
         onOpen={(c) => setAbierto(String(c.id))}
       />
       <p aria-label="Abierto">{abierto}</p>
@@ -146,7 +146,7 @@ export const EnLasFilasYElTablero: Story = {
 };
 
 export const EnLosMosaicos: Story = {
-  render: () => <Lista entity={clientesConCara} views={["tiles", "rows"]} />,
+  render: () => <Lista entity={clientesConCara} faces={["tiles", "rows"]} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // Asked for first, it opens on the tiles: a grid of the entity's own tiles.

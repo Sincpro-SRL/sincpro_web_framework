@@ -58,7 +58,11 @@ them when it comes after.
 | Root             | At its top                                       | Inside                                                                                                                                      |
 | ---------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RecordScreen`   | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Metrics`, `Actions` · `Paper`: `Notices`, `Problems`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `CollectionList` | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                                   |
+| `CollectionList` | `Bar`, `Faces` or each one, `Notices`            | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                                   |
+
+**The faces a list tree offers are the ones it writes**, in its order, and where it writes
+`<CollectionList.Faces />`, the ones the root was asked for (`faces`): a list with one's own block over the rows is
+`Bar`, the block and `Faces`.
 
 **What a tree CONTRIBUTES adds; what it lays out replaces.** `CollectionList.RowActions`,
 `.SelectionActions`, `.Metrics`, `.Column` — and `.Actions` / `RecordScreen.Actions` with

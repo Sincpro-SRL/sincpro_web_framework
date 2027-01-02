@@ -223,9 +223,10 @@ export function catalogLooksOf<T extends object>(asked: {
   timeline: CollectionTimeline<T> | undefined;
   map: CollectionMap<T> | undefined;
   plan: CollectionPlan<T> | undefined;
-  views: readonly string[];
+  /** What the faces the list offers are told apart by. */
+  offered: readonly string[];
 }): CatalogLooks<T> {
-  const { collection, look, columns, cells, views } = asked;
+  const { collection, look, columns, cells, offered } = asked;
   const { meta, locale } = collection;
   const titleOf = (row: T) => recordNameOf(meta, row, locale);
   const toneOf = toneOfRecord(collection, look);
@@ -234,7 +235,7 @@ export function catalogLooksOf<T extends object>(asked: {
   const reviewAsked = askedOf(asked.review);
 
   const queue: ListQueue<T> | undefined =
-    queueAsked === undefined && !views.includes("queue")
+    queueAsked === undefined && !offered.includes("queue")
       ? undefined
       : queueLookOf({ collection, columns, titleOf, queue: queueAsked });
 
@@ -252,7 +253,7 @@ export function catalogLooksOf<T extends object>(asked: {
       ? names
       : defaults);
   const compare: ListCompare<T, string> | undefined =
-    compareAsked === undefined && !views.includes("compare")
+    compareAsked === undefined && !offered.includes("compare")
       ? undefined
       : {
           titleOf,
@@ -262,7 +263,7 @@ export function catalogLooksOf<T extends object>(asked: {
 
   const reviewNames = reviewAsked?.fields ?? defaults;
   const review: ListReview<T> | undefined =
-    reviewAsked === undefined && !views.includes("review")
+    reviewAsked === undefined && !offered.includes("review")
       ? undefined
       : {
           titleOf,

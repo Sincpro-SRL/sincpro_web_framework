@@ -447,7 +447,7 @@ together, a file each by what it does, its hooks included.
   reads a `DELETE` from its URL and refuses a field in its body. `memoryTransport` hands them to
   `handle` as the body, so a fake answers a `Delete` from `body` — and returns `null` for «done»:
   `undefined` reads as a failure in `ActionButton` / `useServiceCommand`.
-- **The cache forwards a call's own options** (`OperationOptions`): `cachedOperations` hands
+- **The cache forwards a call's own options** (`SendOptions`): `cachedOperations` hands
   them down and keeps answers by the question alone — operation and input —; the headers are a
   use case's trace.
 - **A Command's record goes where its operation names it** (`targets`, `targeted`):

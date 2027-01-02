@@ -315,10 +315,10 @@ application says. What is the application's is said once, on the provider:
     // for an upload id for this record's field; the framework sends the bytes there, with
     // progress, and the field holds `value` — the file as the record will hold it, which is what
     // the framework's `Edit` takes. A Command of your own may take the upload's id instead.
-    publish: async (file, { entity, id, field }, signal) => {
+    publish: async (file, { entity, id, field }, call) => {
       const { upload_id, key } = await mediaBoundedContext.execute(
         new CommandStartUpload({ entity, id, field, name: file.name }),
-        { signal },
+        call,
       );
       return {
         link: `/files/uploads/${upload_id}`,

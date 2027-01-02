@@ -11,7 +11,6 @@ import {
 import {
   Calendar,
   Compare,
-  FACES,
   Faces,
   Gantt,
   MapFace,
@@ -39,14 +38,15 @@ import { Fragment, isValidElement, type ReactElement, type ReactNode } from "rea
 
 /** What a list's tree says to its root, read once, before anything of it is drawn. */
 export type WrittenList<T extends object> = {
-  /** The faces it writes, when it is the whole list; the ones offered are these. */
-  views: readonly string[] | undefined;
+  /** The faces it writes, when it is the whole list: the ones offered are these. */
+  faces: readonly string[] | undefined;
   /** The cells its columns draw (`CollectionList.Column`). */
   cells: ListContributions<T>["cells"];
   /** The `<Action>`s it writes, by where they act from. */
   actions: { screen: ReactNode; rows: ReactNode; selection: ReactNode };
-  /** The tree to draw, its parts not resolved yet: the one written, or the default with `views`. */
-  treeOf: (views: readonly string[]) => ReactNode;
+  /** The tree to draw, its parts not resolved yet: the one written or the default, and what the
+   *  faces it offers are told apart by. */
+  treeOf: (offered: readonly string[]) => ReactNode;
 };
 
 const childrenOf = (one: ReactElement) => (one.props as { children?: ReactNode }).children;
@@ -73,10 +73,9 @@ const contributes = (one: ReactElement) =>
 export function readCollectionList<T extends object>(children: ReactNode): WrittenList<T> {
   const top = topOf(children);
   const isDefault = top.every(contributes);
-  const views = isDefault ? [] : kindsIn(children).filter((kind) => kind !== CONTRIBUTION);
   const columns = partsIn(children, Column);
   return {
-    views: views.length === 0 ? undefined : views,
+    faces: isDefault ? undefined : kindsIn(children).filter((kind) => kind !== CONTRIBUTION),
     cells:
       columns.length === 0
         ? undefined
@@ -91,23 +90,23 @@ export function readCollectionList<T extends object>(children: ReactNode): Writt
       rows: writtenIn(children, RowActions),
       selection: writtenIn(children, SelectionActions),
     },
-    treeOf: (offered) =>
-      isDefault ? (
+    treeOf: (offered) => {
+      const rows = offered.includes("rows") ? null : <Rows />;
+      return isDefault ? (
         <>
           <Bar />
-          {FACES.flatMap(([view, Face]) =>
-            view === "rows" || offered.includes(view) ? [<Face key={view} />] : [],
-          )}
           <Faces />
+          {rows}
           <Notices />
           {figuresOf(top)}
         </>
       ) : (
         <>
           {children}
-          {views.includes("rows") ? null : <Rows />}
+          {rows}
         </>
-      ),
+      );
+    },
   };
 }
 

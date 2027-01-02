@@ -22,18 +22,18 @@ type RelationFieldProps = FieldPiece &
     /** The field it is written by: `customer_id`. */
     keyName: string;
     /** The record chosen stays beside its key (`FieldsHolder`). */
-    keepsChosen: boolean;
+    storesChosen: boolean;
   };
 
 /** Another one, or none: emptied, the record held beside the key goes too. A key alone
  *  (`EntityID`) is only its key: a record written there would go INTO it. */
 function choose(
-  { set, relation, keyName, isHeld, keepsChosen }: RelationFieldProps,
+  { set, relation, keyName, isHeld, storesChosen }: RelationFieldProps,
   next: string | null,
   chosen: AnyRecord | undefined,
 ): void {
   set(keyName, next);
-  if (isHeld && (next === null || keepsChosen)) set(relation, chosen ?? null);
+  if (isHeld && (next === null || storesChosen)) set(relation, chosen ?? null);
 }
 
 /**

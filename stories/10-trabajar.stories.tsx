@@ -36,7 +36,7 @@ type Servidor = ReturnType<typeof servidorVentas>;
 
 function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
   const factura = useRecord(facturas.record, number);
-  const historia = useHistory(facturas.record, number, [factura.record]);
+  const historia = useHistory(facturas.record, number, { dependencies: [factura.record] });
   const copy = frameworkCopy().record;
 
   if (factura.status === "loading") return <Skeleton rows={6} label="Cargando la factura" />;

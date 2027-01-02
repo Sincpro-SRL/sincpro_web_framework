@@ -13,7 +13,7 @@ import { entityOf, targetOf } from "@sincpro/web-framework/domains/entities/doma
 import type { ReactNode } from "react";
 
 type Tree = {
-  /** The list's tree. Without it, the default: the bar, the faces of `views`, the notices. */
+  /** The list's tree. Without it, the default: the bar, the faces it offers, the notices. */
   children?: ReactNode;
 };
 

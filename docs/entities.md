@@ -38,7 +38,7 @@ who pretends to be a server. Where none does, the payment that points at a due d
   | ---------------------------------------------------- | -------------------------------- |
   | who reads, stores and commands one (`record`)        | `record`                         |
   | how one looks (`presented`)                          | `look`                           |
-  | its named list: title, columns, filters, faces       | `title`, `columns`, `filters`…   |
+  | its named list: title, columns, filters, faces       | `title`, `columns`, `look.faces` |
   | where a record opens (`ref`), and the trail it walks | `onOpen`, `onOpenIn`, `nameCell` |
   | where its list opens, cut to some (`listRef`)        | `onOpenGroup`                    |
   | where a new one opens (`newRef`)                     | `onCreate`                       |

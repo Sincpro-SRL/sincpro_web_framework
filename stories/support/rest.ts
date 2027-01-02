@@ -52,7 +52,6 @@ export function restServer(
           method as Method,
           path,
           body,
-          undefined,
           key === undefined ? {} : { idempotencyKey: key },
         ),
       );

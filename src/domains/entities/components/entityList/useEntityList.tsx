@@ -118,11 +118,11 @@ function useLook<T extends object>(
   listed: Listed<T>,
   asked: RecordLook<T> | undefined,
 ): RecordLook<T> {
-  const views = asked?.views ?? (isList<T>(listed) ? listed.views : undefined);
+  const faces = asked?.faces ?? (isList<T>(listed) ? listed.faces : undefined);
   return useMemo(() => {
     const look = asked ?? presentationOf<T>(listed);
-    return views === undefined ? look : { ...look, views };
-  }, [listed, asked, views]);
+    return faces === undefined ? look : { ...look, faces };
+  }, [listed, asked, faces]);
 }
 
 /**
@@ -135,12 +135,12 @@ function useLook<T extends object>(
  * | ---------------------------------------------------- | -------------------------------- |
  * | who reads, stores and commands one (`record`)        | `record`                         |
  * | how one looks (`presented`)                          | `look`                           |
- * | its named list: title, columns, filters, faces       | `title`, `columns`, `look.views`… |
+ * | its named list: title, columns, filters, faces       | `title`, `columns`, `look.faces`… |
  * | where a record opens (`ref`), and the trail it walks | `onOpen`, `onOpenIn`, `nameCell` |
  * | where its list opens, cut to some (`listRef`)        | `onOpenGroup`                    |
  * | where a new one opens (`newRef`)                     | `onCreate`                       |
  * | that it was opened to choose (`chooserRef`)          | `onChoose`, `onChooseMany`       |
- * | the name its views are kept under (`key`)            | `savedViews`, `recent`           |
+ * | the name its views are saved under (`key`)           | `savedViews`, `recent`           |
  *
  * What the screen asks wins over the named list's, which wins over how its records look, which wins
  * over their structure. What is chosen is told to both: to the workspace and to the screen.

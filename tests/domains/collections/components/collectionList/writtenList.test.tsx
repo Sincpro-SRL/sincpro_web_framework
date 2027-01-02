@@ -19,16 +19,18 @@ import { test } from "vitest";
 const remind = <Action id="remind" label="Remind" run={() => Promise.resolve()} />;
 
 /** The parts at the top of what is drawn, by name. */
-const drawn = (children: ReactNode, offered: readonly string[] = ["table", "board"]) =>
+const drawn = (children: ReactNode, offered: readonly string[] = []) =>
   topOf(readCollectionList(children).treeOf(offered)).map((one) =>
     (one.type as { displayName?: string }).displayName?.replace("CollectionList.", ""),
   );
 
-const DEFAULT = ["Bar", "Table", "Rows", "Board", "Faces", "Notices"];
+const DEFAULT = ["Bar", "Faces", "Rows", "Notices"];
 
-test("a list that writes nothing is the default, with every face it offers", () => {
+test("a list that writes nothing is the default: the bar, the faces it offers, the notices", () => {
   assert.deepEqual(drawn(undefined), DEFAULT);
-  assert.equal(readCollectionList(undefined).views, undefined);
+  // A narrow one is drawn as rows, asked for or not.
+  assert.deepEqual(drawn(undefined, ["table", "rows"]), ["Bar", "Faces", "Notices"]);
+  assert.equal(readCollectionList(undefined).faces, undefined);
 });
 
 test("one whose only part is under a condition that does not hold is the default too", () => {
@@ -63,9 +65,10 @@ test("anything else is the whole tree: the faces offered are the ones written, a
       <CollectionList.RowActions>{remind}</CollectionList.RowActions>
     </>
   );
-  assert.deepEqual(readCollectionList(written).views, ["board", "table"]);
+  assert.deepEqual(readCollectionList(written).faces, ["board", "table"]);
   assert.deepEqual(drawn(written), ["Bar", "Board", "Table", "RowActions", "Rows"]);
-  assert.deepEqual(kindsIn(readCollectionList(<CollectionList.Rows />).treeOf([])), ["rows"]);
+  const alone = readCollectionList(<CollectionList.Rows />);
+  assert.deepEqual(kindsIn(alone.treeOf(["rows"])), ["rows"]);
 });
 
 /** What is drawn of a list, in the order it is read: its blocks, its figures and its row. */

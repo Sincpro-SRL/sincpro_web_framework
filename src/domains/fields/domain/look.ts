@@ -1,3 +1,4 @@
+import type { FaceName } from "@sincpro/client-framework/collections";
 import type { SummaryFields } from "@sincpro/client-framework/contracts";
 import { type ChoiceOf, valueAt } from "@sincpro/client-framework/fields";
 import { summaryFieldsOf } from "@sincpro/client-framework/records";
@@ -110,9 +111,9 @@ export type RecordLook<T> = {
   /** The fields a table of them shows when the screen names none — on its own list and
    *  inside another record (a one2many) alike. Without it, every field but the stamps. */
   columns?: readonly (keyof T & string)[];
-  /** The faces a list of them offers, the first one shown, when neither the screen (`views`) nor its
+  /** The faces a list of them offers, the first one shown, when neither the screen (`faces`) nor its
    *  tree names any: `["board", "table"]`. */
-  views?: readonly string[];
+  faces?: readonly FaceName[];
   /**
    * How the parts one holds look — the rows of a relation with no collection of its own (an
    * issue's runs, a tenant's members), by the relation's name, typed by the part:

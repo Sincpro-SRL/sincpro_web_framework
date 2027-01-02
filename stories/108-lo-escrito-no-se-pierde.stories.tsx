@@ -174,9 +174,9 @@ function App({
     const transport = memoryTransport(servidor.tables, { latency: 20, handle, refuse });
     return restOperations({
       ...transport,
-      read: async <Answer,>(route: string, signal?: AbortSignal, options?: CallOptions) => {
+      read: async <Answer,>(route: string, options?: CallOptions) => {
         await lecturas.pasar();
-        return readRoute<Answer>(transport, route, signal, options);
+        return readRoute<Answer>(transport, route, options);
       },
     });
   }, [servidor, cae]);
