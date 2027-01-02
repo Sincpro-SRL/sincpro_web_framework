@@ -5,6 +5,8 @@
  * (`useCollection`, `useRecord`), whoever answers it: none of them knows an entity, opens a window nor
  * asks for a workspace.
  */
+// What its pieces are handed: a component of the application that draws one says it in its properties.
+export type { Collection, RecordReading } from "@sincpro/client-framework/react";
 export * from "@sincpro/web-framework/domains/actions/entrypoints";
 export * from "@sincpro/web-framework/domains/boards/entrypoints";
 export * from "@sincpro/web-framework/domains/collections/entrypoints";
