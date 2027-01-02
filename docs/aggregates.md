@@ -206,7 +206,7 @@ assert.equal(renderToString(<SaleFollowUp id={null} />), "<p>Not invoiced yet</p
 
 // Reading one that is written after it is a mistake of the declaration, said at once.
 function Backwards() {
-  useAggregates<{ invoice: Invoice; sale: Sale }>({
+  useAggregates({
     invoice: { record: invoice, opened: ({ sale }) => sale.record?.invoice_id },
     sale: { record: sale, opened: "S-42" },
   });

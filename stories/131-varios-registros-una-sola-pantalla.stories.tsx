@@ -54,7 +54,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-type Registros = { venta: Venta; factura: Factura };
+type Registros = { venta: typeof ventas.record; factura: typeof facturas.record };
 
 // ── Each aggregate's own sections: written once, by whoever owns it ──────────────────────────
 

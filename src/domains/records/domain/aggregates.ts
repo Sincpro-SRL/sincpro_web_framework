@@ -1,8 +1,4 @@
-import type {
-  AggregateRecords,
-  Aggregates,
-  RecordReading,
-} from "@sincpro/client-framework/react";
+import type { Aggregates, RecordReading } from "@sincpro/client-framework/react";
 import {
   fieldErrorsOf,
   nameHeldBy,
@@ -23,9 +19,7 @@ import type { DirtyState } from "@sincpro/web-ui";
  *     <Record identity={{ title: "Sale 42" }} dirty={dirtyOfAggregates(aggregates)}
  *       error={refusalOfAggregates(aggregates)}>
  */
-export function dirtyOfAggregates<Records extends AggregateRecords>(
-  aggregates: Aggregates<Records>,
-): DirtyState | undefined {
+export function dirtyOfAggregates(aggregates: Aggregates): DirtyState | undefined {
   const { pending, missing, changes } = aggregates;
   if (pending.length === 0) return undefined;
   const copy = frameworkCopy().record;
@@ -52,10 +46,7 @@ export function dirtyOfAggregates<Records extends AggregateRecords>(
  * which ones were stored before it — or, stored by one use case, that none was. `null` when it left
  * nothing.
  */
-export function refusalOfAggregates<Records extends AggregateRecords>({
-  outcome,
-  pending,
-}: Aggregates<Records>): string | null {
+export function refusalOfAggregates({ outcome, pending }: Aggregates): string | null {
   if (outcome === null || outcome.isComplete) return null;
   const { refused, saved } = outcome;
   const copy = frameworkCopy().record;
