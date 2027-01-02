@@ -205,7 +205,7 @@ export type CollectionListProps<
    *  computed (read-only exact numbers, `sumsOf`); `false` is none. */
   measures?: Measures<T> | false | undefined;
   /** The cuts this list offers by name: «sólo pagadas», «vencidas». */
-  filters?: readonly NamedFilter<T>[] | undefined;
+  filters?: readonly NamedFilter<NoInfer<T>>[] | undefined;
   /** The fields the search bar offers to look a typed text up in. Without it, the ones of the
    *  structure's search template, else its display (`facetsOf`). */
   facets?: readonly FieldName<T>[] | undefined;

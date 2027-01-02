@@ -343,14 +343,23 @@ export const EstadosQueYaNoExisten: Story = {
   },
 };
 
-/** Y si son tantos que la respuesta no los trae todos, la etapa que no llegó dice que no se
- *  contó: un 0 diría que no hay nadie. */
+/** Y si son tantos que la respuesta no los trae todos, no falta ninguna etapa: los grupos de un estado
+ *  vienen en el orden del modelo, y los valores que ya no nombra, después. De una sin nadie no se
+ *  sabe si quedó afuera: dice que no se contó, porque un 0 diría que no hay. */
 export const LaRespuestaNoLosTrajoTodos: Story = {
   render: () => <App retirados={40} />,
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(preguntas.some((one) => one.grouping)).toBe(true));
-    await waitFor(() => expect(cifras(canvasElement)[1]).toBe("Factura —"));
-    expect(cifras(canvasElement).filter((one) => one.endsWith(" 0"))).toEqual([]);
+    await waitFor(() =>
+      expect(cifras(canvasElement)).toEqual([
+        "Pedido 2",
+        "Factura 4",
+        "Packing list 2",
+        "Embarque —",
+        "Aduana 1",
+        "Recibida 1",
+      ]),
+    );
   },
 };
 

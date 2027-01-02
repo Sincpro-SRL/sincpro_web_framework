@@ -83,7 +83,7 @@ export type RecordPickerProps<T extends object, MayBeEmpty extends boolean = fal
   /** A button beside the field that opens the chooser: the literal search, as a table. */
   browse?: boolean;
   /** Which records may be chosen at all: applied under what is typed, by whoever has them. */
-  criteria?: CriteriaLike<T>;
+  criteria?: CriteriaLike<NoInfer<T>>;
   /** A first choice that is none of the records, answered as `""` — `true` says «Ninguno», a text
    *  is the screen's own word for it. */
   none?: boolean | string;

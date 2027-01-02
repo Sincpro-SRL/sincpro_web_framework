@@ -118,12 +118,18 @@ export function periodCut<T extends object>(
   } as Expression<T>;
 }
 
-/** What a tile reads: its own cut, and the date the board's period cuts it on. */
+/**
+ * What a tile reads: its own cut, and the date the board's period cuts it on.
+ *
+ * Context: whose fields they are is said by whoever has the rows (`from`), and never learnt from what
+ * is asked of them (`NoInfer`), here and in every piece that is handed both: a misspelt one would be
+ * taken for a field of another structure, and compile.
+ */
 export type BoardReadingOptions<T> = {
   /** The date the board's period cuts this reading on. Without it, the period does not. */
   over?: Fields<T>;
   /** What this tile always asks: the period ANDs under it. */
-  criteria?: CriteriaLike<T>;
+  criteria?: CriteriaLike<NoInfer<T>>;
 };
 
 /**
@@ -330,7 +336,7 @@ export type DashboardChartProps<
     /** What is drawn of each crossing: a field, by the function its structure says, a figure of one's
      *  own (`measure.avg("amount")`), or one of `measures` by its name. Without it, how many — or the
      *  first of `measures`. */
-    measure?: Fields<T> | Measure<T> | NoInfer<Name>;
+    measure?: Fields<T> | Measure<NoInfer<T>> | NoInfer<Name>;
     /** The figures by their names, when the one drawn is made of others, or the rows come by one:
      *  `measures={{ Sold: measure.sum("amount") }} order="-Sold" limit={10}`. */
     measures?: PivotMeasures<T, Name>;
@@ -372,7 +378,7 @@ function chartedOf<T extends object>({
  *     <Dashboard.Chart from={sales} over="sold_on" title="What sold most"
  *       rows="product" measures={{ Sold: measure.sum("amount") }} order="-Sold" limit={10} />
  */
-function ChartTile<T extends object, const Name extends string = string>({
+function ChartTile<T extends object, const Name extends string = never>({
   from,
   over,
   criteria,

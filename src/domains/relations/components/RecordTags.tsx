@@ -49,7 +49,7 @@ export type RecordTagsProps<T extends object> = {
   /** The keys now chosen, and the records in hand among them, each by its key. */
   onChange: (next: string[], chosen: ReadonlyMap<string, T>) => void;
   /** Which records may be put at all: applied under what is typed, by whoever has them. */
-  criteria?: CriteriaLike<T>;
+  criteria?: CriteriaLike<NoInfer<T>>;
   /** Open the record behind a chip. Inside a workspace, what a field points at opens by itself. */
   onOpen?: (id: string, to: OpenTarget) => void;
   /** Where the record behind a chip opens: a look (`peek`) by default. */

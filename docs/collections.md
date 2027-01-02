@@ -242,6 +242,9 @@ written: measured, or made of others once they are answered. The groups of a lis
 ones that compare a group with those beside it. Every option, and what each is for, is client-framework's page,
 [A set, crossed](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/analysis.md).
 
+What is misspelt does not compile — a field, a figure, the one the rows are put in order by —, and it is the same over a
+type, an interface or a class. A condition put together apart says whose it is: `selection.any<Sale>(…)`.
+
 **A figure pressed is the records it counted.** `onOpenGroup` is handed that group: how many they are, the question that
 reads them (`criteria`) and how it reads (`name`: «North · Bread»). Where they are shown is the screen's, and the same
 collection asked that question is all it takes:
