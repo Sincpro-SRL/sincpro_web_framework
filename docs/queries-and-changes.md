@@ -5,7 +5,7 @@ method on the client, `useServiceQuery(paymentsClient.due.read, { due_id })` —
 query, shared by every screen that asks, kept in a `QueryCache`. Entity reads go through
 `cachedOperations`: a repeated question comes from memory and two readers of one question share
 one request. **Whoever writes, every reading on screen reads again**: each write is announced on
-the process's change feed (`processChanges`), the cache forgets what it touched, and `useListing`,
+the process's change feed (`processChanges`), the cache forgets what it touched, and `useCollection`,
 `useRecord`, `useHistory`, `useGroups` and the rest read again with their own filter, order and
 page. With a live channel, a write made by someone else does the same.
 

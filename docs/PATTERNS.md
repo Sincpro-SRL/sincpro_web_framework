@@ -245,7 +245,7 @@ the root, never in every block.
 
 **A controller is one hook per concern.** When what a piece knows before it draws grows past one
 screenful, it is composed of hooks that each answer one question, in a folder beside it:
-`useCollectionList` is `useListChoosing`, `useListColumns`, `useListPivot`,
+`useCollectionList` is `useListChoosing`, `useListColumns`, `useFoldedPivot`,
 `useListGrouping`, `useListPaging` and `useListRowActions` (`collections/components/collectionList/`). Each takes what
 it reads as named arguments and returns named values; the controller only puts them in order. One that
 keeps nothing is a plain function (`rowLooksOf`), and is tested as one. `useRecordScreen` is

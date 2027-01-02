@@ -280,16 +280,16 @@ export const accounting: ApplicationModule = {
 };
 ```
 
-One that does something of the application's own — nothing a server publishes — makes its `Command`, and its
-bounded context executes it. What it would do is said by `rehearsal`, in words or with a Command that
-answers them, and one that is `destructive` has it:
+One that does something of the application's own — nothing a server publishes — executes its use case, in the same
+place. What it would do is said by `rehearsal`, in words or by a use case that answers them, and one that is
+`destructive` has it:
 
 ```tsx
-export const forgive = defineAction(dues, {
+export const forgive = defineAction(dueEntity, {
   id: "payments.forgive",
   label: "Forgive",
-  boundedContext: paymentsBoundedContext,
-  command: (due, { reason }) => new CommandForgiveDue(due.id, String(reason)),
+  command: (due, { reason }, call) =>
+    paymentsBoundedContext.execute(new CommandForgiveDue(due.id, String(reason)), call),
   rehearsal: (due) => ({ text: `${due.concept} is no longer owed`, data: {} }),
   destructive: true,
   look: { icon: HandCoins, ask: [{ name: "reason", label: "Reason", required: true }] },
@@ -345,7 +345,7 @@ its entities.
 export const billingScreens = (operations: OperationTransport): ApplicationModule => ({
   name: "billing",
   entities: [invoiceEntity, paymentEntity],
-  metas: metasOf(contract),
+  metas: metasOf(contract, "billing"),
   events: eventMetasOf(contract),
   views: [
     entityView(invoiceEntity, { name: "Invoices" }),

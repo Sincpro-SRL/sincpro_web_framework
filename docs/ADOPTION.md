@@ -270,8 +270,8 @@ SSR framework can render them.
 Data read on the server and hydrated: a list's first page with `readFirstPage` (handed to
 `useCollection(list, { page })`), a use case's Response with `prefetchQueries` (hydrated by
 `<HydrationBoundary state>` for `useServiceQuery(boundedContext, new CommandX(…))`), and a
-record with `readRecordOnServer(operations, entity, id, { meta })` (handed to
-`useRecord(entity, id, { initial })`, `useRecordScreen(…, { initial })` or `EntityRecord initial`,
+record with `readRecordOnServer(invoice, id, { operations })` (handed to
+`useRecord(invoice, id, { initial })`, `useRecordScreen(…, { initial })` or `EntityRecord initial`,
 typed by `RecordRead<T>`) — all from `@sincpro/client-framework/records`, which loads no screen. The
 page arrives with its data in its HTML and the browser asks nothing on mount; a read that fails
 on the server is one line on the process's log and leaves its part to the browser, never the

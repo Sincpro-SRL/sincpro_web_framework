@@ -157,12 +157,12 @@ does not match:
 ```tsx
 // the Server Component
 import { readRecordOnServer } from "@sincpro/client-framework/records";
-const invoice = await readRecordOnServer(operations, invoices, params.id, { meta });
-return <InvoicePage id={params.id} initial={invoice} />;
+const initial = await readRecordOnServer(invoice, params.id, { operations });
+return <InvoicePage id={params.id} initial={initial} />;
 
 // the page ("use client"), under <GlobalContext timeZone="America/La_Paz" language="es">
 function InvoicePage({ id, initial }: { id: string; initial?: RecordRead<Invoice> }) {
-  const invoice = useRecord(invoices, id, { initial }); // ready on the server already
+  const shown = useRecord(invoice, id, { initial }); // ready on the server already
   …
 }
 ```
