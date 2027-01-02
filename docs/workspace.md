@@ -201,8 +201,8 @@ Every level can be taken over:
 | One picker  | `onBrowseAll={chooserIn(api, activeCustomers, set)}`, or any function                                                                                                                                                                                |
 | By hand     | its own `RecordOpeningProvider`: `choose(of, answer, q, scope, archived)` receives what the picker chooses from — a named list, with the entity it is of — and decides what opens; `listChooserRef(list, q, scope, archived)` is the reference to it |
 
-An application that mounts the composer itself hands its registry to `WorkspaceViewsProvider`, so
-its views know which lists have a view of their own.
+Which lists have a view is what the workspace around knows: `UserWorkspace`'s, or the
+`WorkspaceViewsProvider` of [a shell of your own](#a-shell-of-your-own).
 
 <a id="create-from-a-field"></a>
 
@@ -370,14 +370,10 @@ files:
 />
 ```
 
-An application with its own shell mounts the same pieces itself: `GlobalContext`, composer's
-`Composer` with `webUiSkin`, `WorkspaceShortcuts` beside it, and the three copy tables.
-
 **Ctrl+P prints what the person is working on**: the view with the focus — the record in the panel
 they touched last, not the list behind it —, whole, however far it scrolls, without the bars and the
 buttons. A dialog over it prints itself. What a view leaves out of paper says so with web-ui's
-`data-print="none"`. An application that mounts `Composer` itself marks its own box with web-ui's
-`usePrintTarget`. Story 122.
+`data-print="none"`. Story 122.
 
 **A key is the view's where it was pressed.** With an invoice on the page and its customer in a panel,
 Mod+S saves the one being written; pressed with the cursor nowhere, it saves the one the workspace has
@@ -398,6 +394,64 @@ the way back, the panel that grows or closes, when there is one — and the appl
 
 Listing a key binds nothing: web-ui's `Shortcut` does. While a field is typed in, «?» is a letter and
 the list opens with Ctrl+/ (⌘/). `shortcuts={false}` leaves it out. Story 124.
+
+### A shell of your own
+
+`UserWorkspace` is made of public pieces. An application with another frame — its own menu, a workspace
+beside something else — writes the ones it wants, and its screens do in it what they do in
+`UserWorkspace`:
+
+```tsx runnable
+import type { OperationTransport } from "@sincpro/client-framework";
+import { Composer, useWorkspace } from "@sincpro/web-composer";
+import {
+  entityView,
+  GlobalContext,
+  useWorkspaceViews,
+  webUiSkin,
+  WorkspaceShortcuts,
+  WorkspaceViewsProvider,
+} from "@sincpro/web-framework";
+import { Button, ToastProvider } from "@sincpro/web-ui";
+import { useEffect } from "react";
+
+const views = [
+  entityView(invoiceEntity, { name: "Invoices" }),
+  entityView(customerEntity, { name: "Customers" }),
+];
+
+export function Shell({ operations }: { operations: OperationTransport }) {
+  const workspace = useWorkspace(); // what is open, and where
+  const registry = useWorkspaceViews(views); // what may be opened in it
+  useEffect(() => workspace.start(invoiceEntity.ref()), [workspace]);
+  return (
+    <GlobalContext operations={operations} entities={[invoiceEntity, customerEntity]}>
+      <ToastProvider>
+        <nav>
+          <Button onClick={() => workspace.push(customerEntity.ref())}>Customers</Button>
+        </nav>
+        <WorkspaceViewsProvider value={registry}>
+          <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
+        </WorkspaceViewsProvider>
+        <WorkspaceShortcuts workspace={workspace} />
+      </ToastProvider>
+    </GlobalContext>
+  );
+}
+```
+
+| Piece                    | What it gives to the screens                                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useWorkspaceViews`      | ⌘K searches each view through the `GlobalContext` around, and offers what the record on screen offers; Ctrl+P prints what the person is on                     |
+| `WorkspaceViewsProvider` | what the one above gives reaches the screens, and a field opens and chooses only in the views the workspace has                                                |
+| `webUiSkin`              | the workspace drawn with web-ui: its windows, its palette, its question before something typed is lost                                                         |
+| `WorkspaceShortcuts`     | «?» lists the keys that work there                                                                                                                             |
+| `ToastProvider`          | a refusal or a notice is read where the person is                                                                                                              |
+| The three copy tables    | the words in Spanish: `installCopy` of web-ui, `installComposerCopy` of composer and `installFrameworkCopy` of this package, called once before anything draws |
+
+Composer's own `createRegistry` opens the same views, without what `useWorkspaceViews` gives. What the
+modules of an application bring is one provider each: `PublishedActionsProvider` for its `actions`,
+`AdditionsProvider` (client-framework) for its `additions`. Story 148.
 
 ### Where state lives
 

@@ -65,9 +65,10 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   useOpeningOf: { by: ["useRecordOpening"] },
   useTarget: { by: ["useEntityFor"] },
   // views
-  actionsIn: { by: ["entityView"] },
-  createViewActions: { detail: "what ⌘K reads of the screens of one workspace" },
-  ViewActionsContext: { detail: "what ⌘K reads of the screens of one workspace" },
+  actionsIn: { by: ["useWorkspaceViews"] },
+  createViewActions: { by: ["useWorkspaceViews"] },
+  ViewActions: { by: ["useWorkspaceViews"] },
+  ViewActionsContext: { by: ["WorkspaceViewsProvider"] },
   useOfferedInSearch: { by: ["RecordScreen", "AggregatesScreen"] },
   inSameView: { by: ["defineView"] },
   OpensOnPage: { by: ["RecordOpeningProvider"] },

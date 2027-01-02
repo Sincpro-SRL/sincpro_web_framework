@@ -55,19 +55,10 @@ import {
 } from "@sincpro/web-framework/domains/relations/entrypoints";
 import { EntityRecord } from "@sincpro/web-framework/domains/screens/entrypoints";
 import { openIn, RecordInView } from "@sincpro/web-framework/domains/views/entrypoints";
-import {
-  searchedByWorkspace,
-  type WorkspaceAnswers,
-} from "@sincpro/web-framework/domains/workspace/services/viewSearch";
+import { useViewsAround } from "@sincpro/web-framework/domains/workspace/components/workspaceViews";
+import { searchedByWorkspace } from "@sincpro/web-framework/domains/workspace/services/viewSearch";
 import { ShortcutScope, useToastIfAny } from "@sincpro/web-ui";
-import {
-  type ComponentType,
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-} from "react";
+import { type ComponentType, type ReactNode, useMemo } from "react";
 
 /**
  * How an entity is seen in the workspace: its name, its screens, how it is searched, and what
@@ -107,26 +98,6 @@ export type EntityViewOptions = {
   }>;
 };
 
-const Views = createContext<Registry | null>(null);
-
-/**
- * The views the mounted workspace holds — given by `UserWorkspace`; an application that mounts the
- * composer itself gives its own registry here.
- *
- * Context: «Buscar más…» over a named list chooses in the list's own view (`listView`) when the
- * workspace has one, and in the entity's list when it does not — a reference to a kind nobody
- * registered opens nothing. Only the registry knows which; the views read it, nothing writes it.
- */
-export function WorkspaceViewsProvider({
-  value,
-  children,
-}: {
-  value: Registry;
-  children: ReactNode;
-}) {
-  return <Views.Provider value={value}>{children}</Views.Provider>;
-}
-
 /**
  * Where «Buscar más…» chooses: in the view of what is chosen from — a named list's own (`listView`),
  * when the workspace registered it —, else in the list of what it is a cut of: both on what was typed
@@ -155,7 +126,7 @@ function chooserRefIn(
 function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode }) {
   usePhone(api); // the places follow the mode: on a phone, no side panel and no window
   const targets = targetsFor(api);
-  const views = useContext(Views);
+  const views = useViewsAround();
   const { focused } = useWorkspaceContext(api);
   const opening = useMemo<RecordOpening>(() => {
     // Never a modal over a modal: from inside one, what answers docks beside it.
@@ -279,16 +250,6 @@ function recordOf<T extends object>(
       <EntityRecord {...props} entity={entity as OpenedEntity<AnyRecord>} title={title} />
     );
   };
-}
-
-/** Inside the `GlobalContext`: hands `answers` its models and who answers it, for the searches of
- *  the views of this workspace. */
-export function WorkspaceSearch({ answers }: { answers: WorkspaceAnswers }) {
-  const { metas, operations } = useGlobalContext();
-  useEffect(() => {
-    Object.assign(answers, { metas, operations });
-  }, [answers, metas, operations]);
-  return null;
 }
 
 /** The language the screens speak now — the provider puts it in the process's context. */

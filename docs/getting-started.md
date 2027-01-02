@@ -105,8 +105,8 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 />
 ```
 
-An application with its own shell mounts the same pieces itself: `GlobalContext`, composer's
-`Composer` with `webUiSkin`, and the three copy tables.
+An application with another frame writes the pieces it is made of:
+[a shell of your own](workspace.md#a-shell-of-your-own).
 
 ## 6. The screens, the logic, the server
 

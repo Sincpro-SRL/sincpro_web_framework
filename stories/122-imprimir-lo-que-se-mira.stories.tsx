@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { metasOfTables } from "./support/entidad";
+import { enElPapel } from "./support/papel";
 import { servidorVentas } from "./support/servidor";
 import { clientes, facturas } from "./support/ventas";
 
@@ -65,19 +66,6 @@ function App({ inicio, alLado }: { inicio: ResourceRef; alLado: ResourceRef }) {
       />
     </div>
   );
-}
-
-/** Lo que llega al papel si se imprime ahora. No va adentro de un `waitFor`: marca la página, y
- *  la espera se repite con cada marca. */
-async function enElPapel(): Promise<string> {
-  await new Promise((listo) => setTimeout(listo, 50));
-  window.dispatchEvent(new Event("beforeprint"));
-  try {
-    const [unico, ...otros] = document.querySelectorAll<HTMLElement>('[data-print="only"]');
-    return otros.length > 0 ? "más de una" : (unico?.innerText ?? "todo");
-  } finally {
-    window.dispatchEvent(new Event("afterprint"));
-  }
 }
 
 const FACTURA = facturas.ref("F-2026-0001");
