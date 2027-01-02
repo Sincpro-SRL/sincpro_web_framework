@@ -1,9 +1,19 @@
 import type { UploadAbout } from "@sincpro/client-framework/files";
 
-/** What a control of a field receives: its value, how to change it, and its state now. */
-export type FieldControl = {
-  value: unknown;
-  set: (value: unknown) => void;
+/**
+ * What a control of a field receives: its value, how to change it, and its state now. `Value` is what
+ * the field holds, for a control written for one; a control of any field says none.
+ *
+ *     const Note = ({ value, set, label }: FieldControl<string>) => (
+ *       <textarea aria-label={label} value={value ?? ""} onChange={(event) => set(event.target.value)} />
+ *     );
+ *     <RecordField record={due} name="note" as={Note} />     // on `amount`, it does not compile
+ */
+export type FieldControl<Value = unknown> = {
+  /** What it holds now; nothing while nobody wrote it. */
+  value: Value | null | undefined;
+  // As a method, a control of any field (`FieldControl`) is one of this one too.
+  set(value: Value | null | undefined): void;
   readonly: boolean;
   invalid: boolean;
   label: string;

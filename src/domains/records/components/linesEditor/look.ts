@@ -1,4 +1,4 @@
-import type { FieldName } from "@sincpro/client-framework/fields";
+import type { FieldName, FieldValue } from "@sincpro/client-framework/fields";
 import type { LineAdding } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type {
@@ -12,7 +12,10 @@ import type { ReactNode } from "react";
 /** What a control of the screen's own receives for a field of a line: the field's value and
  *  how to change it, as any field control, plus the whole line — a widget may write several
  *  fields at once (a product and its price). A line just added holds little yet. */
-export type LineControl<Line extends object = AnyRecord> = FieldControl & {
+export type LineControl<
+  Line extends object = AnyRecord,
+  Value = unknown,
+> = FieldControl<Value> & {
   line: Partial<Line>;
   setLine: (next: Partial<Line>) => void;
 };
@@ -54,9 +57,11 @@ export type LinesLook<Line extends object = AnyRecord> = {
    *  it, what the application declared for what the field points at. */
   from?: Readonly<Partial<Record<FieldName<Line>, ChosenFrom>>>;
   /** A field written with the screen's own widget — in its cell and in the dialog. */
-  controls?: Readonly<
-    Partial<Record<FieldName<Line>, (control: LineControl<Line>) => ReactNode>>
-  >;
+  controls?: {
+    readonly [Name in FieldName<Line>]?: (
+      control: LineControl<Line, FieldValue<Line, Name>>,
+    ) => ReactNode;
+  };
   /** Columns that are not fields, after the fields. */
   extra?: readonly LineColumn<Line>[];
   /** The many2one «Agregar varios…» fills, one new line per record chosen. Without it, the

@@ -165,9 +165,9 @@ export const Formulario1YaHecho: Story = {
   ...conCobranza(FormularioYaHecho, seCorrigeYSeGuarda),
 };
 
-/** A control of one's own: it is handed the value, how to change it and its state. */
-function DeADiez({ value, set, label }: FieldControl) {
-  const ahora = Number(value ?? 0);
+/** A control of one's own, for a number: it is handed the value, how to change it and its state. */
+function DeADiez({ value, set, label }: FieldControl<number>) {
+  const ahora = value ?? 0;
   return (
     <div role="group" aria-label={label} className="flex items-center gap-3">
       <IconButton

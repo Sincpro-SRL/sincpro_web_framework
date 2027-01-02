@@ -284,7 +284,7 @@ function InvoiceView({ api, resource }: ViewProps) {
           as={({ value, set }) => (
             <EntityPicker
               entity={customerEntity}
-              value={typeof value === "string" ? value : null}
+              value={value ?? null}
               onChange={set}
               clearable
             />

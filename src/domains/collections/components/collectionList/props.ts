@@ -7,7 +7,7 @@ import type {
   PivotAxes,
 } from "@sincpro/client-framework/collections";
 import type { NamedFilter } from "@sincpro/client-framework/entities";
-import type { FieldName } from "@sincpro/client-framework/fields";
+import type { FieldName, FieldValue } from "@sincpro/client-framework/fields";
 import type { Collection, ListSelection } from "@sincpro/client-framework/react";
 import type { RecordCommands } from "@sincpro/client-framework/records";
 import type { AnyRecord, Filter } from "@sincpro/criteria";
@@ -49,7 +49,10 @@ import type { ReactNode } from "react";
 /** The columns changed from the list, by field (`CollectionList editable`). */
 export type EditableColumns<T = AnyRecord> =
   | readonly FieldName<T>[]
-  | Readonly<Partial<Record<FieldName<T>, true | ((control: FieldControl) => ReactNode)>>>;
+  | {
+      readonly [Name in FieldName<T>]?:
+        true | ((control: FieldControl<FieldValue<T, Name>>) => ReactNode);
+    };
 
 /** The cells a screen draws its way, by the name of their column, wherever that name comes from. */
 export type ListCells<T> = Readonly<Partial<Record<string, (row: T) => ReactNode>>>;

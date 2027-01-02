@@ -3,6 +3,7 @@
 import {
   fieldKindOf,
   type FieldName,
+  type FieldValue,
   type LineOf,
   relationFieldOf,
 } from "@sincpro/client-framework/fields";
@@ -46,8 +47,9 @@ export type RecordFieldProps<T extends object, Name extends FieldName<T> = Field
   record: RecordReading<T>;
   /** The field, or a part of an embedded value by its path: `receipt.number`. */
   name: Name;
-  /** The control, the screen's way, in place of the one the structure asks for. */
-  as?: (control: FieldControl) => ReactNode;
+  /** The control, the screen's way, in place of the one the structure asks for: it is handed what this
+   *  field holds (`FieldControl<string>`). */
+  as?: (control: FieldControl<FieldValue<T, Name>>) => ReactNode;
   /**
    * What it is chosen from — rows, a source, a collection —, or, of a field that holds many, what
    * lists them. Without it, what the application declared for what the field points at.
@@ -118,7 +120,7 @@ const sentApartOf = (
 export function RecordField<T extends object, Name extends FieldName<T>>({
   record: given,
   name,
-  as,
+  as: own,
   from,
   bare = false,
   lines,
@@ -133,7 +135,8 @@ export function RecordField<T extends object, Name extends FieldName<T>>({
   const { isVisible, ...reading } = readField(holder, name);
   if (!isVisible) return null;
   const field = { ...reading, bare };
-  if (as !== undefined) return <OwnField {...field} as={as} />;
+  if (own !== undefined)
+    return <OwnField {...field} as={own as (control: FieldControl) => ReactNode} />;
 
   const model = fieldKindOf(meta, name, target);
   switch (model.kind) {

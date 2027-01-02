@@ -8,7 +8,10 @@ import {
   defineRecord,
   EntityList,
   EntityPicker,
+  type FieldControl,
+  RecordField,
   RecordPicker,
+  type RecordReading,
   RecordTags,
   useCollection,
 } from "@sincpro/web-framework";
@@ -100,6 +103,34 @@ export function Board() {
   );
 }
 
+/** A control written for a text, and one that draws any field. */
+const ForText = ({ value, set }: FieldControl<string>) => (
+  <input value={value ?? ""} onChange={(event) => set(event.target.value)} />
+);
+const ForAnything = ({ label }: FieldControl) => <p>{label}</p>;
+
+export function Controls({ sale }: { sale: RecordReading<Sale> }) {
+  const sold = useCollection(sales);
+  return (
+    <>
+      <RecordField record={sale} name="product" as={ForText} />
+      <RecordField record={sale} name="amount" as={ForAnything} />
+      <RecordField
+        record={sale}
+        name="amount"
+        as={({ value, set }) => (
+          <button onClick={() => set((value ?? 0) + 1)}>One more</button>
+        )}
+      />
+      {/* @ts-expect-error — it is for a text, and an amount is a number */}
+      <RecordField record={sale} name="amount" as={ForText} />
+      <CollectionList collection={sold} record={record} editable={{ product: ForText }} />
+      {/* @ts-expect-error — it is for a text, and an amount is a number */}
+      <CollectionList collection={sold} record={record} editable={{ amount: ForText }} />
+    </>
+  );
+}
+
 export function Lists() {
   const sold = useCollection(sales);
   const typed = useCollection(rows);
@@ -148,4 +179,5 @@ export function Choices() {
   );
 }
 
-test("what a screen writes of some rows names their fields", () => undefined);
+test("what a screen writes of some rows names their fields, and a control what it is for", () =>
+  undefined);
