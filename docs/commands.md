@@ -1,10 +1,11 @@
 # Commands and use cases: acting from a screen
 
-A screen acts in two ways. **An entity's Command** — post an invoice, reject a receipt — is drawn
-with `CommandButton` or offered on each row (`commands`, `useRowCommands`), run with `useCommand`,
-and on many chosen records with `useBatchCommand`. **An application's use case** — a `Feature` or
+A screen acts in two ways. **A command of a record, or of the ones chosen** — post an invoice, remind these
+dues — is on what is on screen: `record.commands.post`, `collection.commands.remind`. It is run there, or handed
+to a `CommandButton`; it is offered on each row (`commands`, `useRowCommands`), and run once per record of a
+selection with `useBatchCommand`. **A use case that is about no record** — a `Feature` or
 `ApplicationService` of `@sincpro/client-framework` — is run with `useServiceCommand` and drawn
-with `ServiceButton`. Both share one gesture: off while it runs, a refusal where it happened, a
+with `ServiceButton`. They share one gesture: off while it runs, a refusal where it happened, a
 dry run before what destroys, and one idempotency key per gesture so a retry runs once.
 
 ## The problem: a double charge and a refusal nobody reads
@@ -35,10 +36,17 @@ ones ran.
 
 ## How Sincpro does it, and why
 
-- **The action is the backend's or the application's.** `CommandButton` runs a Command the entity
-  declares in the contract; a name it does not declare, or a field its operation does not take,
-  does not compile. `ServiceButton` runs whatever the application's use case does.
-- **One key per gesture.** `callFor` sends the record's id where the operation names it and the
+- **A command is the value itself, never its name.** `command={record.commands.close}`: one that is not there, or a
+  field it does not take, does not compile. Who answers it is an operation of a server or a function of the
+  application, and the button does not know which.
+- **What is on screen knows which one it is.** Its definition and its key are not written again on each button, and when
+  a command is over the record — or the list — is read again, once.
+- **What it needs is said or asked.** A command that takes something does not compile with neither `body` nor `ask` — on a
+  button, in an `<Action>`, among the commands of a row —, and what is said or asked is something it takes:
+  `ask={["methodd"]}` does not compile either.
+- **One that acts on something else says on which.** Sent without it, it would be refused for a field the person
+  never saw: it fails before it leaves, and says what is missing.
+- **One key per gesture.** `runOnRecord` sends the record's id where the operation names it and the
   gesture's idempotency key; `retryKeys` keeps the key while the answer is unknown, so a retry
   after a lost answer runs once. A use case of the application's own keeps it until it answers:
   the step that failed may come after one that was done, and each step asks with the key it had.
@@ -67,59 +75,79 @@ sequenceDiagram
 
 ## Executable example
 
-A Command for one record: `callFor` names the record where its operation says, beside what the
-person gave, with the gesture's key:
+A command is run on one record, whoever answers it: a use case of the application is handed the record, and an
+operation of a server is sent its key where it takes it, with the gesture's:
 
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import { entity, operation, type OperationTransport } from "@sincpro/client-framework";
-import { callFor } from "@sincpro/client-framework/records";
+import {
+  BoundedContext,
+  Command,
+  defineRecord,
+  operation,
+  type OperationTransport,
+  servicesWith,
+} from "@sincpro/client-framework";
+import { runOnRecord } from "@sincpro/client-framework/records";
 
-const issues = entity("support:issue", {
-  model: "Issue",
-  search: operation({
-    identity: "support.list_issues",
-    role: "search",
-    query: true,
-    entities: ["Issue"],
-    targets: {},
-  }),
+type Issue = { id: string; title: string };
+
+// A use case of the application
+class CommandNotify extends Command<string> {
+  constructor(
+    readonly title: string,
+    readonly to: string,
+  ) {
+    super();
+  }
+}
+const { Feature } = servicesWith<Record<never, never>>();
+const supportBoundedContext = new BoundedContext("support").feature(
+  CommandNotify,
+  class Notify extends Feature<CommandNotify, string> {
+    async execute({ title, to }: CommandNotify) {
+      return `${to} was told of «${title}»`;
+    }
+  },
+);
+
+// An operation of a server's contract: what the generator writes
+const closeIssue = operation<{ issue_id: string; reason: string }, { closed: boolean }>({
+  identity: "support.CommandCloseIssue",
+  role: "command",
+  query: false,
+  entities: ["Issue"],
+  targets: { Issue: "issue_id" },
+});
+
+const issue = defineRecord({
+  name: "Issue",
+  get: (id): Issue => ({ id, title: "The report is slow" }),
   commands: {
-    close: operation({
-      identity: "support.close_issue",
-      role: "command",
-      query: false,
-      entities: ["Issue"],
-      targets: { Issue: "issue_id" },
-    }),
+    close: closeIssue,
+    notify: ({ title }: Issue, { to }: { to: string }, call) =>
+      supportBoundedContext.execute(new CommandNotify(title, to), call),
   },
 });
 
 const sent: unknown[][] = [];
 const operations: OperationTransport = {
-  call: async (...args: unknown[]) => {
-    sent.push(args);
+  call: async (...asked: unknown[]) => {
+    sent.push(asked);
     return { closed: true } as never;
   },
 };
-
-const close = issues.operations.commands.close;
-const answer = await callFor(
-  operations,
-  issues,
-  close,
-  "I-7",
-  { reason: "duplicate" },
-  {
-    idempotencyKey: "k-1",
-  },
-);
-
-assert.deepEqual(answer, { closed: true });
+const { close, notify } = issue.commands;
+const gesture = { operations, idempotencyKey: "k-1" };
+await runOnRecord(issue, close, { id: "I-7" }, { reason: "duplicate" }, gesture);
 assert.deepEqual(sent, [
   [close, { reason: "duplicate", issue_id: "I-7" }, { idempotencyKey: "k-1" }],
 ]);
+assert.equal(
+  await runOnRecord(issue, notify, { id: "I-7" }, { to: "Ana" }),
+  "Ana was told of «The report is slow»",
+);
 ```
 
 ## Reference
@@ -201,6 +229,44 @@ run dry) and shows it:
 `run` receives what was asked and the gesture, which `execute` takes as it is; `<Action run>`
 receives the record first. One that does not pass it on is executed as a new one each time.
 
+### A command as a button: `CommandButton`
+
+Of the record on screen, of the ones chosen, or of any other record:
+
+```tsx
+const record = useRecord(due, "c-1");
+<CommandButton command={record.commands.settle} body={{ method: "cash" }} label="Settle" />;
+
+const list = useCollection(dues);
+const { selection } = useSelection(list);
+<CommandButton
+  command={list.commands.remind}
+  chosen={selection}
+  ask={["text"]}
+  label="Remind…"
+/>;
+
+// one that is not on screen: whose it is, and which
+<CommandButton definition={due} command={due.commands.reopen} id="c-7" label="Reopen" />;
+```
+
+| On                          | `command`                                                                                              | Besides                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| The record on screen        | `record.commands.settle` — the one `useRecord`, `useScreenRecord` or `actions={(record) => …}` answers | —                              |
+| The ones chosen of the list | `collection.commands.remind`                                                                           | `chosen`                       |
+| Any other record            | `due.commands.settle`, of its definition                                                               | `definition`, `id` or `record` |
+
+`useCommandAction` takes the same three, for a dock. Written as an `<Action>`, a command is the value of the
+definition, and its place says what it is run on: a row, the record, or — in `CollectionList.SelectionActions` — the
+ones chosen, by a command of their collection. What it is sent with is said as it is, or read from that place:
+
+```tsx
+<Action id="settle" label="Settle" command={due.commands.settle} body={{ method: "cash" }} />
+<Action id="charge" label="Charge" command={due.commands.charge} body={(one) => ({ amount: one.pending })} />
+```
+
+Story 146.
+
 ### An action that asks first
 
 An action that asks before it runs says which answers it needs — «Confirmar» stays off, and the
@@ -209,13 +275,13 @@ the use case's to refuse:
 
 ```tsx
 <CommandButton
-  entity={receipts}
-  command="reject"
-  id={receipt.id}
+  command={receipt.commands.reject}
   label="Reject…"
   ask={[{ name: "reason", label: "Reason", widget: "textarea", required: true }]}
 />
 ```
+
+A field is the record's of that name when it has one, filled with what it holds.
 
 ## What it does not do
 

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   configureProcess,
   defineMeta,
-  type Entity,
   field,
   memoryTransport,
   restOperations,
@@ -11,7 +10,7 @@ import {
 import { readRecordOnServer } from "@sincpro/client-framework/records";
 import { memoryLogger } from "@sincpro/client-framework/testing";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
-import { GlobalContext, RecordField, useRecord } from "@sincpro/web-framework";
+import { type Entity, GlobalContext, RecordField, useRecord } from "@sincpro/web-framework";
 import { FormStyleProvider } from "@sincpro/web-ui";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test } from "vitest";
@@ -51,9 +50,12 @@ async function formOf(
       "/countries": { meta: countryMeta, rows: [{ id: "BO", name: "Bolivia" }] },
     }),
   );
-  const initial = await readRecordOnServer(operations, parcels, "P-1", { meta: model });
+  const initial = await readRecordOnServer(parcels.record, "P-1", {
+    operations,
+    meta: model,
+  });
   function Form() {
-    const parcel = useRecord(parcels, "P-1", { initial });
+    const parcel = useRecord(parcels.record, "P-1", { initial });
     return names.map((name) => (
       <RecordField key={name} record={parcel} name={name} bare={bare} />
     ));

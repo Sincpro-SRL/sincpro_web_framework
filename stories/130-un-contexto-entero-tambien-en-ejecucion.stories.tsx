@@ -2,7 +2,6 @@ import {
   AnsweredByServer,
   BoundedContext,
   boundedContextOperations,
-  type Entity,
   memoryTransport,
   type OperationTransport,
   restOperations,
@@ -11,6 +10,7 @@ import { useWorkspace } from "@sincpro/web-composer";
 import {
   AdditionsProvider,
   type ApplicationModule,
+  type Entity,
   entityView,
   extensionPoint,
   GlobalContext,

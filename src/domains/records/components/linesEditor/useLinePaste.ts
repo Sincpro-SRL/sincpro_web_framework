@@ -2,12 +2,7 @@
 
 import type { Editing, LatestWriter } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
-import {
-  entityFor,
-  knownModelOf,
-  sameLine,
-  writtenLine,
-} from "@sincpro/client-framework/records";
+import { knownModelOf, sameLine, writtenLine } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { LineColumn } from "@sincpro/web-framework/domains/records/components/linesEditor/look";
@@ -19,6 +14,10 @@ import {
   recordNamed,
 } from "@sincpro/web-framework/domains/records/domain/pastedLines";
 import { refusalNotice } from "@sincpro/web-framework/domains/relations/entrypoints";
+import {
+  chosenFrom,
+  collectionOf,
+} from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import { type PastedLine, useToastIfAny } from "@sincpro/web-ui";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -91,9 +90,9 @@ export function useLinePaste(
   list: LatestWriter<readonly AnyRecord[]>,
   extra: readonly LineColumn[] = [],
 ): (pasted: readonly PastedLine<AnyRecord>[]) => void {
-  const { entities, metas, operations } = useGlobalContext();
+  const { metas, operations } = useGlobalContext();
   const toast = useToastIfAny();
-  const { name, definition, shown, locale, keyOf, indexOf, relationOf } = model;
+  const { name, definition, shown, locale, keyOf, indexOf, relationOf, chosenFromOf } = model;
 
   const sitting = useRef(0);
   const undoNotice = useRef<number | null>(null);
@@ -144,9 +143,12 @@ export function useLinePaste(
       },
       relationOf,
       find: async (relation, text) => {
-        const target = entityFor(entities, relation.target, metas.get);
-        if (target === undefined) return null;
-        return recordNamed(operations, target, knownModelOf(metas, target) ?? null, text);
+        const from = chosenFromOf(relation.key);
+        if (from === undefined) return null;
+        const chosen = chosenFrom(from);
+        const collection = collectionOf(chosen.from);
+        const meta = knownModelOf(metas, chosen.target ?? collection) ?? null;
+        return recordNamed(collection, meta, text, { operations });
       },
     }).then(
       (read) => {

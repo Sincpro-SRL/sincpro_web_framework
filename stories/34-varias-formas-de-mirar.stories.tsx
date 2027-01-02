@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -31,8 +31,8 @@ const COLUMNAS = ["number", "customer_name", "state", "amount_total"] as const;
 
 export const TodasLasCaras: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 10 });
-    return <EntityList listing={listing} columns={COLUMNAS} />;
+    const collection = useCollection(facturas.collection, { pageSize: 10 });
+    return <EntityList entity={facturas} collection={collection} columns={COLUMNAS} />;
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -54,8 +54,15 @@ export const TodasLasCaras: Story = {
 
 export const SoloLasQueLaPantallaDice: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 10 });
-    return <EntityList listing={listing} columns={COLUMNAS} views={["sheet", "table"]} />;
+    const collection = useCollection(facturas.collection, { pageSize: 10 });
+    return (
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={COLUMNAS}
+        views={["sheet", "table"]}
+      />
+    );
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -67,8 +74,15 @@ export const SoloLasQueLaPantallaDice: Story = {
 
 export const LaPlanillaMuestraLaPagina: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 40 });
-    return <EntityList listing={listing} columns={COLUMNAS} views={["sheet"]} />;
+    const collection = useCollection(facturas.collection, { pageSize: 40 });
+    return (
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={COLUMNAS}
+        views={["sheet"]}
+      />
+    );
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -84,9 +98,14 @@ export const LaPlanillaMuestraLaPagina: Story = {
 
 export const UnaCeldaVaciaNoEsUnaQueFalta: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 10 });
+    const collection = useCollection(facturas.collection, { pageSize: 10 });
     return (
-      <EntityList listing={listing} columns={["number", "notes", "tags"]} views={["sheet"]} />
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={["number", "notes", "tags"]}
+        views={["sheet"]}
+      />
     );
   },
   play: async ({ canvasElement }) => {

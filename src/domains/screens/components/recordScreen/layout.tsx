@@ -1,6 +1,6 @@
 "use client";
 
-import { isPlaceOf } from "@sincpro/client-framework/records";
+import { type FieldName, isPlaceOf } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Fields } from "@sincpro/web-framework/domains/screens/components/recordScreen/fields";
@@ -93,12 +93,12 @@ function useOwnWidth(): [RefObject<HTMLDivElement | null>, number] {
 }
 
 /** What a `<RecordScreen.Disclosure>` takes: its name, and what is in it. */
-export type RecordDisclosureProps<T extends AnyRecord = AnyRecord> = {
+export type RecordDisclosureProps<T extends object = AnyRecord> = {
   /** Its name in this browser's memory: the same on every record of the entity. */
   id: string;
   title: string;
   /** Its fields. */
-  names?: readonly string[] | undefined;
+  names?: readonly FieldName<T>[] | undefined;
   /** What it says closed: a count, a date, «Nothing yet». A function reads the record it is about:
    *  on a screen about several, inside one of their blocks. */
   detail?: ReactNode | ((record: T) => ReactNode);
@@ -128,7 +128,7 @@ export type RecordDisclosureProps<T extends AnyRecord = AnyRecord> = {
  * Context: a screen-wide «advanced mode» was the alternative. It makes two screens to learn,
  * nobody knows which one a colleague is looking at, and what it hides stays unsaid.
  */
-export function Disclosure<T extends AnyRecord = AnyRecord>({
+export function Disclosure<T extends object = AnyRecord>({
   id,
   title,
   names,
@@ -137,7 +137,7 @@ export function Disclosure<T extends AnyRecord = AnyRecord>({
 }: RecordDisclosureProps<T>) {
   const state = useBlocksState("Disclosure");
   const { reading } = state;
-  const kept = `sincpro/record/${reading?.entity.key ?? "several"}/${id}`;
+  const kept = `sincpro/record/${reading?.definition.key ?? "several"}/${id}`;
   const [open, setOpen] = useState(false);
   const [asked, setAsked] = useState(false);
   // After the first drawing: a server draws it closed, and so must the browser's first.

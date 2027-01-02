@@ -1,5 +1,5 @@
 "use client";
-import type { Rehearsal } from "@sincpro/client-framework/react";
+import type { Rehearsal } from "@sincpro/client-framework";
 import { isEmptyValue } from "@sincpro/client-framework/records";
 import {
   AskFields,
@@ -41,7 +41,7 @@ export function wordsOf(
 }
 
 /**
- * What a button needs of an action to draw it — whatever runs behind: an entity's Command
+ * What a button needs of an action to draw it — whatever runs behind: a record's command
  * (`useCommand`) or one of the application's use cases (`useServiceCommand`).
  */
 export type ButtonAction<Answer> = {

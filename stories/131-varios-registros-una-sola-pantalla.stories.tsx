@@ -15,8 +15,8 @@ import {
   useAggregate,
   useAggregates,
   useAggregatesContext,
+  useCollection,
   useGlobalContext,
-  useListing,
   UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
@@ -46,7 +46,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una venta, su factura y sus entregas son tres procesos de tres contextos, y una persona los sigue como uno. Ninguno es dueño de los otros, así que la pantalla no es la ficha de ninguno: **`useAggregates`** dice cuáles son —la factura se lee de la venta, o no hay— y los gobierna juntos: qué está sin guardar en cualquiera, **un solo «Guardar»**, qué se guardó y qué no. **`AggregatesProvider`** los comparte con toda la pantalla: una sección pide el suyo con `useAggregate(facturas)` y nadie se lo pasa. **`AggregatesScreen`** es la pantalla ya armada, y sus bloques son los de `RecordScreen`: la plantilla de la factura se escribe una vez y se dibuja en su ficha, aquí, o en una página propia. No es una transacción: se guarda uno tras otro y se para en el primero que el servidor rechaza. Cuando la regla es todo o nada, el mismo «Guardar» llama a un solo Comando del servidor (`store`).",
+          "Una venta, su factura y sus entregas son tres procesos de tres contextos, y una persona los sigue como uno. Ninguno es dueño de los otros, así que la pantalla no es la ficha de ninguno: **`useAggregates`** dice cuáles son —la factura se lee de la venta, o no hay— y los gobierna juntos: qué está sin guardar en cualquiera, **un solo «Guardar»**, qué se guardó y qué no. **`AggregatesProvider`** los comparte con toda la pantalla: una sección pide el suyo con `useAggregate(facturas.record)` y nadie se lo pasa. **`AggregatesScreen`** es la pantalla ya armada, y sus bloques son los de `RecordScreen`: la plantilla de la factura se escribe una vez y se dibuja en su ficha, aquí, o en una página propia. No es una transacción: se guarda uno tras otro y se para en el primero que el servidor rechaza. Cuando la regla es todo o nada, el mismo «Guardar» llama a un solo Comando del servidor (`store`).",
       },
     },
   },
@@ -54,7 +54,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-type Registros = { venta: Venta; factura: Factura };
+type Registros = { venta: typeof ventas.record; factura: typeof facturas.record };
 
 // ── Each aggregate's own sections: written once, by whoever owns it ──────────────────────────
 
@@ -66,7 +66,7 @@ function CobrarFactura() {
       icon={HandCoins}
       primary
       when={(factura: Factura) => factura.estado === "POR_COBRAR"}
-      command={facturas.operations.commands.cobrar}
+      command={facturas.record.commands.cobrar}
     />
   );
 }
@@ -102,7 +102,7 @@ function SeccionDeVenta() {
           id="avisar"
           label="Avisar al cliente"
           icon={Mail}
-          command={ventas.operations.commands.avisar}
+          command={ventas.record.commands.avisar}
         />
         <Action
           id="cancelar"
@@ -110,7 +110,7 @@ function SeccionDeVenta() {
           icon={Ban}
           danger
           when={(venta: Venta) => venta.estado === "CONFIRMADA"}
-          command={ventas.operations.commands.cancelar}
+          command={ventas.record.commands.cancelar}
         />
       </RecordScreen.Actions>
       <RecordScreen.Fields names={["cliente", "vendedor"]} />
@@ -120,9 +120,9 @@ function SeccionDeVenta() {
 
 /** As many as there are: each one is a record of its own, and joins the screen's save. */
 function SeccionesDeEntregas() {
-  const { id } = useAggregate(ventas);
-  const { rows } = useListing(entregas, {
-    criteria: { selection: { field: "venta_id", operator: "=", value: id } },
+  const { id } = useAggregate(ventas.record);
+  const { rows } = useCollection(entregas.collection, {
+    criteria: ["venta_id", "=", id],
   });
   return rows.map((entrega) => (
     <RecordScreen.Aggregate
@@ -137,7 +137,7 @@ function SeccionesDeEntregas() {
           label="Marcar entregada"
           icon={PackageCheck}
           when={(una: Entrega) => una.estado === "EN_CAMINO"}
-          command={entregas.operations.commands.entregar}
+          command={entregas.record.commands.entregar}
         />
       </RecordScreen.Actions>
       <RecordScreen.Fields names={["destino"]} />
@@ -153,10 +153,10 @@ function useVentaYFactura(
 ): Aggregates<Registros> {
   return useAggregates(
     {
-      venta: { entity: ventas, resource: id === "" ? ventas.newRef() : id },
+      venta: { record: ventas.record, opened: id === "" ? { new: {} } : id },
       factura: {
-        entity: facturas,
-        resource: ({ venta }) => (venta.isNew ? facturas.newRef() : venta.record?.factura_id),
+        record: facturas.record,
+        opened: ({ venta }) => (venta.isNew ? { new: {} } : venta.record?.factura_id),
         foreignKeys: ({ venta }) => ({ venta_id: venta.id }),
       },
     },
@@ -208,7 +208,7 @@ function CorreccionDeLaVenta() {
   const { operations } = useGlobalContext();
   const aggregates = useVentaYFactura(resource.id ?? "", {
     store: ({ venta, factura }) =>
-      operations.call(ventas.operations.commands.corregir, {
+      operations.call(ventas.record.commands.corregir, {
         id: venta.id,
         cliente: venta.edit.values["cliente"],
         nit: factura.edit.values["nit"],

@@ -1,5 +1,5 @@
 import { restOperations } from "@sincpro/client-framework";
-import { EntityList, GlobalContext, useListing } from "@sincpro/web-framework";
+import { EntityList, GlobalContext, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -22,10 +22,11 @@ type Story = StoryObj;
 
 /** A dashboard's box: the latest five payments of sixty. */
 function UltimosPagos() {
-  const listing = useListing(pagos, { pageSize: 5 });
+  const collection = useCollection(pagos.collection, { pageSize: 5 });
   return (
     <EntityList
-      listing={listing}
+      entity={pagos}
+      collection={collection}
       embedded
       search={false}
       columns={["id", "concepto", "monto"]}
@@ -35,8 +36,8 @@ function UltimosPagos() {
 
 /** A payment's three dues: every one of them fits. */
 function CuotasDelPago() {
-  const listing = useListing(cuotas);
-  return <EntityList listing={listing} embedded search={false} />;
+  const collection = useCollection(cuotas.collection);
+  return <EntityList entity={cuotas} collection={collection} embedded search={false} />;
 }
 
 function Tablero({ children }: { children: React.ReactNode }) {
@@ -94,8 +95,16 @@ export const TodoEntraSinPaginador: Story = {
 
 /** The same dues as a sheet: every cell a value, a state in the tone it has in the table. */
 function CuotasEnPlanilla() {
-  const listing = useListing(cuotas);
-  return <EntityList listing={listing} embedded search={false} views={["sheet"]} />;
+  const collection = useCollection(cuotas.collection);
+  return (
+    <EntityList
+      entity={cuotas}
+      collection={collection}
+      embedded
+      search={false}
+      views={["sheet"]}
+    />
+  );
 }
 
 export const LaPlanillaPintaElEstado: Story = {

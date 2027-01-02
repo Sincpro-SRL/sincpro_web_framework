@@ -5,7 +5,6 @@ import {
   GlobalContext,
   ListScreen,
   RecordScreen,
-  useListing,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileText } from "lucide-react";
@@ -76,14 +75,15 @@ function useEnrutador(inicio: string) {
 function Facturas() {
   return (
     <ListScreen
-      listing={useListing(facturas, { pageSize: 6 })}
+      entity={facturas}
+      pageSize={6}
       columns={["number", "customer", "state", "amount_total"]}
     />
   );
 }
 
 function Clientes() {
-  return <ListScreen listing={useListing(clientes, { pageSize: 6 })} />;
+  return <ListScreen entity={clientes} pageSize={6} />;
 }
 
 /** Its invoices hang off it: the same list, under its cut. */
@@ -96,7 +96,7 @@ function UnCliente() {
           icon: FileText,
           label: "Sus facturas",
           list: facturas,
-          where: { field: "customer_id", operator: "=", value: id },
+          where: ["customer_id", "=", id],
           title: name,
         },
       ]}
@@ -105,7 +105,7 @@ function UnCliente() {
 }
 
 function Socios() {
-  return <ListScreen listing={useListing(socios, { pageSize: 6 })} />;
+  return <ListScreen entity={socios} pageSize={6} />;
 }
 
 /** What each page of the application draws. */

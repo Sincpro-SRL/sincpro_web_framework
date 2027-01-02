@@ -50,7 +50,7 @@ const descuentoMeta = defineMeta({
   },
 });
 
-const esDevolucion = { field: "tipo", operator: "=", value: "devolucion" } as const;
+const esDevolucion = ["tipo", "=", "devolucion"] as const;
 
 const lineaMeta = defineMeta({
   aggregate: "LineaCompra",
@@ -129,7 +129,7 @@ const COMPRAS = [
 type Linea = Record<string, unknown>;
 
 function Compra() {
-  const compra = useRecord(compras, "c1");
+  const compra = useRecord(compras.record, "c1");
   if (compra.record === null) return <p className="text-meta text-muted">…</p>;
   const { edit } = compra;
   const [linea] = Array.isArray(edit.values["lineas"])

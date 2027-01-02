@@ -5,6 +5,14 @@ import * as records from "@sincpro/client-framework/records";
 import * as entry from "@sincpro/web-framework";
 import { test } from "vitest";
 
+import manifest from "../../package.json";
+
+test("resolvers with and without package exports reach the same code and types", () => {
+  const root = manifest.exports["."];
+  assert.equal(manifest.main, root.default);
+  assert.equal(manifest.types, root.types);
+});
+
 // Imported statically, not with `await import()` inside the test: loading the whole package
 // cold (web-ui and its stylesheets, bundled) counted against the test's timeout, and beside the
 // stories in Chrome it took over 30 s now and then — on main too. Loading a file is not timed;
@@ -12,7 +20,7 @@ import { test } from "vitest";
 
 test("the package entry loads", () => {
   assert.equal(typeof entry.EntityList, "function");
-  assert.equal(typeof entry.useListing, "function");
+  assert.equal(typeof entry.useCollection, "function");
 });
 
 test("a record, a list and the hooks over them are offered here too, and are the client's own", () => {
@@ -26,6 +34,7 @@ test("what an application runs is @sincpro/client-framework's, never re-exported
   // One place for the transport and the entity: an application imports them from there, and a
   // second door here would let two versions meet in one screen.
   assert.equal("entity" in entry, false);
+  assert.equal("records" in entry, false);
   assert.equal("restTransport" in entry, false);
   // The same for the day/instant conversions: one zone installed, in one place.
   assert.equal("installTimeZone" in entry, false);

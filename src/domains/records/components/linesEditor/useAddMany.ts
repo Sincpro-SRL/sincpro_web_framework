@@ -1,11 +1,12 @@
 "use client";
 
-import { keysOf } from "@sincpro/client-framework";
 import type { LatestWriter } from "@sincpro/client-framework/react";
-import { BATCH_LIMIT, useEntityFor, useGlobalContext } from "@sincpro/client-framework/react";
+import { BATCH_LIMIT, useGlobalContext } from "@sincpro/client-framework/react";
 import {
   addManyOf,
+  type CollectionDefinition,
   keyFieldOf,
+  keysOf,
   knownModelOf,
   writtenLine,
 } from "@sincpro/client-framework/records";
@@ -16,6 +17,7 @@ import {
   refusalNotice,
   useRecordOpening,
 } from "@sincpro/web-framework/domains/relations/entrypoints";
+import { chosenFrom } from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import { useToastIfAny } from "@sincpro/web-ui";
 
 /**
@@ -26,7 +28,7 @@ import { useToastIfAny } from "@sincpro/web-ui";
  * The chosen are read once with a ceiling, as a many2many's are (`keysOf`, `BATCH_LIMIT`).
  */
 export function useAddMany(
-  { definition, declared, relationOf, isWritten }: LinesModel,
+  { definition, declared, relationOf, chosenFromOf, isWritten }: LinesModel,
   list: LatestWriter<readonly AnyRecord[]>,
   newLine: () => AnyRecord,
   asked: LinesLook["addMany"],
@@ -36,17 +38,18 @@ export function useAddMany(
   const chooseMany = useRecordOpening()?.chooseMany;
   const field = isWritten ? addManyOf(definition, declared, asked) : undefined;
   const relation = field === undefined ? undefined : relationOf(field);
-  const target = useEntityFor(relation?.target);
+  // Their own list is what is opened to choose several: what has none is added line by line.
+  const from = field === undefined ? undefined : chosenFromOf(field);
+  const target = from && chosenFrom(from).target;
   if (relation === undefined || target === undefined || chooseMany === undefined)
     return undefined;
   return () =>
     chooseMany(
       target,
       (selection) => {
-        void keysOf(selection, {
-          transport: operations,
-          entity: target,
-          identity: keyFieldOf(knownModelOf(metas, target)),
+        void keysOf(target.collection as CollectionDefinition<AnyRecord>, selection, {
+          operations,
+          identity: keyFieldOf(knownModelOf(metas, target) ?? target),
           limit: BATCH_LIMIT,
         }).then(
           (keys) =>

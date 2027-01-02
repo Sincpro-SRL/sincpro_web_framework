@@ -11,9 +11,7 @@ import type { DirtyState } from "@sincpro/web-ui";
  * A new one that was opened with values has them to be saved: nobody typed them here, and waiting
  * for a change left «Crear y editar…» with a name and no way to store it.
  */
-export function dirtyOf<T extends Record<string, unknown>>(
-  record: RecordReading<T>,
-): DirtyState | undefined {
+export function dirtyOf<T extends object>(record: RecordReading<T>): DirtyState | undefined {
   const { edit, meta, locale } = record;
   if (!edit.dirty && !edit.startsWritten) return undefined;
   const missing = placeLabelsOf(meta, edit.missing, edit.values, locale);

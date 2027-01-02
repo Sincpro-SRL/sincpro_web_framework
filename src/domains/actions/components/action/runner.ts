@@ -1,29 +1,46 @@
 "use client";
 
-import { type Entity, type RetryKeys, retryKeys } from "@sincpro/client-framework";
-import type { Rehearsal } from "@sincpro/client-framework/react";
-import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
+import { type RetryKeys, retryKeys } from "@sincpro/client-framework";
+import {
+  BATCH_LIMIT,
+  type Collection,
+  type ListSelection,
+  useGlobalContextIfAny,
+} from "@sincpro/client-framework/react";
 import {
   asGesture,
-  defineAction,
-  type RecordAction,
+  type CommandOfRecord,
+  defineRecord,
+  keyFieldOf,
+  type RecordCall,
+  type RecordDefinition,
+  recordKeyOf,
+  type Rehearsal,
+  rehearseOnChosen,
+  rehearseOnRecord,
+  runOnChosen,
+  runOnRecord,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { CommandBody } from "@sincpro/web-framework/domains/actions/components/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/domains/actions/components/action/registry";
 import type { Asked } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import { useRef, useState } from "react";
 
 /** What a scope says of its subjects, for its actions to be run on them. */
 export type ActionRunnerOptions<Subject> = {
-  /** The scope's name, for an error («EntityList.RowActions»). */
+  /** The scope's name, for an error («CollectionList.RowActions»). */
   name: string;
   /** What tells one subject from another: busy and refused are per action AND subject. */
   keyOf: (subject: Subject) => string;
   meta: Meta | null;
-  /** Whose records `command` is sent on, and whose fields `ask` reads. */
-  entity?: Entity | undefined;
-  /** Whether the subject is a record of `entity`: what `ask` fills from and `command` targets. */
+  /** Who answers for a record, when the subjects are: what `command` is told when it is over. */
+  definition?: RecordDefinition | undefined;
+  /** Whether the subject is a record: what `ask` fills from and `command` is run on. */
   record: boolean;
+  /** The collection on screen, when the subject is what is chosen of it: `command` is one of its
+   *  own, and takes them at once. */
+  chosenOf?: Pick<Collection, "definition" | "params"> | undefined;
   /** After an action ran — the list reads again. */
   afterRun?: (() => void) | undefined;
 };
@@ -50,15 +67,18 @@ export type ActionRunner<Subject> = {
   settle: (id: string, subject: Subject) => void;
 };
 
+/** One that has no definition: its rows are of nobody in particular. */
+const NOBODY_IN_PARTICULAR = defineRecord({ key: "action" }) as RecordDefinition;
+
 /**
  * Runs the actions of one scope: busy and refused per action AND per subject — a receipt asked on
- * one row does not turn off the others —, a Command or a function of the application's own with
- * the idempotency key of its gesture.
+ * one row does not turn off the others —, a command of the record or a function of the screen's own
+ * with the idempotency key of its gesture.
  */
 export function useActionRunner<Subject>(
   scope: ActionRunnerOptions<Subject>,
 ): ActionRunner<Subject> {
-  const { keyOf, meta, afterRun } = scope;
+  const { keyOf, meta, afterRun, chosenOf, definition = NOBODY_IN_PARTICULAR } = scope;
   const framework = useGlobalContextIfAny();
   const [runs, setRuns] = useState<ReadonlyMap<string, ActionRun>>(() => new Map());
   const keys = useRef(new Map<string, RetryKeys>());
@@ -67,43 +87,62 @@ export function useActionRunner<Subject>(
   const change = (gesture: string, to: Partial<ActionRun>) =>
     setRuns((now) => new Map(now).set(gesture, { ...(now.get(gesture) ?? IDLE), ...to }));
 
-  /** The key a real run keeps until it is answered; a dry one touches nothing: one of its own. */
-  const retryOf = (gesture: string, dry: boolean): RetryKeys => {
-    if (dry) return retryKeys();
+  /** The key a run keeps until it is answered. */
+  const retryOf = (gesture: string): RetryKeys => {
     const kept = keys.current.get(gesture) ?? retryKeys();
     keys.current.set(gesture, kept);
     return kept;
   };
 
-  /** Sends the Command the action names, on the subject record. */
+  /** Runs a command of the collection on what is chosen of it. */
+  const sendChosen = (
+    { definition: many, params }: NonNullable<typeof chosenOf>,
+    command: CommandOfRecord,
+    { selection }: ListSelection,
+    input: AnyRecord,
+    { call, keys, dry }: { call: RecordCall; keys: RetryKeys; dry: boolean },
+  ): Promise<unknown> => {
+    const identity = keyFieldOf(meta ?? many);
+    const own = { ...call, params, meta, identity, limit: BATCH_LIMIT };
+    if (dry) return rehearseOnChosen(many, command, selection, input, own);
+    return asGesture(keys, { selection, input }, (gesture) =>
+      runOnChosen(many, command, selection, input, { ...own, ...gesture }),
+    );
+  };
+
+  /** Runs the command the action names, on its subject. */
   const send = async (
     action: RegisteredAction,
     subject: Subject,
     asked: Asked,
     dry: boolean,
   ): Promise<unknown> => {
-    const { operation, inputFor } = action.published ?? writtenHere(action, scope);
-    if (framework === null)
-      throw new Error(`Action "${action.id}" runs a command outside a GlobalContext.`);
-    const input = inputFor(
-      subject as AnyRecord,
-      meta,
-      dry ? { ...asked, dry_run: true } : asked,
-    );
-    const retry = retryOf(gestureOf(action.id, subject), dry);
-    try {
-      const answer = await framework.operations.call(operation, input, {
-        idempotencyKey: retry.keyFor(input),
+    const record = subject as AnyRecord;
+    const { operations, changes } = framework ?? {};
+    const call = { operations, changes };
+    const keys = retryOf(gestureOf(action.id, subject));
+    const { published } = action;
+    if (published !== undefined)
+      return dry
+        ? published.rehearse(record, { ...call, meta, asked })
+        : published.run(record, { ...call, meta, asked, keys });
+    const command = commandOf(action, scope);
+    const body = action.props.current.body as CommandBody<AnyRecord, Subject> | undefined;
+    const input = { ...(typeof body === "function" ? body(subject) : body), ...asked };
+    if (chosenOf !== undefined)
+      return sendChosen(chosenOf, command, subject as ListSelection, input, {
+        call,
+        keys,
+        dry,
       });
-      retry.settle(null);
-      return answer;
-    } catch (failure) {
-      retry.settle(failure);
-      throw failure;
-    }
+    const on = { id: recordKeyOf(meta ?? definition, record), record };
+    if (dry) return rehearseOnRecord(definition, command, on, input, call);
+    return asGesture(keys, input, (gesture) =>
+      runOnRecord(definition, command, on, input, { ...call, ...gesture }),
+    );
   };
 
-  /** What the application runs, or its dry run; the entity's Command when it says neither. */
+  /** What the screen runs, or its dry run; the record's command when it says neither. */
   const performed = (
     action: RegisteredAction,
     subject: Subject,
@@ -113,7 +152,7 @@ export function useActionRunner<Subject>(
     const { run, rehearse } = action.props.current;
     if (dry && rehearse !== undefined) return rehearse(subject, asked);
     if (!dry && run !== undefined)
-      return asGesture(retryOf(gestureOf(action.id, subject), dry), asked, (gesture) =>
+      return asGesture(retryOf(gestureOf(action.id, subject)), asked, (gesture) =>
         run(subject, asked, gesture),
       );
     return send(action, subject, asked, dry);
@@ -126,7 +165,7 @@ export function useActionRunner<Subject>(
     dry: boolean,
   ): Promise<ActionOutcome> => {
     const gesture = gestureOf(action.id, subject);
-    change(gesture, { busy: true, error: null });
+    change(gesture, { busy: true, error: null, ...(dry ? { rehearsal: null } : {}) });
     try {
       const answer = await performed(action, subject, asked, dry);
       change(
@@ -151,22 +190,20 @@ export function useActionRunner<Subject>(
   };
 }
 
-/** The action written here with `command`, as the client sends one; an error that says what is
- *  missing. */
-function writtenHere<Subject>(
+/** The command of an action written here, as it is run; an error that says what is missing. */
+function commandOf<Subject>(
   { id, props }: RegisteredAction,
-  { name, entity, record }: ActionRunnerOptions<Subject>,
-): RecordAction {
-  if (entity === undefined || !record)
+  { name, record, chosenOf }: ActionRunnerOptions<Subject>,
+): CommandOfRecord {
+  if (!record && chosenOf === undefined)
     throw new Error(
-      `Action "${id}" in ${name} sends a command: only a row or a record has one.`,
+      `Action "${id}" in ${name} runs a command: only a row, a record or what is chosen takes one.`,
     );
-  const { command, body } = props.current;
-  // A method of the client says which operation it calls; a function of one's own is a `run`.
-  const operation = typeof command === "function" ? command.operation : command;
-  if (operation === undefined)
+  const { command } = props.current;
+  if (command === undefined)
     throw new Error(
-      `Action "${id}" in ${name} has nothing to run: give it a \`run\`, or as its \`command\` a method of a client (clientOf(…)) or an operation of ${entity.key}.`,
+      `Action "${id}" in ${name} has nothing to run: give it a \`run\`, or a \`command\`.`,
     );
-  return defineAction(entity, { id, label: id, command: operation, body });
+  // A method of a client says which operation it calls.
+  return "operation" in command ? command.operation : command;
 }

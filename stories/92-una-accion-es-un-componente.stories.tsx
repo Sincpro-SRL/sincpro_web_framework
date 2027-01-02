@@ -9,7 +9,7 @@ import {
   useActions,
   useActionSubject,
   useActionWindow,
-  useListing,
+  useCollection,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button, RowActions } from "@sincpro/web-ui";
@@ -46,7 +46,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const BORRADOR = { field: "state", operator: "=", value: "draft" } as const;
+const BORRADOR = ["state", "=", "draft"] as const;
 
 const filas = (root: HTMLElement) => [...root.querySelectorAll("tbody tr")] as HTMLElement[];
 const filaDe = (root: HTMLElement, number: string) =>
@@ -85,15 +85,19 @@ function Anotar() {
 }
 
 function FacturasConAcciones() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
-    <EntityList listing={listing} columns={["number", "customer", "state", "amount_total"]}>
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "customer", "state", "amount_total"]}
+    >
       <EntityList.RowActions>
         <Action<Factura>
           id="confirmar"
           label="Confirmar"
           icon={Check}
-          command={facturas.operations.commands.confirmar}
+          command={facturas.record.commands.confirmar}
           when={BORRADOR}
         />
         <Anotar />
@@ -144,9 +148,13 @@ export const AccionesDeFilaComoComponentes: Story = {
 
 /** A list written with rows alone — a narrow panel: the row's actions at each row's end. */
 function FacturasEnFilas() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
-    <EntityList listing={listing} columns={["number", "customer", "state"]}>
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "customer", "state"]}
+    >
       <EntityList.Bar />
       <EntityList.Rows />
       <EntityList.RowActions>
@@ -154,7 +162,7 @@ function FacturasEnFilas() {
           id="confirmar"
           label="Confirmar"
           icon={Check}
-          command={facturas.operations.commands.confirmar}
+          command={facturas.record.commands.confirmar}
           when={BORRADOR}
         />
       </EntityList.RowActions>
@@ -241,9 +249,13 @@ function Nota() {
 }
 
 function FacturasConNota({ alTerminar }: { alTerminar: (n: string) => void }) {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
-    <EntityList listing={listing} columns={["number", "customer", "state"]}>
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "customer", "state"]}
+    >
       <EntityList.RowActions>
         <Action<Factura>
           id="nota"
@@ -295,13 +307,13 @@ export const UnaAccionConSuVentanaPropia: Story = {
 /** A condition is React's: the action written under it takes its written place. */
 function Ordenadas() {
   const [revisar, setRevisar] = useState(false);
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
     <div className="flex flex-col gap-2">
       <Button role="secondary" size="sm" onClick={() => setRevisar((antes) => !antes)}>
         Ofrecer «Revisar»
       </Button>
-      <EntityList listing={listing} columns={["number", "state"]}>
+      <EntityList entity={facturas} collection={collection} columns={["number", "state"]}>
         <EntityList.RowActions>
           <Action<Factura>
             id="primera"
@@ -360,9 +372,13 @@ export const UnaAccionCondicionalTomaSuLugar: Story = {
 const cifras = conServidor();
 
 function FacturasConCifras() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
-    <EntityList listing={listing} columns={["number", "customer", "state"]}>
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "customer", "state"]}
+    >
       <EntityList.Metrics>
         <EntityList.Metric label="Facturas" />
         <EntityList.Metric label="Borradores" tone="info" where={BORRADOR} />
@@ -413,9 +429,13 @@ function CeldaCliente({ row }: { row: Factura }) {
 export const UnaCeldaEsUnComponente: Story = {
   render: () => {
     function Lista() {
-      const listing = useListing(facturas, { pageSize: 20 });
+      const collection = useCollection(facturas.collection, { pageSize: 20 });
       return (
-        <EntityList listing={listing} columns={["number", "customer_name", "state"]}>
+        <EntityList
+          entity={facturas}
+          collection={collection}
+          columns={["number", "customer_name", "state"]}
+        >
           <EntityList.Column name="customer_name" cell={CeldaCliente} />
         </EntityList>
       );
@@ -433,10 +453,11 @@ export const UnaCeldaEsUnComponente: Story = {
 };
 
 function Tarjetas() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       views={["tarjetas"]}
       faces={[
         {
@@ -473,7 +494,7 @@ function Tarjetas() {
           id="confirmar"
           label="Confirmar"
           icon={Check}
-          command={facturas.operations.commands.confirmar}
+          command={facturas.record.commands.confirmar}
           when={BORRADOR}
         />
       </EntityList.RowActions>
@@ -507,11 +528,11 @@ export const UnaCaraPropiaRecibeLasAcciones: Story = {
 
 function Elegidas() {
   const [anuladas, setAnuladas] = useState<number | null>(null);
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
     <div className="flex flex-col gap-2">
       <p className="text-meta">Anuladas: {anuladas ?? "ninguna"}</p>
-      <EntityList listing={listing} columns={["number", "state"]}>
+      <EntityList entity={facturas} collection={collection} columns={["number", "state"]}>
         <EntityList.SelectionActions>
           <Action<ListSelection<Factura>>
             id="anular"
@@ -555,7 +576,7 @@ function Importar() {
 }
 
 function ConBarra() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   const [abierta, setAbierta] = useState(false);
   // What `useServiceAction` returns: an action and its window — the list draws the window now.
   const exportar: DockedAction = {
@@ -563,7 +584,12 @@ function ConBarra() {
     dialog: abierta ? <p className="text-ink">Ventana de exportar</p> : null,
   };
   return (
-    <EntityList listing={listing} columns={["number", "state"]} actions={[exportar]}>
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "state"]}
+      actions={[exportar]}
+    >
       <EntityList.Actions>
         <Action id="importar" label="Importar…" icon={Upload}>
           <Importar />
@@ -592,11 +618,12 @@ export const AccionesDeLaBarra: Story = {
 
 /** What the chosen rows start may bring its own window too: the list draws it. */
 function ConVentanaSobreLoElegido() {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   const [abierta, setAbierta] = useState(false);
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       columns={["number", "state"]}
       selectionActions={(elegidas): DockedAction[] => [
         {
@@ -636,7 +663,7 @@ function FacturaConAcciones() {
           label="Confirmar"
           icon={Check}
           primary
-          command={facturas.operations.commands.confirmar}
+          command={facturas.record.commands.confirmar}
           when={(factura) => factura.state === "draft"}
         />
       </RecordScreen.Actions>
@@ -700,22 +727,25 @@ function BorradoresPropios({
   children?: ReactNode;
   alCorrer?: () => void;
 }) {
-  const listing = useListing(facturas, { pageSize: 5, criteria: { selection: BORRADOR } });
+  const collection = useCollection(facturas.collection, {
+    pageSize: 5,
+    criteria: BORRADOR,
+  });
   const acciones = useActions<Factura>({
     name: "BorradoresPropios",
     children,
-    subjects: listing.rows,
+    subjects: collection.rows,
     keyOf: (f) => f.number,
-    entity: facturas,
+    definition: facturas.record,
     afterRun: () => {
-      listing.reload();
+      collection.reload();
       alCorrer?.();
     },
   });
   return (
     <>
       <ul aria-label="Borradores">
-        {listing.rows.map((f) => (
+        {collection.rows.map((f) => (
           <li key={f.number} className="flex items-center gap-3">
             <span>{f.number}</span>
             <RowActions actions={acciones.rowActionsOf(f)} />
@@ -734,7 +764,7 @@ export const UnaListaPropiaOfreceAcciones: Story = {
         id="confirmar"
         label="Confirmar"
         icon={Check}
-        command={facturas.operations.commands.confirmar}
+        command={facturas.record.commands.confirmar}
       />
     </BorradoresPropios>
   ),

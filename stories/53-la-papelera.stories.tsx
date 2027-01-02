@@ -6,7 +6,13 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, Meta as Model } from "@sincpro/criteria";
 import { useWorkspace } from "@sincpro/web-composer";
-import { entityView, listView, trashOf, UserWorkspace } from "@sincpro/web-framework";
+import {
+  entityView,
+  ListScreen,
+  listView,
+  trashOf,
+  UserWorkspace,
+} from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -113,6 +119,11 @@ function servidor(): Transport {
   };
 }
 
+/** The trash, and the same counted by city. */
+function PapeleraPorCiudad() {
+  return <ListScreen entity={papelera} views={["table", "pivot"]} pivot={{ rows: "city" }} />;
+}
+
 function App() {
   const transport = useMemo(servidor, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
@@ -120,7 +131,7 @@ function App() {
   const views = useMemo(
     () => [
       entityView(clientes, { operations, name: "Clientes", meta: clienteArchivableMeta }),
-      listView(papelera),
+      listView(papelera, { list: PapeleraPorCiudad }),
     ],
     [operations],
   );
@@ -148,17 +159,21 @@ function App() {
   );
 }
 
+/** One goes to the trash. It can be undone: it goes on the first click, and its surface closes. */
+async function vaALaPapelera(canvas: ReturnType<typeof within>) {
+  await userEvent.click(await canvas.findByText("Globex Bolivia"));
+  await canvas.findByRole("heading", { name: "Globex Bolivia" });
+  await userEvent.click(await canvas.findByRole("button", { name: "Mover a la papelera" }));
+  await waitFor(() =>
+    expect(canvas.queryByRole("heading", { name: "Globex Bolivia" })).toBeNull(),
+  );
+}
+
 export const VaALaPapeleraYVuelve: Story = {
   render: () => <App />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText("Globex Bolivia"));
-    await canvas.findByRole("heading", { name: "Globex Bolivia" });
-    // It can be undone: it goes on the first click, and the record's surface closes.
-    await userEvent.click(await canvas.findByRole("button", { name: "Mover a la papelera" }));
-    await waitFor(() =>
-      expect(canvas.queryByRole("heading", { name: "Globex Bolivia" })).toBeNull(),
-    );
+    await vaALaPapelera(canvas);
     await canvas.findByText("Importadora del Oriente");
     await waitFor(() => expect(canvas.queryByText("Globex Bolivia")).toBeNull());
     // In the trash, and only there: «Restaurar» on its row brings it back.
@@ -170,5 +185,30 @@ export const VaALaPapeleraYVuelve: Story = {
     await waitFor(() => expect(canvas.queryByText("Globex Bolivia")).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: "Ver clientes" }));
     await expect(await canvas.findByText("Globex Bolivia")).toBeVisible();
+  },
+};
+
+export const LoQueSeContoEnLaPapelera: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'La papelera también se cruza, y una cifra suya abre **los archivados** que contó: la dirección de la lista lleva las condiciones del grupo y que son de la papelera (`entity.listRef(condiciones, nombre, "only")`).',
+      },
+    },
+  },
+  render: () => <App />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await vaALaPapelera(canvas);
+    await userEvent.click(canvas.getByRole("button", { name: "Ver la papelera" }));
+    await canvas.findByRole("heading", { name: "Papelera" });
+    await userEvent.click(canvas.getByLabelText("Pivote"));
+    const { city } = CLIENTES.find(({ name }) => name === "Globex Bolivia")!;
+    const contado = await canvas.findByRole("table");
+    await userEvent.click(await within(contado).findByRole("button", { name: RegExp(city) }));
+    await canvas.findByRole("heading", { name: `Clientes · ${city}` });
+    await expect(await canvas.findByText("Globex Bolivia")).toBeVisible();
+    await expect(canvas.getAllByRole("row"), "its heading, and that one").toHaveLength(2);
   },
 };

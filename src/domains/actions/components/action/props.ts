@@ -1,25 +1,48 @@
 import type { Operation } from "@sincpro/client-framework";
-import type { Rehearsal } from "@sincpro/client-framework/react";
-import type { Gesture } from "@sincpro/client-framework/records";
-import type { AnyRecord, Expression } from "@sincpro/criteria";
+import type {
+  CommandInput,
+  CommandOfRecord,
+  Gesture,
+  Rehearsal,
+} from "@sincpro/client-framework/records";
+import type { AnyRecord, Filter } from "@sincpro/criteria";
 import type { ActionDialog } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import type {
   AnswersOf,
   AskField,
+  AskOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** The operation an action sends: a method of the client, that says which one it calls, or the
- *  operation as its entity declares it. Never its name: one misspelled would compile. */
-export type ActionCommand =
-  Operation | (((...given: never[]) => unknown) & { readonly operation?: Operation });
+/** What an action does with its record, or with the ones chosen: a command of it — a use case of the
+ *  application, or an operation of a server —, or the method of a generated client that calls one.
+ *  Never its name: one misspelled would compile. */
+export type ActionCommand = CommandOfRecord | { readonly operation: Operation };
+
+/** What a command says it takes, whoever calls it. */
+type TakenBy<Command> = Command extends { readonly operation: infer Called }
+  ? CommandInput<Called>
+  : CommandInput<Command>;
+
+/** What a command is asked with where it is offered on a subject — a row, the record, the ones
+ *  chosen —: what it takes, as it is or read from that subject. */
+export type CommandBody<Input, Subject> = Input | ((subject: Subject) => Input);
+
+/** What the command of an `<Action>` needs is said or asked, as on a `CommandButton`: one that takes
+ *  something, with neither `body` nor `ask`, does not compile. */
+export type ToldOrAsked<Subject, Command> =
+  Partial<TakenBy<Command>> extends TakenBy<Command>
+    ? unknown
+    : | { body: CommandBody<TakenBy<Command>, Subject> }
+      | { ask: readonly AskOf<TakenBy<Command>>[] };
 
 /** What an `<Action>` takes: its words and look, when it is offered, and what it runs. */
 export type ActionProps<
   Subject = AnyRecord,
   Answer = unknown,
   Fields extends readonly AskField[] = readonly AskField[],
+  Command extends ActionCommand = ActionCommand,
 > = {
   /** Unique in its scope — two with the same id is an error, never a silent overwrite. */
   id: string;
@@ -39,10 +62,10 @@ export type ActionProps<
   hint?: string | undefined;
   /**
    * Offered only on the subjects that hold it — a hint, never protection: the server decides.
-   * A function of the subject, or a criteria `Expression` over a record (read with the model,
-   * as the server's hints are): `{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }`.
+   * A function of the subject, or a condition over a record (read with the model, as the server's
+   * hints are): `["estado", "=", "PENDIENTE_PAGO"]`.
    */
-  when?: ((subject: Subject) => boolean) | Expression<Subject & AnyRecord> | undefined;
+  when?: ((subject: Subject) => boolean) | Filter<Subject> | undefined;
   /** Offered but not pressable right now. The server still decides. */
   disabled?: boolean | ((subject: Subject) => boolean) | undefined;
   /** The use case, on its bounded context — with what was asked, when it asks, and the gesture to
@@ -63,20 +86,28 @@ export type ActionProps<
       ) => Promise<Rehearsal | undefined>)
     | undefined;
   /**
-   * In place of `run`: the operation itself, sent on the record with its idempotency key (row and
-   * record scopes) — a method of the client, or a Command of the entity.
+   * In place of `run`: a command of the record, run on it with the idempotency key of its gesture
+   * (row and record scopes); over what is chosen, a command of the collection, which takes them at
+   * once.
    *
+   *     command={due.commands.charge}
    *     command={paymentsClient.due.charge}
-   *     command={dues.operations.commands.charge}
+   *     command={dues.commands.remind}            // in CollectionList.SelectionActions
    */
-  command?: ActionCommand | undefined;
-  /** What the Command is sent with beside what was asked. */
-  body?: ((subject: Subject) => AnyRecord) | undefined;
-  /** The Command destroys: its dry run is asked first and shown. */
+  command?: Command | undefined;
+  /**
+   * What the command is asked with, beside what was asked: what it says it takes, as it is or read
+   * from its subject.
+   *
+   *     body={{ amount: 50 }}
+   *     body={(due) => ({ amount: due.pending })}
+   */
+  body?: CommandBody<Partial<TakenBy<Command>>, Subject> | undefined;
+  /** The command destroys: its dry run is asked first and shown. */
   destructive?: boolean | undefined;
-  /** The fields it asks for before it runs, read as the scope's entity's fields of that name.
-   *  What `run` receives is typed by them (`AnswersOf`). */
-  ask?: Fields | undefined;
+  /** The fields it asks for before it runs, read as the record's fields of that name.
+   *  What `run` receives is typed by them (`AnswersOf`); of a `command`, each is one it takes. */
+  ask?: (Fields & readonly AskOf<TakenBy<Command>>[]) | undefined;
   /** What its window says over the default (the label without «…»). */
   dialog?: ActionDialog | undefined;
   /** What only this screen does next — a download, a toast. What it changed, every reading

@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
@@ -22,8 +22,8 @@ type Story = StoryObj;
 
 export const TenantsSinLabels: Story = {
   render: function Render() {
-    const listing = useListing(tenants);
-    return <EntityList listing={listing} title="Tenants" />;
+    const collection = useCollection(tenants.collection);
+    return <EntityList entity={tenants} collection={collection} title="Tenants" />;
   },
   decorators: [
     (Story) => (

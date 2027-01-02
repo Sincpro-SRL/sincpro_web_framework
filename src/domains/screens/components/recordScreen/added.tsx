@@ -1,13 +1,13 @@
 "use client";
 
-import { type Entity, reportError } from "@sincpro/client-framework";
+import { reportError } from "@sincpro/client-framework";
 import { useAdded } from "@sincpro/client-framework/react";
 import {
+  type Entity,
   type ExtensionPoint,
   extensionPoint,
   type Piece,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { filled, Isolated } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { RecordAddition } from "@sincpro/web-framework/domains/screens/components/recordScreen/addition";
 import type { RelatedLink } from "@sincpro/web-framework/domains/screens/components/recordScreen/links";
@@ -34,8 +34,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
  * `RecordScreen.Added`. Nothing is drawn on a record that is not stored yet: another context
  * knows nothing about it.
  */
-export function recordPoint<T extends AnyRecord>(
-  entity: Entity<T>,
+export function recordPoint<T extends object>(
+  entity: Pick<Entity<T>, "key" | "_record">,
 ): ExtensionPoint<RecordAddition<T>> {
   return extensionPoint<RecordAddition<T>>(`record:${entity.key}`);
 }
@@ -46,8 +46,8 @@ const NOTHING: readonly Piece<RecordAddition<never>>[] = [];
  * What was added to the record on screen, for the screen's root: its pieces, and the links they
  * hang off it. A `links` that throws loses its own links only, and is reported.
  */
-export function useRecordAdditions<T extends AnyRecord>(
-  entity: Entity<T>,
+export function useRecordAdditions<T extends object>(
+  entity: Pick<Entity<T>, "key" | "_record">,
   stored: T | undefined,
 ): {
   pieces: readonly Piece<RecordAddition<T>>[];
@@ -99,7 +99,7 @@ export function AddedActions({
  */
 export function Added() {
   const { reading, addedDrawn } = useScreenState("Added");
-  const pieces = useAdded(recordPoint(reading.entity));
+  const pieces = useAdded(recordPoint(reading.definition));
   useLayoutEffect(() => {
     addedDrawn.current = true;
   }, [addedDrawn]);
@@ -120,7 +120,7 @@ const PLACE = { Block: "Added", Metrics: "Metrics" } as const;
 
 /** Says once whose `kind` a screen written by hand leaves out: it writes no place for it. */
 export function useLeftOut(
-  entity: Entity,
+  entity: Pick<Entity, "key">,
   pieces: readonly Piece<RecordAddition<never>>[],
   written: boolean,
   kind: keyof typeof PLACE = "Block",

@@ -2537,9 +2537,9 @@ additive: no prop or behaviour that existed changes.
   on screen is respaced, one Edit per row that changes. The sorts before the handle are the group
   a row moves within (`album_id,orden`); a drop among another group writes nothing and says so.
   The row moves at once and the list is read again after the writes, also after a refusal
-  (`StaleAggregate`). Rule in `core/reorder.ts` (`reorderingOf`, `movesFor`, `placed`), sending
-  in `useReorder` (`web/list/reorder.ts`) — a screen of its own can use it without the list.
-  Story 77, `tests/reorder.test.ts`. No reorder Command in the backend: sincpro_framework#390.
+  (`StaleAggregate`). The rule (`reorderingOf`, `movesFor`) and the sending (`useReorder`) are the
+  client's — a screen of its own can use them without the list, on a phone too. Story 77. No reorder
+  Command in the backend: sincpro_framework#390.
 
 ### Found on the way
 
@@ -2800,13 +2800,14 @@ reads it in the rail) — the framework no longer leaves one there, but web-ui c
 
 ## 2026-12-07 — Group by a related record, and only the folds it allows (#397)
 
-- **`groupableOf`** offers a to-one the model marks `groupable`, then one level of that record's
+- **`groupableOf`** (the client's) offers a to-one the model marks `groupable`, then one level of that record's
   groupable fields (`customer.city`, «Cliente › Ciudad»). A to-many is not offered: the server
   refuses it by name. A screen's `groupable` list still wins, paths included only when named.
-- **A group's name** is `bucket.display` when the server sent one (already in the caller's
-  language). `display: null` with a real value is «Sin acceso» / "No access" — never the id.
-  An empty value stays «Sin valor». A grain key stays the period (`dateLabel` / the raw period
-  in a pivot), so a chart can still fill the months.
+- **A group's name** is the client's to say (`groupNameOf`): `bucket.display` when the server sent
+  one (already in the caller's language), and of a key (`customer_id`) its record's name, asked for
+  together. Of a relation, `display: null` with a real value is «Sin acceso» / "No access" — never
+  the id. An empty value stays «Sin valor». A grain key stays the period, so a chart can still fill
+  the months.
 - **`measuresOf`** asks a fold only when the field publishes no `aggregates`, or that function is
   in the list. An empty list (a `Money`) asks for none. A saved view that still asks for a
   refused fold is the server's `InvalidCriteria`, shown by `explain` as it arrives.

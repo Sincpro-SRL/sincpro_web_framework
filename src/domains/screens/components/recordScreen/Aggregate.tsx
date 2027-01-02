@@ -7,7 +7,7 @@ import {
   useLatest,
   useRecord,
 } from "@sincpro/client-framework/react";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { nameOf } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   dockActionOf,
@@ -42,10 +42,8 @@ import {
   useState,
 } from "react";
 
-/** The words, the state and the ways in of a record that is not the screen's: what the screen's
- *  own says in its heading. The screen's own entity is the screen's record: nothing read again. */
 /** What a `<RecordScreen.Aggregate>` takes: which record it is, and how its block is headed. */
-export type RecordAggregateProps<T extends AnyRecord> = BlockRecord<T> & {
+export type RecordAggregateProps<T extends object> = BlockRecord<T> & {
   /** What heads its block. Without it, its model's name. */
   title?: string | undefined;
   hint?: string | undefined;
@@ -107,7 +105,7 @@ export type RecordAggregateProps<T extends AnyRecord> = BlockRecord<T> & {
  * Context: two aggregates that a person reads as one — a member and the account they sign in
  * with — were two screens joined by a smart button, each with half of the answer.
  */
-export function Aggregate<T extends AnyRecord>(props: RecordAggregateProps<T>): ReactNode {
+export function Aggregate<T extends object>(props: RecordAggregateProps<T>): ReactNode {
   const { reading } = useBlocksState("Aggregate");
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const which = useBlockRecord("Aggregate", props);
@@ -119,7 +117,7 @@ export function Aggregate<T extends AnyRecord>(props: RecordAggregateProps<T>): 
     ) : (
       <AggregateBlock {...props} reading={which.held} isBeingTyped={which.held.edit.dirty} />
     );
-  if (!isAmongSeveral && entity.key === reading?.entity.key)
+  if (!isAmongSeveral && entity.key === reading?.definition.key)
     return <OwnAggregate {...props} />;
   // Another one opened starts its block over — once what is typed in this one is saved or
   // discarded: a refresh that points elsewhere never drops it.
@@ -145,7 +143,9 @@ function AggregateFrame({
   );
 }
 
-function OwnAggregate<T extends AnyRecord>({
+/** The screen's own record as one of its blocks: nothing is read again, and its name and its state
+ *  are already in the screen's heading. */
+function OwnAggregate<T extends object>({
   title,
   hint,
   grouped,
@@ -196,7 +196,7 @@ function drawnAlike(before: readonly DockAction[], now: readonly DockAction[]): 
   );
 }
 
-type ReadAggregateProps<T extends AnyRecord> = RecordAggregateProps<T> & {
+type ReadAggregateProps<T extends object> = RecordAggregateProps<T> & {
   id: string;
   /** This record holds what was typed (its key), or no longer does (`null`). */
   onTyped: (id: string | null) => void;
@@ -204,12 +204,8 @@ type ReadAggregateProps<T extends AnyRecord> = RecordAggregateProps<T> & {
 
 /** One a block reads by itself on a screen about several — each delivery of a sale —: typed into
  *  where it is, and stored with the others. */
-function JoinedAggregate<T extends AnyRecord>({
-  id,
-  onTyped,
-  ...props
-}: ReadAggregateProps<T>) {
-  const reading = useRecord(props.entity, id);
+function JoinedAggregate<T extends object>({ id, onTyped, ...props }: ReadAggregateProps<T>) {
+  const reading = useRecord(props.entity.record, id);
   useJoinedAggregate(reading);
   const { dirty } = reading.edit;
   useEffect(() => onTyped(dirty ? id : null), [onTyped, id, dirty]);
@@ -217,12 +213,8 @@ function JoinedAggregate<T extends AnyRecord>({
 }
 
 /** Another record on the screen of one: read until its «Edit» is pressed, and it saves itself. */
-function OtherAggregate<T extends AnyRecord>({
-  id,
-  onTyped,
-  ...props
-}: ReadAggregateProps<T>) {
-  const read = useRecord(props.entity, id);
+function OtherAggregate<T extends object>({ id, onTyped, ...props }: ReadAggregateProps<T>) {
+  const read = useRecord(props.entity.record, id);
   const [editing, setEditing] = useState(false);
   const { edit } = read;
   useEffect(() => onTyped(edit.dirty ? id : null), [onTyped, id, edit.dirty]);
@@ -264,7 +256,7 @@ function OtherAggregate<T extends AnyRecord>({
 }
 
 /** A record drawn as a block: its name and its state, its workflow, and its fields. */
-function AggregateBlock<T extends AnyRecord>({
+function AggregateBlock<T extends object>({
   entity,
   title,
   hint,
@@ -295,7 +287,7 @@ function AggregateBlock<T extends AnyRecord>({
     keyOf: () => id,
     subjects: stored === undefined ? [] : [stored],
     meta: reading.meta,
-    entity,
+    definition: entity.record,
     record: true,
     afterRun: useReloadUntyped(reading),
   });
@@ -364,7 +356,7 @@ function AggregateBlock<T extends AnyRecord>({
               {scope.host(
                 <>
                   {actions}
-                  <PublishedActions entity={entity} />
+                  <PublishedActions on={entity} />
                 </>,
               )}
               {scope.window}
@@ -386,7 +378,7 @@ function AggregateBlock<T extends AnyRecord>({
 }
 
 /** A record shown beside the screen's, until it is edited: read, never typed into. */
-function readOnly<T extends AnyRecord>(reading: RecordReading<T>): RecordReading<T> {
+function readOnly<T extends object>(reading: RecordReading<T>): RecordReading<T> {
   const { edit } = reading;
   return {
     ...reading,

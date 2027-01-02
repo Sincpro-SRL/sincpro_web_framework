@@ -17,7 +17,14 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario, EscenarioRest } from "./support/escenario";
 import { movimientos, TABLAS } from "./support/movimientos";
-import { clientes, type Factura, FACTURAS, facturas } from "./support/ventas";
+import {
+  clienteMeta,
+  clientes,
+  type Factura,
+  facturaMeta,
+  FACTURAS,
+  facturas,
+} from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/16 · Buscar dentro de un registro y elegir entre muchos",
@@ -42,7 +49,7 @@ function Cliente({
 }: {
   columns?: readonly FieldName<Factura>[];
 }) {
-  const cliente = useRecord(clientes, GLOBEX);
+  const cliente = useRecord(clientes.record, GLOBEX);
   if (cliente.status === "loading") return <Skeleton rows={4} label="Cargando" />;
   if (cliente.status === "failed")
     return <Refused error={cliente.error} onRetry={cliente.reload} />;
@@ -53,7 +60,7 @@ function Cliente({
           <RelatedList
             record={cliente}
             name="invoices"
-            entity={facturas}
+            from={facturas}
             pageSize={5}
             columns={columns}
           />
@@ -170,7 +177,7 @@ function SusFacturas() {
     <RelatedList
       record={cliente}
       name="invoices"
-      entity={facturas}
+      from={facturas}
       columns={["number", "state", "amount_total"]}
     />
   );
@@ -201,6 +208,7 @@ function EnElEspacio({ transport }: { transport: Transport }) {
         operations={operations}
         views={views}
         entities={[clientes, facturas]}
+        metas={{ [clientes.key]: clienteMeta, [facturas.key]: facturaMeta }}
         start={clientes.ref(GLOBEX)}
       />
     </div>
@@ -214,7 +222,10 @@ export const UnaFilaAbreSuRegistro: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click((await canvas.findAllByText(/^F-2026-/))[0]!);
-    await waitFor(() => expect(page.getByRole("dialog")).toBeVisible());
+    const first = (await canvas.findAllByText(/^F-2026-/))[0]!;
+    const number = first.textContent!;
+    await userEvent.click(first);
+    const dialog = await page.findByRole("dialog");
+    await waitFor(() => expect(dialog).toHaveTextContent(number));
   },
 };

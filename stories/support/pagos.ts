@@ -18,7 +18,7 @@ import { restEntity } from "./entidad";
  * sincpro_framework 3.37 publishes it; the field names are Spanish, as quipu's are.
  */
 
-/** An amount the model draws as money and adds up at a list's foot (`Presentation.totals`). */
+/** An amount the model draws as money and adds up at a list's foot (`RecordLook.totals`). */
 const amount = (label: string): FieldMeta => ({
   ...field.number({ label, exact: true, widget: "money" }),
   total: "sum",

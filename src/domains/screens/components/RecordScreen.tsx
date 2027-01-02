@@ -1,12 +1,25 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { AggregatesContext, ReadingsBoundary } from "@sincpro/client-framework/react";
-import type { FieldName } from "@sincpro/client-framework/records";
+import {
+  AggregatesContext,
+  ReadingsBoundary,
+  type ReadyRecord,
+  type RecordReading,
+} from "@sincpro/client-framework/react";
+import type {
+  FieldName,
+  OpenedEntity,
+  RecordCommands,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import type { ScreenActions } from "@sincpro/web-framework/domains/actions/entrypoints";
+import {
+  type AutoReload,
+  type StagesProps,
+  useAutoReload,
+} from "@sincpro/web-framework/domains/collections/entrypoints";
+import { reloadControlOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";
 import {
   filled,
   frameworkCopy,
@@ -14,14 +27,7 @@ import {
   Refused,
   resolveParts,
 } from "@sincpro/web-framework/domains/common/entrypoints";
-import {
-  type AutoReload,
-  useAutoReload,
-} from "@sincpro/web-framework/domains/lists/entrypoints";
-import {
-  opensIn,
-  reloadControlOf,
-} from "@sincpro/web-framework/domains/lists/entrypoints/internal";
+import { opensIn } from "@sincpro/web-framework/domains/entities/entrypoints/internal";
 import {
   type ConversationSetup,
   useConversationActivity,
@@ -57,6 +63,7 @@ import {
 import type { RecordScreenOptions } from "@sincpro/web-framework/domains/screens/components/recordScreen/options";
 import {
   Pages,
+  type RecordPagesProps,
   useOpenPage,
 } from "@sincpro/web-framework/domains/screens/components/recordScreen/pages";
 import { Paper } from "@sincpro/web-framework/domains/screens/components/recordScreen/paper";
@@ -102,12 +109,12 @@ import { type ReactNode, useRef, useState } from "react";
 
 /** A record's screen, as an application writes it: how it names its record (`RecordScreenOptions`),
  *  what it shows and what it offers. */
-export type RecordScreenProps<T extends AnyRecord> = Omit<
+export type RecordScreenProps<T extends object, Commands = RecordCommands> = Omit<
   RecordScreenOptions<T>,
   "unsaved"
 > & {
   /** Whose record it is. */
-  entity: Entity<T>;
+  entity: OpenedEntity<T, Commands>;
   /** The record it shows. Without it, the view's it is drawn in (`useView()`): a view's
    *  screen writes `<RecordScreen entity={…} />`, nothing handed down. */
   resource?: ViewProps["resource"] | undefined;
@@ -125,8 +132,10 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
    * The record's own actions, beside «save / discard» and its lifecycle («Eliminar»). As data
    * (`DockAction`s) the view style draws them with the lifecycle's: the rail's buttons in
    * `traditional`, one floating pill in `modern`. A node drawn by hand stays in the rail.
+   *
+   *     actions={(invoice) => <CommandButton command={invoice.commands.post} label="Post" />}
    */
-  actions?: ((record: RecordReading<T>) => ScreenActions) | undefined;
+  actions?: ((record: RecordReading<T, Commands>) => ScreenActions) | undefined;
   /** The actions modules publish on its records (`defineAction`), after its own. On by default. */
   publishedActions?: boolean | undefined;
   /**
@@ -151,7 +160,11 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
  * The root reads what is written (`readRecordScreen`), asks each concern of its own hook and hands
  * web-ui's `Record` the tree its parts resolve to: it decides nothing by itself.
  */
-function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
+function RecordScreenRoot<T extends object, Commands = RecordCommands>(
+  given: RecordScreenProps<T, Commands>,
+) {
+  // Which commands it has is for who writes the screen: here they are a record's, whichever.
+  const props = given as RecordScreenProps<T>;
   const { entity, links, fields, pages, autoReload } = props;
   const written = readRecordScreen(props.children);
   const view = useViewOf("RecordScreen", entity, props.api, props.resource);
@@ -165,7 +178,7 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   );
   const { reading } = screen;
   const isUnsaved = (reading.status === "ready" && reading.edit.unsaved) || isBlockUnsaved;
-  const reloading = useAutoReload(autoReload, { entity, paused: isUnsaved });
+  const reloading = useAutoReload(autoReload, { of: entity.record, paused: isUnsaved });
   const talk = useConversationActivity(props.conversation, reading.isNew ? "" : reading.id);
   const openPage = useOpenPage(screen.stored);
   const phone = usePhone(api);
@@ -206,7 +219,7 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   const form = formOnScreen(reading, { fields, pages }, written.asked);
   const state: RecordScreenState = {
     screen,
-    reading,
+    reading: reading as ReadyRecord<AnyRecord>,
     ...form,
     ...openPage,
     ...offered,
@@ -286,6 +299,9 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
  * drawn inside the paper (`Fields`, `Sections`) is an ordinary component that reads the screen
  * from context. Anything else — web-ui's own slots, the application's components — passes as it
  * was written.
+ *
+ * A part cannot see which record its screen opens. Told whose the fields are, one it does not have
+ * does not compile: `<RecordScreen.Fields<Invoice> names={["customer_id"]} />`.
  */
 export const RecordScreen = Object.assign(RecordScreenRoot, {
   Rail,
@@ -294,7 +310,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Reload,
   Smart,
   Metrics,
-  Stages,
+  Stages: Stages as <T extends object = AnyRecord>(props: StagesProps<T>) => ReactNode,
   NextStage,
   Actions,
   Paper,
@@ -311,15 +327,15 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
   Related,
   WhenVisible,
   Advice,
-  Pages,
+  Pages: Pages as <T extends object = AnyRecord>(props: RecordPagesProps<T>) => ReactNode,
   Added,
   Audit,
   Activity,
 });
 
 /** What an `<EntityRecord>` takes: a record's screen, without a tree of its own. */
-export type EntityRecordProps<T extends AnyRecord> = Omit<
-  RecordScreenProps<T>,
+export type EntityRecordProps<T extends object, Commands = RecordCommands> = Omit<
+  RecordScreenProps<T, Commands>,
   "children" | "history"
 >;
 
@@ -328,11 +344,13 @@ export type EntityRecordProps<T extends AnyRecord> = Omit<
  * application writes none: in the page, a modal, the preview or a panel, the same. It is
  * `RecordScreen` with no tree of its own.
  *
- *     entityView(invoices, { transport, name: "Facturas" })          // this screen
+ *     entityView(invoices, { name: "Facturas" })                     // this screen
  *     entityView(invoices, { …, record: (props) =>
  *       <EntityRecord {...props} entity={invoices} fields={["customer_id", "due_date"]}
- *         actions={(invoice) => <CommandButton entity={invoices} command="post" … />} /> })
+ *         actions={(invoice) => <CommandButton command={invoice.commands.post} label="Post" />} /> })
  */
-export function EntityRecord<T extends AnyRecord>(props: EntityRecordProps<T>) {
+export function EntityRecord<T extends object, Commands = RecordCommands>(
+  props: EntityRecordProps<T, Commands>,
+) {
   return <RecordScreen {...props} />;
 }

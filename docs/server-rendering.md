@@ -3,8 +3,8 @@
 When an application renders pages on a server (Next.js, TanStack Start, Remix), a page arrives
 with its data in its HTML. `prefetchQueries` runs the page's use-case queries on the server and
 returns their answers as plain JSON by query key; `<HydrationBoundary state>` hands them to the
-screens below, which find them by running the same query. `readListing` and
-`readRecordOnServer` do the same for a list and a record, and `useListing(…, { page })` /
+screens below, which find them by running the same query. `readFirstPage` and
+`readRecordOnServer` do the same for a list and a record, and `useCollection(…, { page })` /
 `useRecord(…, { initial })` start from them. A single-page application ships none of it.
 
 ## The problem: a skeleton, then a flash, then the same request again
@@ -157,12 +157,12 @@ does not match:
 ```tsx
 // the Server Component
 import { readRecordOnServer } from "@sincpro/client-framework/records";
-const invoice = await readRecordOnServer(operations, invoices, params.id, { meta });
-return <InvoicePage id={params.id} initial={invoice} />;
+const initial = await readRecordOnServer(invoice, params.id, { operations });
+return <InvoicePage id={params.id} initial={initial} />;
 
 // the page ("use client"), under <GlobalContext timeZone="America/La_Paz" language="es">
 function InvoicePage({ id, initial }: { id: string; initial?: RecordRead<Invoice> }) {
-  const invoice = useRecord(invoices, id, { initial }); // ready on the server already
+  const shown = useRecord(invoice, id, { initial }); // ready on the server already
   …
 }
 ```

@@ -8,16 +8,16 @@ import {
 } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import {
+  type Collection,
   defineList,
+  firstQuestion,
   GlobalContext,
   installFrameworkCopy,
-  type Listing,
-  listingAsk,
-  readListing,
+  readFirstPage,
   SPANISH_FRAMEWORK_COPY,
-  useListing,
+  useCollection,
 } from "@sincpro/web-framework";
-import { useListExport } from "@sincpro/web-framework/domains/lists/services/export";
+import { useListExport } from "@sincpro/web-framework/domains/collections/services/export";
 import type { DockAction } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
@@ -59,7 +59,7 @@ const exportsClientes = operation({
 const activos = defineList(clientes, {
   id: "activos",
   title: "Activos",
-  scope: { selection: { field: "active", operator: "=", value: true } },
+  criteria: { selection: { field: "active", operator: "=", value: true } },
 });
 
 test("a tree's first page is read on a server as the screen asks it, and exports every level", async () => {
@@ -73,24 +73,25 @@ test("a tree's first page is read on a server as the screen asks it, and exports
       throw new Error("nothing to save here");
     },
   };
-  const conExportar = {
-    ...clientes,
-    operations: { ...clientes.operations, export: exportsClientes },
-  };
-  let listing: Listing<Cliente> | undefined;
+  const conExportar = { ...clientes.collection, export: exportsClientes };
+  let collection: Collection<Cliente> | undefined;
   let exports: ReturnType<typeof useListExport> = null;
   function Arbol() {
-    listing = useListing(conExportar, { pageSize: 5, tree: "parent_id" });
-    exports = useListExport(listing, true);
+    collection = useCollection(conExportar, { pageSize: 5, tree: "tax_id" });
+    exports = useListExport(collection, true);
     return null;
   }
   onServer(spying, <Arbol />);
-  await readListing(transport, clientes, { pageSize: 5, tree: "parent_id" });
+  await readFirstPage(
+    clientes.collection,
+    { pageSize: 5, tree: "tax_id" },
+    { operations: transport },
+  );
   (exports as DockAction | null)?.onSelect?.();
 
-  assert.deepEqual(asked, [{ route: "/clientes", criteria: listing?.question }]);
-  assert.deepEqual(listing?.question.selection, {
-    field: "parent_id",
+  assert.deepEqual(asked, [{ route: "/clientes", criteria: collection?.question }]);
+  assert.deepEqual(collection?.question.selection, {
+    field: "tax_id",
     operator: "is null",
     value: true,
   });
@@ -102,29 +103,33 @@ test("a tree that opens grouped is read flat on the server too", async () => {
   const named = defineList(clientes, {
     id: "by-city",
     title: "Clientes por ciudad",
-    tree: "parent_id",
+    tree: "tax_id",
     groupBy: [{ field: "city" }],
   });
-  let question: Listing<Cliente>["question"] | undefined;
+  let question: Collection<Cliente>["question"] | undefined;
   function Grouped() {
-    question = useListing(named).question;
+    question = useCollection(named).question;
     return null;
   }
   onServer(transport, <Grouped />);
-  await readListing(transport, named);
+  await readFirstPage(named, {}, { operations: transport });
   assert.deepEqual(asked[0]?.criteria, question);
   assert.equal(question?.selection, undefined);
 });
 
-test("a listing renders on the server the page read there, its rows in the HTML", async () => {
+test("a collection renders on the server the page read there, its rows in the HTML", async () => {
   const { transport, asked } = spied();
-  const page = await readListing(transport, clientes, { pageSize: 3 });
+  const page = await readFirstPage(
+    clientes.collection,
+    { pageSize: 3 },
+    { operations: transport },
+  );
 
   function Clientes() {
-    const listing = useListing(clientes, { pageSize: 3, page });
+    const collection = useCollection(clientes.collection, { pageSize: 3, page });
     return (
       <ul>
-        {listing.rows.map((one) => (
+        {collection.rows.map((one) => (
           <li key={one.id}>{one.name}</li>
         ))}
       </ul>
@@ -137,35 +142,35 @@ test("a listing renders on the server the page read there, its rows in the HTML"
   assert.equal(asked.length, 1, "only the loader's read: rendering asked nothing");
 });
 
-test("without a page, a listing renders on the server as not yet read, instead of failing", () => {
+test("without a page, a collection renders on the server as not yet read, instead of failing", () => {
   const { transport, asked } = spied();
   function Clientes() {
-    const listing = useListing(clientes);
-    return <p>{`${listing.status}:${listing.rows.length}`}</p>;
+    const collection = useCollection(clientes.collection);
+    return <p>{`${collection.status}:${collection.rows.length}`}</p>;
   }
 
   assert.equal(onServer(transport, <Clientes />), "<p>idle:0</p>");
   assert.equal(asked.length, 0);
 });
 
-test("readListing asks the very question useListing asks: scope, criteria and page size", async () => {
+test("the first page read on a server asks the very question of the screen: cut, criteria and page size", async () => {
   const { transport, asked } = spied();
   const own = {
     pageSize: 5,
     criteria: { selection: { field: "city", operator: "=", value: "La Paz" } },
   } as const;
-  let question: Listing<Cliente>["question"] | undefined;
+  let question: Collection<Cliente>["question"] | undefined;
   function Activos() {
-    question = useListing(activos, own).question;
+    question = useCollection(activos, own).question;
     return null;
   }
   onServer(transport, <Activos />);
-  await readListing(transport, activos, own);
+  await readFirstPage(activos, own, { operations: transport });
 
-  const { entity, input, criteria } = listingAsk(activos, own);
-  assert.equal(entity, clientes);
-  assert.deepEqual(input, {});
+  const criteria = firstQuestion(activos, own);
   assert.deepEqual(asked, [{ route: "/clientes", criteria }]);
   assert.deepEqual(question, criteria);
   assert.equal(criteria.pagination?.limit, 5);
+  // Its own cut and the screen's, both.
+  assert.equal((criteria.selection as { all?: unknown[] }).all?.length, 2);
 });

@@ -1,13 +1,11 @@
 "use client";
 
-import type { ResourceRef } from "@sincpro/client-framework";
-import type {
-  AggregateReading,
-  AggregateRecords,
-  Aggregates,
+import {
+  type Aggregates,
+  AggregatesProvider,
+  refusalOfAggregates,
 } from "@sincpro/client-framework/react";
-import { AggregatesProvider } from "@sincpro/client-framework/react";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { ResourceRef } from "@sincpro/client-framework/records";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import {
   actionsOf,
@@ -20,11 +18,8 @@ import {
   resolveParts,
 } from "@sincpro/web-framework/domains/common/entrypoints";
 import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
-import { opensIn } from "@sincpro/web-framework/domains/lists/entrypoints/internal";
-import {
-  dirtyOfAggregates,
-  refusalOfAggregates,
-} from "@sincpro/web-framework/domains/records/entrypoints";
+import { opensIn } from "@sincpro/web-framework/domains/entities/entrypoints/internal";
+import { dirtyOfAggregates } from "@sincpro/web-framework/domains/records/entrypoints";
 import { Aggregate } from "@sincpro/web-framework/domains/screens/components/recordScreen/Aggregate";
 import { BlockActions } from "@sincpro/web-framework/domains/screens/components/recordScreen/blocks";
 import {
@@ -77,9 +72,9 @@ import {
 import { type ReactNode, useEffect, useRef } from "react";
 
 /** What an `<AggregatesScreen>` takes: the records, what it is called, and what it offers. */
-export type AggregatesScreenProps<Records extends AggregateRecords> = {
+export type AggregatesScreenProps = {
   /** What `useAggregates` answered. */
-  aggregates: Aggregates<Records>;
+  aggregates: Aggregates;
   /** What the screen is called: no record is its owner, so nobody else says it. Nothing while it
    *  is not known. */
   title: string | null | undefined;
@@ -103,9 +98,7 @@ export type AggregatesScreenProps<Records extends AggregateRecords> = {
 type Place = Pick<ScreenState, "columns" | "phone"> &
   Pick<ScreenState["screen"], "crumbs"> & { placement: "page" | "card" };
 
-function AggregatesScreenRoot<Records extends AggregateRecords>(
-  props: AggregatesScreenProps<Records>,
-) {
+function AggregatesScreenRoot(props: AggregatesScreenProps) {
   const view = useViewAround();
   const api = props.api ?? view?.api;
   return api === undefined ? (
@@ -117,10 +110,7 @@ function AggregatesScreenRoot<Records extends AggregateRecords>(
   );
 }
 
-function ScreenInAView<Records extends AggregateRecords>({
-  api,
-  ...props
-}: AggregatesScreenProps<Records> & { api: WorkspaceApi }) {
+function ScreenInAView({ api, ...props }: AggregatesScreenProps & { api: WorkspaceApi }) {
   const crumbs = useCrumbs(api);
   const phone = usePhone(api);
   const title = props.title ?? null;
@@ -137,9 +127,7 @@ function ScreenInAView<Records extends AggregateRecords>({
   );
 }
 
-function ScreenInAPage<Records extends AggregateRecords>(
-  props: AggregatesScreenProps<Records>,
-) {
+function ScreenInAPage(props: AggregatesScreenProps) {
   const phone = useWindowPhone();
   const columns = phone ? 1 : 2;
   return <Screen {...props} place={{ crumbs: [], phone, columns, placement: "page" }} />;
@@ -147,7 +135,7 @@ function ScreenInAPage<Records extends AggregateRecords>(
 
 const nothing = () => undefined;
 
-function Screen<Records extends AggregateRecords>({
+function Screen({
   aggregates,
   title,
   subtitle,
@@ -157,7 +145,7 @@ function Screen<Records extends AggregateRecords>({
   links = [],
   children,
   place,
-}: Omit<AggregatesScreenProps<Records>, "api"> & { place: Place }) {
+}: Omit<AggregatesScreenProps, "api"> & { place: Place }) {
   const [offered, offerInDock] = useOffers();
   const open = useOpen();
   const around = useViewAround()?.api;
@@ -187,9 +175,13 @@ function Screen<Records extends AggregateRecords>({
       history: undefined,
     },
     reading: null,
-    paper: Object.entries<AggregateReading<AnyRecord>>(aggregates.records).map(
-      ([name, { entity }]) => <Aggregate key={name} entity={entity} name={name} />,
-    ),
+    paper: Object.entries(aggregates.records).map(([name, { definition }]) => (
+      <Aggregate
+        key={name}
+        entity={{ key: definition.key, record: definition }}
+        name={name}
+      />
+    )),
     fields: [],
     sections: [],
     pages: [],

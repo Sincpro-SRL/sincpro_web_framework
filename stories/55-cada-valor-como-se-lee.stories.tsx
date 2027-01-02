@@ -1,5 +1,5 @@
 import { restOperations } from "@sincpro/client-framework";
-import { EntityList, GlobalContext, useListing } from "@sincpro/web-framework";
+import { EntityList, GlobalContext, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -21,13 +21,13 @@ export default meta;
 type Story = StoryObj;
 
 function Pagos() {
-  const listing = useListing(pagos, { pageSize: 20 });
-  return <EntityList listing={listing} search={false} />;
+  const collection = useCollection(pagos.collection, { pageSize: 20 });
+  return <EntityList entity={pagos} collection={collection} search={false} />;
 }
 
 function Cuotas() {
-  const listing = useListing(cuotas);
-  return <EntityList listing={listing} search={false} />;
+  const collection = useCollection(cuotas.collection);
+  return <EntityList entity={cuotas} collection={collection} search={false} />;
 }
 
 function Escenario({ children }: { children: React.ReactNode }) {
@@ -112,7 +112,7 @@ export const TodoEnUnaPaginaSumaTodo: Story = {
 
 /** The same payments, «Urgente» as a switch that changes it from the list (`yesNo`). */
 function PagosQueSeMarcan() {
-  const listing = useListing(pagos, { pageSize: 20 });
+  const collection = useCollection(pagos.collection, { pageSize: 20 });
   const [dicho, setDicho] = useState("");
   // What the screen would write with its update or Command; here, kept beside the list.
   const yesNo = useMemo(
@@ -128,7 +128,7 @@ function PagosQueSeMarcan() {
   );
   return (
     <>
-      <EntityList listing={listing} search={false} yesNo={yesNo} />
+      <EntityList entity={pagos} collection={collection} search={false} yesNo={yesNo} />
       <p className="px-5 py-2 text-meta text-muted">{dicho}</p>
     </>
   );

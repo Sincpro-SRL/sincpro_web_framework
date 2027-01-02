@@ -35,8 +35,8 @@ type Story = StoryObj;
 type Servidor = ReturnType<typeof servidorVentas>;
 
 function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
-  const factura = useRecord(facturas, number);
-  const historia = useHistory(facturas, number, [factura.record]);
+  const factura = useRecord(facturas.record, number);
+  const historia = useHistory(facturas.record, number, [factura.record]);
   const copy = frameworkCopy().record;
 
   if (factura.status === "loading") return <Skeleton rows={6} label="Cargando la factura" />;
@@ -63,23 +63,13 @@ function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
         <Record.Actions>
           {record.state === "draft" ? (
             <CommandButton
-              entity={facturas}
-              command="confirmar"
-              id={number}
+              command={factura.commands.confirmar}
               label="Confirmar"
               role="primary"
-              onDone={factura.reload}
             />
           ) : null}
           {record.state === "cancelled" ? null : (
-            <CommandButton
-              entity={facturas}
-              command="anular"
-              id={number}
-              label="Anular"
-              destructive
-              onDone={factura.reload}
-            />
+            <CommandButton command={factura.commands.anular} label="Anular" destructive />
           )}
           <Button size="sm" role="ghost" onClick={() => servidor.alguienGuarda(number)}>
             Simular: otra persona guarda

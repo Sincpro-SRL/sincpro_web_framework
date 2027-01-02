@@ -7,8 +7,8 @@ import {
 } from "@sincpro/client-framework";
 import { type AnyRecord, dynamic, type Expression, filtered } from "@sincpro/criteria";
 import {
+  type Collection,
   GlobalContext,
-  type Listing,
   periodCut,
   useRowCommands,
 } from "@sincpro/web-framework";
@@ -56,11 +56,19 @@ test("an action over what is due today is offered on what is due today", () => {
 
   const said: unknown[] = [];
   function RowOf({ day }: { day: string }) {
-    const listing = { entity: visits, meta: visitMeta } as unknown as Listing<AnyRecord>;
-    const commands = useRowCommands(listing, [
-      { command: "cancel", label: "Cancelar", icon: Check, when: isToday },
+    const collection = {
+      definition: visits.collection,
+      meta: visitMeta,
+    } as unknown as Collection<AnyRecord>;
+    const commands = useRowCommands(collection, visits.record, [
+      {
+        command: visits.record.commands.cancel,
+        label: "Cancelar",
+        icon: Check,
+        when: isToday,
+      },
     ]);
-    said.push(commands.rowActions({ id: "v1", day }).map((one) => one.id));
+    said.push(commands.rowActions({ id: "v1", day }).map((one) => one.label));
     return null;
   }
   renderToStaticMarkup(
@@ -69,7 +77,7 @@ test("an action over what is due today is offered on what is due today", () => {
       <RowOf day="2026-03-10" />
     </GlobalContext>,
   );
-  expect(said).toEqual([["cancel"], []]);
+  expect(said).toEqual([["Cancelar"], []]);
 });
 
 test("a board's two days are read whole, the last one too", () => {

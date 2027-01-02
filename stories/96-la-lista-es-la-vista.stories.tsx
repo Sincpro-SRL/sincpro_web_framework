@@ -4,9 +4,8 @@ import {
   entityView,
   ListScreen,
   useActionWindow,
-  useListing,
   UserWorkspace,
-  useScreenListing,
+  useScreenCollection,
 } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -33,7 +32,7 @@ type Story = StoryObj;
 
 /** The whole list screen: no props, no `api` handed down. */
 function Facturas() {
-  return <ListScreen listing={useListing(facturas)} empty="Todavía no hay facturas." />;
+  return <ListScreen entity={facturas} empty="Todavía no hay facturas." />;
 }
 
 /** The import's own window: it hands the file to the service and ends as done. */
@@ -48,7 +47,7 @@ function Importar() {
 
 /** How many times the list asked the server — a block of the application, by the list. */
 function Lecturas() {
-  const { status } = useScreenListing(facturas);
+  const { status } = useScreenCollection(facturas);
   const [veces, setVeces] = useState(0);
   useEffect(() => {
     if (status === "loading") setVeces((n) => n + 1);
@@ -59,7 +58,7 @@ function Lecturas() {
 /** The list with an action of its own: what its window did, the list reads again by itself. */
 function FacturasConImportar() {
   return (
-    <ListScreen listing={useListing(facturas)}>
+    <ListScreen entity={facturas}>
       <ListScreen.Bar />
       <ListScreen.Table />
       <Lecturas />
@@ -137,7 +136,7 @@ export const LoQueHizoSuVentanaSeVuelveALeer: Story = {
 
 /** A register created through a Command of its own name: the screen says it creates. */
 function Padron() {
-  return <ListScreen listing={useListing(colegiados)} create="Registrar colegiado" />;
+  return <ListScreen entity={colegiados} create="Registrar colegiado" />;
 }
 
 function AppDelPadron() {

@@ -4,7 +4,6 @@ import {
   entityView,
   ListScreen,
   RecordScreen,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import { Button, Dialog } from "@sincpro/web-ui";
@@ -60,7 +59,7 @@ function FichaDeFactura() {
           icon: FileText,
           label: "Facturas del cliente",
           list: facturas,
-          where: { field: "customer_id", operator: "=", value: f.customer_id },
+          where: ["customer_id", "=", f.customer_id],
           title: f.customer.name,
         },
       ]}
@@ -192,7 +191,7 @@ export const UnaNuevaConSuNombre: Story = {
 
 /** The list says «new» in the business's words, with no action written by hand. */
 function ListaDeFacturas() {
-  return <ListScreen listing={useListing(facturas)} create="Nueva factura" />;
+  return <ListScreen entity={facturas} create="Nueva factura" />;
 }
 
 function AppLista() {
@@ -242,7 +241,7 @@ const clientesPorEdit = restEntity("ventas:cliente", {
 });
 
 function ListaDeClientes() {
-  return <ListScreen listing={useListing(clientesPorEdit)} create="Nuevo cliente" />;
+  return <ListScreen entity={clientesPorEdit} create="Nuevo cliente" />;
 }
 
 function AppClientes() {

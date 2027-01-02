@@ -6,11 +6,11 @@ import {
   defineList,
   EntityPicker,
   EntityTags,
+  firstQuestion,
   listChooserRef,
-  listingAsk,
-  namedListOf,
   trashOf,
 } from "@sincpro/web-framework";
+import { targetOf } from "@sincpro/web-framework/domains/entities/domain/target";
 import { chooserScopeOf } from "@sincpro/web-framework/domains/relations/services/opening";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";
 import { renderToString } from "react-dom/server";
@@ -63,20 +63,22 @@ const delCliente = { field: "customer_id", operator: "=", value: "C-004" } as co
 test("a chooser over a named list carries its archived beside its selection, as a criteria does", () => {
   // A trash's scope is `archived: "only"`, no condition: carried as the selection alone, the
   // chooser offered the live records.
-  assert.deepEqual(chooserScopeOf(trashOf(facturas), undefined), { archived: "only" });
-  assert.deepEqual(chooserScopeOf(trashOf(facturas), { selection: delCliente }), {
+  const { criteria: always } = trashOf(facturas).opening;
+  assert.deepEqual(chooserScopeOf(always, undefined), { archived: "only" });
+  assert.deepEqual(chooserScopeOf(always, { selection: delCliente }), {
     selection: delCliente,
     archived: "only",
   });
   // A bare entity says nothing of archived: the chooser's list keeps its own default.
-  assert.deepEqual(chooserScopeOf(facturas, { selection: delCliente }), {
+  assert.deepEqual(chooserScopeOf(undefined, { selection: delCliente }), {
     selection: delCliente,
   });
-  assert.deepEqual(chooserScopeOf(facturas, undefined), {});
+  assert.deepEqual(chooserScopeOf(undefined, undefined), {});
 });
 
 test("the chooser's reference carries both parts, and reads each back", () => {
-  const offered = chooserScopeOf(trashOf(facturas), { selection: delCliente });
+  const { criteria: always } = trashOf(facturas).opening;
+  const offered = chooserScopeOf(always, { selection: delCliente });
   const ref = facturas.chooserRef("Glo", offered.selection, offered.archived);
   assert.deepEqual(scopeOfRef(ref), delCliente);
   assert.equal(archivedOfRef(ref), "only");
@@ -94,10 +96,10 @@ test("the list a chooser opens asks the archived its reference carried", () => {
   assert.equal(html, JSON.stringify({ archived: "only" }).replaceAll('"', "&quot;"));
   // The first page's question: the cut's archived, ANDed like any scope.
   const cut = { archived: "only" as const, selection: delCliente };
-  assert.equal(listingAsk(facturas, {}, cut).criteria.archived, "only");
+  assert.equal(firstQuestion(facturas.collection, {}, cut).archived, "only");
   // A named list's own archived holds: the cut narrows it, never widens it.
   assert.equal(
-    listingAsk(trashOf(facturas), {}, { archived: "included" }).criteria.archived,
+    firstQuestion(trashOf(facturas), {}, { archived: "included" }).archived,
     "only",
   );
 });
@@ -107,14 +109,18 @@ test("a named list is chosen in its own view: the list's kind, with what the ent
   const ref = listChooserRef(porCobrar, "Glo", delCliente, "only");
   const own = facturas.chooserRef("Glo", delCliente, "only");
   assert.equal(ref.kind, porCobrar.ref().kind);
-  assert.equal(ref.domain, facturas.domain);
+  assert.equal(ref.domain, facturas.boundedContext);
   assert.deepEqual(ref.params, own.params);
   assert.deepEqual(scopeOfRef(ref), delCliente);
   assert.equal(archivedOfRef(ref), "only");
 });
 
-test("a chooser hears of the named list a picker chooses from, and of none for a bare entity", () => {
+test("a picker over a named list searches that list, and stores a new one as its entity does", () => {
   const porCobrar = defineList(facturas, { id: "por-cobrar", title: "Por cobrar" });
-  assert.equal(namedListOf(porCobrar)?.key, porCobrar.key);
-  assert.equal(namedListOf(facturas), undefined);
+  const target = targetOf(porCobrar);
+  assert.equal(target.collection?.key, porCobrar.key);
+  assert.equal(target.record?.key, facturas.record.key);
+  // Nobody draws that list: its chooser is the entity's own.
+  assert.equal(target.whole?.key, facturas.key);
+  assert.equal(targetOf(facturas), facturas);
 });

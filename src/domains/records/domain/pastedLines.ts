@@ -1,18 +1,12 @@
-import {
-  type Entity,
-  instantOf,
-  Money,
-  type OperationTransport,
-  readPage,
-  timeZoneNow,
-} from "@sincpro/client-framework";
-import type { RelationField } from "@sincpro/client-framework/records";
+import { instantOf, Money, timeZoneNow, type UseCaseCall } from "@sincpro/client-framework";
+import type { CollectionDefinition, RelationField } from "@sincpro/client-framework/records";
 import {
   currencyNow,
   fieldLabelOf,
   fieldMetaOf,
   lookupOf,
   namesOfCurrency,
+  readCollection,
   regionNow,
   valueAt,
   type ValueModel,
@@ -229,25 +223,25 @@ function namesOf(meta: Meta | null, text: string): string[] {
 }
 
 /**
- * The record of `entity` a text names, exactly: by its display, its key or another word it is
+ * The record of a collection a text names, exactly: by its display, its key or another word it is
  * searched by (a product's code).
  *
  * 1. Asked for as it is written, whatever page it would fall on: «Cemento» among two hundred that
  *    say it.
- * 2. None: the entity's own search, as a picker's, for the one that says it in other letters or
+ * 2. None: their own search, as a picker's, for the one that says it in other letters or
  *    without its accent — known only when the search fits one page.
  * Final: the one record, its display before its other words; `null` for none, or for two.
  */
 export async function recordNamed(
-  operations: OperationTransport,
-  entity: Entity,
+  collection: CollectionDefinition,
   meta: Meta | null,
   text: string,
+  call: UseCaseCall = {},
 ): Promise<Found | null> {
   const said = text.trim();
   const names = namesOf(meta, said);
   const read = (criteria: Criteria<AnyRecord>) =>
-    readPage<AnyRecord>(operations, entity, criteria, { meta });
+    readCollection<object, AnyRecord>(collection, criteria, { ...call, meta });
   const [first, ...others] = names.map((field) => ({
     field,
     operator: "=" as const,
@@ -268,7 +262,7 @@ export async function recordNamed(
 
   function theOne(rows: readonly AnyRecord[]): Found | null {
     const wanted = folded(said);
-    const named = lookupOf(meta, rows, entity.summary).filter(
+    const named = lookupOf(meta, rows, collection.summary).filter(
       (one) =>
         folded(one.label) === wanted ||
         folded(one.id) === wanted ||
@@ -336,7 +330,7 @@ type PasteReading = {
   /** Whether a person may write `field` on that line: the model's word and the server's. */
   writable: (line: AnyRecord, field: string) => boolean;
   relationOf: (field: string) => RelationField | undefined;
-  /** The record a text names in the entity of `relation`. */
+  /** The record a text names among the ones `relation` is chosen from. */
   find: (relation: RelationField, text: string) => Promise<Found | null>;
   /** What the columns that are no field are called (`LinesLook extra`): nothing is written
    *  under one, and it is said. */

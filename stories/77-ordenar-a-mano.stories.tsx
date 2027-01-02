@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -21,8 +21,8 @@ export default meta;
 type Story = StoryObj;
 
 function Historia() {
-  const listing = useListing(hitos, { pageSize: 20 });
-  return <EntityList listing={listing} columns={["titulo", "anio"]} />;
+  const collection = useCollection(hitos.collection, { pageSize: 20 });
+  return <EntityList entity={hitos} collection={collection} columns={["titulo", "anio"]} />;
 }
 
 const titulos = (root: HTMLElement) =>

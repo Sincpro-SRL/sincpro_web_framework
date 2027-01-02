@@ -6,8 +6,8 @@ import {
   resolveParts,
   screenView,
   useChangeMany,
+  useCollection,
   useListExport,
-  useListing,
   UserWorkspace,
   useSelection,
 } from "@sincpro/web-framework";
@@ -42,45 +42,44 @@ const facturas = restEntity<Factura>("ventas:factura", {
   drafts: true,
   export: "/facturas/export",
 });
-const DEL_DIA = {
-  field: "number",
-  operator: "in",
-  value: ["F-2026-0001", "F-2026-0002", "F-2026-0003"],
-} as const;
+const DEL_DIA = ["F-2026-0001", "F-2026-0002", "F-2026-0003"];
 
 function useCierre() {
-  const listing = useListing<Factura>(facturas, {
-    criteria: { selection: { ...DEL_DIA, value: [...DEL_DIA.value] } },
+  const collection = useCollection(facturas.collection, {
+    criteria: ["number", "in", DEL_DIA],
   });
-  const chosen = useSelection(listing);
-  const changing = useChangeMany(listing, chosen, ["notes"]);
-  const exporting = useListExport(listing);
-  return { listing, chosen, changing, exporting };
+  const chosen = useSelection(collection);
+  const changing = useChangeMany(collection, facturas.record, chosen, ["notes"]);
+  const exporting = useListExport(collection);
+  return { collection, chosen, changing, exporting };
 }
 type Cierre = ReturnType<typeof useCierre>;
 
 const Totales = part<{ titulo?: string }, Cierre>(
   "CierreDelDia.Totales",
-  ({ titulo = "Facturado" }, { listing }) => (
+  ({ titulo = "Facturado" }, { collection }) => (
     <Metric
       label={titulo}
-      value={listing.rows.reduce((sum, one) => sum + Number(one.amount_total), 0)}
+      value={collection.rows.reduce((sum, one) => sum + Number(one.amount_total), 0)}
     />
   ),
 );
-const Filas = part<NoProps, Cierre>("CierreDelDia.Filas", (_props, { listing, chosen }) => (
-  <ul>
-    {listing.rows.map((one) => (
-      <li key={one.number}>
-        <Checkbox
-          checked={chosen.isChosen(one.number)}
-          onChange={() => chosen.toggle(one.number)}
-          label={`${one.number} · ${one.notes === "" ? "sin nota" : one.notes}`}
-        />
-      </li>
-    ))}
-  </ul>
-));
+const Filas = part<NoProps, Cierre>(
+  "CierreDelDia.Filas",
+  (_props, { collection, chosen }) => (
+    <ul>
+      {collection.rows.map((one) => (
+        <li key={one.number}>
+          <Checkbox
+            checked={chosen.isChosen(one.number)}
+            onChange={() => chosen.toggle(one.number)}
+            label={`${one.number} · ${one.notes === "" ? "sin nota" : one.notes}`}
+          />
+        </li>
+      ))}
+    </ul>
+  ),
+);
 const Gestos = part<NoProps, Cierre>("CierreDelDia.Gestos", (_props, cierre) => (
   <div className="flex gap-2">
     {[...cierre.changing.dock, ...(cierre.exporting === null ? [] : [cierre.exporting])].map(

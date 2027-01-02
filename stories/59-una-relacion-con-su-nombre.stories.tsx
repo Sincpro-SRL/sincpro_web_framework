@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -21,9 +21,14 @@ export default meta;
 type Story = StoryObj;
 
 function Miembros() {
-  const listing = useListing(miembros);
+  const collection = useCollection(miembros.collection);
   return (
-    <EntityList listing={listing} search={false} columns={["nombre", "cargo", "organo"]} />
+    <EntityList
+      entity={miembros}
+      collection={collection}
+      search={false}
+      columns={["nombre", "cargo", "organo"]}
+    />
   );
 }
 

@@ -1,11 +1,11 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
 import { useNameOf, useSummaryOf } from "@sincpro/client-framework/react";
+import type { Entity } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { type ResourceRef, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
-import { targetsFor } from "@sincpro/web-framework/domains/lists/entrypoints";
-import { openOptions } from "@sincpro/web-framework/domains/lists/entrypoints/internal";
+import { targetsFor } from "@sincpro/web-framework/domains/entities/entrypoints";
+import { openOptions } from "@sincpro/web-framework/domains/entities/entrypoints/internal";
 import { relationOf } from "@sincpro/web-framework/domains/records/entrypoints";
 import { useViewApi } from "@sincpro/web-framework/domains/views/services/view";
 import { type OpenTarget, RelationValue } from "@sincpro/web-ui";
@@ -46,7 +46,7 @@ export function openIn(
 }
 
 /** What a `<RelatedRecord>` takes: the record it names, and the control that changes it. */
-export type RelatedRecordProps<T extends AnyRecord> = {
+export type RelatedRecordProps<T extends object> = {
   /** The workspace it opens in. Without it, the view's it is drawn in (`useView()`). */
   api?: WorkspaceApi | undefined;
   /** The entity on the other side. */
@@ -68,7 +68,7 @@ export type RelatedRecordProps<T extends AnyRecord> = {
  *
  *     <RelatedRecord entity={clientes} value={factura.record.customer} />
  */
-export function RelatedRecord<T extends AnyRecord>({
+export function RelatedRecord<T extends object>({
   api: ownApi,
   entity,
   value,
@@ -80,7 +80,7 @@ export function RelatedRecord<T extends AnyRecord>({
   usePhone(api); // «Abrir en…» follows the mode: on a phone, no side panel and no window
   // A key alone (`payment_id`, an `EntityID`) is read by its name, asked once by key — the key
   // until it answers, and when nothing does. It used to stay the key: «P-0192…» for a payment.
-  const named = useNameOf(entity, typeof value === "string" ? value : "");
+  const named = useNameOf(entity.collection, typeof value === "string" ? value : "");
   const extra = editor === undefined ? {} : { editor };
   if (value === null || value === undefined || value === "")
     return <RelationValue name={null} {...extra} />;

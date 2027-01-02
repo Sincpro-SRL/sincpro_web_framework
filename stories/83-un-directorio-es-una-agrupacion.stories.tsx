@@ -1,4 +1,4 @@
-import { defineList, EntityList, useListing } from "@sincpro/web-framework";
+import { defineList, EntityList } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, within } from "storybook/test";
@@ -24,14 +24,14 @@ const directorio = defineList(miembros, {
   id: "directorio",
   title: "Miembros del colegio",
   views: ["rows"],
-  groupBy: [{ field: "organo" }],
+  groupBy: "organo",
   // The bodies in the directory's order, not the alphabet's.
   groupOrder: [{ field: "organo", descending: true }],
   open: 2,
 });
 
 function Directorio() {
-  return <EntityList listing={useListing(directorio)} />;
+  return <EntityList entity={directorio} />;
 }
 
 export const LosOrganosAbiertosConSusMiembros: Story = {

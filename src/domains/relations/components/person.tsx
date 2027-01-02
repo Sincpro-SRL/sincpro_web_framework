@@ -1,14 +1,14 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
 import { useSummaryOf } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
+import type { RelationTarget } from "@sincpro/web-framework/domains/relations/domain/target";
 import type { RecordOpening } from "@sincpro/web-framework/domains/relations/services/opening";
 import { UserChip } from "@sincpro/web-ui";
 
-/** Whether a relation's records are people (or companies): `entity(…, { summary: { person } })`. */
-export function isPersonEntity(entity: Entity | undefined): boolean {
-  return entity?.summary.person === true;
+/** Whether what a field points at are people (or companies): `summary: { person: true }`. */
+export function isPerson(target: Pick<RelationTarget, "summary"> | undefined): boolean {
+  return target?.summary.person === true;
 }
 
 /**
@@ -28,7 +28,7 @@ export function PersonValue({
   held,
   opening,
 }: {
-  target: Entity;
+  target: RelationTarget;
   id: string;
   name: string;
   /** The related record, when the read brought it beside its key: its photo. */

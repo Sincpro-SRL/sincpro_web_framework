@@ -35,7 +35,7 @@ function FichaConPermisos() {
           icon: FileText,
           label: "Asientos contables",
           list: facturas,
-          where: { field: "customer_id", operator: "=", value: f.customer_id },
+          where: ["customer_id", "=", f.customer_id],
         },
         // A link that is not there yet (`null`) and one never asked (`undefined`): skipped too.
         f.notes === "" ? null : undefined,

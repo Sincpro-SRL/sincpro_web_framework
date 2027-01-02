@@ -1,5 +1,5 @@
 import type { Criteria } from "@sincpro/criteria";
-import { EntityList, type FieldName, useListing } from "@sincpro/web-framework";
+import { EntityList, type FieldName, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -23,8 +23,8 @@ export default meta;
 type Story = StoryObj;
 
 function Facturas({ columns }: { columns?: readonly FieldName<Factura>[] }) {
-  const listing = useListing(facturas, { paging: "more", pageSize: 20 });
-  return <EntityList listing={listing} columns={columns} />;
+  const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
+  return <EntityList entity={facturas} collection={collection} columns={columns} />;
 }
 
 export const NombrandoLosCampos: Story = {

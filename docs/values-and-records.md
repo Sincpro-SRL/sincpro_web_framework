@@ -54,7 +54,7 @@ flowchart LR
   meta --> summary["summaryOf<br/>name · description · state · type<br/>image · created · updated"]
   record["a record"] --> text
   record --> summary
-  declared["entity(…, { summary })"] -.->|"its own field names"| summary
+  declared["defineCollection, defineRecord<br/>or defineEntity({ summary })"] -.->|"its own field names"| summary
   text --> cells["columns · facts · chips"]
   summary --> card["cardOf → RecordCard"]
   summary --> relation["relationOf → RelationValue"]
@@ -127,26 +127,28 @@ export const payments = {
 
 ### How a record looks: `presented`
 
-**How a record looks** is the client's, declared once with the entity (`presented`): its row,
-card and option, the columns of a table of it, the colour of each value of a choice and of each
+**How a record looks** is the client's, said once (`presented`) of a collection, of a record or of an entity: its
+row, card and option, the columns of a table of it, the colour of each value of a choice and of each
 kind of fact in its history. Cells, rows, cards, the record's tag and its activity use them:
 
 ```ts
-export const payments = presented(generated.payments, {
+export const paymentEntity = presented(generated.paymentEntity, {
   tones: { estado: { EN_REVISION: "warn", VALIDADO: "good", RECHAZADO: "bad" } },
   facts: { pago_aprobado: "good", pago_rechazado: "bad" }, // by a fact's `name`, or its last part
   columns: ["periodo", "monto", "estado"],
 });
 ```
 
-How a record of an entity LOOKS — as a choice, a row, a card, a tile — is said once, around the
-entity, and every place that draws one uses it (`EntityPicker`, `EntityTags`, ⌘K, `EntityList`'s
-rows, board and tiles). Each size answers web-ui's props for it, over the default; give only what changes:
+Each size answers web-ui's props for it, over the default; give only what changes. Every place that draws one
+uses it: pickers, tags, ⌘K, a list's rows, its board and its tiles. Said of an entity, it is also of its
+collection and its record:
 
 ```tsx
 export const customers = presented(
-  // Generated: `generated.customers`. By hand: its search, as in «Lists of records».
-  entity<Customer>("sales:customer", { model: "Customer", search: searchCustomers }),
+  defineCollection({
+    meta: customerMeta,
+    search: (asked, call) => sales.execute(new QueryCustomers(asked), call),
+  }),
   {
     option: (c) => ({ meta: `NIT ${c.tax_id}`, aside: <Balance value={c.balance} /> }),
     row: (c) => (c.blocked ? { tags: <Tag tone="bad">Blocked</Tag> } : {}),
@@ -160,9 +162,9 @@ A picker says the key, and the record behind it when it is in hand — chosen in
 workspace's list alike —, so a screen that keeps a name beside the key asks nothing again:
 
 ```tsx
-<EntityPicker entity={customers} value={id} onChange={(id, chosen) => set({ id, name: chosen?.name ?? id })} />
+<RecordPicker from={customers} value={id} onChange={(id, chosen) => set({ id, name: chosen?.name ?? id })} />
 <EntityTags
-  entity={people}
+  entity={personEntity}
   value={guests.map((guest) => guest.id)}
   onChange={(keys, chosen) =>
     setGuests(keys.map((id) => ({ id, name: chosen.get(id)?.name ?? id })))

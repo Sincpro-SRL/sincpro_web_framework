@@ -1,5 +1,5 @@
-import type { Entity } from "@sincpro/client-framework";
-import { cardOf, relationOf, useListing, useSummaryOf } from "@sincpro/web-framework";
+import type { ListedEntity } from "@sincpro/client-framework";
+import { cardOf, relationOf, useCollection, useSummaryOf } from "@sincpro/web-framework";
 import { RecordCard, RelationValue, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
@@ -29,14 +29,14 @@ export default meta;
 type Story = StoryObj;
 
 /** Every record of an entity, in the two sizes: its card, and its name as a many2one shows it. */
-function Tamaños({ entity }: { entity: Entity }) {
-  const listing = useListing(entity);
+function Tamaños({ entity }: { entity: ListedEntity }) {
+  const collection = useCollection(entity.collection);
   const summarize = useSummaryOf(entity);
-  if (listing.status === "loading") return <Skeleton rows={2} label="Cargando" />;
+  if (collection.status === "loading") return <Skeleton rows={2} label="Cargando" />;
   return (
     <>
-      {listing.rows.map((row) => {
-        const summary = summarize(row, listing.meta);
+      {collection.rows.map((row) => {
+        const summary = summarize(row, collection.meta);
         return (
           <section key={summary.id} aria-label={summary.name} className="grid gap-3">
             <RecordCard {...cardOf(summary)} />

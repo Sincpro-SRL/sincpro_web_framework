@@ -5,7 +5,6 @@ import { useGlobalContext } from "@sincpro/client-framework/react";
 import {
   addingOf,
   type Declared,
-  entityFor,
   fieldMetaOf,
   type LineAdding,
   lineFields,
@@ -17,8 +16,14 @@ import {
   writtenInCell,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { usePartLook } from "@sincpro/web-framework/domains/records/components/facts";
 import type { LinesLook } from "@sincpro/web-framework/domains/records/components/linesEditor/look";
+import type { ChosenFrom } from "@sincpro/web-framework/domains/relations/entrypoints";
+import {
+  isSearched,
+  targetFor,
+} from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 
 /** What a screen gives for each of some fields: a cell, a control, the colours of its values. */
 type ByField<Piece> = Readonly<Partial<Record<string, Piece>>>;
@@ -45,7 +50,10 @@ export type LinesModel = {
   isInCell: (field: string) => boolean;
   /** The record a field points at, when it points at one. */
   relationOf: (field: string) => RelationField | undefined;
-  /** Whether an entity of the application answers for what a relation names. */
+  /** What a field is chosen from, when it points at a record: as the screen says, else as the
+   *  application declared it. Nobody chooses among records that are not searched. */
+  chosenFromOf: (field: string) => ChosenFrom | undefined;
+  /** Whether there is somebody to choose from for what a relation names. */
   declared: Declared;
   keyOf: (line: AnyRecord) => string;
   /** Where a line is in the list — past its end, for one that is not in it yet. */
@@ -59,19 +67,19 @@ export type LinesModel = {
  * A relation is named by its own name or by its key's, as anywhere in a form: `product` and
  * `product_code` are one column.
  */
-export function useLinesModel<T extends AnyRecord>(
-  { meta, locale, edit, entity }: RecordReading<T>,
+export function useLinesModel(
+  { meta, locale, edit, definition: record }: RecordReading<AnyRecord>,
   name: string,
   lines: readonly AnyRecord[],
   look: LinesLook,
 ): LinesModel {
-  const { entities, metas } = useGlobalContext();
+  const framework = useGlobalContext();
   const field = meta?.fields[name];
   const definition = field?.definition ?? null;
   const identity = lineIdentityOf(field);
-  // What the record's entity declared for these lines, under what the screen says.
+  // What the record's look says of these lines, under what the screen says.
   const part = usePartLook<AnyRecord>(meta, name, {
-    entity,
+    look: lookOf(record),
     columns: look.columns,
     tones: look.tones,
   });
@@ -96,7 +104,16 @@ export function useLinesModel<T extends AnyRecord>(
         );
   const controls = byColumn(look.controls);
   const own = new Set(Object.keys(controls));
-  const declared: Declared = (target) => entityFor(entities, target, metas.get) !== undefined;
+  const given = byColumn(look.from);
+  const chosenFromOf = (one: string): ChosenFrom | undefined => {
+    const relation = relationOf(one);
+    if (relation === undefined || relation.many) return undefined;
+    const target = targetFor(framework, relation.target);
+    return given[relation.key] ?? (isSearched(target) ? target : undefined);
+  };
+  const said = new Set(Object.keys(given).flatMap((one) => relationOf(one)?.target ?? []));
+  const declared: Declared = (target) =>
+    said.has(target) || targetFor(framework, target) !== undefined;
   const isWritten = !edit.state(name).readonly;
   const adding = addingOf(definition, { declared, shown, own, asked: look.adding });
 
@@ -120,6 +137,7 @@ export function useLinesModel<T extends AnyRecord>(
       fieldMetaOf(definition, one)?.readonly !== true &&
       (own.has(one) || writtenInCell(definition, one, declared)),
     relationOf,
+    chosenFromOf,
     declared,
     keyOf,
     indexOf: (line) => positions.get(keyOf(line)) ?? lines.length,

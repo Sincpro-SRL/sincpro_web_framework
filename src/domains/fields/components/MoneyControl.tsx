@@ -1,7 +1,12 @@
 "use client";
 
 import { Money } from "@sincpro/client-framework";
-import { currencyNow, isCurrency } from "@sincpro/client-framework/records";
+import {
+  currencyNow,
+  isCurrency,
+  numberHeldBy,
+  typedNumber,
+} from "@sincpro/client-framework/records";
 import {
   type FieldControl,
   ownWordsOf,
@@ -25,13 +30,6 @@ function writingOf(currency: string | undefined): {
     },
     unit: isKnown ? undefined : currency,
   };
-}
-
-/** A number to type over, from an amount however it travels; `null` when there is none. */
-function amountOf(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const amount = Number(value);
-  return Number.isNaN(amount) ? null : amount;
 }
 
 /**
@@ -67,15 +65,12 @@ export function MoneyControl({
   const { format, unit } = writingOf(own ?? currencyNow());
   return (
     <NumberInput
-      value={amountOf(money === null ? value : money.amount)}
+      value={numberHeldBy(value)}
       format={format}
       unit={unit}
       onChange={(next) => {
-        if (next === null) {
-          if (money !== null) setEmptied(money.currency);
-          set(null);
-        } else if (own !== undefined) set({ amount: String(next), currency: own });
-        else set(isExact ? String(next) : next);
+        if (next === null && money !== null) setEmptied(money.currency);
+        set(typedNumber(value, next, { isExact, currency: own }));
       }}
       {...ownWordsOf(control)}
     />

@@ -82,7 +82,7 @@ function guardar(link: string, file: Blob) {
 }
 
 function Leido() {
-  const aviso = useRecord(leidos, "A-1");
+  const aviso = useRecord(leidos.record, "A-1");
   if (aviso.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">
@@ -99,7 +99,7 @@ function Leido() {
 }
 
 function Editado() {
-  const aviso = useRecord(avisos, "A-1");
+  const aviso = useRecord(avisos.record, "A-1");
   if (aviso.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">

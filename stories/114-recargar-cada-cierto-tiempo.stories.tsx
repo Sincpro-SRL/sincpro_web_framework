@@ -8,7 +8,6 @@ import {
   ReadingsBoundary,
   RecordScreen,
   useAutoReload,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -61,7 +60,7 @@ function someoneChanges(route: string, id: string, values: AnyRecord) {
 function Payments() {
   return (
     <EntityList
-      listing={useListing(cobros)}
+      entity={cobros}
       columns={["detalle", "estado", "total"]}
       autoReload={{ seconds: 1, choices: [1, 30, 60] }}
     />
@@ -77,11 +76,7 @@ function Member() {
         <RecordScreen.Related
           entity={cobros}
           title="Pagos"
-          where={(member: Socio) => ({
-            field: "socio_id",
-            operator: "=",
-            value: member.id,
-          })}
+          where={(member: Socio) => ["socio_id", "=", member.id]}
         />
       </RecordScreen.Paper>
     </RecordScreen>
@@ -95,9 +90,9 @@ function TodaysBoard() {
       autoReload={{ seconds: 1 }}
       metrics={
         <Dashboard.Count
-          entity={cobros}
+          from={cobros.collection}
           label="Aprobados"
-          criteria={{ selection: { field: "estado", operator: "=", value: "APROBADO" } }}
+          criteria={["estado", "=", "APROBADO"]}
         />
       }
     >
@@ -146,7 +141,7 @@ function App({ start }: { start: "payments" | "member" | "board" }) {
 
 /** A list that reads nothing again by itself: what is around it does. */
 function PlainPayments() {
-  return <EntityList listing={useListing(cobros)} columns={["detalle", "estado", "total"]} />;
+  return <EntityList entity={cobros} columns={["detalle", "estado", "total"]} />;
 }
 
 /** Around whatever the application shows, inside its provider: no interval, only the return. */

@@ -2,13 +2,14 @@
 
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useLatest, useLatestWriter } from "@sincpro/client-framework/react";
-import type { FieldName } from "@sincpro/client-framework/records";
+import type { FieldName, LineOf } from "@sincpro/client-framework/records";
 import {
   blankLine,
   defaultsOf,
   editableLines,
   moved,
   sameLine,
+  valueAt,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -32,15 +33,18 @@ const AS_THE_MODEL_SAYS: LinesLook = {};
  * What a `<RecordLinesEditor>` takes: the record, which of its relations, and its lines on
  * screen.
  */
-export type RecordLinesEditorProps<T extends AnyRecord> = {
+export type RecordLinesEditorProps<
+  T extends object,
+  Name extends FieldName<T> = FieldName<T>,
+> = {
   /** The record they belong to, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** Which of its relations. */
-  name: FieldName<T>;
+  name: Name;
   /** The list as on screen (`editableLines(edit.values[name])`), never a page. */
   lines: readonly AnyRecord[];
   /** The screen's way, piece by piece. */
-  look?: LinesLook;
+  look?: LinesLook<LineOf<T, Name>>;
 };
 
 /**
@@ -71,19 +75,22 @@ export type RecordLinesEditorProps<T extends AnyRecord> = {
  * only (`RecordLines`, «se muestran 50 de 1000»), because a page written back whole deletes
  * every line it did not bring.
  */
-export function RecordLinesEditor<T extends AnyRecord>({
-  record,
+export function RecordLinesEditor<T extends object, Name extends FieldName<T>>({
+  record: given,
   name,
   lines,
-  look = AS_THE_MODEL_SAYS,
-}: RecordLinesEditorProps<T>) {
+  look: asked,
+}: RecordLinesEditorProps<T, Name>) {
+  // Its lines are records of the structure's own, whatever holds them.
+  const record = given as RecordReading<AnyRecord>;
+  const look = (asked as LinesLook | undefined) ?? AS_THE_MODEL_SAYS;
   const { edit } = record;
   const model = useLinesModel(record, name, lines, look);
   const { definition, identity, keyOf } = model;
   // A callback of `LineItems` can run long after its draw — «Deshacer» in a notice, seconds after
   // the line went —: every change starts from the list on screen THEN.
   const list = useLatestWriter<readonly AnyRecord[]>(lines, (next) => edit.set(name, next));
-  const stored = useLatest(editableLines(record.record?.[name]) ?? []);
+  const stored = useLatest(editableLines(valueAt(record.meta, record.record, name)) ?? []);
   const newLine = () => blankLine(defaultsOf(definition), identity);
   const addMany = useAddMany(model, list, newLine, look.addMany);
   const paste = useLinePaste(model, edit, list, look.extra);

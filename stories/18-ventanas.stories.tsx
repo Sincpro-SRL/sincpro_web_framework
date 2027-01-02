@@ -6,9 +6,10 @@ import {
   EntityPicker,
   entityView,
   ListScreen,
+  openedBy,
   RecordField,
   Refused,
-  useListing,
+  useCollection,
   useRecord,
   useRecordInWorkspace,
   UserWorkspace,
@@ -37,10 +38,11 @@ export default meta;
 type Story = StoryObj;
 
 function Facturas({ api }: ViewProps) {
-  const listing = useListing(facturas, { pageSize: 20 });
+  const collection = useCollection(facturas.collection, { pageSize: 20 });
   return (
     <ListScreen
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       columns={["number", "customer", "state", "amount_total"]}
       actions={
         <Button
@@ -56,9 +58,9 @@ function Facturas({ api }: ViewProps) {
 }
 
 function Factura({ api, resource }: ViewProps) {
-  const factura = useRecord(facturas, resource.id ?? "");
+  const factura = useRecord(facturas.record, openedBy(resource));
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, factura);
+  useRecordInWorkspace(api, facturas, factura);
   const dirty = dirtyOf(factura);
   if (factura.status === "loading") return <Skeleton rows={4} label="Cargando" />;
   if (factura.status === "failed")
@@ -110,12 +112,12 @@ function Factura({ api, resource }: ViewProps) {
 }
 
 function Clientes() {
-  return <ListScreen listing={useListing(clientes)} />;
+  return <ListScreen entity={clientes} />;
 }
 
 function Cliente({ api, resource }: ViewProps) {
-  const cliente = useRecord(clientes, resource.id ?? "");
-  useRecordInWorkspace(api, cliente);
+  const cliente = useRecord(clientes.record, openedBy(resource));
+  useRecordInWorkspace(api, clientes, cliente);
   if (cliente.status !== "ready") return <Skeleton rows={2} label="Cargando" />;
   return <Record identity={{ title: cliente.record.name }}>{null}</Record>;
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import type { RecordReading } from "@sincpro/client-framework/react";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { ScreenState } from "@sincpro/web-framework/domains/screens/components/recordScreen/state";
 import { useCallback, useInsertionEffect, useRef, useState } from "react";
 
@@ -26,10 +25,10 @@ export function useUnsavedBlocks(): [any: boolean, hold: ScreenState["holdUnsave
  * being typed into (`held`): replaced by the refusal, what was typed would go with it. `refused` is
  * then what the screen says over it.
  */
-export function useKeptScreen<
-  T extends AnyRecord,
-  Screen extends { reading: RecordReading<T> },
->(now: Screen, held: boolean): { screen: Screen; refused: Screen["reading"] | undefined } {
+export function useKeptScreen<T extends object, Screen extends { reading: RecordReading<T> }>(
+  now: Screen,
+  held: boolean,
+): { screen: Screen; refused: Screen["reading"] | undefined } {
   const last = useRef(now);
   useInsertionEffect(() => {
     if (now.reading.status === "ready") last.current = now;

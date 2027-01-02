@@ -28,10 +28,10 @@ export function labelOn(props: ActionProps<unknown>, subject: unknown): string {
 
 /** Whether an action is offered on a subject. */
 export const offeredOn = (
-  props: ActionProps<unknown>,
+  { when }: ActionProps,
   subject: unknown,
   meta: Meta | null,
-): boolean => holdsOn(props.when, subject as AnyRecord, meta);
+): boolean => holdsOn(when, subject as AnyRecord, meta);
 
 /** Whether an action is offered on a subject without being pressable. */
 export function disabledOn(props: ActionProps<unknown>, subject: unknown): boolean {
@@ -39,11 +39,11 @@ export function disabledOn(props: ActionProps<unknown>, subject: unknown): boole
   return typeof disabled === "function" ? disabled(subject) : disabled === true;
 }
 
-/** Whether what it would do is asked first, and shown: `rehearse`, or a Command that destroys. */
+/** Whether what it would do is asked first, and shown: `rehearse`, or a use case that destroys and
+ *  is not the screen's own `run`. */
 export function rehearses(props: ActionProps<unknown>): boolean {
   return (
-    props.rehearse !== undefined ||
-    (props.command !== undefined && props.destructive === true)
+    props.rehearse !== undefined || (props.run === undefined && props.destructive === true)
   );
 }
 

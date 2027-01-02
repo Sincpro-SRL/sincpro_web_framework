@@ -3,8 +3,7 @@
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useHistory, usePeopleOf } from "@sincpro/client-framework/react";
 import type { HistoryEntry, RecordSummary } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
-import { presentationOf } from "@sincpro/web-framework/domains/fields/entrypoints";
+import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { Stamp } from "@sincpro/web-framework/domains/screens/components/recordScreen/options";
 
 /** `Record.Audit`'s props: who made a record, and who changed it last. */
@@ -17,15 +16,20 @@ export type RecordAudit = { created?: Stamp | undefined; updated?: Stamp | undef
  * The history is not read for a record that does not exist yet, nor when the screen draws its own
  * (`history: false`); `audit` is `undefined` when the record says neither.
  */
-export function useAuthorship<T extends AnyRecord>(
+export function useAuthorship<T extends object>(
   reading: RecordReading<T>,
   summary: RecordSummary | undefined,
   options: { history?: boolean | undefined },
 ): { history: HistoryEntry[] | undefined; audit: RecordAudit | undefined } {
-  const { entity, id, isNew, record } = reading;
-  const read = useHistory(entity, isNew || options.history === false ? "" : id, [record], {
-    tones: presentationOf(entity).facts,
-  });
+  const { definition, id, isNew, record } = reading;
+  const read = useHistory(
+    definition,
+    isNew || options.history === false ? "" : id,
+    [record],
+    {
+      tones: lookOf<T>(definition).facts,
+    },
+  );
   const personOf = usePeopleOf([
     ...(read ?? []).map((one) => one.by),
     summary?.created.by,

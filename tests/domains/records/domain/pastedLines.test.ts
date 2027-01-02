@@ -332,7 +332,7 @@ test("a record is taken only when one says exactly that", async () => {
     memoryTransport({ "/productos": { meta: productoMeta, rows } }),
   );
   const named = async (text: string) =>
-    (await recordNamed(operations, productos, productoMeta, text))?.id ?? null;
+    (await recordNamed(productos.collection, productoMeta, text, { operations }))?.id ?? null;
   assert.equal(await named("CEM-25"), "CEM-25");
   assert.equal(await named("cemento 50 KG"), "CEM-50");
   /* A part of a name is no name, and two with the same one are nobody. */
@@ -361,7 +361,7 @@ test("a record among many that say its name is found, and never by a word that i
   const meta = { ...productoMeta, search: undefined } as typeof productoMeta;
   const operations = restOperations(memoryTransport({ "/productos": { meta, rows } }));
   const named = async (text: string) =>
-    (await recordNamed(operations, productos, meta, text))?.id ?? null;
+    (await recordNamed(productos.collection, meta, text, { operations }))?.id ?? null;
   // Forty come before it, and the search answers eight.
   assert.equal(await named("Cemento"), "CEM");
   // In other letters, with more than a page that say it, nobody knows whether it is the only one:

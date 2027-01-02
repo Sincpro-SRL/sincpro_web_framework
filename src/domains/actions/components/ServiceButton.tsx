@@ -1,9 +1,8 @@
 "use client";
 
-import { type Entity, retryKeys } from "@sincpro/client-framework";
-import type { Rehearsal } from "@sincpro/client-framework/react";
+import { retryKeys } from "@sincpro/client-framework";
 import { useRunning } from "@sincpro/client-framework/react";
-import { asGesture, type Gesture } from "@sincpro/client-framework/records";
+import { asGesture, type Gesture, type Rehearsal } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   ActionButton,
@@ -16,6 +15,7 @@ import {
   type AnswersOf,
   answersOf,
   type AskField,
+  type Described,
   useAskFormOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";
 import type {
@@ -46,8 +46,9 @@ export type ServiceActionProps<
   disabled?: boolean;
   /** The fields it asks for before it runs: `["areas"]`. They type what `run` receives. */
   ask?: Fields;
-  /** Whose fields `ask` names: their labels, choices and controls. */
-  entity?: Entity;
+  /** Whose fields `ask` names — a collection, a record, an entity —: their labels, choices and
+   *  controls. */
+  of?: Described;
   /** The record it acts on: what the asked fields start with. */
   record?: AnyRecord;
   /** What its window says — its title (the label without «…» by default), a sentence under it. */
@@ -84,8 +85,8 @@ export type ServiceButtonProps<
  * client announces its write (`processChanges`), so `onDone` is for what only this screen does
  * next — a toast, closing a window —, never to read again.
  *
- * A use case that needs input names the fields it asks for (`ask`), read as `entity`'s fields of
- * the same name and filled from `record`; `run` and `rehearse` receive what was filled.
+ * A use case that needs input names the fields it asks for (`ask`), read as the fields of the same
+ * name of what it is asked about (`of`) and filled from `record`; `run` and `rehearse` receive what was filled.
  *
  *     <ServiceButton label="Rechazar…" ask={[{ name: "motivo", label: "Motivo", required: true }]}
  *       run={({ motivo }) => pagos.execute(new CommandRechazarPago(pago.id, motivo))} />
@@ -140,7 +141,7 @@ function useServiceGesture<Answer, Fields extends readonly AskField[]>({
   run,
   rehearse,
   ask,
-  entity,
+  of,
   record,
   label,
   dialog,
@@ -171,7 +172,7 @@ function useServiceGesture<Answer, Fields extends readonly AskField[]>({
         rehearsing.reset();
       },
     },
-    ask: ask && askForm(ask, { entity, record }),
+    ask: ask && askForm(ask, { of, record }),
     label,
     dialog,
     disabled,

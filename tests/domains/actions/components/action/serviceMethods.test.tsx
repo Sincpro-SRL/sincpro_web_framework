@@ -10,12 +10,13 @@ import {
   Command,
   commandOf,
   configureProcess,
-  entity,
+  defineRecord,
   operation,
   type OperationOptions,
   type OperationTransport,
   processChanges,
   Query,
+  type RecordDefinition,
   type RemoteCommand,
   type RemoteOperation,
   TransportError,
@@ -326,17 +327,10 @@ test("an action hands what it runs its gesture: one per record, the same until i
   await leave();
 });
 
-test("an action sends its operation on the record: by its client's method or as its entity declares it", async () => {
+test("an action sends its operation on the record: by its client's method or as its record declares it", async () => {
   const { paymentsClient, asked } = paymentsOver(() => ({ receipt: "R-1" }));
-  const dues = entity("payments:due", {
-    model: "Due",
-    search: operation<{ criteria?: unknown }, { dues: { id: string }[] }>({
-      identity: "payments.QueryDues",
-      role: "search",
-      query: true,
-      entities: ["Due"],
-      targets: {},
-    }),
+  const due = defineRecord<{ id: string }>({
+    name: "Due",
     commands: { charge: operations.CommandChargeDue },
   });
   const action = (
@@ -352,7 +346,7 @@ test("an action sends its operation on the record: by its client's method or as 
       name: "Dues",
       keyOf: (due) => due.id,
       meta: null,
-      entity: dues,
+      definition: due as RecordDefinition,
       record: true,
     });
     return null;
@@ -370,10 +364,24 @@ test("an action sends its operation on the record: by its client's method or as 
   };
 
   assert.equal(await press({ command: paymentsClient.due.charge }), null);
-  assert.equal(await press({ command: dues.operations.commands.charge }), null);
+  assert.equal(await press({ command: due.commands.charge }), null);
   const charged = ["payments.CommandChargeDue", { due_id: "c-7" }];
   assert.deepEqual(sent, [charged, charged]);
   assert.equal(asked.length, 0, "it goes through the screen's operations, as its reads do");
+
+  const rehearse = async (support: { dryRunnable?: boolean }) => {
+    const command = { ...operations.CommandChargeDue, ...support };
+    await act(async () => void (await actions.rehearse(action({ command }), { id: "c-7" })));
+    return actions.runOf("charge", { id: "c-7" }).error;
+  };
+  assert.match(String(await rehearse({})), /payments.CommandChargeDue/);
+  assert.match(String(await rehearse({ dryRunnable: false })), /payments.CommandChargeDue/);
+  assert.deepEqual(sent, [charged, charged]);
+  assert.equal(await rehearse({ dryRunnable: true }), null);
+  assert.deepEqual(sent.at(-1), [
+    "payments.CommandChargeDue",
+    { due_id: "c-7", dry_run: true },
+  ]);
 
   // Another entity's, and nothing that says which one: it is not sent.
   const block = operation<{ member_id: string }, null>({
@@ -385,15 +393,16 @@ test("an action sends its operation on the record: by its client's method or as 
   });
   assert.match(
     (await press({ command: block }))?.message ?? "",
-    /which acts on Member: neither/,
+    /acts on Member: neither Due/,
   );
   assert.equal(await press({ command: block, body: () => ({ member_id: "m-1" }) }), null);
   assert.deepEqual(sent.at(-1), ["members.CommandBlockMember", { member_id: "m-1" }]);
-  // A function of one's own is a \`run\`, not a command.
-  assert.match(
-    (await press({ command: async () => 1 }))?.message ?? "",
-    /has nothing to run/,
-  );
+  // A use case of the application is a command as any other: it is handed the record.
+  const handed: unknown[] = [];
+  const remind = async (one: { id: string }) => void handed.push(one.id);
+  assert.equal(await press({ command: remind }), null);
+  assert.deepEqual(handed, ["c-7"]);
+  assert.match((await press({}))?.message ?? "", /has nothing to run/);
   await leave();
 });
 

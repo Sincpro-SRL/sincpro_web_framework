@@ -22,31 +22,61 @@ const KNOWS: Readonly<Record<string, readonly string[]>> = {
   // The browser, and what is sent from it: nobody draws here.
   device: [],
   observability: [],
-  // Level 3, drawn: a value, another record, what may be done, one record.
+  // Level 1: a value on screen.
   fields: ["common"],
+  // Level 4: data on screen — what is chosen from, what may be done, many, one —, of whoever has them.
   relations: ["common", "fields"],
   actions: ["common", "fields", "relations"],
-  lists: ["common", "device", "fields", "relations", "actions"],
-  records: ["common", "fields", "relations", "actions", "lists"],
-  // Level 4: the whole screens, and where one is drawn.
-  boards: ["common", "lists"],
+  collections: ["common", "device", "fields", "relations", "actions"],
+  records: ["common", "fields", "relations", "actions", "collections"],
+  boards: ["common", "collections"],
   interactions: ["common"],
-  views: ["common", "relations", "lists", "records"],
-  screens: ["common", "fields", "relations", "actions", "lists", "records", "views"],
-  // Level 5: where a screen is found, and what each area brings.
-  workspace: ["common", "relations", "actions", "lists", "views", "screens"],
+  // Level 5: the same by the name of an entity, and its screens.
+  entities: ["common", "fields", "relations", "actions", "collections"],
+  views: ["common", "relations", "entities", "records"],
+  screens: [
+    "common",
+    "fields",
+    "relations",
+    "actions",
+    "collections",
+    "records",
+    "entities",
+    "views",
+  ],
+  // Level 6: where a screen is found, and what each area brings.
+  workspace: ["common", "relations", "actions", "entities", "views", "screens"],
   // Apart: an application's browser tests run it, in Node, and no application loads it.
   testing: ["common"],
 };
 
 /** What one domain loads of another that stands on it, once it is drawn. */
 const LOADED_LATER: readonly string[] = [
-  "relations/components/EntityPicker.tsx -> lists/components/EntityList",
-  "lists/components/entityList/columns.tsx -> records/components/CellEdit",
+  "relations/components/RecordPicker.tsx -> collections/components/CollectionList",
+  "collections/components/collectionList/columns.tsx -> records/components/CellEdit",
+];
+
+/** What draws data without knowing what they are called: levels 1 and 4. */
+const DRAWS_ANY_DATA = [
+  "fields",
+  "relations",
+  "actions",
+  "collections",
+  "records",
+  "boards",
+  "interactions",
+];
+/** What only who knows an entity asks the client for. */
+const OF_AN_ENTITY =
+  /\b(Entity|ListedEntity|OpenedEntity|defineEntity|isListed|entityFor|useEntityFor|ListDefinition|defineList|isList|listChooserRef|trashOf|openedBy)\b/;
+/** The one door to what the application declared: what a name in a structure stands for. */
+const FINDS_WHAT_A_NAME_IS = [
+  "relations/services/target.ts",
+  "relations/services/choices.tsx",
 ];
 
 /** What each layer of a domain may know of its own: never the ones that stand on it. A compound piece
- *  (`components/entityList/`) keeps what is only its own together, its hooks included. */
+ *  (`components/collectionList/`) keeps what is only its own together, its hooks included. */
 const LAYERS: Readonly<Record<string, readonly string[]>> = {
   domain: ["domain"],
   infrastructure: ["domain", "infrastructure"],
@@ -69,14 +99,14 @@ const filesIn = (folder: string): string[] =>
     return statSync(path).isDirectory() ? filesIn(path) : [path];
   });
 
-/** `src/domains/lists/services/groups.ts` → `["lists", "services", "groups.ts"]`. */
+/** `src/domains/records/domain/dirty.ts` → `["records", "domain", "dirty.ts"]`. */
 const placeOf = (path: string) => path.split("/").slice(2);
 
 const FILES = filesIn(join(SOURCE, "domains"));
 const textOf = (path: string) =>
   readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/[^\n]*/gm, "");
 
-/** Every import of the package's own: who asks, and what for (`lists/services/groups`). */
+/** Every import of the package's own: who asks, and what for (`collections/services/groups`). */
 const importsBy = (pattern: RegExp) =>
   FILES.flatMap((path) =>
     [...textOf(path).matchAll(pattern)].map((found) => ({ path, asked: found[1] ?? "" })),
@@ -115,6 +145,21 @@ test("a domain knows only the ones below it, by their door", () => {
     wrong.map(({ path, asked }) => `${path} -> ${asked}`),
     [],
   );
+});
+
+test("what draws data knows no entity, and no workspace: it is handed them", () => {
+  const wrong = FILES.filter((path) => DRAWS_ANY_DATA.includes(placeOf(path)[0] ?? ""))
+    .filter((path) => !FINDS_WHAT_A_NAME_IS.includes(placeOf(path).join("/")))
+    .flatMap((path) =>
+      [...textOf(path).matchAll(/import[^;]*?from "([^"]+)"/g)]
+        .filter(
+          ([said, from = ""]) =>
+            from.startsWith("@sincpro/web-composer") ||
+            (from.startsWith("@sincpro/client-framework") && OF_AN_ENTITY.test(said)),
+        )
+        .map(([, from]) => `${placeOf(path).join("/")} -> ${from}`),
+    );
+  assert.deepEqual(wrong, []);
 });
 
 test("what opens one from further on loads it when it is drawn, and is said here", () => {
@@ -203,7 +248,7 @@ test("the door of a level brings its level and the ones below, never one above",
       ),
     );
   const records = domainsOf("entrypoints/records");
-  for (const above of ["boards", "interactions", "views", "screens", "workspace"])
+  for (const above of ["entities", "views", "screens", "workspace"])
     assert.ok(!records.has(above), `/records brings ${above}`);
   assert.ok(!domainsOf("entrypoints/views").has("workspace"), "/views brings workspace");
 });

@@ -36,7 +36,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una página dibujada en el **servidor** (Next.js, cualquier SSR) llega con el registro **ya lleno** en su HTML, no con un esqueleto. El servidor lee el registro y su modelo con `readRecordOnServer(operations, entidad, id)` —lo mismo que `useRecord` pregunta en el navegador, como JSON plano— y la página empieza de eso: `useRecord(entidad, id, { initial })`. El navegador **hidrata** ese HTML sin diferencias y **no vuelve a pedir** el registro al montar; editar, el preview, guardar y los borradores siguen siendo del navegador, como siempre.\n\nAquí el «servidor» es `renderToString` con su propio transporte, y el navegador, `hydrateRoot` con otro, los dos contra la misma API. Abajo, lo que viajó por el cable y de parte de quién.\n\nLa página instala la **zona** del negocio y el **idioma** (`GlobalContext timeZone locale`): sin ellos, una hora se escribe en la zona del servidor y después en la del navegador, y el HTML no coincide.",
+          "Una página dibujada en el **servidor** (Next.js, cualquier SSR) llega con el registro **ya lleno** en su HTML, no con un esqueleto. El servidor lee el registro y su modelo con `readRecordOnServer(entidad.record, id, { operations })` —lo mismo que `useRecord` pregunta en el navegador, como JSON plano— y la página empieza de eso: `useRecord(entidad.record, id, { initial })`. El navegador **hidrata** ese HTML sin diferencias y **no vuelve a pedir** el registro al montar; editar, el preview, guardar y los borradores siguen siendo del navegador, como siempre.\n\nAquí el «servidor» es `renderToString` con su propio transporte, y el navegador, `hydrateRoot` con otro, los dos contra la misma API. Abajo, lo que viajó por el cable y de parte de quién.\n\nLa página instala la **zona** del negocio y el **idioma** (`GlobalContext timeZone locale`): sin ellos, una hora se escribe en la zona del servidor y después en la del navegador, y el HTML no coincide.",
       },
     },
   },
@@ -87,7 +87,7 @@ function Pagina({
 }
 
 function FacturaLeida({ initial }: { initial?: RecordRead<Factura> | undefined }) {
-  const factura = useRecord(facturas, NUMERO, { initial });
+  const factura = useRecord(facturas.record, NUMERO, { initial });
   return <Formulario factura={factura} />;
 }
 
@@ -203,7 +203,8 @@ function DelServidorAlNavegador({
       // The server: its transport, its read, its render.
       const delServidor = restOperations(restTransport({ base: api.base, fetch: api.fetch }));
       const leido = leer
-        ? await readRecordOnServer(delServidor, facturas, NUMERO, {
+        ? await readRecordOnServer(facturas.record, NUMERO, {
+            operations: delServidor,
             meta: MODELOS[facturas.key] ?? null,
           })
         : undefined;

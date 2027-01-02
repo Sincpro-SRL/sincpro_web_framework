@@ -62,7 +62,7 @@ class CancelInvoice extends Feature<
 > {
   execute(command: CommandCancelInvoice) {
     return this.operations.call<Answer | { text: string; data: Record<string, unknown> }>(
-      facturas.operations.commands.anular!,
+      facturas.record.commands.anular!,
       { id: command.number, dry_run: command.dry_run },
     );
   }
@@ -70,7 +70,7 @@ class CancelInvoice extends Feature<
 
 class ConfirmInvoice extends Feature<CommandConfirmInvoice, Answer> {
   execute(command: CommandConfirmInvoice) {
-    return this.operations.call<Answer>(facturas.operations.commands.confirmar!, {
+    return this.operations.call<Answer>(facturas.record.commands.confirmar!, {
       id: command.number,
     });
   }
@@ -111,7 +111,7 @@ const BORRADOR = "F-2026-0001";
 const PUBLICADA = "F-2026-0002";
 
 function Invoice({ number, app }: { number: string; app: Application }) {
-  const invoice = useRecord(facturas, number);
+  const invoice = useRecord(facturas.record, number);
   const state =
     invoice.status === "ready"
       ? (textOf(invoice.meta, "state", invoice.record.state) ?? invoice.record.state)

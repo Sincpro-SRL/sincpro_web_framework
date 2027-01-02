@@ -24,7 +24,7 @@ import { type ReactNode, useState } from "react";
 /**
  * A record's conversation, declared once: where it is read and written, and what its box takes.
  * `RecordScreen conversation` draws it in the record's activity, beside its history;
- * `EntityConversation` draws it alone (a portal, where the history is not shown).
+ * `RecordConversation` draws it alone (a portal, where the history is not shown).
  */
 export type ConversationSetup = {
   /** Where it is read and written: `entityConversation(…)`, or the application's own. */
@@ -135,9 +135,9 @@ export function useConversationActivity(
 }
 
 /**
- * What an `<EntityConversation>` takes: how it is read and written, and the record it is about.
+ * What a `<RecordConversation>` takes: how it is read and written, and the record it is about.
  */
-export type EntityConversationProps = ConversationSetup & {
+export type RecordConversationProps = ConversationSetup & {
   /** The record it is about. */
   id: string;
   /** The panel's name. «Actividad» by default. */
@@ -150,14 +150,14 @@ export type EntityConversationProps = ConversationSetup & {
  * A record's conversation on its own — where its history is not shown (a customer's portal):
  * web-ui's `Activity` with the messages and the box, open.
  *
- *     <EntityConversation source={orderMessages} id={order.id} author={me.name} attach={{ max: 5 }} />
+ *     <RecordConversation source={orderMessages} id={order.id} author={me.name} attach={{ max: 5 }} />
  */
-export function EntityConversation({
+export function RecordConversation({
   id,
   label,
   layout = "below",
   ...setup
-}: EntityConversationProps) {
+}: RecordConversationProps) {
   const panel = useActivity(true);
   const activity = useConversationActivity(setup, id);
   if (activity === undefined) return null;

@@ -5,8 +5,8 @@ import {
   ListScreen,
   RecordField,
   useBatchCommand,
+  useCollection,
   useCommandAction,
-  useListing,
   useRecordScreen,
   UserWorkspace,
   useSelection,
@@ -36,16 +36,21 @@ type Story = StoryObj;
 
 /** The invoices, with a Command over what is chosen and one action of the screen's own. */
 function Facturas() {
-  const listing = useListing(facturas);
-  const elegidas = useSelection(listing);
-  const confirmar = useBatchCommand(facturas, "confirmar");
+  const collection = useCollection(facturas.collection);
+  const elegidas = useSelection(collection);
+  const confirmar = useBatchCommand(
+    facturas.collection,
+    facturas.record,
+    facturas.record.commands.confirmar,
+  );
   return (
     <div className="flex flex-col gap-3">
       <div className="px-5 pt-3 empty:hidden">
         <BatchProgress batch={confirmar} />
       </div>
       <ListScreen
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         selectable
         selection={elegidas}
         actions={[{ id: "exportar", label: "Exportar", icon: Download, onSelect: () => {} }]}
@@ -66,20 +71,16 @@ function Facturas() {
 /** An invoice screen of the application's own: its Commands as the dock's actions. */
 function Factura() {
   const screen = useRecordScreen(facturas);
-  const { id } = screen.reading;
+  const { commands } = screen.reading;
   const confirmar = useCommandAction({
-    entity: facturas,
-    command: "confirmar",
-    id,
+    command: commands.confirmar,
     label: "Confirmar",
     icon: Check,
     primary: true,
   });
   // It destroys: asked first what it would do, and drawn apart, in «Más acciones».
   const anular = useCommandAction({
-    entity: facturas,
-    command: "anular",
-    id,
+    command: commands.anular,
     label: "Anular",
     icon: Ban,
     destructive: true,

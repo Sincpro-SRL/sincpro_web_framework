@@ -93,7 +93,7 @@ function CobrarCuota({ cuota }: { cuota: Cuota }) {
 /* ── Nivel 3 · un registro: se lee, se edita y se guarda; el dibujo es propio ──────────────── */
 
 function FormularioDeCuota({ id }: { id: string }) {
-  const cuota = useRecord(cuotas, id);
+  const cuota = useRecord(cuotas.record, id);
   if (cuota.status !== "ready") return null;
   return (
     <div className="flex max-w-xl flex-col gap-4">

@@ -3,7 +3,7 @@ import {
   EntityList,
   entityView,
   RecordScreen,
-  useListing,
+  useCollection,
   UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
@@ -65,13 +65,11 @@ const UltimoPago = () => (
 
 function Pagos() {
   const { record } = useScreenRecord(socios);
-  const criteria = useMemo(
-    () => ({ selection: { field: "socio_id", operator: "=", value: record.id } }) as const,
-    [record.id],
-  );
+  const suyos = useCollection(cobros.collection, { criteria: ["socio_id", "=", record.id] });
   return (
     <EntityList
-      listing={useListing(cobros, { criteria })}
+      entity={cobros}
+      collection={suyos}
       embedded
       search={false}
       columns={["detalle", "estado", "total"]}
@@ -82,7 +80,7 @@ function Pagos() {
 function Cuotas() {
   return (
     <EntityList
-      listing={useListing(mensualidades)}
+      entity={mensualidades}
       embedded
       search={false}
       columns={["mes", "estado", "monto"]}

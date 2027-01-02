@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -33,8 +33,8 @@ function olvidar() {
 }
 
 function Facturas({ recent }: { recent?: boolean }) {
-  const listing = useListing(facturas);
-  return <EntityList listing={listing} recent={recent} />;
+  const collection = useCollection(facturas.collection);
+  return <EntityList entity={facturas} collection={collection} recent={recent} />;
 }
 
 function Ventas({ recent }: { recent?: boolean }) {

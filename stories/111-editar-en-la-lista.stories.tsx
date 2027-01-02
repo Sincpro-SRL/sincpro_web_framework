@@ -3,7 +3,6 @@ import {
   type EntityListProps,
   type FieldControl,
   RecordOpeningProvider,
-  useListing,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo, useState } from "react";
@@ -30,7 +29,7 @@ type Story = StoryObj;
 const COLUMNAS = ["number", "customer_id", "state", "due_date", "payment", "notes"] as const;
 
 function Facturas({ editable }: { editable: EntityListProps<Factura>["editable"] }) {
-  return <EntityList listing={useListing(facturas)} columns={COLUMNAS} editable={editable} />;
+  return <EntityList entity={facturas} columns={COLUMNAS} editable={editable} />;
 }
 
 function Ventas({

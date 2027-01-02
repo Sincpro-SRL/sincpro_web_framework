@@ -1,16 +1,15 @@
+import { type Operation, operation, type SummaryFields } from "@sincpro/client-framework";
 import {
+  type CollectionDefinition,
+  defineEntity,
   type Entity,
-  entity,
-  type EntityOperations,
-  type Operation,
-  operation,
-  type SummaryFields,
-} from "@sincpro/client-framework";
+  type RecordDefinition,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 
 /**
  * An entity of the stories' services in memory, declared by its REST routes: what a generated
- * client's `operations` would say of it, written short.
+ * entity would say of it, written short.
  *
  *     restEntity<Factura>("ventas:factura", {
  *       list: "/facturas",
@@ -19,15 +18,20 @@ import type { AnyRecord, Meta } from "@sincpro/criteria";
  *     })
  *
  * Context: an application never writes this — its entities come from the contract
- * (`sincpro-client generate`). The stories and tests run over tables in memory
- * (`memoryTransport`), with no contract behind them, so this builds the operations a contract
- * would publish for them — each with its REST binding, read by `restOperations` — and hands them
- * to `entity()` as a generated entity does. `{id}` in a path names the record (`targets`); a
- * Command's other key is said with `{ route, target }`.
+ * (`sincpro-client generate`), or say which use case of its own answers each thing. The stories and
+ * tests run over tables in memory (`memoryTransport`), with no contract behind them, so this builds
+ * the operations a contract would publish for them — each with its REST binding, read by
+ * `restOperations` — and hands them to `defineEntity` as a generated one does. `{id}` in a path names
+ * the record (`targets`); a command's other key is said with `{ route, target }`.
  */
 export type Route =
   | string
-  | { route: string; target?: string; /** Every entity it changes. */ changes?: string[] };
+  | {
+      route: string;
+      dryRunnable?: boolean;
+      target?: string;
+      /** Every entity it changes. */ changes?: string[];
+    };
 
 export type Routes<C extends string> = {
   /** `"/facturas"`: its search (`GET`). */
@@ -41,7 +45,7 @@ export type Routes<C extends string> = {
   /** A Command that creates one, the server naming its key (`POST /facturas`). */
   create?: string;
   preview?: string;
-  delete?: string;
+  delete?: Route;
   archive?: string;
   restore?: string;
   purge?: string;
@@ -54,9 +58,19 @@ export type Routes<C extends string> = {
   aggregate?: string;
 };
 
-export type RestOperations<C extends string> = EntityOperations & {
-  readonly commands: Readonly<Record<C | "create", Operation>>;
-};
+/** What the server answers of each one, with its operation. */
+type Published<Answered extends string> = { readonly [One in Answered]: Operation };
+type OfMany = Published<"search" | "export">;
+type OfOne = Published<
+  "get" | "save" | "create" | "preview" | "remove" | "archive" | "restore" | "history"
+>;
+
+/** An entity of a service in memory: listed and opened, its commands by their names. */
+export type RestEntity<T extends AnyRecord, C extends string = string> = Entity<
+  T,
+  CollectionDefinition<T> & OfMany,
+  RecordDefinition<T, Readonly<Record<C | "create", Operation>>> & OfOne
+>;
 
 const PLACEHOLDER = /\{([^}]+)\}/g;
 
@@ -86,12 +100,11 @@ function bound(written: string): { method: string; path: string } {
     : { method: first!.toUpperCase(), path: second };
 }
 
-/** `ventas:factura` → `Factura`; an `aggregate` (`auth.Tenant`) names it instead. */
-function modelOf(key: string, aggregate: string | undefined): string {
-  if (aggregate !== undefined) return aggregate.slice(aggregate.lastIndexOf(".") + 1);
+/** `ventas:orden_de_compra` → `OrdenDeCompra`. */
+function nameOf(key: string): string {
   const kind = key.slice(key.indexOf(":") + 1);
   return kind
-    .split(/[_-]/)
+    .split("_")
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join("");
 }
@@ -99,12 +112,12 @@ function modelOf(key: string, aggregate: string | undefined): string {
 export function restEntity<T extends AnyRecord, C extends string = string>(
   key: string,
   routes: Routes<C>,
-): Entity<T, RestOperations<C>> {
+): RestEntity<T, C> {
   const domain = key.slice(0, key.indexOf(":"));
   LISTED.set(routes.list, key);
-  const model = modelOf(key, routes.aggregate);
+  const model = nameOf(key);
   const of = (role: string, name: string, written: Route): Operation => {
-    const { route, target, changes } =
+    const { route, target, changes, dryRunnable } =
       typeof written === "string" ? { route: written } : { ...written };
     const rest = bound(route);
     const keys = [...rest.path.matchAll(PLACEHOLDER)].map((one) => one[1]!);
@@ -121,22 +134,14 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
       role,
       query: rest.method === "GET",
       entities: changes ?? [model],
+      ...(dryRunnable === undefined ? {} : { dryRunnable }),
       targets,
       ...(role === "export" ? { streamed: true } : {}),
       rest,
     });
   };
-  const roles = {
-    get: routes.one ?? `${routes.list}/{id}`,
-    edit: routes.edit,
-    preview: routes.preview,
-    delete: routes.delete,
-    archive: routes.archive,
-    restore: routes.restore,
-    purge: routes.purge,
-    events: routes.history,
-    export: routes.export,
-  };
+  const answering = (role: string, written: Route | undefined) =>
+    written === undefined ? undefined : of(role, `${role}${model}`, written);
   const commands = Object.fromEntries([
     ...Object.entries<Route>(routes.commands ?? ({} as Record<string, Route>)).map(
       ([name, written]) => [name, of("command", `Command${name}${model}`, written)],
@@ -145,32 +150,48 @@ export function restEntity<T extends AnyRecord, C extends string = string>(
       ? []
       : [["create", of("command", `CommandCreate${model}`, routes.create)]]),
   ]) as Record<C | "create", Operation>;
-  const declared = Object.fromEntries(
-    Object.entries(roles)
-      .filter((entry): entry is [string, string] => entry[1] !== undefined)
-      .map(([role, written]) => [role, of(role, `${role}${model}`, written)]),
-  );
-  return entity(key, {
-    model,
-    search: of("search", `Query${model}s`, routes.list),
-    ...declared,
-    commands,
-    ...(routes.drafts === undefined ? {} : { drafts: routes.drafts }),
-    ...(routes.summary === undefined ? {} : { summary: routes.summary }),
-    ...(routes.aggregate === undefined ? {} : { aggregate: routes.aggregate }),
-  }) as unknown as Entity<T, RestOperations<C>>;
+  const purge = answering("purge", routes.purge);
+  const made = defineEntity<T>({
+    name: model,
+    boundedContext: domain,
+    summary: routes.summary,
+    aggregate: routes.aggregate,
+    collection: {
+      search: of("search", `Query${model}s`, routes.list),
+      export: answering("export", routes.export),
+      commands: purge === undefined ? {} : { purge },
+    },
+    record: {
+      get: answering("get", routes.one ?? `${routes.list}/{id}`),
+      save: answering("edit", routes.edit),
+      create: routes.create === undefined ? undefined : commands.create,
+      preview: answering("preview", routes.preview),
+      remove: answering("delete", routes.delete),
+      archive: answering("archive", routes.archive),
+      restore: answering("restore", routes.restore),
+      history: answering("events", routes.history),
+      drafts: routes.drafts,
+      commands,
+    },
+  });
+  if (made.key !== key) throw new Error(`"${key}" is written "${made.key}"`);
+  return made as unknown as RestEntity<T, C>;
 }
 
 /** Every operation of some entities, by name — what the generator writes as `operations` —: what a
  *  bounded context lets its server answer (`AnsweredByServer.of`). */
-export function operacionesDe(...entidades: readonly Entity[]) {
+export function operacionesDe(...entidades: readonly Entity[]): Record<string, Operation> {
+  const isOperation = (one: unknown): one is Operation =>
+    typeof one === "object" && one !== null && "identity" in one && "role" in one;
   return Object.fromEntries(
     entidades
-      .flatMap(({ operations: { commands, ...propias } }) => [
-        ...Object.values(propias),
-        ...Object.values(commands ?? {}),
-      ])
-      .filter((una) => una !== undefined)
+      .flatMap(({ collection, record }) =>
+        [collection, record].flatMap((answering) => [
+          ...Object.values(answering ?? {}),
+          ...Object.values(answering?.commands ?? {}),
+        ]),
+      )
+      .filter(isOperation)
       .map((una) => [una.identity.replace(/\W+/g, "_"), una]),
   );
 }

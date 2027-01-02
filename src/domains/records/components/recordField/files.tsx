@@ -1,8 +1,9 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
+import { changeNamesOf } from "@sincpro/client-framework";
 import type { Editing, RecordReading } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
+import type { RecordDefinition } from "@sincpro/client-framework/records";
 import {
   attachmentOf,
   attachmentsOf,
@@ -25,7 +26,7 @@ import { memo } from "react";
  *  it. */
 export type SentApart = {
   isImage: boolean;
-  entity: Entity;
+  definition: RecordDefinition;
   recordId: string;
   /** What the record holds as saved. */
   stored: unknown;
@@ -43,16 +44,18 @@ export type SentApart = {
  * this form does.
  */
 function useStoredApart({
-  entity,
+  definition,
   recordId,
   refresh,
-}: Pick<SentApart, "entity" | "recordId" | "refresh">): () => void {
+}: Pick<SentApart, "definition" | "recordId" | "refresh">): () => void {
   const { changes } = useGlobalContext();
   return () => {
+    const entities = changeNamesOf(definition);
+    const keys = entities.map((name) => [name, [recordId]] as const);
     changes.announce({
-      operation: `${entity.key}.upload`,
-      entities: [entity.model],
-      keys: recordId === "" ? {} : { [entity.model]: [recordId] },
+      operation: `${definition.key}.upload`,
+      entities,
+      keys: recordId === "" ? {} : Object.fromEntries(keys),
     });
     refresh();
   };

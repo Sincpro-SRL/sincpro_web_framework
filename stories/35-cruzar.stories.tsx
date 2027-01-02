@@ -1,5 +1,5 @@
 import type { Criteria, Problem } from "@sincpro/criteria";
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -12,7 +12,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'La cara **pivote** cruza el conjunto por dos campos —estado por forma de pago— y en cada cruce dice cuántos y cuánto suman. Lo cuenta y lo suma **el servidor**, sobre todas las filas que coinciden: dos preguntas agrupadas (por los dos campos, y por las columnas solas para su total), ninguna fila traída, ningún total sumado en la pantalla. Sólo pregunta mientras es la cara que se mira. `EntityList pivot={{ rows: "state", columns: "payment" }}`; el pivote de web-ui (`folded`) lo dibuja.',
+          'La cara **pivote** cruza el conjunto —estado por forma de pago— y en cada cruce dice cuántos y cuánto suman. Lo cuenta y lo suma **el servidor**, sobre todas las filas que coinciden: dos preguntas agrupadas (por los dos campos, y por las columnas solas para su total), ninguna fila traída, ningún total sumado en la pantalla. Sólo pregunta mientras es la cara que se mira. `EntityList pivot={{ rows: "state", columns: "payment" }}`; el pivote de web-ui (`folded`) lo dibuja.',
       },
     },
   },
@@ -26,10 +26,11 @@ const observar = (_route: string, criteria: Criteria) => pedidos.push(criteria);
 
 export const EstadoPorFormaDePago: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 10 });
+    const collection = useCollection(facturas.collection, { pageSize: 10 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={["number", "state", "payment", "amount_total"]}
         pivot={{ rows: "state", columns: "payment" }}
       />
@@ -59,7 +60,7 @@ export const EstadoPorFormaDePago: Story = {
     await expect(JSON.stringify(porColumna!.grouping)).toContain(
       '"group_by":[{"field":"payment"}]',
     );
-    await expect(cruzado!.pagination).toEqual({ limit: 1 });
+    await expect(cruzado!.pagination).toEqual({ limit: 0 });
 
     // Its words, not the server's values: «Pagada» by «Efectivo».
     const pivote = await canvas.findByRole("table");
@@ -96,10 +97,11 @@ const SIN_CONTEO: Problem = {
 
 export const UnCruceRechazadoLoDiceYSeVuelveAPedir: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 10 });
+    const collection = useCollection(facturas.collection, { pageSize: 10 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         columns={["number", "state", "payment", "amount_total"]}
         pivot={{ rows: "state", columns: "payment" }}
       />

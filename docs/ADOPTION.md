@@ -8,14 +8,14 @@ written and where, and how a hand-written screen moves to what is generated. The
 
 ## What each piece provides
 
-| Piece                                                 | Provides                                                                                                                                                                                                                 |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| sincpro_framework (≥ 3.32)                            | The **client contract** of each bounded context: models, operations (what each one is for its entity, what it receives, what it answers, in which field its record goes) and how each port is reached                    |
-| `sincpro-client generate` (@sincpro/client-framework) | From that contract: `domain.ts` (the DTOs), `client.ts` (each operation as typed data, and `api`), `entities.ts` (one `entity()` per model that is listed: an index over its operations), `contract.json` (the snapshot) |
-| `sincpro-client scaffold` (@sincpro/client-framework) | Once, the bounded context's skeleton: its dependencies (the generated client), its `Feature` and `ApplicationService`, its services' index and `export const <alias>` — never overwritten                                |
-| @sincpro/web-framework                                | The state and the drawing: `useListing`, `useRecord`, `useCommand`, `EntityList`, `RecordField`…, over the client's operations, each model the contract's                                                                |
-| @sincpro/criteria (≥ 1.1)                             | The read grammar and the reading of definitions (a value a record holds, pointed at by `$ref`, needs 1.1)                                                                                                                |
-| The application                                       | How each record looks (`presented`), its views, what the contract does not say yet (the history)                                                                                                                         |
+| Piece                                                 | Provides                                                                                                                                                                                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| sincpro_framework (≥ 3.32)                            | The **client contract** of each bounded context: models, operations (what each one is for its entity, what it receives, what it answers, in which field its record goes) and how each port is reached                                                               |
+| `sincpro-client generate` (@sincpro/client-framework) | From that contract: `domain.ts` (the DTOs), `client.ts` (each operation as typed data, and `api`), `entities.ts` (one `defineEntity` per model somebody lists or opens: who answers each thing of it, an index over its operations), `contract.json` (the snapshot) |
+| `sincpro-client scaffold` (@sincpro/client-framework) | Once, the bounded context's skeleton: its dependencies (the generated client), its `Feature` and `ApplicationService`, its services' index and `export const <alias>` — never overwritten                                                                           |
+| @sincpro/web-framework                                | The state and the drawing: `useCollection`, `useRecord`, `useRecordCommand`, `CollectionList`, `EntityList`, `RecordField`…, over the client's operations, each model the contract's                                                                                |
+| @sincpro/criteria (≥ 1.1)                             | The read grammar and the reading of definitions (a value a record holds, pointed at by `$ref`, needs 1.1)                                                                                                                                                           |
+| The application                                       | How each record looks (`presented`), its views, what the contract does not say yet (the history)                                                                                                                                                                    |
 
 ## The flow, end to end
 
@@ -77,10 +77,10 @@ changes it.
 src/generated/<alias>/     what is generated — NEVER edited; outside prettier and eslint
   domain.ts                the DTOs: models, values, each operation's input and answer
   client.ts                operations (data), api, and clientOf(operations)
-  entities.ts              issues, projects, … and `entities` (all of them)
+  entities.ts              issueEntity, projectEntity, … and `entities` (all of them)
   contract.json            the snapshot: metasOf, versionsOf
 src/domains/<alias>/       yours
-  entities.ts              presented(generated.issues, { row, card, option }), what you add
+  entities.ts              presented(generated.issueEntity, { row, card, option }), what you add
   views/                   the screens
 ```
 
@@ -94,7 +94,7 @@ src/generated/
 | Generated (left alone)                                                                           | Written (in `src/domains/`)                                                                    |
 | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | The wire types: each model, value, DTO and answer                                                | A type with what the contract does not say yet: `type Issue = dto.Issue & { … }`               |
-| Each entity's routes (list, record, edit, preview) and its commands                              | How it looks: `presented(issues, { row, card, option })`                                       |
+| Each entity's routes (list, record, edit, preview) and its commands                              | How it looks: `presented(issueEntity, { row, card, option })`                                  |
 | In which field each command's record goes (`target`)                                             | A screen's views, tones, empty words                                                           |
 | The typed bodies and answers of each command, and what a caller sends of a model (`<Name>Input`) | —                                                                                              |
 | Each entity's `history`: the record's events (`DomainEvents`)                                    | —                                                                                              |
@@ -129,40 +129,34 @@ const operations = restOperations(transport);
 snapshot: someone changed the backend and nobody regenerated. It is never an error; the screen
 carries on with the contract's definition — regenerate.
 
-**Commands**, without type arguments — the name, the body and the answer are checked by the
+**Commands**, without type arguments — the command is the value, and its body and its answer are checked by the
 compiler:
 
 ```tsx
-const send = useCommand(issues, "sendIssue");
-const answer = await send.run(issue.id, { message }); // answer: ResponseSendIssue | undefined
+const issue = useRecord(issueEntity.record, id);
+const answer = await issue.commands.send.run({ message }); // answer: ResponseSendIssue | undefined
 
-<CommandButton
-  entity={issues}
-  id={issue.id}
-  command="sendIssue"
-  body={{ message }}
-  label="Enviar"
-/>;
+<CommandButton command={issue.commands.send} body={{ message }} label="Enviar" />;
 ```
 
-The record's id goes in `run(id, …)`; the command knows which field of the body it goes in
-(`issue_id`). The key is never written twice. Writing `useCommand<Issue, Answer>(…)` turns the
-check off: TypeScript does not infer part of a list.
+The record on screen knows its key, and the command which field of the body it goes in (`issue_id`): nobody
+writes it. Of a record that is not on screen, `useRecordCommand(record, record.commands.send).run(id, …)`.
 
-**Per-row actions**, with the commands of the list's entity:
+**Per-row actions**, with the commands of its record:
 
 ```tsx
-const listing = useListing(issues);
 <EntityList
-  listing={listing}
-  commands={[{ command: "stopIssue", label: "Detener", icon: Square }]}
-/>;
+  entity={issueEntity}
+  commands={[{ command: issueEntity.record.commands.stop, label: "Detener", icon: Square }]}
+/>
 ```
 
 **Lists under a record** (`/tenants/{tenant_id}/members`): the key goes in the params.
 
 ```tsx
-const members = useListing(memberships, { params: { tenant_id: tenant.id } });
+const members = useCollection(membershipEntity.collection, {
+  params: { tenant_id: tenant.id },
+});
 ```
 
 **A key that says whose it is** (`tenant_id: EntityID[Tenant]` in the backend) is a many2one
@@ -189,7 +183,7 @@ rewrote pieces that were already here. Each of these is one import:
 | The same screen creating, then becoming the created record                         | `EntityRecord` / `useRecordInWorkspace`: the reference is replaced by itself                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | «Save and new»: a pile of expenses, of products, one after another                 | `EntityRecord saveAndNew`; a function carries values from one to the next                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | «Are you sure?» before a destructive command                                       | `CommandButton destructive` / `ServiceButton`: the server's dry run is shown                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| «Delete» on a record, with the server's dry run                                    | nothing: the entity's `delete` route (role `delete`); `RecordLifecycle`, `useRecordLifecycle`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| «Delete» on a record, with the server's dry run                                    | nothing: the entity's `delete` route (role `delete`); `RecordLifecycle`, `record.remove`                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | A trash: put away, see it, bring back                                              | nothing on the record (`archive` / `restore` routes); `listView(trashOf(entity))` for the trash                                                                                                                                                                                                                                                                                                                                                                                                            |
 | A record this one points at, as a link that opens it                               | `RecordField` (read-only), `RelatedRecord`, `factsOf` — a key alone is named                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | «This member's payments (2)»                                                       | `useCount(payments, { selection })` + `api.open(payments.listRef(cut, name))`                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -232,7 +226,7 @@ What this package adds is how a SCREEN runs each — and a reading and an action
 
 | The call…                                                   | What it is                                         | From a screen                                                                                             |
 | ----------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| lists, opens, edits or runs a declared Command of an entity | the entity's operations                            | `useListing`, `useRecord`, `useCommand`, `CommandButton`, `EntityList`                                    |
+| lists, opens, edits or runs a declared command of an entity | its collection and its record                      | `useCollection`, `useRecord`, `useRecordCommand`, `CommandButton`, `EntityList`                           |
 | reads one operation — a panel, `GET /me`                    | a method of the client                             | `useServiceQuery(shopClient.product.read, { id })`: runs on mount, again on other values                  |
 | writes one operation                                        | a method of the client                             | `useServiceCommand(shopClient.product.publish)` / `ServiceButton`: when the person presses                |
 | decides, composes several calls, publishes an event         | a Command and its `Feature` / `ApplicationService` | `useServiceQuery(shopBoundedContext, new CommandX(…))`, `useServiceCommand(shopBoundedContext, CommandX)` |
@@ -268,16 +262,16 @@ What is not shipped yet: a memory server that speaks sincpro_framework's `Edit` 
 
 ## A public site with an application inside
 
-What works today: readings without the composer (`GlobalContext` + `useListing` /
+What works today: readings without the composer (`GlobalContext` + `useCollection` /
 `useRecord`; nothing below a view imports it, `make doctor`), operations without a
 token for anonymous reads, and modules that touch no `window` or `document` when imported, so an
 SSR framework can render them.
 
-Data read on the server and hydrated: a list's first page with `readListing` (handed to
-`useListing(list, { page })`), a use case's Response with `prefetchQueries` (hydrated by
+Data read on the server and hydrated: a list's first page with `readFirstPage` (handed to
+`useCollection(list, { page })`), a use case's Response with `prefetchQueries` (hydrated by
 `<HydrationBoundary state>` for `useServiceQuery(boundedContext, new CommandX(…))`), and a
-record with `readRecordOnServer(operations, entity, id, { meta })` (handed to
-`useRecord(entity, id, { initial })`, `useRecordScreen(…, { initial })` or `EntityRecord initial`,
+record with `readRecordOnServer(invoice, id, { operations })` (handed to
+`useRecord(invoice, id, { initial })`, `useRecordScreen(…, { initial })` or `EntityRecord initial`,
 typed by `RecordRead<T>`) — all from `@sincpro/client-framework/records`, which loads no screen. The
 page arrives with its data in its HTML and the browser asks nothing on mount; a read that fails
 on the server is one line on the process's log and leaves its part to the browser, never the
@@ -319,10 +313,10 @@ global, so a server rendering several languages at once needs a provider first (
    `src/domains/<alias>/generated/domain`. A related record's field is typed
    `EntityCollection<X>` — a page of it, `{items, count, cursor}`, as a read answers it —: read it
    with `relatedOf` (or @sincpro/client-framework's `collectionOf`), never as a whole list.
-3. Each hand-written `entity()` is replaced by the generated one, wrapped in `presented()` if it
+3. Each hand-written `defineEntity` is replaced by the generated one, wrapped in `presented()` if it
    had a look of its own. What the generated one lacks (`history`) is added with a spread.
-4. Commands change name: they come from the DTO (`CommandSendIssue` → `sendIssue`). They are
-   renamed in every `useCommand`, `CommandButton` and per-row action.
+4. Commands are named from the DTO, without what the entity already says (`CommandSendIssue` → `send`). They are
+   changed in every `useRecordCommand`, `CommandButton` and per-row action: the compiler says where.
 5. Bodies lose the record's key (`{ issue_id, message }` → `{ message }`): `run(id, …)` puts it.
 6. What was written with a hand-made `transport.send` (a route with two keys, `revokeShare`)
    becomes a command of the entity.
@@ -336,8 +330,8 @@ is its own, and a model without a list.
 
 The generator made them; the team can change them before the refactor:
 
-- **Methods and commands are named from the DTO** (`sendIssue`, `setProjectTenant`): long,
-  stable and easy to search for.
+- **Commands are named from the DTO, without what their entity already says** (`CommandSendIssue` is
+  `issueEntity.record.commands.send`; `CommandSetProjectTenant` is `setTenant` of a project): stable, and found by either name.
 - **Keys are `string`** in TypeScript, with a note of what they point to. A branded type
   (`IssueId`) would avoid mixing ids, at the cost of `"i1" as IssueId` in tests.
 - **What is generated lives in `src/domains/<alias>/generated/`** — a layer of its bounded
@@ -370,32 +364,6 @@ Nothing has to be written, and people will notice:
   keeps what was typed and does nothing in a conflict; `reload()` is the person's, and drops it.
 - **«?» opens the list of keys that work on the screen**, and Ctrl+/ (⌘/) while typing. An application
   that already answers «?» passes `shortcuts={false}` to `UserWorkspace`.
-
-## From 5 to 6
-
-It asks for web-ui 3; what changes in web-ui is in
-[its own guide](https://github.com/Sincpro-SRL/sincpro_web_ui/blob/main/docs/API.md). The compiler
-finds the first three; the last one goes on working as it is written:
-
-| Before                                                                             | Now                                                           | Why                                                                           |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `presented(entity, { stages: ["ordered", "packed", "shipped"] })`                  | `presented(entity, { exits: ["cancelled"] })`                 | a stage the backend added was missing from every screen, with nothing failing |
-| `<EntityPicker onChange={set} onClear={() => set(null)} />`, also `RelationPicker` | `<EntityPicker onChange={set} clearable />`                   | a form that listened to `onChange` kept the record the person had taken off   |
-| `useUpload().progress`, `useUploads().files[].progress`: 0 to 1                    | `percent`: 0 to 100                                           | every place that draws it takes 0 to 100, and each screen multiplied          |
-| `savedLook.columns`, all the ones on screen                                        | `savedLook.layout.hidden` and `.shown`, only what was changed | a view saved in June hid the column the list gained in July                   |
-
-What it does by itself:
-
-- **The views people saved keep opening as they left them.** One kept with every column is read as it
-  was, and written the new way the next time it is saved. A view saved with 6 and opened with 5 shows
-  the list's own columns: it matters only where both versions run at once.
-
-What the compiler does not say:
-
-- **A relation or a number that a control of the application's own draws (`as`)** hears `null` where it
-  heard `""`. `value !== ""` goes on compiling when the value is `unknown`, and is always true.
-- A list of stages had an ORDER of its own; without it the order is the model's. If they differed,
-  the backend's enum is the one to correct, or the place says `only`.
 
 ## Traps
 

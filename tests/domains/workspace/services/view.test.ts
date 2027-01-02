@@ -37,7 +37,7 @@ test("⌘K searches the scope the view declares, not the bare list", async () =>
   });
   await view.search?.("F-2026");
   assert.equal(asked.length, 1);
-  assert.equal(asked[0]?.identity, facturas.operations.search.identity);
+  assert.equal(asked[0]?.identity, facturas.collection.search.identity);
   assert.equal((asked[0]?.input as { company?: string }).company, "acme");
 });
 
@@ -45,7 +45,7 @@ test("a view with nobody of its own is searched by whoever answers its workspace
   const view = entityView(facturas, { name: "Facturas", meta: facturaMeta });
   await assert.rejects(
     async () => view.search?.("F-2026"),
-    /Nobody answers the search of "ventas:factura".*UserWorkspace/,
+    /Nobody answers ventas.QueryFacturas here: give GlobalContext its operations/,
   );
   // Two on one page, each over its server: one never searches the other's.
   const [bolivia, peru] = [asking(), asking()];
@@ -136,7 +136,7 @@ test("an entity's trash is its own list asking the archived records only, offeri
   assert.equal(trash.trash, true);
   assert.equal(trash.entity, facturas);
   assert.equal(trash.key, "ventas:factura-trash");
-  assert.deepEqual(trash.scope, { archived: "only" });
+  assert.deepEqual(trash.opening.criteria, { archived: "only" });
   assert.equal(trashOf(facturas, { title: "Anuladas" }).title, "Anuladas");
 });
 

@@ -1,18 +1,19 @@
 "use client";
 
-import type { Entity, ResourceRef } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useAdded } from "@sincpro/client-framework/react";
 import {
   type Addition,
+  type Entity,
   type ExtensionPoint,
   extensionPoint,
   holdsOn,
   type OfferedWhen,
   type Piece,
   type Placement,
+  type ResourceRef,
 } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Expression, type Meta, nameOf } from "@sincpro/criteria";
+import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import type { ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { useViewOf } from "@sincpro/web-framework/domains/views/services/view";
@@ -34,7 +35,7 @@ const VIEW_PARAM = "view";
 const OWN = "";
 
 /** What `defineView` is told of a view: how it is named, when it is offered and what it draws. */
-export type RecordViewSpec<T extends AnyRecord> = Placement & {
+export type RecordViewSpec<T extends object> = Placement & {
   /** Unique among the views of its entity, and by custom its bounded context's name first:
    *  `accounting.journal-entry`. It is what a link keeps. */
   id: string;
@@ -42,8 +43,8 @@ export type RecordViewSpec<T extends AnyRecord> = Placement & {
   title: string;
   icon?: LucideIcon;
   /** Offered only on the records that hold it — a hint, as an action's: a function of the record,
-   *  or an expression read with the model. */
-  when?: ((record: T) => boolean) | Expression<T>;
+   *  or a condition read with the model. */
+  when?: OfferedWhen<T>;
   /** What a record created in it starts with: the same form, in another context. */
   starting?: Readonly<Partial<T>>;
 } & (
@@ -103,14 +104,14 @@ const viewPoint = (entity: Pick<Entity, "key">): ExtensionPoint<ViewPiece> =>
  *     export const journalEntry = defineView(payments, {
  *       id: "accounting.journal-entry",
  *       title: "Journal entry",
- *       when: { field: "state", operator: "=", value: "posted" },
+ *       when: ["state", "=", "posted"],
  *       load: () => import("./journal_entry"),
  *     });
  *
  *     export const accounting: ApplicationModule = { name: "accounting", views: [journalEntry] };
  *     api.open(journalEntry.ref("P-0001"));
  *
- * Context: what a record IS — its key, its operations — and how it is looked at are two things. A
+ * Context: what a record IS — its key, who answers for it — and how it is looked at are two things. A
  * list already had both: `defineList` names a way of looking at N of them. A record had one screen,
  * so a receipt was another resource with the payment's id copied in it: found twice by ⌘K, and
  * its own to whoever drew the payment. Here the record is one, found once, and each view is a
@@ -119,7 +120,7 @@ const viewPoint = (entity: Pick<Entity, "key">): ExtensionPoint<ViewPiece> =>
  * It is what a module adds to an entity's place, as `recordPoint` is for a block: whoever owns the
  * record opens nothing and imports nobody, and a module that is not installed brings no view.
  */
-export function defineView<T extends AnyRecord>(
+export function defineView<T extends object>(
   entity: Entity<T>,
   spec: RecordViewSpec<T>,
 ): RecordView {
@@ -195,11 +196,11 @@ const ShownRecord = createContext<((shown: Shown | null) => void) | null>(null);
 /** Tells the view around which record its screen shows, once it is read (`useRecordInWorkspace`). */
 export function useTellShown(reading: RecordReading<AnyRecord>): void {
   const tell = useContext(ShownRecord);
-  const { entity, id, meta, locale } = reading;
+  const { definition, id, meta, locale } = reading;
   const record = reading.status === "ready" && !reading.isNew ? reading.record : null;
   useEffect(() => {
-    tell?.(record === null ? null : { key: entity.key, id, record, meta, locale });
-  }, [tell, entity, id, meta, locale, record]);
+    tell?.(record === null ? null : { key: definition.key, id, record, meta, locale });
+  }, [tell, definition, id, meta, locale, record]);
 }
 
 /** What a `<RecordInView>` takes: whose record it is, its own screen, and where it is drawn. */

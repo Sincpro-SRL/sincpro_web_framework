@@ -1,15 +1,11 @@
-import {
-  type Entity,
-  memoryTransport,
-  type ResourceRef,
-  restOperations,
-} from "@sincpro/client-framework";
+import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
 import {
   Action,
   EntityList,
   entityView,
+  type OpenedEntity,
   RecordScreen,
-  useListing,
+  useCollection,
   UserWorkspace,
   useScreenRecord,
 } from "@sincpro/web-framework";
@@ -47,15 +43,14 @@ type Story = StoryObj;
 /** The dues of the payment around it, wherever that payment is drawn. */
 function CuotasDelPago() {
   const { record: cobro } = useScreenRecord(cobros);
-  const criteria = useMemo(
-    () => ({ selection: { field: "cobro_id", operator: "=", value: cobro.id } }) as const,
-    [cobro.id],
-  );
-  const listing = useListing(mensualidades, { criteria });
+  const collection = useCollection(mensualidades.collection, {
+    criteria: ["cobro_id", "=", cobro.id],
+  });
   return (
     <FormSection title="Cuotas que cubre" columns={1}>
       <EntityList
-        listing={listing}
+        entity={mensualidades}
+        collection={collection}
         embedded
         search={false}
         columns={["mes", "estado", "monto"]}
@@ -66,7 +61,7 @@ function CuotasDelPago() {
             label="Quitar del pago"
             icon={Undo2}
             when={(cuota: Mensualidad) => cuota.estado === "EN_REVISION"}
-            command={mensualidades.operations.commands.quitar}
+            command={mensualidades.record.commands.quitar}
           />
         </EntityList.RowActions>
       </EntityList>
@@ -74,7 +69,7 @@ function CuotasDelPago() {
   );
 }
 
-function FichaDeCobranza({ entity }: { entity: Entity }) {
+function FichaDeCobranza({ entity }: { entity: OpenedEntity }) {
   return (
     <RecordScreen entity={entity}>
       <RecordScreen.Rail />
@@ -92,7 +87,7 @@ function FichaDeCobranza({ entity }: { entity: Entity }) {
               icon={CheckCheck}
               primary
               when={(cobro: Cobro) => cobro.estado === "EN_REVISION"}
-              command={cobros.operations.commands.aprobar}
+              command={cobros.record.commands.aprobar}
             />
           </RecordScreen.Actions>
           <RecordScreen.Fields names={["detalle", "total"]} />

@@ -2,14 +2,15 @@
 
 **The web side of how Sincpro builds business software.** It takes what
 [`sincpro_framework`](https://github.com/Sincpro-SRL/sincpro_framework) already resolves on the
-server — entities, criteria, commands, drafts, events — and puts it on screen with
+server — entities, criteria, commands, drafts, events — or what an application answers by itself — and puts it on screen with
 [`@sincpro/web-ui`](https://github.com/Sincpro-SRL/sincpro_web_ui), opened where
 [`@sincpro/web-composer`](https://github.com/Sincpro-SRL/sincpro_web_composer) says. What every
 client shares — the transport, the entities, the generated client, the application's use cases
 traced and reported — is
 [`@sincpro/client-framework`](https://github.com/Sincpro-SRL/sincpro_client_framework)'s; this
-package is the screens. An application declares its entities and names its fields; the rest
-follows. Every Sincpro framework speaks one
+package is the screens. They are built in [levels](docs/levels.md), each made of the one below: what draws data
+is handed **many** (`useCollection`) or **one** (`useRecord`) — rows written by hand, a file, a use case, a
+server — and what has a name (`defineEntity`) is drawn with nothing written. Every Sincpro framework speaks one
 [ubiquitous language](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/UBIQUITOUS_LANGUAGE.md):
 a bounded context, a Feature, the process, the context mean the same here, on the phone and on
 the server.
@@ -31,14 +32,15 @@ Requires React 19 or newer.
 foresaw — a reconciliation screen, a strange relation, a wizard over three entities. They must
 be able to build it here, without asking us and without fighting us. So:
 
-1. **Defaults, never cages.** Every piece comes in three levels, and any of them can be skipped:
+1. **Defaults, never cages.** Every piece is made of the public pieces below it, and any of them can be skipped:
 
-   | Level        | What you write                           | Example                                                            |
-   | ------------ | ---------------------------------------- | ------------------------------------------------------------------ |
-   | Declarative  | names of fields and entities             | `<EntityList listing={l} columns={["number", "state"]} />`         |
-   | Parts        | one region of the screen is yours        | `<EntityList listing={l}><EntityList.Bar /><MyMap /></EntityList>` |
-   | Hooks        | your own screen over our state           | `useListing` + web-ui's `List`                                     |
-   | Loose pieces | straight to criteria, the client, web-ui | `readPage(operations, invoices, criteria)`                         |
+   | You write                      | Example                                                                                  |
+   | ------------------------------ | ---------------------------------------------------------------------------------------- |
+   | nothing: it has a name         | `<EntityList entity={invoiceEntity} />`                                                  |
+   | the names of its fields        | `<CollectionList collection={invoices} columns={["number", "state"]} />`                 |
+   | one region of the screen       | `<CollectionList collection={invoices}><CollectionList.Bar /><MyMap /></CollectionList>` |
+   | your own screen over our state | `useCollection(…)` and web-ui's `List`, or your own components                           |
+   | no screen                      | `readCollection(invoices, criteria)`                                                     |
 
    Adding a piece obliges nothing else; removing it breaks nothing else.
 
@@ -65,15 +67,15 @@ be able to build it here, without asking us and without fighting us. So:
 
 ## The stack
 
-| Project                     | Brings                                                                                                                                                                                     |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sincpro_framework`         | Entities, criteria, reads (`Get`, `LiteralSearch`, `Search`, `Preview`), commands and dry runs, drafts, events, permissions, protocols (REST, JSON-RPC, gRPC, MCP)                         |
-| `@sincpro/criteria`         | The contract with the server: `Criteria`, `Meta`, `Page`, `Problem`                                                                                                                        |
-| `@sincpro/client-framework` | What every client shares — web, mobile, a server-side render, a script: the transport, `entity()`, the generated client, `Feature` and `ApplicationService` traced and reported by default |
-| `@sincpro/web-ui`           | What a screen looks like: `List`, `Record`, `SearchBar`, `Picker`, `Activity`                                                                                                              |
-| `@sincpro/web-composer`     | Where it opens and the context: page, peek, window, panels, shared selection, ⌘K, shortcuts                                                                                                |
-| **this package**            | The screens: state, lists, records, pickers and commands drawn with web-ui, opened with composer; optional browser telemetry and error reporting                                           |
-| Your application            | What an invoice is                                                                                                                                                                         |
+| Project                     | Brings                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sincpro_framework`         | Entities, criteria, reads (`Get`, `LiteralSearch`, `Search`, `Preview`), commands and dry runs, drafts, events, permissions, protocols (REST, JSON-RPC, gRPC, MCP)                                |
+| `@sincpro/criteria`         | The contract with the server: `Criteria`, `Meta`, `Page`, `Problem`                                                                                                                               |
+| `@sincpro/client-framework` | What every client shares — web, mobile, a server-side render, a script: many data and one, the transport, the generated client, `Feature` and `ApplicationService` traced and reported by default |
+| `@sincpro/web-ui`           | What a screen looks like: `List`, `Record`, `SearchBar`, `Picker`, `Activity`                                                                                                                     |
+| `@sincpro/web-composer`     | Where it opens and the context: page, peek, window, panels, shared selection, ⌘K, shortcuts                                                                                                       |
+| **this package**            | The screens: state, lists, records, pickers and commands drawn with web-ui, opened with composer; optional browser telemetry and error reporting                                                  |
+| Your application            | What an invoice is                                                                                                                                                                                |
 
 ## How it fits together
 
@@ -92,14 +94,14 @@ flowchart LR
   criteria["@sincpro/criteria<br/>Criteria · Meta · Page · Problem"]
   subgraph cf["@sincpro/client-framework · every platform"]
     direction TB
-    wire["Transport · restTransport · entity()<br/>client contract · model definitions"]
-    held["./records · ./react<br/>useRecord · useListing · useServiceQuery<br/>textOf · explain · defineAction"]
+    wire["Transport · restTransport<br/>client contract · model definitions"]
+    held["./records · ./react<br/>useCollection · useRecord · useServiceQuery<br/>defineEntity · textOf · explain"]
     services["BoundedContext · Feature · ApplicationService · EventHandler<br/>configureProcess · processContext · ContextStore<br/>a span, a report, a context per run"]
     generator["sincpro-client generate<br/>domain · client · entities"]
   end
   subgraph fw["@sincpro/web-framework · the web"]
     direction TB
-    web["web/<br/>EntityList · EntityRecord · RecordField<br/>EntityPicker · entityView · UserWorkspace"]
+    web["CollectionList · RecordForm · RecordPicker<br/>EntityList · RecordScreen<br/>entityView · UserWorkspace"]
     optional["./telemetry · ./errors<br/>optional: OpenTelemetry · GlitchTip"]
   end
   ui["@sincpro/web-ui · draws and tells<br/>List · Record · Picker · SearchBar"]
@@ -128,8 +130,10 @@ listed there by the question it answers, in its three levels.
 | If you are…                                        | Start here                                           |
 | -------------------------------------------------- | ---------------------------------------------------- |
 | Setting up an application                          | [Getting started](docs/getting-started.md)           |
-| Showing N records: search, filter, group, page     | [Lists](docs/lists.md)                               |
-| Showing and editing one record                     | [Records](docs/records.md)                           |
+| Starting from zero                                 | [One level at a time](docs/one-level-at-a-time.md)   |
+| Showing many data: search, filter, group, page     | [Many data, drawn](docs/collections.md)              |
+| Showing and editing one                            | [One datum, drawn](docs/records.md)                  |
+| Giving them a name                                 | [Entities](docs/entities.md)                         |
 | Writing how a value or a record reads              | [Values and records](docs/values-and-records.md)     |
 | Acting: a Command or a use case                    | [Commands](docs/commands.md)                         |
 | Keeping every screen current after a write         | [Queries and changes](docs/queries-and-changes.md)   |

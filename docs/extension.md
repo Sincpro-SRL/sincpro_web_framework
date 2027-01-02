@@ -43,7 +43,7 @@ the forgotten one shows late: a list with rows and no columns.
 
 ## How Sincpro does it, and why
 
-- **The place of a record is its entity's.** `recordPoint(members)` needs nothing from the members'
+- **The place of a record is its entity's.** `recordPoint(memberEntity)` needs nothing from the members'
   context but the entity: no screen opens it, and the framework's own record screen already draws it.
 - **What a place takes is its type.** `recordPoint` takes a `Block`, `Actions`, `Metrics` and `links`; a prop it
   does not know does not compile. The place is never looked up by a string.
@@ -70,7 +70,7 @@ flowchart LR
     record["member's record"]
   end
   root["UserWorkspace<br/>modules"]
-  dues -- "recordPoint(members).add" --> root
+  dues -- "recordPoint(memberEntity).add" --> root
   pay --> root
   billing -- imports --> entity
   members --> root
@@ -85,7 +85,7 @@ piece that broke would take only its place:
 ```tsx runnable
 import assert from "node:assert/strict";
 
-import { defineMeta, entity, field, operation } from "@sincpro/client-framework";
+import { defineEntity, defineMeta, field } from "@sincpro/client-framework";
 import {
   AdditionsProvider,
   type ApplicationModule,
@@ -99,21 +99,14 @@ import type { ComponentType } from "react";
 import { renderToString } from "react-dom/server";
 
 type Member = { id: string; name: string };
-const search = operation<{ criteria?: unknown }, { items: Member[] }>({
-  identity: "members.list_member",
-  role: "search",
-  query: true,
-  entities: ["Member"],
-  targets: {},
-});
-const members = entity("members:member", { model: "Member", search });
+const memberEntity = defineEntity<Member>({ name: "Member", boundedContext: "members" });
 
 // The portal opens a place of its own, and says what it takes.
 const home = extensionPoint<{ View: ComponentType }>("portal.home");
 
 // Billing knows members and the portal's home. Neither knows billing.
 function Dues() {
-  const { record } = useScreenRecord(members);
+  const { record } = useScreenRecord(memberEntity);
   return <p>What {record.name} owes</p>;
 }
 const billing: ApplicationModule = {
@@ -127,7 +120,7 @@ const billing: ApplicationModule = {
     }),
   },
   additions: [
-    recordPoint(members).add({ id: "billing.dues", Block: Dues }),
+    recordPoint(memberEntity).add({ id: "billing.dues", Block: Dues }),
     home.add({ id: "billing.balance", View: () => <li>Your balance is up to date</li> }),
   ],
 };
@@ -165,7 +158,7 @@ assert.ok(html.indexOf("Your next course") < html.indexOf("Your balance is up to
 ### `recordPoint(entity)`: a record's screen
 
 ```tsx
-recordPoint(members).add({
+recordPoint(memberEntity).add({
   id: "billing.dues", // unique in the place; its bounded context's name first
   after: "accounts.account", // optional: beside which one
   Block: Dues,
@@ -185,7 +178,7 @@ recordPoint(members).add({
 A screen written by parts says where the blocks go, as it does with every part:
 
 ```tsx
-<RecordScreen entity={members}>
+<RecordScreen entity={memberEntity}>
   <RecordScreen.Rail />
   <RecordScreen.Paper>
     <RecordScreen.Fields />
@@ -208,19 +201,19 @@ the form of the cash register. Each is a view of it, and any module brings one:
 
 ```tsx
 // accounting: it knows payments; payments does not know accounting
-export const journalEntry = defineView(payments, {
+export const journalEntry = defineView(paymentEntity, {
   id: "accounting.journal-entry",
   title: "Journal entry",
-  when: { field: "state", operator: "=", value: "posted" }, // offered only on the posted ones
+  when: ["state", "=", "posted"], // offered only on the posted ones
   load: () => import("./journal_entry"), // or `record: JournalEntry`
 });
 
 // payments: the same form, in the context of the cash register
-export const atTheRegister = defineView(payments, {
+export const atTheRegister = defineView(paymentEntity, {
   id: "payments.register",
   title: "Cash register",
   starting: { method: "cash" }, // what one created here starts with
-  record: () => <RecordScreen entity={payments} fields={["amount", "customer_id"]} />,
+  record: () => <RecordScreen entity={paymentEntity} fields={["amount", "customer_id"]} />,
 });
 
 export const accounting: ApplicationModule = {
@@ -235,7 +228,7 @@ export const accounting: ApplicationModule = {
   One is changed in place, and what was typed and not stored is asked about first.
 - **What is drawn is the same record**: `RecordScreen`, `useRecord` or a drawing of one's own, with its
   draft, its conflict and its use cases.
-- **A list opens its records in the one it is for**: `defineList(payments, { …, opens: journalEntry })`.
+- **A list opens its records in the one it is for**: `defineList(paymentEntity, { …, opens: journalEntry })`.
 - **A module that is not installed brings no view**, and a link to one shows the record.
 
 | Of a view                      | What it is                                                                         |
@@ -249,7 +242,7 @@ export const accounting: ApplicationModule = {
 | `useRecordViews(entity)`       | The views there are, for a drawing of one's own                                    |
 
 A view of nothing — a calculator, a till, a board — is a [`screenView`](workspace.md), and a way of
-looking at many records is a [named list](lists.md). Story 138.
+looking at many records is a [named list](collections.md). Story 138.
 
 <a id="an-action-written-once"></a>
 
@@ -260,16 +253,16 @@ there disagreed on when it is offered. The module that knows it writes it once, 
 
 ```tsx
 // accounting: it knows invoices; invoices does not know accounting
-export const post = defineAction(invoices, {
+export const post = defineAction(invoiceEntity, {
   id: "accounting.post",
   label: "Post",
   command: accountingClient.invoice.post,
-  when: { field: "state", operator: "=", value: "draft" }, // offered only on the drafts
+  when: ["state", "=", "draft"], // offered only on the drafts
   primary: true,
   look: { icon: BookCheck },
 });
 
-export const voidInvoice = defineAction(invoices, {
+export const voidInvoice = defineAction(invoiceEntity, {
   id: "accounting.void",
   label: "Void…",
   command: accountingClient.invoice.void,
@@ -287,13 +280,29 @@ export const accounting: ApplicationModule = {
 };
 ```
 
-| Where it is offered            | How                                                                              |
-| ------------------------------ | -------------------------------------------------------------------------------- |
-| The record's screen            | In the dock, after the screen's own; a destructive one, in «More»                |
-| The rows of its entity's lists | As an icon, when it has one; not in the trash, nor in a list opened to choose    |
-| ⌘K, over the record on screen  | With everything else the dock offers; it runs in the screen, with its window     |
-| A block about it (`Aggregate`) | With that record's steps, saying whose it is                                     |
-| A list or cards of one's own   | `<PublishedActions entity={invoices} />`, written in [`useActions`](PATTERNS.md) |
+One that does something of the application's own — nothing a server publishes — executes its use case, in the same
+place. What it would do is said by `rehearsal`, in words or by a use case that answers them, and one that is
+`destructive` has it:
+
+```tsx
+export const forgive = defineAction(dueEntity, {
+  id: "payments.forgive",
+  label: "Forgive",
+  command: (due, { reason }, call) =>
+    paymentsBoundedContext.execute(new CommandForgiveDue(due.id, String(reason)), call),
+  rehearsal: (due) => ({ text: `${due.concept} is no longer owed`, data: {} }),
+  destructive: true,
+  look: { icon: HandCoins, ask: [{ name: "reason", label: "Reason", required: true }] },
+});
+```
+
+| Where it is offered            | How                                                                               |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| The record's screen            | In the dock, after the screen's own; a destructive one, in «More»                 |
+| The rows of its entity's lists | As an icon, when it has one; not in the trash, nor in a list opened to choose     |
+| ⌘K, over the record on screen  | With everything else the dock offers; it runs in the screen, with its window      |
+| A block about it (`Aggregate`) | With that record's steps, saying whose it is                                      |
+| A list or cards of one's own   | `<PublishedActions on={invoiceEntity} />`, written in [`useActions`](PATTERNS.md) |
 
 - **It is the client's** (`@sincpro/client-framework/records`): when it is offered, its words and what is
   sent are the same on a phone. `look` is what the web draws it with.
@@ -306,9 +315,11 @@ export const accounting: ApplicationModule = {
 | ------------------ | -------------------------------------------------------------------------- |
 | `id`, `label`      | Its name, its module's first; its words, or a function of the record       |
 | `command`, `body`  | A method of the client or an operation of the entity; what it is sent with |
+| `boundedContext`   | Who executes `command` when it makes a Command of the application's own    |
+| `rehearsal`        | What such a one would do: in words, or a Command that answers them         |
 | `when`, `disabled` | On which records it is offered; when it is offered and not to be pressed   |
 | `primary`          | THE action of the record; the screen's own goes first                      |
-| `destructive`      | Its dry run is asked first (`DryRunnable`, on the server)                  |
+| `destructive`      | What it would do is asked first: the server's dry run, or its `rehearsal`  |
 | `look`             | `icon`, `shortcut`, `tucked` (in «More»), `ask`, `dialog`, `onRows`        |
 
 On a page of the application's own routes there is no workspace to give them:
@@ -333,15 +344,15 @@ its entities.
 // domains/billing/entrypoints/admin/index.ts
 export const billingScreens = (operations: OperationTransport): ApplicationModule => ({
   name: "billing",
-  entities: [invoices, payments],
-  metas: metasOf(contract),
+  entities: [invoiceEntity, paymentEntity],
+  metas: metasOf(contract, "billing"),
   events: eventMetasOf(contract),
   views: [
-    entityView(invoices, { name: "Invoices" }),
-    entityView(payments, { name: "Payments" }),
+    entityView(invoiceEntity, { name: "Invoices" }),
+    entityView(paymentEntity, { name: "Payments" }),
     atTheRegister,
   ],
-  additions: [recordPoint(members).add({ id: "billing.dues", Block: Dues })],
+  additions: [recordPoint(memberEntity).add({ id: "billing.dues", Block: Dues })],
 });
 
 // the application
@@ -373,7 +384,7 @@ Story 130.
 ## What it does not do
 
 - It adds to records and to the places an application opens. A list's columns are still the list's
-  own (`EntityList.Column`).
+  own (`CollectionList.Column`).
 - It does not change what the owner wrote: a piece is added, never put in the place of another.
 - It does not load code from somewhere else: a bounded context is a value of the same build.
 - «Try again» draws the piece again; it does not ask for its code again. A `lazy` whose code could not

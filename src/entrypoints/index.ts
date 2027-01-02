@@ -15,8 +15,6 @@ export * from "@sincpro/web-framework/entrypoints/records";
 export * from "@sincpro/web-framework/entrypoints/views";
 export * from "@sincpro/web-framework/entrypoints/workspace";
 // The web's module says what its views are, and its actions what the web draws them with.
-export {
-  defineAction,
-  type RecordAction,
-} from "@sincpro/web-framework/domains/actions/entrypoints";
+export type { RecordAction } from "@sincpro/web-framework/domains/actions/entrypoints";
+export { defineAction } from "@sincpro/web-framework/domains/entities/entrypoints";
 export type { ApplicationModule } from "@sincpro/web-framework/domains/workspace/entrypoints";

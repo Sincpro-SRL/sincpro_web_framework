@@ -1,4 +1,4 @@
-import type { Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework/records";
 import { useViewOrNull, type ViewProps, type WorkspaceApi } from "@sincpro/web-composer";
 import { usePageView } from "@sincpro/web-framework/domains/views/adapters/page";
 import { useCallback } from "react";
@@ -26,7 +26,7 @@ export function useViewAround(): {
  */
 export function useViewOf(
   piece: string,
-  entity: Pick<Entity, "key" | "domain" | "kind">,
+  entity: Pick<Entity, "key" | "boundedContext" | "kind">,
   api: ViewProps["api"] | undefined,
   resource?: ViewProps["resource"],
 ): ViewProps {
@@ -41,7 +41,7 @@ export function useViewOf(
     );
   // A page's path says what it shows: another entity's record drawn there is given its own.
   const isOfPage = resource === undefined && view === null;
-  if (isOfPage && (shown.domain !== entity.domain || shown.kind !== entity.kind))
+  if (isOfPage && (shown.domain !== entity.boundedContext || shown.kind !== entity.kind))
     throw new Error(
       `${piece} of "${entity.key}" is drawn on the page of "${shown.domain}:${shown.kind}": give it its resource (entity.ref(id))`,
     );

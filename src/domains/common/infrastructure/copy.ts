@@ -48,18 +48,16 @@ export type FrameworkCopy = ClientCopy & {
     dropped: (fields: readonly string[]) => string;
     /** A row put in its place by hand was dropped among another group's: nothing was written. */
     reorderElsewhere: string;
-    /** A group whose record the caller may not read: it is counted, and it has no name. */
-    noAccess: string;
     /** «12 groups · 187 records»: what the grouping split. */
     groups: (groups: number, records: number) => string;
     /** The foot adds up the rows in hand, and they are not the whole set. */
     pageTotals: string;
+    /** In a pivot, what a group that holds others comes to: «Oruro · Total», before its products. */
+    subtotal: string;
   };
   record: {
     /** A draft this caller kept is back on screen. */
     restored: string;
-    /** Someone saved it after it was read: nothing was overwritten. */
-    conflict: string;
     reload: string;
     keep: string;
     loading: string;
@@ -105,8 +103,6 @@ export type FrameworkCopy = ClientCopy & {
     discardAggregate: string;
     /** Several records saved together: which ones a save stores, by their names. */
     savesTogether: (names: readonly string[]) => string;
-    /** What a save left undone, and the ones stored before it. */
-    refusedTogether: (refused: readonly string[], saved: readonly string[]) => string;
   };
   picker: {
     /** The button beside a many2one that opens the chooser over the whole set. */
@@ -305,16 +301,14 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     dropped: (fields) =>
       `The server ignored a condition on ${fields.join(", ")}: the list shows more than asked.`,
     reorderElsewhere: "A row only moves among the rows of its own group.",
-    noAccess: "No access",
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "group" : "groups"} · ${records} ${records === 1 ? "record" : "records"}`,
     pageTotals: "Totals of this page",
+    subtotal: "Total",
   },
   record: {
     ...ENGLISH_CLIENT_COPY.record,
     restored: "A draft you kept is back. Save it or discard it.",
-    conflict:
-      "Someone saved this record after you opened it. Nothing was overwritten: read it again.",
     reload: "Read it again",
     keep: "Keep draft",
     loading: "Loading the record",
@@ -343,8 +337,6 @@ export const ENGLISH_FRAMEWORK_COPY: FrameworkCopy = {
     saveAggregate: "Save",
     discardAggregate: "Discard",
     savesTogether: (names) => `Saves ${names.join(", ")}.`,
-    refusedTogether: (refused, saved) =>
-      `${saved.length === 0 ? "" : `Saved: ${saved.join(", ")}. `}Not saved: ${refused.join(", ")}.`,
   },
   picker: {
     browse: "Search all",
@@ -442,16 +434,14 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     dropped: (fields) =>
       `El servidor ignoró una condición sobre ${fields.join(", ")}: la lista muestra más de lo pedido.`,
     reorderElsewhere: "Una fila solo se mueve entre las de su mismo grupo.",
-    noAccess: "Sin acceso",
     groups: (groups, records) =>
       `${groups} ${groups === 1 ? "grupo" : "grupos"} · ${records} ${records === 1 ? "registro" : "registros"}`,
     pageTotals: "Totales de esta página",
+    subtotal: "Total",
   },
   record: {
     ...SPANISH_CLIENT_COPY.record,
     restored: "Volvió un borrador que guardaste. Guardalo o descartalo.",
-    conflict:
-      "Alguien guardó este registro después de que lo abriste. No se pisó nada: volvé a leerlo.",
     reload: "Volver a leer",
     keep: "Guardar borrador",
     loading: "Cargando el registro",
@@ -481,8 +471,6 @@ export const SPANISH_FRAMEWORK_COPY: FrameworkCopy = {
     saveAggregate: "Guardar",
     discardAggregate: "Descartar",
     savesTogether: (names) => `Se guarda ${names.join(", ")}.`,
-    refusedTogether: (refused, saved) =>
-      `${saved.length === 0 ? "" : `Se guardó: ${saved.join(", ")}. `}No se guardó: ${refused.join(", ")}.`,
   },
   picker: {
     browse: "Buscar en todos",
@@ -625,9 +613,8 @@ export const SPANISH_FRAMEWORK_COPY_TU: FrameworkCopy = {
   },
   record: {
     ...SPANISH_FRAMEWORK_COPY.record,
+    ...SPANISH_CLIENT_COPY_TU.record,
     restored: "Volvió un borrador que guardaste. Guárdalo o descártalo.",
-    conflict:
-      "Alguien guardó este registro después de que lo abriste. No se pisó nada: vuelve a leerlo.",
   },
   batch: {
     ...SPANISH_FRAMEWORK_COPY.batch,

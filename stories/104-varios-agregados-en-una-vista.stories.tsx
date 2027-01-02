@@ -1,16 +1,12 @@
-import {
-  type Entity,
-  memoryTransport,
-  type ResourceRef,
-  restOperations,
-} from "@sincpro/client-framework";
+import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import { useView } from "@sincpro/web-composer";
 import {
   Action,
   entityView,
   ListScreen,
+  type OpenedEntity,
   RecordScreen,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import { ViewStyleProvider } from "@sincpro/web-ui";
@@ -55,7 +51,7 @@ function AccionesDelSocio() {
         label="Observar…"
         icon={ShieldAlert}
         when={(socio: Socio) => socio.situacion === "ACTIVO"}
-        command={socios.operations.commands.observar}
+        command={socios.record.commands.observar}
         ask={[{ name: "motivo", label: "Qué tiene que regularizar", required: true }]}
       />
       <Action
@@ -64,7 +60,7 @@ function AccionesDelSocio() {
         icon={ShieldCheck}
         primary
         when={(socio: Socio) => socio.situacion === "OBSERVADO"}
-        command={socios.operations.commands.levantar}
+        command={socios.record.commands.levantar}
       />
     </>
   );
@@ -78,14 +74,14 @@ function AccionesDeLaCuenta() {
         label="Desactivar"
         icon={UserX}
         when={(cuenta: Cuenta) => cuenta.estado === "HABILITADA"}
-        command={cuentas.operations.commands.desactivar}
+        command={cuentas.record.commands.desactivar}
       />
       <Action
         id="reactivar"
         label="Reactivar"
         icon={UserCheck}
         when={(cuenta: Cuenta) => cuenta.estado === "DESACTIVADA"}
-        command={cuentas.operations.commands.reactivar}
+        command={cuentas.record.commands.reactivar}
       />
     </>
   );
@@ -99,13 +95,13 @@ function RestablecerContrasena() {
       label="Restablecer contraseña"
       icon={KeyRound}
       when={(cuenta: Cuenta) => cuenta.clave === "PROPIA"}
-      command={cuentas.operations.commands.restablecer}
+      command={cuentas.record.commands.restablecer}
     />
   );
 }
 
 /** One template, two ways in: the member's record and the account's are this same tree. */
-function FichaDePersona({ entity }: { entity: Entity }) {
+function FichaDePersona({ entity }: { entity: OpenedEntity<AnyRecord> }) {
   return (
     <RecordScreen
       entity={entity}
@@ -114,7 +110,7 @@ function FichaDePersona({ entity }: { entity: Entity }) {
           icon: Receipt,
           label: "Pagos",
           list: cobros,
-          where: { field: "socio_id", operator: "=", value: String(persona.id) },
+          where: ["socio_id", "=", String(persona.id)],
           title: "Pagos",
         },
       ]}
@@ -161,7 +157,7 @@ function ListaDePersonas() {
   const { api } = useView();
   return (
     <ListScreen
-      listing={useListing(personas)}
+      entity={personas}
       onOpen={(persona: Persona) =>
         api.open(
           persona.situacion === null ? cuentas.ref(persona.id) : socios.ref(persona.id),
@@ -344,9 +340,7 @@ export const UnaCuentaSinSocio: Story = {
 };
 
 export const UnaSolaLista: Story = {
-  render: () => (
-    <App start={personas.listRef({ field: "cuenta", operator: "=", value: "DESACTIVADA" })} />
-  ),
+  render: () => <App start={personas.listRef(["cuenta", "=", "DESACTIVADA"])} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // Filtered by the account, read by the member.

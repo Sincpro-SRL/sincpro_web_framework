@@ -1,10 +1,10 @@
 "use client";
 
-import type { Entity, ResourceRef } from "@sincpro/client-framework";
-import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
+import { type RecordReading, useStored } from "@sincpro/client-framework/react";
 import {
   errorAt,
   fieldAliasesOf,
+  type FieldName,
   isPlaceOf,
   placeLabelsOf,
 } from "@sincpro/client-framework/records";
@@ -34,14 +34,14 @@ import {
 } from "react";
 
 /** What a step of a wizard takes: who it is, what it is called, and the fields it asks for. */
-export type WizardStepProps = {
+export type WizardStepProps<T extends object = AnyRecord> = {
   /** Who the step is: what `step` and `onStepChange` speak. */
   id: string;
   title: string;
   /** One sentence under the title: what this step asks for. */
   description?: string;
   /** The record's fields this step writes, drawn as the record draws them, in this order. */
-  fields?: readonly string[];
+  fields?: readonly FieldName<T>[];
   /** What the forward button says from this step: on the last, what finishing does. */
   nextLabel?: string;
   /** What the step adds under its fields: a summary, a block of the application's. */
@@ -58,7 +58,7 @@ type WizardState = {
 const Held = createContext<RecordReading<AnyRecord> | null>(null);
 
 /** The record the wizard around is filling — for a part of the application's inside a step. */
-export function useWizardRecord<T extends AnyRecord = AnyRecord>(): RecordReading<T> {
+export function useWizardRecord<T extends object = AnyRecord>(): RecordReading<T> {
   const reading = useContext(Held);
   if (reading === null) throw new Error("useWizardRecord is read inside a Wizard.");
   return reading as RecordReading<T>;
@@ -99,17 +99,15 @@ const Step: Part<WizardStepProps, WizardState> = part(
  * What a `<Wizard>` takes: the entity, the record it fills in, its steps, and what is done at
  * the end.
  */
-export type WizardProps<T extends AnyRecord> = {
-  /** Whose record it fills. */
-  entity: Entity<T>;
-  /** The record it fills: `entity.newRef()` to create one, its id or reference to go on one. */
-  resource: string | ResourceRef;
+export type WizardProps<T extends object> = {
+  /** The record it fills, a new one or one that is there: `useRecord(…)`. */
+  record: RecordReading<T>;
   /** The step on screen, when the screen holds it (a window's `params`). */
   step?: string;
   /** Another step is on screen, by its id: for the screen that holds it. */
   onStepChange?: (id: string) => void;
-  /** Saved: the record as the server answered it. */
-  onDone?: (record: unknown) => void;
+  /** Stored: the record as it was left. */
+  onDone?: (record: T) => void;
   /** Leave without finishing. Without it there is no «Cancel» — the window has its own way out. */
   onCancel?: () => void;
   /** `Wizard.Step`s, in order. */
@@ -126,36 +124,35 @@ function stepsIn(children: ReactNode): WizardStepProps[] {
 /**
  * A wizard: ONE record filled in steps. Each step names its fields; «Next» stays off while one of
  * them lacks something — the reason beside it, in the model's words —; the last step names what
- * finishing does, and finishing saves the record. What the server refuses then takes the person
+ * finishing does, and finishing saves the record. What is refused then takes the person
  * back to the step that holds the field, its message on it; what no step asks — a rule about the
  * whole record, the server down — is said over the step they are on.
  *
- *     <Wizard entity={invoices} resource={invoices.newRef()} onDone={(invoice) => …}>
+ *     <Wizard record={useRecord(invoice, { new: {} })} onDone={(stored) => …}>
  *       <Wizard.Step id="customer" title="Cliente" fields={["customer_id", "invoice_date"]} />
  *       <Wizard.Step id="payment" title="Cobro" fields={["payment"]} nextLabel="Registrar factura">
  *         <Summary />
  *       </Wizard.Step>
  *     </Wizard>
  *
- * Context: a flow over one entity is that entity's record, not a state of its own — the draft,
- * the preview, the rules and the refusals are `useRecord`'s, and what may move on is what the
- * backend publishes (a required field, a field's error), never a rule written here. web-ui's
+ * Context: a flow over one record is that record, not a state of its own — the draft,
+ * the preview, the rules and the refusals are `useRecord`'s, and what may move on is what its
+ * structure says (a required field, a field's error), never a rule written here. web-ui's
  * `StepFlow` draws the strip, the buttons and the blocked reason; its `Step` is a slot, so a
  * `Wizard.Step` is a MARK the root resolves (`resolveParts`), never a component that draws one.
  * The step on screen can be the screen's (`step` / `onStepChange`: a window's `params`, so a
  * reload lands on it). Inside a step, a part of the application's reads the record with
  * `useWizardRecord()`.
  */
-export function Wizard<T extends AnyRecord>({
-  entity,
-  resource,
+export function Wizard<T extends object>({
+  record: reading,
   step,
   onStepChange,
   onDone,
   onCancel,
   children,
 }: WizardProps<T>) {
-  const reading = useRecord(entity, resource);
+  const store = useStored(reading, onDone);
   const { edit, meta, locale } = reading;
   const [own, setOwn] = useState<string | undefined>(undefined);
   const go = (id: string) => {
@@ -164,8 +161,6 @@ export function Wizard<T extends AnyRecord>({
   };
   // Finishing is a save; what it ends in arrives in the renders after it.
   const finishing = useRef(false);
-  const [finished, setFinished] = useState(false);
-  const reported = useRef(false);
   const steps = stepsIn(children);
 
   // Refused: back to the first step that holds a field the server named — by its other name
@@ -180,18 +175,6 @@ export function Wizard<T extends AnyRecord>({
     // Only a new refusal moves the flow; the steps are read as written now.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [failing]);
-
-  // Saved: the record the hook became, or what a create answered without an identity.
-  useEffect(() => {
-    if (!finished || reported.current) return;
-    if (!reading.isNew && reading.status === "ready") {
-      reported.current = true;
-      onDone?.(reading.record);
-    } else if (reading.isNew && edit.created !== null) {
-      reported.current = true;
-      onDone?.(edit.created);
-    }
-  }, [finished, reading.isNew, reading.status, reading.record, edit.created, onDone]);
 
   const copy = frameworkCopy().record;
   if (reading.status === "failed")
@@ -211,15 +194,13 @@ export function Wizard<T extends AnyRecord>({
   };
   const finish = async () => {
     finishing.current = true;
-    if (await edit.save()) {
-      finishing.current = false;
-      setFinished(true);
-    }
+    if (await store()) finishing.current = false;
   };
   const current = step ?? own;
+  const held = reading as RecordReading<AnyRecord>;
 
   return (
-    <Held.Provider value={reading}>
+    <Held.Provider value={held}>
       <StepFlow
         current={current}
         onCurrentChange={go}
@@ -227,10 +208,12 @@ export function Wizard<T extends AnyRecord>({
         onCancel={onCancel}
         busy={edit.saving}
       >
-        {resolveParts<WizardState>(children, { reading, asked, blockedOf })}
+        {resolveParts<WizardState>(children, { reading: held, asked, blockedOf })}
       </StepFlow>
     </Held.Provider>
   );
 }
 
-Wizard.Step = Step;
+/** Told whose its fields are, one that record does not have does not compile:
+ *  `<Wizard.Step<Invoice> id="customer" title="Customer" fields={["customer_id"]} />`. */
+Wizard.Step = Step as <T extends object = AnyRecord>(props: WizardStepProps<T>) => ReactNode;

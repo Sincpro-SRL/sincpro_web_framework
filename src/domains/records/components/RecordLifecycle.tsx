@@ -1,8 +1,7 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { useRecordLifecycle } from "@sincpro/client-framework/react";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { BoundCommand, RecordReading } from "@sincpro/client-framework/react";
+import type { RecordMove } from "@sincpro/client-framework/records";
 import { actionsOf } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   type ButtonAction,
@@ -13,20 +12,20 @@ import { Button, type DockAction } from "@sincpro/web-ui";
 import { Archive, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** What the record's lifecycle did: after `delete` and `archive` it is out of every reading. */
-export type LifecycleDone = "delete" | "archive" | "restore";
+/** What was done with the record: after `remove` and `archive` it is out of every reading. */
+export type LifecycleDone = RecordMove;
 
-/** In place of an action the entity does not declare: never offered, never started. */
-const NOT_DECLARED: ButtonAction<null> = {
-  run: async () => undefined,
-  busy: false,
-  error: null,
-  rehearsal: null,
-  reset: () => {},
-};
+/** What moves the record, as a button starts it: one that is not there is never offered. */
+const startedBy = (move: BoundCommand<null, never> | undefined): ButtonAction<null> => ({
+  busy: move?.busy ?? false,
+  error: move?.error ?? null,
+  rehearsal: move?.rehearsal ?? null,
+  run: async () => move?.run(),
+  reset: () => move?.reset(),
+});
 
 /** What a `<RecordLifecycle>` takes: the record, and what is done once it changed. */
-export type RecordLifecycleProps<T extends AnyRecord> = {
+export type RecordLifecycleProps<T extends object> = {
   /** The record on screen, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** Which of them was done: the screen leaves a record that is gone. */
@@ -35,21 +34,20 @@ export type RecordLifecycleProps<T extends AnyRecord> = {
 
 /**
  * The record's own lifecycle as buttons — «Mover a la papelera» / «Restaurar» and «Eliminar»,
- * each when its entity declares sincpro_framework's `Archive`, `Restore`, `Delete` — a deletion
- * asking the server first what it would do (its dry run) and doing it on «Hacerlo», the trash's
- * two on the click (they can be undone). Nothing when the entity declares none, or the record is
- * new.
+ * each when somebody answers it (`defineRecord({ archive, restore, remove })`) — a deletion
+ * asking first what it would do, when who answers says so, and doing it on «Hacerlo», the trash's
+ * two on the click (they can be undone). Nothing when nobody does, or the record is new.
  *
  *     <Record.Actions>
  *       <RecordLifecycle record={member} onDone={() => api.close()} />
  *     </Record.Actions>
  *
- * Context: `EntityRecord` draws it; a screen of its own draws it the same, or takes them as a
- * dock's actions (`useRecordLifecycleActions`), or drops to `useRecordLifecycle` and draws its
- * own. What happens after is the screen's (`onDone`): in a workspace the surface closes — the
+ * Context: `RecordScreen` draws it; a screen of its own draws it the same, or takes them as a
+ * dock's actions (`useRecordLifecycleActions`), or draws its own over the record's: `record.remove`,
+ * `record.archive`, `record.restore`. What happens after is the screen's (`onDone`): in a workspace the surface closes — the
  * record is gone —, and every list that showed it reads again by itself (the write is announced).
  */
-export function RecordLifecycle<T extends AnyRecord>({
+export function RecordLifecycle<T extends object>({
   record,
   onDone,
 }: RecordLifecycleProps<T>) {
@@ -91,16 +89,16 @@ export function LifecycleButtons({ actions }: { actions: readonly DockAction[] }
  *     <Record.Dock actions={[...own, ...lifecycle.actions]} />
  *     {lifecycle.dialog}
  */
-export function useRecordLifecycleActions<T extends AnyRecord>(
+export function useRecordLifecycleActions<T extends object>(
   record: RecordReading<T>,
   onDone?: (done: LifecycleDone) => void,
 ): { actions: readonly DockAction[]; dialog: ReactNode } {
-  const lifecycle = useRecordLifecycle(record);
+  const { remove: gone, archive: trashed, restore: back } = record;
   const copy = frameworkCopy().record;
-  // Always the three, in this order: a hook is not skipped. One not declared is not offered.
+  // Always the three, in this order: a hook is not skipped. One nobody answers is not offered.
   const archive = useDockedAction(
     {
-      action: lifecycle.archive ?? NOT_DECLARED,
+      action: startedBy(trashed),
       label: copy.archive,
       onDone: () => onDone?.("archive"),
     },
@@ -108,7 +106,7 @@ export function useRecordLifecycleActions<T extends AnyRecord>(
   );
   const restore = useDockedAction(
     {
-      action: lifecycle.restore ?? NOT_DECLARED,
+      action: startedBy(back),
       label: copy.restore,
       onDone: () => onDone?.("restore"),
     },
@@ -116,16 +114,13 @@ export function useRecordLifecycleActions<T extends AnyRecord>(
   );
   const remove = useDockedAction(
     {
-      action: lifecycle.delete ?? NOT_DECLARED,
+      // What goes is said first: the one of the three that cannot be undone.
+      action: { ...startedBy(gone), rehearse: async () => gone?.rehearse() },
       label: copy.delete,
-      onDone: () => onDone?.("delete"),
+      onDone: () => onDone?.("remove"),
     },
-    { id: "delete", icon: Trash2, danger: true },
+    { id: "remove", icon: Trash2, danger: true },
   );
-  const { dock, dialogs } = actionsOf([
-    lifecycle.archive && archive,
-    lifecycle.restore && restore,
-    lifecycle.delete && remove,
-  ]);
+  const { dock, dialogs } = actionsOf([trashed && archive, back && restore, gone && remove]);
   return { actions: dock, dialog: dialogs };
 }

@@ -80,12 +80,12 @@ const TABLES = {
 };
 
 function Cobro() {
-  const cobro = useRecord(cobros, "C-1");
+  const cobro = useRecord(cobros.record, "C-1");
   const text = useTextOf();
   if (cobro.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-md flex-col gap-3 p-6">
-      <ChoiceTag entity={cobros} field="estado" value={cobro.record.estado} />
+      <ChoiceTag of={cobros} field="estado" value={cobro.record.estado} />
       <RecordField record={cobro} name="monto" />
       <RecordField record={cobro} name="anticipo" />
       {/* A total a use case answered: a bare decimal, outside the model. */}

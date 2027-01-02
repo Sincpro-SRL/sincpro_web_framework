@@ -3,9 +3,9 @@ export type { OfferedAction } from "@sincpro/web-framework/domains/actions/compo
 export type {
   ActionCommand,
   ActionProps,
+  CommandBody,
 } from "@sincpro/web-framework/domains/actions/components/action/props";
 export {
-  defineAction,
   PublishedActions,
   PublishedActionsProvider,
   type RecordAction,
@@ -27,9 +27,13 @@ export {
   type AskField,
   type AskForm,
   askFormOf,
+  type AskOf,
+  type Described,
   unansweredOf,
 } from "@sincpro/web-framework/domains/actions/components/ask";
 export {
+  type BoundCommandProps,
+  type ChosenCommandProps,
   type CommandActionProps,
   CommandButton,
   type CommandButtonProps,

@@ -34,11 +34,8 @@ type Story = StoryObj;
 function SusFacturas() {
   const { record } = useScreenRecord(clientes);
   const open = useOpen();
-  const suyas = useMemo(
-    () => ({ field: "customer_id", operator: "=", value: record.id }) as const,
-    [record.id],
-  );
-  const cuantas = useCount(facturas, { selection: suyas });
+  const suyas = ["customer_id", "=", record.id] as const;
+  const cuantas = useCount(facturas.collection, suyas);
   return (
     <SmartButton
       icon={FileText}

@@ -12,7 +12,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Una acción que necesita datos vive entre las acciones del registro como cualquier otra: `CommandButton … ask={["areas"]}` abre un diálogo con esos campos y los manda en el cuerpo del Command al **Confirmar**. Cada campo se lee como el campo del registro con ese nombre — su etiqueta, sus opciones con sus palabras, su control: «Áreas» son checks «Control de pagos», «Tienda», «Directorio» —, empieza con lo que el registro tiene (`record`) y la clave nunca se pregunta. Un campo que la entidad no tiene lo describe la acción (`{ name, label, widget }`; un control propio, con `as`). Un rechazo queda en el diálogo, sobre los campos, para corregirlos. Lo que muestra el diálogo es de la pantalla: el backend no agrega nada.\n\nUn campo dado como objeto es **el campo de la entidad con lo que la acción dice encima**: `{ name: "rol", label, choices, initial: "miembro", hint }` empieza en «Miembro» cuando el registro no tiene nada ahí (lo que el registro tiene sigue ganando) y dice qué se espera; la ayuda que el backend escribió para un campo (`help`) también llega al diálogo. El **título** del diálogo es la etiqueta del botón sin sus «…» —el botón avisaba que se abría una ventana; la ventana ya está abierta—, y `dialog={{ title, subtitle }}` lo dice a su manera.',
+          'Una acción que necesita datos vive entre las acciones del registro como cualquier otra: `<CommandButton command={cuenta.commands.delegar_areas} ask={["areas"]} />` abre un diálogo con esos campos y los manda en el cuerpo del Command al **Confirmar**. Cada campo se lee como el campo del registro con ese nombre — su etiqueta, sus opciones con sus palabras, su control: «Áreas» son checks «Control de pagos», «Tienda», «Directorio» —, empieza con lo que el registro tiene y la clave nunca se pregunta. Un campo que la entidad no tiene lo describe la acción (`{ name, label, widget }`; un control propio, con `as`). Un rechazo queda en el diálogo, sobre los campos, para corregirlos. Lo que muestra el diálogo es de la pantalla: el backend no agrega nada.\n\nUn campo dado como objeto es **el campo de la entidad con lo que la acción dice encima**: `{ name: "rol", label, choices, initial: "miembro", hint }` empieza en «Miembro» cuando el registro no tiene nada ahí (lo que el registro tiene sigue ganando) y dice qué se espera; la ayuda que el backend escribió para un campo (`help`) también llega al diálogo. El **título** del diálogo es la etiqueta del botón sin sus «…» —el botón avisaba que se abría una ventana; la ventana ya está abierta—, y `dialog={{ title, subtitle }}` lo dice a su manera.',
       },
     },
   },
@@ -21,7 +21,7 @@ export default meta;
 type Story = StoryObj;
 
 function Cuenta() {
-  const cuenta = useRecord(cuentas, CUENTA);
+  const cuenta = useRecord(cuentas.record, CUENTA);
   const [hecho, setHecho] = useState<string | null>(null);
   if (cuenta.record === null) return <p className="text-meta text-muted">…</p>;
   const areas = cuenta.record["areas"];
@@ -32,10 +32,7 @@ function Cuenta() {
         áreas: {Array.isArray(areas) ? areas.join(", ") : ""}
       </p>
       <CommandButton
-        entity={cuentas}
-        command="delegar_areas"
-        id={CUENTA}
-        record={cuenta.record}
+        command={cuenta.commands.delegar_areas}
         label="Delegar áreas"
         ask={["id", "areas", { name: "motivo", label: "Motivo", widget: "textarea" }]}
         onDone={(answer) => setHecho(JSON.stringify(answer))}
@@ -47,7 +44,7 @@ function Cuenta() {
 
 /** An action of the application that asks for a role: where it starts, what each field is for. */
 function Invitar() {
-  const cuenta = useRecord(cuentas, CUENTA);
+  const cuenta = useRecord(cuentas.record, CUENTA);
   const [hecho, setHecho] = useState<string | null>(null);
   if (cuenta.record === null) return <p className="text-meta text-muted">…</p>;
   return (
@@ -55,7 +52,7 @@ function Invitar() {
       <p>{String(cuenta.record["nombre"])}</p>
       <ServiceButton
         label="Invitar al panel…"
-        entity={cuentas}
+        of={cuentas}
         record={cuenta.record}
         dialog={{ subtitle: "Le llega un correo con el enlace." }}
         ask={[
@@ -82,7 +79,7 @@ function Invitar() {
 
 /** An action whose reason is required: «Confirmar» waits for it. */
 function Suspender() {
-  const cuenta = useRecord(cuentas, CUENTA);
+  const cuenta = useRecord(cuentas.record, CUENTA);
   const [hecho, setHecho] = useState<string | null>(null);
   if (cuenta.record === null) return <p className="text-meta text-muted">…</p>;
   return (
@@ -90,7 +87,7 @@ function Suspender() {
       <p>{String(cuenta.record["nombre"])}</p>
       <ServiceButton
         label="Suspender…"
-        entity={cuentas}
+        of={cuentas}
         record={cuenta.record}
         ask={[{ name: "motivo", label: "Motivo", widget: "textarea", required: true }]}
         run={async (asked) => asked}

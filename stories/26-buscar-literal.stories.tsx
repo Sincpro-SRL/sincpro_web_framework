@@ -1,5 +1,5 @@
 import type { Criteria } from "@sincpro/criteria";
-import { EntityList, EntityPicker, useListing } from "@sincpro/web-framework";
+import { EntityList, EntityPicker, useCollection } from "@sincpro/web-framework";
 import { Field } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -90,8 +90,14 @@ const deLaBarra = observed();
 
 export const LaBarraBuscaLiteral: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 20 });
-    return <EntityList listing={listing} columns={["number", "customer", "state"]} />;
+    const collection = useCollection(facturas.collection, { pageSize: 20 });
+    return (
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={["number", "customer", "state"]}
+      />
+    );
   },
   decorators: [
     (Story) => (
@@ -120,9 +126,14 @@ const deLaCaja = observed();
 
 export const LaCajaBuscaConEnter: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { pageSize: 20 });
+    const collection = useCollection(facturas.collection, { pageSize: 20 });
     return (
-      <EntityList listing={listing} search="box" columns={["number", "customer", "state"]} />
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        search="box"
+        columns={["number", "customer", "state"]}
+      />
     );
   },
   decorators: [

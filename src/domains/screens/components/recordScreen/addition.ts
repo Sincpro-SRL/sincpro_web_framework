@@ -11,7 +11,7 @@ export type RecordMetricsProps = Omit<MetricsProps, "children" | "ordered"> & {
 };
 
 /** What another bounded context adds to a record's screen: any of the four. */
-export type RecordAddition<T extends AnyRecord = AnyRecord> = {
+export type RecordAddition<T extends object = AnyRecord> = {
   /** Drawn in the paper, where the screen writes `RecordScreen.Added`. It reads the record with
    *  `useScreenRecord(entity)`, and draws nothing for whoever may not see it. */
   Block?: ComponentType | undefined;

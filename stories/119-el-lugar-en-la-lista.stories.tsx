@@ -4,8 +4,8 @@ import {
   EntityList,
   type Paging,
   type RowCommand,
+  useCollection,
   useGroups,
-  useListing,
   useSelection,
 } from "@sincpro/web-framework";
 import { Button, Field, TextInput } from "@sincpro/web-ui";
@@ -24,7 +24,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Una persona busca, filtra, pasa a la segunda página, abre un grupo, elige — y sigue trabajando ahí: confirma una fila, cambia de cliente, se le renueva la sesión. **La lista vuelve a leer, y la persona sigue donde estaba**: lo buscado se queda, las filas cargadas también, una página que se vacía retrocede sola, el grupo sigue en su página, y lo elegido dice cuántos son **ahora**, que es sobre los que se actúa.\n\nNada de esto lo pide la pantalla: lo hacen `useListing`, `useGroups` y `useSelection`. El orden en que llegan las respuestas se prueba al azar, con miles de secuencias que se repiten iguales, en `tests/listingAtRandom.test.tsx` y `tests/groupsAtRandom.test.tsx`.",
+          "Una persona busca, filtra, pasa a la segunda página, abre un grupo, elige — y sigue trabajando ahí: confirma una fila, cambia de cliente, se le renueva la sesión. **La lista vuelve a leer, y la persona sigue donde estaba**: lo buscado se queda, las filas cargadas también, una página que se vacía retrocede sola, el grupo sigue en su página, y lo elegido dice cuántos son **ahora**, que es sobre los que se actúa.\n\nNada de esto lo pide la pantalla: lo hacen `useCollection`, `useGroups` y `useSelection`. El orden en que llegan las respuestas se prueba al azar, con miles de secuencias que se repiten iguales, en `tests/listingAtRandom.test.tsx` y `tests/groupsAtRandom.test.tsx`.",
       },
     },
   },
@@ -34,12 +34,12 @@ type Story = StoryObj;
 
 const descripcion = (story: string) => ({ docs: { description: { story } } });
 
-const CONFIRMAR: readonly RowCommand<Factura>[] = [
+const CONFIRMAR: readonly RowCommand<Factura, typeof facturas.record.commands>[] = [
   {
-    command: "confirmar",
+    command: facturas.record.commands.confirmar,
     label: "Confirmar",
     icon: Check,
-    when: { field: "state", operator: "=", value: "draft" },
+    when: ["state", "=", "draft"],
   },
 ];
 
@@ -56,26 +56,21 @@ function Facturas({
   soloBorradores?: boolean;
   search?: "box";
 }) {
-  const listing = useListing(facturas, {
+  const collection = useCollection(facturas.collection, {
     paging,
     pageSize,
     criteria: {
-      selection: {
-        all: [
-          ...(cliente === undefined
-            ? []
-            : [{ field: "customer_id", operator: "=", value: cliente } as const]),
-          ...(soloBorradores
-            ? [{ field: "state", operator: "=", value: "draft" } as const]
-            : []),
-        ],
-      },
+      all: [
+        ...(cliente === undefined ? [] : [["customer_id", "=", cliente] as const]),
+        ...(soloBorradores ? [["state", "=", "draft"] as const] : []),
+      ],
     },
   });
-  const elegidas = useSelection(listing);
+  const elegidas = useSelection(collection);
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       search={search}
       columns={["number", "customer", "state", "amount_total"]}
       commands={CONFIRMAR}
@@ -135,18 +130,18 @@ let preguntas: Criteria[] = [];
 const POR_ESTADO = defineList(facturas, {
   id: "por-estado",
   title: "Por estado",
-  groupBy: [{ field: "state" }],
+  groupBy: "state",
 });
 const anotar = (_route: string, criteria: Criteria) => void preguntas.push(criteria);
 
 /** A list drawn by hand: the application's own box, and how many the server counts in each state. */
 function BuscadorPropio() {
-  const listing = useListing(POR_ESTADO);
-  const groups = useGroups(listing);
+  const collection = useCollection(POR_ESTADO);
+  const groups = useGroups(collection);
   return (
     <div className="flex flex-col gap-3 p-3">
       <Field label="Buscar una factura">
-        <TextInput value={listing.text} onChange={(text) => listing.search(text)} />
+        <TextInput value={collection.text} onChange={(text) => collection.search(text)} />
       </Field>
       <ul aria-label="Por estado">
         {groups.buckets.map((one) => (
@@ -201,7 +196,7 @@ export const OtroClienteLaMismaBusqueda: Story = {
 
 export const SeEscribeYSePreguntaUnaVez: Story = {
   parameters: descripcion(
-    "Una caja de la aplicación (`listing.search`) sobre un conteo por estado (`useGroups`). Se escriben seis letras seguidas: el servidor recibe **una** pregunta, cuando se deja de escribir. Antes recibía seis conteos sobre el conjunto entero.",
+    "Una caja de la aplicación (`collection.search`) sobre un conteo por estado (`useGroups`). Se escriben seis letras seguidas: el servidor recibe **una** pregunta, cuando se deja de escribir. Antes recibía seis conteos sobre el conjunto entero.",
   ),
   render: function Render() {
     const { tables } = useMemo(servidorVentas, []);

@@ -6,7 +6,7 @@ import {
   RecordLines,
   Refused,
   textOf,
-  useListing,
+  useCollection,
   useRecord,
 } from "@sincpro/web-framework";
 import { Record, Skeleton } from "@sincpro/web-ui";
@@ -35,7 +35,7 @@ type Story = StoryObj;
 const DATOS = ["customer", "invoice_date", "due_date", "tags", "created_at"];
 
 function FacturaRecord({ number, onBack }: { number: string; onBack?: () => void }) {
-  const factura = useRecord(facturas, number);
+  const factura = useRecord(facturas.record, number);
   const [page, setPage] = useState("lines");
 
   if (factura.status === "loading") return <Skeleton rows={6} label="Cargando la factura" />;
@@ -93,12 +93,13 @@ export const UnaFacturaConMuchasLineas: Story = {
 };
 
 function DeLaListaAlRegistro() {
-  const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+  const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
   const [open, setOpen] = useState<string | null>(null);
   if (open !== null) return <FacturaRecord number={open} onBack={() => setOpen(null)} />;
   return (
     <EntityList
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       columns={["number", "customer", "state", "amount_total"]}
       onOpen={(row) => setOpen(row.number)}
     />

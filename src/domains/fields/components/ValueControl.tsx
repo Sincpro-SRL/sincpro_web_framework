@@ -1,17 +1,19 @@
 "use client";
 
 import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
-import type { ValueChoice } from "@sincpro/client-framework/records";
-import { keyTextOf } from "@sincpro/client-framework/records";
+import {
+  keyTextOf,
+  numberHeldBy,
+  typedNumber,
+  type ValueChoice,
+  valueKindOf,
+  type ValueSaid,
+} from "@sincpro/client-framework/records";
 import { MoneyControl } from "@sincpro/web-framework/domains/fields/components/MoneyControl";
 import {
   type FieldControl,
   ownWordsOf,
 } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
-import {
-  valueKindOf,
-  type ValueSaid,
-} from "@sincpro/web-framework/domains/fields/domain/valueKind";
 import { useFieldControls } from "@sincpro/web-framework/domains/fields/infrastructure/fieldControls";
 import {
   Checkbox,
@@ -88,8 +90,8 @@ function NumberControl({ control, isExact }: Controlled & { isExact: boolean }) 
   const { value, set } = control;
   return (
     <NumberInput
-      value={value === null || value === undefined || value === "" ? null : Number(value)}
-      onChange={(next) => set(next !== null && isExact ? String(next) : next)}
+      value={numberHeldBy(value)}
+      onChange={(next) => set(typedNumber(value, next, { isExact }))}
       {...ownWordsOf(control)}
     />
   );

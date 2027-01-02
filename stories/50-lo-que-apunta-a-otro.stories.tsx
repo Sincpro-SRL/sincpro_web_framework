@@ -3,6 +3,7 @@ import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
   entityView,
   factsOf,
+  openedBy,
   RelatedRecord,
   useCount,
   useRecord,
@@ -37,9 +38,9 @@ const GLOBEX_INVOICE = "F-2026-0004";
 
 /** An invoice that shows its customer by the KEY it holds, as a record that holds only the key. */
 function Factura({ api, resource }: ViewProps) {
-  const factura = useRecord(facturas, resource.id ?? "");
+  const factura = useRecord(facturas.record, openedBy(resource));
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, factura);
+  useRecordInWorkspace(api, facturas, factura);
   if (factura.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
     <Record identity={{ title: factura.record.number }}>
@@ -60,14 +61,11 @@ function Factura({ api, resource }: ViewProps) {
 /** A customer with a button that counts its invoices and opens them. */
 function Cliente({ api, resource }: ViewProps) {
   const id = resource.id ?? "";
-  const cliente = useRecord(clientes, id);
+  const cliente = useRecord(clientes.record, id);
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, cliente);
-  const suyas = useMemo(
-    () => ({ field: "customer_id", operator: "=", value: id }) as const,
-    [id],
-  );
-  const cuantas = useCount(facturas, { selection: suyas });
+  useRecordInWorkspace(api, clientes, cliente);
+  const suyas = ["customer_id", "=", id] as const;
+  const cuantas = useCount(facturas.collection, suyas);
   if (cliente.status !== "ready") return <Skeleton rows={2} label="Cargando" />;
   return (
     <Record identity={{ title: cliente.record.name, subtitle: cliente.record.city }}>
@@ -90,8 +88,8 @@ function Cliente({ api, resource }: ViewProps) {
 
 /** An invoice whose facts name its customer: `factsOf` draws the many2one as a link. */
 function FacturaConHechos({ api, resource }: ViewProps) {
-  const factura = useRecord(facturas, resource.id ?? "");
-  useRecordInWorkspace(api, factura);
+  const factura = useRecord(facturas.record, openedBy(resource));
+  useRecordInWorkspace(api, facturas, factura);
   if (factura.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
     <Record identity={{ title: factura.record.number }}>

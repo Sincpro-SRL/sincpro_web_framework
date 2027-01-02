@@ -19,7 +19,10 @@ export type {
 } from "@sincpro/web-framework/domains/screens/components/recordScreen/addition";
 export type { RecordAggregateProps } from "@sincpro/web-framework/domains/screens/components/recordScreen/Aggregate";
 export type { RecordAudit } from "@sincpro/web-framework/domains/screens/components/recordScreen/authorship";
-export type { FieldDrawn } from "@sincpro/web-framework/domains/screens/components/recordScreen/fields";
+export type {
+  FieldDrawn,
+  RecordFieldsProps,
+} from "@sincpro/web-framework/domains/screens/components/recordScreen/fields";
 export type { RecordHeading } from "@sincpro/web-framework/domains/screens/components/recordScreen/heading";
 export type { RecordDisclosureProps } from "@sincpro/web-framework/domains/screens/components/recordScreen/layout";
 export type { RelatedLink } from "@sincpro/web-framework/domains/screens/components/recordScreen/links";
@@ -33,6 +36,7 @@ export type {
   RecordTag,
   Stamp,
 } from "@sincpro/web-framework/domains/screens/components/recordScreen/options";
+export type { RecordPagesProps } from "@sincpro/web-framework/domains/screens/components/recordScreen/pages";
 export {
   type RecordRelatedProps,
   type RelatedRecords,

@@ -11,7 +11,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Las **partes de un registro** — los miembros de un grupo, los tenants con los que se comparte un proyecto — no tienen ruta propia: se leen dentro del registro (`RecordLines`) y lo que las quita es un **comando del registro** (`useCommand(proyectos, "unshareProject")`). `rowActions` pone ese botón en la fila de cada parte; qué hace lo dice la pantalla.',
+          "Las **partes de un registro** — los miembros de un grupo, los tenants con los que se comparte un proyecto — no tienen ruta propia: se leen dentro del registro (`RecordLines`) y lo que las quita es un **comando del registro** (`useRecordCommand(proyectos.record, proyectos.record.commands.unshareProject)`). `rowActions` pone ese botón en la fila de cada parte; qué hace lo dice la pantalla.",
       },
     },
   },

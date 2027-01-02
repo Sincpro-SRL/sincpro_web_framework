@@ -7,13 +7,7 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useWorkspace, type ViewProps } from "@sincpro/web-composer";
-import {
-  EntityList,
-  EntityRecord,
-  entityView,
-  useListing,
-  UserWorkspace,
-} from "@sincpro/web-framework";
+import { EntityList, EntityRecord, entityView, UserWorkspace } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ComponentType, useEffect, useMemo } from "react";
@@ -66,7 +60,7 @@ function Clientes({ api }: ViewProps) {
       <Button onClick={() => api.pick(facturas.newRef(), () => undefined, { to: "modal" })}>
         Pedir una factura
       </Button>
-      <EntityList listing={useListing(clientes)} api={api} title="Clientes" />
+      <EntityList entity={clientes} api={api} title="Clientes" />
     </>
   );
 }

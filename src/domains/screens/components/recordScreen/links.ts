@@ -1,8 +1,8 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
 import { useCounts } from "@sincpro/client-framework/react";
-import type { Expression } from "@sincpro/criteria";
+import type { ListedEntity } from "@sincpro/client-framework/records";
+import type { Filter } from "@sincpro/criteria";
 import type { ResourceRef, WorkspaceApi } from "@sincpro/web-composer";
 import type { SmartLink } from "@sincpro/web-ui";
 
@@ -13,14 +13,14 @@ import type { SmartLink } from "@sincpro/web-ui";
  *
  *     links={(pago) => [
  *       { icon: Receipt, label: "Sus pagos", list: pagos, title: pago.colegiado_nombre,
- *         where: { field: "colegiado_id", operator: "=", value: pago.colegiado_id } },
+ *         where: ["colegiado_id", "=", pago.colegiado_id] },
  *     ]}
  */
 export type RelatedLink = {
   icon: SmartLink["icon"];
   label: string;
-  list: Entity;
-  where: Expression;
+  list: ListedEntity;
+  where: Filter;
   /** Whose the list is: «María» of «Pagos · María». */
   title?: string;
 };
@@ -37,7 +37,9 @@ export function useSmartLinks(
   shows: (ref: ResourceRef) => boolean,
 ): SmartLink[] {
   const related = links.filter(isRelated);
-  const counts = useCounts(related.map((one) => ({ entity: one.list, where: one.where })));
+  const counts = useCounts(
+    related.map((one) => ({ collection: one.list.collection, where: one.where })),
+  );
   return links.map((one) => {
     if (!isRelated(one)) return one;
     const list = one.list.listRef(one.where, one.title);

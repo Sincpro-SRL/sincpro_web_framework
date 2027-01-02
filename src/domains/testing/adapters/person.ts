@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import type { Entity } from "@sincpro/client-framework";
+import type { Entity } from "@sincpro/client-framework/records";
 import { RecordOnScreen } from "@sincpro/web-framework/domains/testing/adapters/record";
 import type { ScreenWords } from "@sincpro/web-framework/domains/testing/adapters/words";
 

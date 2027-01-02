@@ -1,4 +1,4 @@
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
@@ -22,10 +22,11 @@ type Story = StoryObj;
 
 export const UnaFacturaPorNumero: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+    const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         search="box"
         columns={["number", "customer", "state", "amount_total"]}
       />
@@ -52,8 +53,8 @@ export const UnaFacturaPorNumero: Story = {
 
 export const UnClientePorNit: Story = {
   render: function Render() {
-    const listing = useListing(clientes, { paging: "more" });
-    return <EntityList listing={listing} search="box" />;
+    const collection = useCollection(clientes.collection, { paging: "more" });
+    return <EntityList entity={clientes} collection={collection} search="box" />;
   },
   decorators: [
     (Story) => (
@@ -75,10 +76,11 @@ export const UnClientePorNit: Story = {
 
 export const SeVeQueEstaPreguntando: Story = {
   render: function Render() {
-    const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+    const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
     return (
       <EntityList
-        listing={listing}
+        entity={facturas}
+        collection={collection}
         search="box"
         columns={["number", "customer", "state", "amount_total"]}
       />

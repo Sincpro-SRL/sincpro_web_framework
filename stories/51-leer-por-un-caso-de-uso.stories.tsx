@@ -70,7 +70,7 @@ class LeerSaldo extends Feature<QuerySaldo, Saldo> {
 
 class Pagar extends Feature<CommandPagar, { ok: boolean }> {
   execute(command: CommandPagar) {
-    return this.operations.call<{ ok: boolean }>(pagos.operations.commands.create!, {
+    return this.operations.call<{ ok: boolean }>(pagos.record.commands.create!, {
       member_id: command.member_id,
       amount: command.amount,
     });

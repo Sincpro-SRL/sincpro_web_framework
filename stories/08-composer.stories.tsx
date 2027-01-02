@@ -8,10 +8,13 @@ import {
   factsOf,
   type FieldName,
   GlobalContext,
+  type ListedEntity,
+  openedBy,
+  type OpenedEntity,
   Refused,
   textOf,
-  useListing,
   useRecord,
+  valueAt,
 } from "@sincpro/web-framework";
 import { Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -46,12 +49,10 @@ function ListaDe<T extends AnyRecord>({
   api,
   entity,
   columns,
-}: ViewProps & {
-  entity: typeof facturas | typeof clientes;
-  columns: readonly FieldName<T>[];
-}) {
-  const listing = useListing(entity as never, { paging: "more", pageSize: 20 });
-  return <EntityList<T> listing={listing as never} api={api} columns={columns} />;
+}: ViewProps & { entity: ListedEntity<T>; columns: readonly FieldName<T>[] }) {
+  return (
+    <EntityList entity={entity} api={api} columns={columns} paging="more" pageSize={20} />
+  );
 }
 
 function RegistroDe({
@@ -59,17 +60,18 @@ function RegistroDe({
   resource,
   entity,
   facts,
-}: ViewProps & { entity: typeof facturas | typeof clientes; facts: string[] }) {
-  const one = useRecord(entity as never, resource.id ?? "");
+}: ViewProps & { entity: OpenedEntity; facts: string[] }) {
+  const one = useRecord(entity.record, openedBy(resource));
   const crumbs = useCrumbs(api);
   if (one.status === "loading") return <Skeleton rows={5} label="Cargando" />;
   if (one.status === "failed") return <Refused error={one.error} onRetry={one.reload} />;
-  const record = one.record as AnyRecord;
-  const model = one.meta;
+  const { record, meta: model } = one;
   const display = model?.display ?? "id";
   return (
     <Record
-      identity={{ title: textOf(model, display, record[display], "es") ?? resource.id }}
+      identity={{
+        title: textOf(model, display, valueAt(model, record, display), "es") ?? resource.id,
+      }}
     >
       <Record.Rail>
         {crumbs.length === 0 ? null : <Record.Crumbs crumbs={crumbs} />}

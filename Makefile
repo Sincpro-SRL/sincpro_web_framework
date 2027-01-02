@@ -63,7 +63,7 @@ doctor:
 	if $(SCAN) 'from "[^"]+\.tsx?"' src | $(NOT_COMMENT); then \
 		echo >&2 "✘ .ts/.tsx extension in an import — the build emits it as-is and breaks"; found=1; \
 	fi; \
-	if $(SCAN) 'from "@sincpro/web-composer' src/domains | grep -vE '^src/domains/(views|screens|workspace|lists)/' | $(NOT_COMMENT); then \
+	if $(SCAN) 'from "@sincpro/web-composer' src/domains | grep -vE '^src/domains/(entities|views|screens|workspace)/' | $(NOT_COMMENT); then \
 		echo >&2 "✘ the composer below a view — a form, a picker, a board and a process work outside a workspace"; found=1; \
 	fi; \
 	if $(SCAN) 'from "node:' src | $(NOT_COMMENT); then \

@@ -1,5 +1,5 @@
 import type { Criteria, Problem } from "@sincpro/criteria";
-import { EntityList, Refused, useListing, useRecord } from "@sincpro/web-framework";
+import { EntityList, Refused, useCollection, useRecord } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
@@ -36,8 +36,8 @@ const SIN_ACCESO: Problem = {
 
 export const SinAccesoALaLista: Story = {
   render: function Render() {
-    const listing = useListing(facturas);
-    return <EntityList listing={listing} title="Facturas" />;
+    const collection = useCollection(facturas.collection);
+    return <EntityList entity={facturas} collection={collection} title="Facturas" />;
   },
   decorators: [
     (Story) => (
@@ -59,7 +59,7 @@ export const SinAccesoALaLista: Story = {
 
 export const UnRegistroQueNoExiste: Story = {
   render: function Render() {
-    const factura = useRecord(facturas, "F-1999-0001");
+    const factura = useRecord(facturas.record, "F-1999-0001");
     if (factura.status !== "failed") return <p className="p-4 text-meta">…</p>;
     return (
       <div className="p-4">
@@ -86,8 +86,16 @@ export const UnaCondicionIgnorada: Story = {
     // A reading saved against an older schema: the field it names is gone. Typed criteria
     // would refuse it at compile time, which is exactly why one from a URL is not typed.
     const saved = { selection: { field: "vendedor", operator: "=", value: "ana" } };
-    const listing = useListing(facturas, { criteria: saved as unknown as Criteria<Factura> });
-    return <EntityList listing={listing} columns={["number", "customer", "amount_total"]} />;
+    const collection = useCollection(facturas.collection, {
+      criteria: saved as unknown as Criteria<Factura>,
+    });
+    return (
+      <EntityList
+        entity={facturas}
+        collection={collection}
+        columns={["number", "customer", "amount_total"]}
+      />
+    );
   },
   decorators: [
     (Story) => (

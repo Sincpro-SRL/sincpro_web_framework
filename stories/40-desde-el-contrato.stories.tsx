@@ -1,14 +1,15 @@
 import { type ClientContract, metasOf, type Method } from "@sincpro/client-framework";
 import type { AnyRecord } from "@sincpro/criteria";
-import { CommandButton, EntityList, useListing } from "@sincpro/web-framework";
+import { CommandButton, EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
 import contract from "./support/forge-contract/project.contract.json";
+import { operations } from "./support/forge-contract/project/adapters/generated/client";
 import {
   entities,
-  issues,
+  issueEntity,
 } from "./support/forge-contract/project/adapters/generated/entities";
 
 const meta: Meta = {
@@ -17,7 +18,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Una pantalla de forge armada **sólo con lo generado** desde su contrato (`sincpro-web generate`, PRD_01): `issues` sale de `stories/support/forge-contract/project/adapters/generated/entities.ts`, que se escribió del contrato que exporta un forge real (`export-client-contract`). Nadie escribió una ruta: la lista es el `search` de `Issue` y «Enviar» es su comando `sendIssue`, `POST /issues/{issue_id}/messages`. La pantalla da el id del registro y el mensaje; el comando sabe en qué campo va el id (`target: "issue_id"`), y la ruta lo toma de ahí. Las definiciones se precargan desde la misma foto (`metasOf`): las palabras de la lista están antes de la primera respuesta.',
+          'Una pantalla de forge armada **sólo con lo generado** desde su contrato (`sincpro-web generate`, PRD_01): `issueEntity` sale de `stories/support/forge-contract/project/adapters/generated/entities.ts`, que se escribió del contrato que exporta un forge real (`export-client-contract`). Nadie escribió una ruta: la lista es el `search` de `Issue` y «Enviar» es su comando `sendIssue`, `POST /issues/{issue_id}/messages`. La pantalla da el id del registro y el mensaje; el comando sabe en qué campo va el id (`target: "issue_id"`), y la ruta lo toma de ahí. Las definiciones se precargan desde la misma foto (`metasOf`): las palabras de la lista están antes de la primera respuesta.',
       },
     },
   },
@@ -58,15 +59,20 @@ const atender = (method: Method, route: string, body: unknown) => {
 
 export const ListarYEnviarSinEscribirUnaRuta: Story = {
   render: function Render() {
-    const listing = useListing(issues);
+    const collection = useCollection(issueEntity.collection);
     return (
       <div className="flex flex-col gap-3 p-6">
-        <EntityList listing={listing} title="Issues" columns={["title", "status"]} />
+        <EntityList
+          entity={issueEntity}
+          collection={collection}
+          title="Issues"
+          columns={["title", "status"]}
+        />
         <div>
           <CommandButton
-            entity={issues}
+            definition={issueEntity.record}
             id="odoo-acme-1"
-            command="send"
+            command={issueEntity.record.commands.send}
             body={{ message: "y el reporte también" }}
             label="Enviar"
           />
@@ -78,8 +84,8 @@ export const ListarYEnviarSinEscribirUnaRuta: Story = {
     (Story) => (
       <Escenario
         tables={{
-          [issues.operations.search.rest!.path]: {
-            meta: definitions[issues.key]!,
+          [operations.CommandListIssues.rest!.path]: {
+            meta: definitions[issueEntity.key]!,
             rows: ISSUES,
           },
         }}

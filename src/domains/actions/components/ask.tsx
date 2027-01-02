@@ -1,9 +1,7 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
-  entityFor,
   fieldMetaOf,
   isEmptyValue,
   keyFieldOf,
@@ -20,16 +18,22 @@ import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints"
 import {
   OwnChooser,
   RelationPicker,
+  type RelationTarget,
+  type SearchedTarget,
 } from "@sincpro/web-framework/domains/relations/entrypoints";
+import {
+  isSearched,
+  targetFor,
+} from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import { Field } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /**
- * A field an action asks for before it runs: a field of the entity by its name — `"areas"` —,
+ * A field an action asks for before it runs: a field of what it is asked about by its name — `"areas"` —,
  * or an object that says more about it — its starting value, a hint, its own control —, or
- * describes one the entity does not have.
+ * describes one it does not have.
  *
- *     <CommandButton entity={cuentas} command="delegar_areas" id={cuenta.id} record={cuenta}
+ *     <CommandButton definition={account} command={account.commands.delegate} record={mine}
  *       label="Delegar áreas…" ask={["areas"]} />
  *     ask={[{ name: "motivo", label: "Motivo", widget: "textarea" }]}
  *     ask={[{ name: "role", label: "Rol", choices: ROLES, initial: "member", hint: "Lo que podrá hacer" }]}
@@ -37,10 +41,10 @@ import type { ReactNode } from "react";
  *
  * Context: a Command that needs input could not live among a record's actions, so a screen drew
  * its fields in the record's body with a button of their own. What the dialog shows is the
- * screen's: the backend adds nothing for it. A field is read as the entity's field of that name
+ * screen's: the backend adds nothing for it. A field is read as the structure's field of that name
  * when it has one — its label, its choices in their words, its control, its help — and what the
- * object says goes OVER that, key by key: `{ name: "areas", hint }` is the entity's field with a
- * hint, `{ name: "motivo", label, widget }` a field the entity lacks. A control of the
+ * object says goes OVER that, key by key: `{ name: "areas", hint }` is that field with a
+ * hint, `{ name: "motivo", label, widget }` a field the structure lacks. A control of the
  * application's goes in with `as`, never a widget named in a string (`widget` takes only the
  * framework's own).
  *
@@ -49,11 +53,11 @@ import type { ReactNode } from "react";
  * server only to be refused (422). Only the presence is checked here — how long or what shape an
  * answer must have is the use case's rule, and its refusal lands on the field.
  */
-export type AskField =
-  | string
+export type AskField<Name extends string = string> =
+  | Name
   | {
-      name: string;
-      /** Its word on screen — the entity's label for a field of that name when not given. */
+      name: Name;
+      /** Its word on screen — the structure's for a field of that name when not given. */
       label?: string;
       /** The type of its value as the model writes it — `text` (the default), `number`, `date`,
        *  `boolean`, `text[]`. */
@@ -69,10 +73,22 @@ export type AskField =
       initial?: unknown;
       /** What is expected, said by the field — over the backend's own help for it. */
       hint?: string;
-      /** It must be answered before the action runs — over the model's `required` for a field of
-       *  the entity. «Confirmar» stays off while it is empty. */
+      /** It must be answered before the action runs — over what the structure requires of that
+       *  field. «Confirmar» stays off while it is empty. */
       required?: boolean;
     };
+
+/** What a command takes, each under its name; any, of one that does not say what it takes. */
+type Taken<Input> = Input extends unknown
+  ? string extends keyof Input
+    ? string
+    : [keyof Input] extends [never]
+      ? string
+      : keyof Input & string
+  : never;
+
+/** A field a command may ask the person for: one of the ones it takes. */
+export type AskOf<Input> = AskField<Taken<NonNullable<Input>>>;
 
 /** A field ready to draw: its name, its label, its control. */
 export type AskedField = {
@@ -104,31 +120,34 @@ function labels({
 /** A field as the action says it: only its name, when it says no more. */
 type SaidField = Exclude<AskField, string>;
 
-/** What the fields are read with: the entity's model, the record they start from. */
+/** Whose fields an action asks for: a collection, a record or an entity. */
+export type Described = { readonly key: string; readonly meta?: Meta | undefined };
+
+/** What the fields are read with: their structure, the record they start from. */
 export type AskContext = {
   meta: Meta | null | undefined;
   locale?: string | undefined;
   record?: AnyRecord | undefined;
-  /** The declared entity a relation points at, to choose it with its picker. */
-  entityFor?: ((target: string) => Entity | undefined) | undefined;
+  /** What a relation points at, to choose it with its picker. */
+  targetFor?: ((name: string) => RelationTarget | undefined) | undefined;
 };
 
-/** A many2one is chosen by its key, with the picker of the entity it points at — unless the action
- *  says how it is written: then it writes the name it gave. */
+/** A many2one is chosen by its key, with the picker of what it points at — unless nobody can
+ *  search its records, or the action says how it is written: then it writes the name it gave. */
 function chosenBy(
   { name, type, choices }: SaidField,
-  { meta, entityFor }: AskContext,
-): { key: string; target: Entity } | undefined {
+  { meta, targetFor }: AskContext,
+): { key: string; target: SearchedTarget } | undefined {
   const relation = relationFieldOf(meta, name);
   if (relation === undefined || relation.many || type !== undefined || choices !== undefined)
     return undefined;
-  const target = entityFor?.(relation.target);
-  return target && { key: relation.key, target };
+  const target = targetFor?.(relation.target);
+  return isSearched(target) ? { key: relation.key, target } : undefined;
 }
 
 /**
  * One asked field, ready to draw: what the action says of it goes over what the model does. Drawn
- * by the application's own control (`as`), by the picker of the entity it points at, or by what
+ * by the application's own control (`as`), by the picker of what it points at, or by what
  * edits a value of its type.
  */
 function askedFieldOf(said: SaidField, context: AskContext): AskedField {
@@ -151,7 +170,7 @@ function askedFieldOf(said: SaidField, context: AskContext): AskedField {
       labelled: false,
       draw: ({ value, set, label }) => (
         <RelationPicker
-          target={chosen.target}
+          from={chosen.target}
           value={value === null || value === undefined ? null : String(value)}
           onChange={set}
           label={label}
@@ -179,7 +198,7 @@ function askedFieldOf(said: SaidField, context: AskContext): AskedField {
 }
 
 /**
- * The asked fields, drawn from the entity's model with what each says over it, and what they
+ * The asked fields, drawn from their structure with what each says over it, and what they
  * start with: the record's own values, else the field's `initial`. Its key is never asked by
  * name — the action already knows whose record it is.
  */
@@ -208,21 +227,22 @@ export function askFormOf(fields: readonly AskField[], context: AskContext): Ask
 export function useAskFormOf(): (
   fields: readonly AskField[],
   about: {
-    /** Whose fields they are: its model, or the entity it is read from. */
+    /** Whose fields they are: their structure, or what it is known by. */
     meta?: Meta | null | undefined;
-    entity?: Entity | undefined;
+    of?: Described | undefined;
     record?: AnyRecord | undefined;
   },
 ) => AskForm {
   const framework = useGlobalContextIfAny();
-  return (fields, { entity, record, ...given }) => {
-    if (framework === null) return askFormOf(fields, { meta: given.meta, record });
-    const { metas, entities, locale } = framework;
+  return (fields, { of, record, ...given }) => {
+    if (framework === null)
+      return askFormOf(fields, { meta: given.meta ?? of?.meta, record });
+    const { metas, locale } = framework;
     return askFormOf(fields, {
-      meta: given.meta ?? (entity && knownModelOf(metas, entity)),
+      meta: given.meta ?? (of && knownModelOf(metas, of)),
       locale,
       record,
-      entityFor: (target) => entityFor(entities, target, metas.get),
+      targetFor: (name) => targetFor(framework, name),
     });
   };
 }
@@ -302,7 +322,7 @@ type ChoiceOf<Field> = Field extends { choices: readonly { value: infer Value }[
 
 /**
  * What one asked field answers with: a choice, its values; a `text[]`, a list (of its choices'
- * values when it has them); a `number`, a `boolean`; a field of the entity named by itself, its
+ * values when it has them); a `number`, a `boolean`; a field of the structure named by itself, its
  * type on the subject. What the field cannot say — the application's own control (`as`), a type
  * written as a plain `string` — answers `unknown`.
  */

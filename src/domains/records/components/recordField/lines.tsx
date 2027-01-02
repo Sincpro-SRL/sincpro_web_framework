@@ -3,6 +3,7 @@
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { editableLines } from "@sincpro/client-framework/records";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
+import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { RecordLines } from "@sincpro/web-framework/domains/records/components/facts";
 import { RecordLinesEditor } from "@sincpro/web-framework/domains/records/components/lines";
 import type { LinesLook } from "@sincpro/web-framework/domains/records/components/linesEditor/look";
@@ -38,7 +39,7 @@ export function LinesField({
           record={record.record ?? {}}
           meta={meta}
           name={name}
-          entity={record.entity}
+          look={lookOf(record.definition)}
           locale={locale}
           columns={look?.columns}
           tones={look?.tones}

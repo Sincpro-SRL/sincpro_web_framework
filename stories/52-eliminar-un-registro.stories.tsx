@@ -14,7 +14,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Una entidad que declara el `Delete` de sincpro_framework (`delete: "DELETE /clientes/{id}"`, generado del rol `delete` desde client-framework 1.12) tiene **«Eliminar»** en su registro sin escribir nada: `EntityRecord` lo da a su dock (`useRecordLifecycleActions`), aparte, en «Más acciones». Antes de borrar le **pregunta al servidor qué haría** (su `dry_run`) y muestra eso — «Se eliminará Globex Bolivia» —, no un «¿estás seguro?». Con «Hacerlo» el registro se va, la vista se cierra y la lista que lo mostraba vuelve a leer sola. Cada pedido lleva la versión que se leyó (`origin_version`): si alguien lo cambió, el servidor se niega.',
+          'Una entidad que declara el `Delete` de sincpro_framework (`delete: {route:"DELETE /clientes/{id}",dryRunnable:true}`, generado del rol `delete` desde client-framework 1.12) tiene **«Eliminar»** en su registro sin escribir nada: `EntityRecord` lo da a su dock (`useRecordLifecycleActions`), aparte, en «Más acciones». Antes de borrar le **pregunta al servidor qué haría** (su `dry_run`) y muestra eso — «Se eliminará Globex Bolivia» —, no un «¿estás seguro?». Con «Hacerlo» el registro se va, la vista se cierra y la lista que lo mostraba vuelve a leer sola. Cada pedido lleva la versión que se leyó (`origin_version`): si alguien lo cambió, el servidor se niega.',
       },
     },
   },
@@ -25,7 +25,7 @@ type Story = StoryObj;
 /** The customers, with sincpro_framework's generic `Delete`. */
 const clientes = restEntity<Cliente>("ventas:cliente", {
   list: "/clientes",
-  delete: "DELETE /clientes/{id}",
+  delete: { route: "DELETE /clientes/{id}", dryRunnable: true },
 });
 
 function App() {

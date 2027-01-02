@@ -1,10 +1,11 @@
 import { defineMeta, field } from "@sincpro/client-framework";
+import type { FieldName } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   type AskField,
   EntityList,
   type FieldControl,
-  useListing,
+  useCollection,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
@@ -13,7 +14,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { restEntity } from "./support/entidad";
 import { Escenario } from "./support/escenario";
 import { applied, servidorVentas } from "./support/servidor";
-import { clientes, facturas } from "./support/ventas";
+import { clientes, type Factura, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/112 · Cambiar un dato en muchos",
@@ -37,17 +38,18 @@ const COLUMNAS = [
   "payment",
   "notes",
 ] as const;
-const CAMPOS: readonly AskField[] = ["notes", "due_date", "payment", "urgent"];
+type Campos = readonly AskField<FieldName<Factura>>[];
+const CAMPOS: Campos = ["notes", "due_date", "payment", "urgent"];
 
-function Facturas({ campos }: { campos: readonly AskField[] }) {
-  return <EntityList listing={useListing(facturas)} columns={COLUMNAS} changeMany={campos} />;
+function Facturas({ campos }: { campos: Campos }) {
+  return <EntityList entity={facturas} columns={COLUMNAS} changeMany={campos} />;
 }
 
 function Ventas({
   campos = CAMPOS,
   conBorrador,
 }: {
-  campos?: readonly AskField[];
+  campos?: Campos;
   /** Una factura con un borrador guardado antes. */
   conBorrador?: string;
 }) {
@@ -158,7 +160,7 @@ const reciboMeta = defineMeta({
   fields: {
     numero: field.text({
       label: "Número",
-      readonlyWhen: { field: "banco", operator: "=", value: "Unión" },
+      readonlyWhen: ["banco", "=", "Unión"],
     }),
     banco: field.text({ label: "Banco" }),
   },
@@ -175,10 +177,11 @@ const cobroMeta = defineMeta({
 const cobros = restEntity("caja:cobro", { list: "/cobros", edit: "PUT /cobros/{id}" });
 
 function Cobros() {
-  const listing = useListing(cobros);
+  const collection = useCollection(cobros.collection);
   return (
     <EntityList
-      listing={listing}
+      entity={cobros}
+      collection={collection}
       columns={["id", "recibo.numero", "recibo.banco"]}
       changeMany={["recibo.numero"]}
     />
@@ -239,7 +242,7 @@ export const UnaParteDeUnValor: Story = {
   },
 };
 
-const FRASES: readonly AskField[] = [
+const FRASES: Campos = [
   {
     name: "notes",
     hint: "Lo ve quien cobra",

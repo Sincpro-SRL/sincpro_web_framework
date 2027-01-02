@@ -1,11 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import {
-  entityView,
-  ListScreen,
-  periodFace,
-  useListing,
-  UserWorkspace,
-} from "@sincpro/web-framework";
+import { entityView, ListScreen, periodFace, UserWorkspace } from "@sincpro/web-framework";
 import { Button, Tag } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -39,7 +33,8 @@ const byMonth = periodFace<Factura>({
 function Invoices() {
   return (
     <ListScreen
-      listing={useListing(facturas, { pageSize: 8 })}
+      entity={facturas}
+      pageSize={8}
       views={[byMonth.id, "table"]}
       faces={[byMonth]}
     />

@@ -1,13 +1,12 @@
 import {
   defineMeta,
-  type Entity,
   field,
   memoryTransport,
   type Method,
   restOperations,
   TransportError,
 } from "@sincpro/client-framework";
-import type { AnyRecord } from "@sincpro/criteria";
+import type { AnyRecord, Meta as ModelMeta } from "@sincpro/criteria";
 import {
   EntityPicker,
   EntityTags,
@@ -187,7 +186,7 @@ const etiquetas = presented(
 /** A service that stores by `Edit` and asks a supplier for its tax id, whatever it published;
  *  `sinRespuesta` stores what it is sent and the answer is lost on the way. */
 function servidorDeCompras(meta = proveedorMeta, sinRespuesta = false) {
-  const tables: Record<string, { meta: typeof proveedorMeta; rows: AnyRecord[] }> = {
+  const tables: Record<string, { meta: ModelMeta; rows: AnyRecord[] }> = {
     "/proveedores": { meta, rows: [{ id: "P-1", name: "Aceros del Sur", tax_id: "10101" }] },
     "/contactos": {
       meta: contactoMeta,
@@ -237,9 +236,9 @@ function Compras({
   const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(proveedores as Entity, { operations, name: "Proveedores" }),
-      entityView(contactos as Entity, { operations, name: "Contactos" }),
-      entityView(etiquetas as Entity, { operations, name: "Etiquetas" }),
+      entityView(proveedores, { operations, name: "Proveedores" }),
+      entityView(contactos, { operations, name: "Contactos" }),
+      entityView(etiquetas, { operations, name: "Etiquetas" }),
       screenView({
         domain: "compras",
         kind: "carga",
@@ -504,7 +503,7 @@ function LaCompra() {
       <Field label="Contacto">
         <EntityPicker
           entity={contactos}
-          criteria={{ selection: { field: "supplier_id", operator: "=", value: "P-1" } }}
+          criteria={["supplier_id", "=", "P-1"]}
           value={contacto}
           onChange={setContacto}
           browse={false}

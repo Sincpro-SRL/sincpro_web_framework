@@ -1,6 +1,5 @@
 import {
   type Draft,
-  type Entity,
   memoryTransport,
   type Method,
   restOperations,
@@ -10,6 +9,7 @@ import {
 } from "@sincpro/client-framework";
 import type { AnyRecord, Criteria, Meta, Problem } from "@sincpro/criteria";
 import {
+  type Entity,
   GlobalContext,
   type RichTextSettings,
   RichTextSettingsProvider,

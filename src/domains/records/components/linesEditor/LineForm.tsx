@@ -1,11 +1,14 @@
 "use client";
 
-import type { Editing } from "@sincpro/client-framework/react";
-import { useEntityFor, useLatestWriter } from "@sincpro/client-framework/react";
+import {
+  type Editing,
+  type FieldsHolder,
+  readField,
+  useLatestWriter,
+} from "@sincpro/client-framework/react";
 import {
   fieldKindOf,
   fieldPathOf,
-  relationFieldOf,
   sameLine,
   writtenLine,
 } from "@sincpro/client-framework/records";
@@ -13,10 +16,6 @@ import type { AnyRecord } from "@sincpro/criteria";
 import type { LinesModel } from "@sincpro/web-framework/domains/records/components/linesEditor/model";
 import { cellRefusalOf } from "@sincpro/web-framework/domains/records/components/linesEditor/said";
 import { fieldByKind } from "@sincpro/web-framework/domains/records/components/recordField/byKind";
-import {
-  type FieldsHolder,
-  readField,
-} from "@sincpro/web-framework/domains/records/components/recordField/reading";
 import { OwnField } from "@sincpro/web-framework/domains/records/components/recordField/values";
 import { useCallback } from "react";
 
@@ -60,13 +59,7 @@ export function LineForm({ model, edit, draft, set }: LineFormProps) {
   return (
     <div className="grid gap-3">
       {fields.map((field) => (
-        <LineField
-          key={field}
-          holder={holder}
-          name={field}
-          controls={model.controls}
-          setLine={setLine}
-        />
+        <LineField key={field} holder={holder} name={field} model={model} setLine={setLine} />
       ))}
     </div>
   );
@@ -76,26 +69,26 @@ export function LineForm({ model, edit, draft, set }: LineFormProps) {
 function LineField({
   holder,
   name,
-  controls,
+  model,
   setLine,
 }: {
   holder: FieldsHolder;
   name: string;
-  controls: LinesModel["controls"];
+  model: LinesModel;
   setLine: (next: AnyRecord) => void;
 }) {
   const { meta, values } = holder;
-  const target = useEntityFor(relationFieldOf(meta, name)?.target);
   const { isVisible, ...reading } = readField(holder, name);
   if (!isVisible) return null;
   const field = { ...reading, bare: false };
-  const own = controls[name];
+  const own = model.controls[name];
   // The screen's own control writes it; read only, it is read as any other.
   if (own !== undefined && !field.isReadonly)
     return (
       <OwnField {...field} as={(control) => own({ ...control, line: values, setLine })} />
     );
-  return fieldByKind(fieldKindOf(meta, name, target), field, holder, (part) => (
-    <LineField holder={holder} name={part} controls={controls} setLine={setLine} />
+  const kind = fieldKindOf(meta, name, model.chosenFromOf(name));
+  return fieldByKind(kind, field, holder, (part) => (
+    <LineField holder={holder} name={part} model={model} setLine={setLine} />
   ));
 }

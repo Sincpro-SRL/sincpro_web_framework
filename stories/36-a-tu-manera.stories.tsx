@@ -1,12 +1,10 @@
-import type { AnyRecord } from "@sincpro/criteria";
 import {
+  type CollectionFace,
   dirtyOf,
-  type EntityFace,
   EntityList,
   type LineControl,
   type LinesLook,
   RecordField,
-  useListing,
   useRecord,
 } from "@sincpro/web-framework";
 import {
@@ -31,6 +29,7 @@ import {
   facturaMeta,
   FACTURAS,
   facturas,
+  type Linea,
   VENTAS,
 } from "./support/ventas";
 
@@ -54,7 +53,7 @@ const EDITABLE = FACTURAS.find(
 const PRIMERA = EDITABLE.lines.items[0]!;
 
 /** A quantity written with two buttons: a widget of the screen's own, in the cell and the dialog. */
-function Cantidad(control: LineControl): ReactNode {
+function Cantidad(control: LineControl<Linea>): ReactNode {
   const now = Number(control.value ?? 0);
   return (
     <span className="flex items-center gap-1">
@@ -68,9 +67,9 @@ function Cantidad(control: LineControl): ReactNode {
 }
 
 /** A line's delivery: a sub-model of the line, opened in a modal from a button in its row. */
-function Entrega({ line }: { line: AnyRecord }) {
+function Entrega({ line }: { line: Partial<Linea> }) {
   const [abierta, setAbierta] = useState(false);
-  const pedidas = Number(line["quantity"] ?? 0);
+  const pedidas = line.quantity ?? 0;
   return (
     <>
       <Button size="sm" role="ghost" onClick={() => setAbierta(true)}>
@@ -78,7 +77,7 @@ function Entrega({ line }: { line: AnyRecord }) {
       </Button>
       <Dialog
         open={abierta}
-        title={`Entrega de ${String(line["product"])}`}
+        title={`Entrega de ${line.product ?? "la línea"}`}
         onClose={() => setAbierta(false)}
       >
         <p className="text-meta">
@@ -89,15 +88,15 @@ function Entrega({ line }: { line: AnyRecord }) {
   );
 }
 
-const LINEAS_A_MI_MANERA: LinesLook = {
+const LINEAS_A_MI_MANERA: LinesLook<Linea> = {
   columns: ["product", "quantity", "subtotal"],
-  cells: { product: (line) => <Tag title="Del catálogo">{String(line["product"])}</Tag> },
+  cells: { product: (line) => <Tag title="Del catálogo">{line.product}</Tag> },
   controls: { quantity: Cantidad },
   extra: [{ id: "entrega", header: "Entrega", cell: (line) => <Entrega line={line} /> }],
 };
 
 function Lineas() {
-  const factura = useRecord(facturas, EDITABLE.number);
+  const factura = useRecord(facturas.record, EDITABLE.number);
   const dirty = dirtyOf(factura);
   if (factura.status !== "ready") return <Skeleton rows={4} label="Cargando la factura" />;
   return (
@@ -162,7 +161,7 @@ export const LineasConCeldasYControlesPropios: Story = {
 };
 
 /** An invoice with its lines and a button: a face of the list written by the screen. */
-const CON_SUS_LINEAS: EntityFace<Factura> = {
+const CON_SUS_LINEAS: CollectionFace<Factura> = {
   id: "con-lineas",
   label: "Con sus líneas",
   icon: Rows3,
@@ -196,7 +195,8 @@ function ListaConCaraPropia() {
   return (
     <>
       <EntityList
-        listing={useListing(facturas, { pageSize: 5 })}
+        entity={facturas}
+        pageSize={5}
         views={["con-lineas", "table"]}
         faces={CARAS}
         onOpen={(row) => setAbierta(row.number)}
@@ -232,11 +232,11 @@ export const UnaCaraPropia: Story = {
 };
 
 const FACTURAS_PROPIAS = {
-  cells: { number: (row: AnyRecord) => <span>{String(row["number"])} · propia</span> },
+  cells: { number: (factura: Factura) => <span>{factura.number} · propia</span> },
 };
 
 function ClienteConSusFacturas() {
-  const cliente = useRecord(clientes, "C-004");
+  const cliente = useRecord(clientes.record, "C-004");
   if (cliente.status !== "ready") return <Skeleton rows={3} label="Cargando el cliente" />;
   return (
     <Record identity={{ title: cliente.record.name }}>

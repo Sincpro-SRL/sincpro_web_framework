@@ -18,6 +18,14 @@ const SOURCE = join(ROOT, "src");
 
 type Prop = { component: string; name: string; type: string; doc: string };
 
+/** The name its props are written with: `props: ListGanttProps<T>` says `ListGanttProps`. The type
+ *  by itself does not: the compiler forgets the name of one made with `Partial`. */
+function propsNameOf(props: ts.Symbol): string {
+  const written = props.valueDeclaration;
+  const type = written !== undefined && ts.isParameter(written) ? written.type : undefined;
+  return type !== undefined && ts.isTypeReferenceNode(type) ? type.typeName.getText() : "";
+}
+
 /** The public components with every prop they take, and the generic ones with whether what they
  *  take has a name an application can import. */
 function publicApi(): { props: Prop[]; generic: { component: string; named: boolean }[] } {
@@ -53,9 +61,7 @@ function publicApi(): { props: Prop[]; generic: { component: string; named: bool
       if (signature?.typeParameters !== undefined)
         generic.push({
           component,
-          named:
-            published.has(`${component}Props`) ||
-            published.has(given.aliasSymbol?.name ?? ""),
+          named: published.has(`${component}Props`) || published.has(propsNameOf(props)),
         });
       const names = new Set<string>();
       for (const one of given.isUnion() ? given.types : [given])

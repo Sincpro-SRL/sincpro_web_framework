@@ -1,9 +1,8 @@
 /**
- * Level 4: the whole screen — a list, a record, several of them, a board, a process —, each a tree of
- * parts of which one may be written and the rest stays.
+ * Level 5: the same by the name of an entity, drawn with nothing written — its list (`EntityList`), the
+ * screen of one of its records (`RecordScreen`), the picker of them (`EntityPicker`) —, and where each
+ * is opened. Each is a piece of level 4 told what the entity knows of itself.
  */
-export * from "@sincpro/web-framework/domains/boards/entrypoints";
-export * from "@sincpro/web-framework/domains/interactions/entrypoints";
-export * from "@sincpro/web-framework/domains/lists/entrypoints";
+export * from "@sincpro/web-framework/domains/entities/entrypoints";
 export * from "@sincpro/web-framework/domains/screens/entrypoints";
 export * from "@sincpro/web-framework/domains/views/entrypoints";

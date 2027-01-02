@@ -66,7 +66,10 @@ test("what the next stage asks for is drawn once, whatever kind of field it is",
   const operations = restOperations(
     memoryTransport({ "/parcels": { meta: parcelMeta, rows: [row] } }),
   );
-  const initial = await readRecordOnServer(operations, parcels, "P-1", { meta: parcelMeta });
+  const initial = await readRecordOnServer(parcels.record, "P-1", {
+    operations,
+    meta: parcelMeta,
+  });
   const { api } = createTestApi(parcels.ref("P-1"));
   const html = renderToString(
     <GlobalContext operations={operations} metas={{ "warehouse:parcel": parcelMeta }}>

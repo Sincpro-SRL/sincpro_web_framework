@@ -1,8 +1,8 @@
 export {
   type ConversationActivity,
   type ConversationSetup,
-  EntityConversation,
-  type EntityConversationProps,
+  RecordConversation,
+  type RecordConversationProps,
   useConversationActivity,
 } from "@sincpro/web-framework/domains/records/components/conversation";
 export {
@@ -32,6 +32,10 @@ export {
   type RecordFieldProps,
 } from "@sincpro/web-framework/domains/records/components/RecordField";
 export {
+  RecordForm,
+  type RecordFormProps,
+} from "@sincpro/web-framework/domains/records/components/RecordForm";
+export {
   type LifecycleDone,
   RecordLifecycle,
   type RecordLifecycleProps,
@@ -39,6 +43,7 @@ export {
 } from "@sincpro/web-framework/domains/records/components/RecordLifecycle";
 export {
   RelatedList,
+  type RelatedListLook,
   type RelatedListProps,
 } from "@sincpro/web-framework/domains/records/components/RelatedList";
 export {
@@ -51,8 +56,5 @@ export {
   type WizardProps,
   type WizardStepProps,
 } from "@sincpro/web-framework/domains/records/components/Wizard";
-export {
-  dirtyOfAggregates,
-  refusalOfAggregates,
-} from "@sincpro/web-framework/domains/records/domain/aggregates";
+export { dirtyOfAggregates } from "@sincpro/web-framework/domains/records/domain/aggregates";
 export { dirtyOf } from "@sincpro/web-framework/domains/records/domain/dirty";

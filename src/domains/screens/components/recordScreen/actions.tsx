@@ -1,8 +1,8 @@
 "use client";
 
 import type { RecordReading } from "@sincpro/client-framework/react";
-import type { Piece } from "@sincpro/client-framework/records";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import type { Piece, RecordDefinition } from "@sincpro/client-framework/records";
+import { nameOf } from "@sincpro/criteria";
 import {
   actionsOf,
   PublishedActions,
@@ -40,7 +40,7 @@ export type RecordActions = Pick<ScreenState, "docked" | "drawn" | "hostActions"
  *
  * Actions the screen draws by hand stay in the rail, with the lifecycle's buttons beside them.
  */
-export function useRecordActions<T extends AnyRecord>(
+export function useRecordActions<T extends object>(
   reading: RecordReading<T>,
   {
     actions,
@@ -59,7 +59,7 @@ export function useRecordActions<T extends AnyRecord>(
     close: () => void;
   },
 ): RecordActions {
-  const { entity, meta, locale } = reading;
+  const { definition, meta, locale } = reading;
   const ready = reading.status === "ready";
   const stored = ready && !reading.isNew ? reading.record : undefined;
   const lifecycle = useRecordLifecycleActions(reading, (done) =>
@@ -69,7 +69,7 @@ export function useRecordActions<T extends AnyRecord>(
     keyOf: () => "record",
     subjects: stored === undefined ? [] : [stored],
     meta: ready ? meta : null,
-    entity,
+    definition: definition as RecordDefinition,
     record: true,
     afterRun: () => reading.refresh(),
   };
@@ -112,7 +112,7 @@ export function useRecordActions<T extends AnyRecord>(
         {recordScope.host(
           <>
             {written}
-            {offersPublished ? <PublishedActions entity={entity} /> : null}
+            {offersPublished ? <PublishedActions on={definition} /> : null}
           </>,
         )}
         {recordScope.window}

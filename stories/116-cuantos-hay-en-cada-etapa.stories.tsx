@@ -7,7 +7,6 @@ import {
   ListScreen,
   NextStageTag,
   RecordScreen,
-  useListing,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -41,8 +40,8 @@ type Story = StoryObj;
 function Etapa({ row }: { row: Importacion }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      <ChoiceTag entity={importaciones} field="state" value={row.state} />
-      <NextStageTag entity={importaciones} record={row} />
+      <ChoiceTag of={importaciones} field="state" value={row.state} />
+      <NextStageTag of={importaciones} record={row} />
     </span>
   );
 }
@@ -50,7 +49,7 @@ function Etapa({ row }: { row: Importacion }) {
 /** The list: how many wait in each stage over the rows, and the same set as a board. */
 function Importaciones() {
   return (
-    <ListScreen listing={useListing(importaciones)} views={["table", "rows", "board"]}>
+    <ListScreen entity={importaciones} views={["table", "rows", "board"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages />
       </ListScreen.Metrics>
@@ -62,9 +61,9 @@ function Importaciones() {
 /** The same figures with what they add up to: how many, and how much. */
 function ImportacionesConSuValor() {
   return (
-    <ListScreen listing={useListing(importaciones)}>
+    <ListScreen entity={importaciones}>
       <ListScreen.Metrics>
-        <ListScreen.Stages sums={["value"]} />
+        <ListScreen.Stages measures={["value"]} />
       </ListScreen.Metrics>
     </ListScreen>
   );
@@ -81,15 +80,15 @@ function UnaImportacion() {
           label="Pasar a la siguiente"
           icon={ArrowRight}
           primary
-          command={importaciones.operations.commands.avanzar}
-          when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
+          command={importaciones.record.commands.avanzar}
+          when={["state", "not in", ["received", "cancelled"]]}
         />
         <Action<Importacion>
           id="anular"
           label="Anular"
           icon={Ban}
-          command={importaciones.operations.commands.anular}
-          when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
+          command={importaciones.record.commands.anular}
+          when={["state", "not in", ["received", "cancelled"]]}
         />
       </RecordScreen.Actions>
     </RecordScreen>
@@ -104,7 +103,7 @@ const PASAR = (
       label="Pasar a la siguiente"
       icon={ArrowRight}
       primary
-      command={importaciones.operations.commands.avanzar}
+      command={importaciones.record.commands.avanzar}
     />
   </RecordScreen.Actions>
 );
@@ -162,7 +161,7 @@ function FichaSinRail() {
 /** The way written alone, with no `Metrics` around it: it adds itself to the list. */
 function ImportacionesConSuCamino() {
   return (
-    <ListScreen listing={useListing(importaciones, { pageSize: 50 })}>
+    <ListScreen entity={importaciones} pageSize={50}>
       <ListScreen.Stages />
     </ListScreen>
   );
@@ -344,14 +343,23 @@ export const EstadosQueYaNoExisten: Story = {
   },
 };
 
-/** Y si son tantos que la respuesta no los trae todos, la etapa que no llegó dice que no se
- *  contó: un 0 diría que no hay nadie. */
+/** Y si son tantos que la respuesta no los trae todos, no falta ninguna etapa: los grupos de un estado
+ *  vienen en el orden del modelo, y los valores que ya no nombra, después. De una sin nadie no se
+ *  sabe si quedó afuera: dice que no se contó, porque un 0 diría que no hay. */
 export const LaRespuestaNoLosTrajoTodos: Story = {
   render: () => <App retirados={40} />,
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(preguntas.some((one) => one.grouping)).toBe(true));
-    await waitFor(() => expect(cifras(canvasElement)[1]).toBe("Factura —"));
-    expect(cifras(canvasElement).filter((one) => one.endsWith(" 0"))).toEqual([]);
+    await waitFor(() =>
+      expect(cifras(canvasElement)).toEqual([
+        "Pedido 2",
+        "Factura 4",
+        "Packing list 2",
+        "Embarque —",
+        "Aduana 1",
+        "Recibida 1",
+      ]),
+    );
   },
 };
 

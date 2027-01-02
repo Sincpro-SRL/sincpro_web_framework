@@ -1,10 +1,10 @@
+import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import {
   frameworkCopy,
   partsIn,
   writtenIn,
 } from "@sincpro/web-framework/domains/common/entrypoints";
 import { topOf } from "@sincpro/web-framework/domains/common/entrypoints/internal";
-import type { StagesProps } from "@sincpro/web-framework/domains/lists/entrypoints";
 import { Added } from "@sincpro/web-framework/domains/screens/components/recordScreen/added";
 import type { RecordMetricsProps } from "@sincpro/web-framework/domains/screens/components/recordScreen/addition";
 import { Aggregate } from "@sincpro/web-framework/domains/screens/components/recordScreen/Aggregate";

@@ -28,7 +28,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          '`useRecord(entidad, "")` es un registro que **todavía no existe**: arranca con los `default` que publica la meta (estado borrador, efectivo, descuento 0), se previsualiza como cualquier otro y `save()` lo manda a la ruta `create` de la entidad. Si la respuesta trae la identidad nueva, el mismo hook **pasa a ser ese registro** y lo lee. Cada alta viaja con un **`Idempotency-Key`** (sincpro_framework lo exige en un Command `@idempotency`): si la respuesta se pierde en el camino, «Guardar» otra vez manda la **misma** clave y el servidor contesta lo que ya hizo — una factura, no dos.',
+          '`useRecord(entidad.record, "")` es un registro que **todavía no existe**: arranca con los `default` que publica la meta (estado borrador, efectivo, descuento 0), se previsualiza como cualquier otro y `save()` lo manda a la ruta `create` de la entidad. Si la respuesta trae la identidad nueva, el mismo hook **pasa a ser ese registro** y lo lee. Cada alta viaja con un **`Idempotency-Key`** (sincpro_framework lo exige en un Command `@idempotency`): si la respuesta se pierde en el camino, «Guardar» otra vez manda la **misma** clave y el servidor contesta lo que ya hizo — una factura, no dos.',
       },
     },
   },
@@ -145,7 +145,7 @@ function Formulario({ factura }: { factura: RecordReading<Factura> }) {
 }
 
 function Nueva() {
-  return <Formulario factura={useRecord(facturas, "")} />;
+  return <Formulario factura={useRecord(facturas.record, "")} />;
 }
 
 async function elegirGlobex(canvasElement: HTMLElement) {
@@ -260,7 +260,7 @@ function Ediciones({ calls }: { calls: readonly Call[] }) {
 }
 
 function NuevoCliente() {
-  const cliente = useRecord(clientesPorEdit, "");
+  const cliente = useRecord(clientesPorEdit.record, "");
   const { edit } = cliente;
   if (cliente.status === "loading") return <Skeleton rows={3} label="Cargando" />;
   if (cliente.status === "failed")

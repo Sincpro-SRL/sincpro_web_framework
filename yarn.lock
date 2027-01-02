@@ -1294,27 +1294,27 @@
     "@sentry/browser-utils" "11.11.0"
     "@sentry/core" "11.11.0"
 
-"@sincpro/client-framework@^4.0.0":
-  version "4.0.0"
-  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-4.0.0.tgz#ab51cd7557395f788e7213d6c89ee89bc1dde8fd"
-  integrity sha512-EK1myozzTiCNfX9JqMdUjLLQ+Qwdx77A3OH61HLkB5PXFuMmb86JAXmCQ/MYZ+2XlIdMvRp/E0LYPachbaxkog==
+"@sincpro/client-framework@^5.0.0":
+  version "5.0.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/client-framework/-/client-framework-5.0.0.tgz#1f82411267a1c0a525898502a0de692ed4d58da2"
+  integrity sha512-JIGgs4jV0It55NAHtfzj31yelSo6ZgjIFfMCxc9cdV5qf/XvVASYcL+h4J0U0MPtgcSwW3YdrJ/2j79WRCYeoA==
 
-"@sincpro/criteria@^2.8.3":
-  version "2.8.3"
-  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.8.3.tgz#8bf55793b046bb88c635cd733e40519ca0244926"
-  integrity sha512-otEYb3j83J1fJsPv8Hv20eQtQhGwwdA9sbQ4RArfLqzR9LNWK1j3c8EtJcmRBKMuTpgB/pbczT9s+YWOFwASkw==
+"@sincpro/criteria@^2.9.0":
+  version "2.9.0"
+  resolved "https://registry.yarnpkg.com/@sincpro/criteria/-/criteria-2.9.0.tgz#408c66e5854d67f69c529cda5e24e76e3944c2d9"
+  integrity sha512-hfxbPt1fFMCuuNMEX3qF1qzQTwjdiOLvRhJzePOr0J7rbJCbCGB3uUBmE32zajRSiUWdOJJoEPEcMUbtX38F0A==
 
 "@sincpro/web-composer@^1.10.1":
-  version "1.10.2"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-composer/-/web-composer-1.10.2.tgz#b9f83b776f66d4393e6751d6cc1c0cb038d8a87c"
-  integrity sha512-Fab38X/SRLUZF7CG/smU3mk12rle/GLMH+97ANHJqEvpwq/dlOQBG7piiJQim/SDG9m869kf5a4OIj2PNd3LPg==
+  version "1.10.4"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-composer/-/web-composer-1.10.4.tgz#721e122371f68cccb1355d283fbf7fafccb1390d"
+  integrity sha512-Ctmty5eKJGOZRa9pHi8wF3WpqsY48TajpCEXq3a0NLp10Dp7jMptUh1yVSiUHu7GK127EfGMUsGW6QxpZ/Vlig==
   dependencies:
     "@atlaskit/pragmatic-drag-and-drop" "^4.0.0"
 
 "@sincpro/web-ui@^3.3.3":
-  version "3.3.3"
-  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-3.3.3.tgz#292e3021698b992cab7c8864dedc063e39274e25"
-  integrity sha512-MLSyEPvt1TzI8bQtGoPZ4bovt7i+YSBMQsiSrJhTX4y9umdPatJCR939FB2lSUGi1+bbvMIaKYRfpqQWvyYqxQ==
+  version "3.3.4"
+  resolved "https://registry.yarnpkg.com/@sincpro/web-ui/-/web-ui-3.3.4.tgz#1c4c2e9b32ec2ecbee812303a8db16bb4e686f0e"
+  integrity sha512-//uLrqPiSMbvAn0p2dt1KNVeiLw9RnnGkEzEyDTkMjrk5DW43AD1hemXaNH1slrNAoWoz15zZjrz6Tl1Fmlx/A==
   dependencies:
     "@codemirror/lang-json" "^6.0.2"
     "@codemirror/lint" "^6.9.7"

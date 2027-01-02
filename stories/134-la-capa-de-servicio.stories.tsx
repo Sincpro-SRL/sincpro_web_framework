@@ -25,7 +25,7 @@ import {
   RecordField,
   Refused,
   ServiceButton,
-  useListing,
+  useCollection,
   useRecord,
   UserWorkspace,
   useServiceCommand,
@@ -36,7 +36,7 @@ import { useMemo, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { servidorVentas } from "./support/servidor";
-import { clienteMeta, clientes, type Factura, facturaMeta, facturas } from "./support/ventas";
+import { clienteMeta, clientes, facturaMeta, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/134 · Todo pasa por la capa de servicio",
@@ -54,17 +54,17 @@ type Story = StoryObj;
 
 /** What the generator would write of the sales contract: its operations, by name. */
 const operations = {
-  QueryListarFacturas: facturas.operations.search,
-  QueryLeerFactura: facturas.operations.get!,
-  CommandEditarFactura: facturas.operations.edit!,
-  CommandPrevisualizarFactura: facturas.operations.preview!,
-  QueryLeerHistoria: facturas.operations.events!,
+  QueryListarFacturas: facturas.collection.search,
+  QueryLeerFactura: facturas.record.get,
+  CommandEditarFactura: facturas.record.save,
+  CommandPrevisualizarFactura: facturas.record.preview,
+  QueryLeerHistoria: facturas.record.history,
   CommandConfirmarFactura: operation<{ id: string }, null>(
-    facturas.operations.commands.confirmar!,
+    facturas.record.commands.confirmar,
   ),
-  CommandAnularFactura: facturas.operations.commands.anular!,
-  QueryListarClientes: clientes.operations.search,
-  QueryLeerCliente: clientes.operations.get!,
+  CommandAnularFactura: facturas.record.commands.anular,
+  QueryListarClientes: clientes.collection.search,
+  QueryLeerCliente: clientes.record.get,
 };
 
 class MesCerrado extends Error {
@@ -103,7 +103,7 @@ const METAS = { [facturas.key]: facturaMeta, [clientes.key]: clienteMeta };
 
 /** What the framework draws and what is written by hand, side by side, over the same record. */
 function Ficha({ cliente }: Pick<ReturnType<typeof ventas>, "cliente">) {
-  const factura = useRecord<Factura>(facturas, BORRADOR);
+  const factura = useRecord(facturas.record, BORRADOR);
   const confirmar = useServiceCommand(cliente.factura.confirmar);
   if (factura.status !== "ready") return <Skeleton rows={4} label="Cargando la factura" />;
   const { record, edit } = factura;
@@ -115,13 +115,7 @@ function Ficha({ cliente }: Pick<ReturnType<typeof ventas>, "cliente">) {
     >
       <Record.Rail>
         <Record.Actions>
-          <CommandButton
-            entity={facturas}
-            command="confirmar"
-            id={BORRADOR}
-            label="Confirmar"
-            onDone={factura.reload}
-          />
+          <CommandButton command={factura.commands.confirmar} label="Confirmar" />
           <Button
             size="sm"
             role="secondary"
@@ -143,8 +137,14 @@ function Ficha({ cliente }: Pick<ReturnType<typeof ventas>, "cliente">) {
 }
 
 function Facturas() {
-  const listing = useListing<Factura>(facturas, { pageSize: 5 });
-  return <EntityList listing={listing} columns={["number", "customer", "state"]} />;
+  const collection = useCollection(facturas.collection, { pageSize: 5 });
+  return (
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "customer", "state"]}
+    />
+  );
 }
 
 function UnaPantalla({ servicio }: { servicio: ReturnType<typeof ventas> }) {

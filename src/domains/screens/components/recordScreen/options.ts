@@ -1,5 +1,4 @@
 import type { RecordRead } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { DockMoment } from "@sincpro/web-ui";
 
 /** Who made a record, or changed it last, and when: `Record.Audit`'s. */
@@ -12,7 +11,7 @@ export type RecordTag = {
 };
 
 /** How a screen of its own names, tags and reads its record — `useRecordScreen`'s options. */
-export type RecordScreenOptions<T extends AnyRecord> = {
+export type RecordScreenOptions<T extends object> = {
   /** Its name, the screen's way — for a record whose model has no display field, or to say more.
    *  `standard` is the framework's (the model's display field), to extend rather than replace. */
   title?: ((record: T, standard: string | undefined) => string | null) | undefined;

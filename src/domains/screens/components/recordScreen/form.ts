@@ -1,7 +1,12 @@
 import type { ReadyRecord } from "@sincpro/client-framework/react";
-import { fieldAliasesOf, formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
+import {
+  fieldAliasesOf,
+  type FieldName,
+  formOf,
+  summaryFieldsOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
-import type { StagesProps } from "@sincpro/web-framework/domains/lists/entrypoints";
+import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { isPageOf } from "@sincpro/web-framework/domains/screens/components/recordScreen/pages";
 import {
   askedFields,
@@ -18,18 +23,21 @@ import type { ScreenState } from "@sincpro/web-framework/domains/screens/compone
  *    can be typed in now: then it is its control, not a repetition.
  * Final: what the next stage asks for is drawn there (`NextStage`), never twice.
  */
-export function formOnScreen<T extends AnyRecord>(
+export function formOnScreen<T extends object>(
   reading: ReadyRecord<T>,
   named: { fields: readonly string[] | undefined; pages: readonly string[] | undefined },
   asked: StagesProps | undefined,
 ): Pick<ScreenState, "fields" | "sections" | "pages"> {
-  const { meta, record, entity, isNew, edit } = reading;
-  const model = formOf(meta, entity.summary);
-  const heading = summaryFieldsOf(meta, record, entity.summary);
+  const { meta, record, definition, isNew, edit } = reading;
+  const model = formOf(meta, definition.summary);
+  const heading = summaryFieldsOf(meta, record, definition.summary);
   const said = new Set([meta?.display, heading.state, heading.type]);
-  const isSaid = (name: string) => !isNew && said.has(name) && edit.state(name).readonly;
+  const isSaid = (name: string) =>
+    !isNew && said.has(name) && edit.state(name as FieldName<T>).readonly;
   const byItsWay =
-    asked === undefined ? undefined : askedFields(stillAskedOf(reading, asked));
+    asked === undefined
+      ? undefined
+      : askedFields(stillAskedOf(reading as ReadyRecord<AnyRecord>, asked));
   const isAsked = (name: string) =>
     fieldAliasesOf(meta, name).some((one) => byItsWay?.has(one) === true);
   return {

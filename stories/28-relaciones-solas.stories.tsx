@@ -4,8 +4,8 @@ import {
   dirtyOf,
   entityView,
   ListScreen,
+  openedBy,
   RecordField,
-  useListing,
   useRecord,
   useRecordInWorkspace,
   UserWorkspace,
@@ -36,9 +36,9 @@ const GLOBEX_INVOICE = "F-2026-0004";
 
 function Factura({ api, resource }: ViewProps) {
   // The reference, not only its id: a new invoice opened from a customer starts with it.
-  const factura = useRecord(facturas, resource);
+  const factura = useRecord(facturas.record, openedBy(resource));
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, factura);
+  useRecordInWorkspace(api, facturas, factura);
   const dirty = dirtyOf(factura);
   if (factura.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
@@ -62,8 +62,8 @@ function Factura({ api, resource }: ViewProps) {
 }
 
 function Cliente({ api, resource }: ViewProps) {
-  const cliente = useRecord(clientes, resource.id ?? "");
-  useRecordInWorkspace(api, cliente);
+  const cliente = useRecord(clientes.record, openedBy(resource));
+  useRecordInWorkspace(api, clientes, cliente);
   if (cliente.status !== "ready") return <Skeleton rows={2} label="Cargando" />;
   return (
     <Record identity={{ title: cliente.record.name, subtitle: cliente.record.city }}>
@@ -79,7 +79,7 @@ function Cliente({ api, resource }: ViewProps) {
 const Nada = () => null;
 
 function Clientes() {
-  return <ListScreen listing={useListing(clientes)} />;
+  return <ListScreen entity={clientes} />;
 }
 
 function App({

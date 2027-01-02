@@ -4,7 +4,6 @@ import {
   EntityList,
   type NamedFilter,
   RecordField,
-  useListing,
   useRecord,
 } from "@sincpro/web-framework";
 import { Record, Skeleton } from "@sincpro/web-ui";
@@ -30,7 +29,7 @@ export default meta;
 type Story = StoryObj;
 
 function Cita() {
-  const cita = useRecord(citas, CITA);
+  const cita = useRecord(citas.record, CITA);
   const dirty = dirtyOf(cita);
   if (cita.status !== "ready") return <Skeleton rows={2} label="Cargando la cita" />;
   return (
@@ -104,7 +103,7 @@ const DESDE_LA_CITA: NamedFilter<AnyRecord>[] = [
   {
     id: "desde",
     label: "Desde la cita",
-    selection: { field: "at", operator: ">=", value: A_LAS },
+    selection: ["at", ">=", A_LAS],
   },
 ];
 
@@ -123,7 +122,7 @@ function Citas({ preguntas }: { preguntas: Criteria[] }) {
 }
 
 function ListaDeCitas() {
-  return <EntityList listing={useListing(citas)} filters={DESDE_LA_CITA} />;
+  return <EntityList entity={citas} filters={DESDE_LA_CITA} />;
 }
 
 /** A filter written by hand is on the same clock: the builder opens on 10:30, and what is asked

@@ -1,13 +1,17 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
 import type { ReadyRecord } from "@sincpro/client-framework/react";
 import { AggregatesContext } from "@sincpro/client-framework/react";
-import type { Piece } from "@sincpro/client-framework/records";
+import type {
+  OpenedEntity,
+  Piece,
+  RecordCommands,
+  RecordDefinition,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { actionsOf } from "@sincpro/web-framework/domains/actions/entrypoints";
+import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { part } from "@sincpro/web-framework/domains/common/entrypoints";
-import type { StagesProps } from "@sincpro/web-framework/domains/lists/entrypoints";
 import type {
   ConversationActivity,
   useConversationActivity,
@@ -178,8 +182,6 @@ export function useScreenState(part: string): RecordScreenState {
   return aboutOne(part, useBlocksState(part));
 }
 
-const said = new Set<string>();
-
 /**
  * The record a block is written in: the screen's, or its `RecordScreen.Aggregate`'s. It is always
  * read: both draw their children only then.
@@ -195,35 +197,32 @@ const said = new Set<string>();
  * Another aggregate of the screen — the sale, from the invoice's block — is `useAggregate(sales)`:
  * it may still be on its way, and says so.
  */
-export function useScreenRecord<T extends AnyRecord>(entity?: Entity<T>): ReadyRecord<T> {
+export function useScreenRecord<T extends object, Commands = RecordCommands>(
+  of: OpenedEntity<T, Commands> | RecordDefinition<T, Commands>,
+): ReadyRecord<T, Commands>;
+export function useScreenRecord<T extends object>(of?: RecordAbout<T>): ReadyRecord<T>;
+export function useScreenRecord<T extends object>(of?: RecordAbout<T>): ReadyRecord<T> {
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const state = useBlocksState("useScreenRecord");
   let holder: ScreenState | undefined = state;
-  while (entity !== undefined && holder !== undefined && !isAbout(holder, entity))
+  while (of !== undefined && holder !== undefined && !isAbout(holder, of))
     holder = holder.around;
   const found = holder?.reading ?? null;
   if (found !== null) return found as ReadyRecord<T>;
-  if (isAmongSeveral || state.reading === null)
-    throw new Error(
-      `useScreenRecord${entity === undefined ? "" : `("${entity.key}")`} is read inside the ` +
-        "RecordScreen.Aggregate of that record; another aggregate of the screen is read with " +
-        "useAggregate(entity).",
-    );
-  // It answered the nearest one whatever entity it was asked for: an application may count on it,
-  // so it still does, and says it.
-  const mistaken = `${entity?.key} in ${state.reading.entity.key}`;
-  if (!said.has(mistaken)) {
-    said.add(mistaken);
-    console.warn(
-      `[web-framework] useScreenRecord("${entity?.key}") is read in a block about ` +
-        `"${state.reading.entity.key}", and answers that one: no "${entity?.key}" is around it.`,
-    );
-  }
-  return state.reading as ReadyRecord<T>;
+  throw new Error(
+    `useScreenRecord${of === undefined ? "" : `("${of.key}")`} is read inside the ` +
+      (isAmongSeveral || state.reading === null
+        ? "RecordScreen.Aggregate of that record; another aggregate of the screen is read with " +
+          "useAggregate."
+        : `block of that record: what is around it is about "${state.reading.definition.key}".`),
+  );
 }
 
-function isAbout<T extends AnyRecord>(state: ScreenState, entity: Entity<T>): boolean {
-  return state.reading?.entity.key === entity.key;
+/** Whose record is asked for: an entity, or who answers for one of its records. */
+type RecordAbout<T> = { readonly key: string; readonly _record?: T };
+
+function isAbout(state: ScreenState, { key }: RecordAbout<unknown>): boolean {
+  return state.reading?.definition.key === key;
 }
 
 /**

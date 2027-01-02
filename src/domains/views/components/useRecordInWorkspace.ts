@@ -1,11 +1,12 @@
 "use client";
 
-import type { Entity } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import {
+  type Entity,
   isList,
   listChooserRef,
   type ListDefinition,
+  type ListedEntity,
   nameHeldBy,
   recordNameOf,
 } from "@sincpro/client-framework/records";
@@ -42,12 +43,14 @@ import { useEffect } from "react";
  * whose model has none: a singleton («the institution's texts») would read as its key. One that
  * holds nothing there — a draft with no number yet — leaves its tab the name of its view.
  *
- *     const invoice = useRecord(invoices, resource);
- *     useRecordInWorkspace(api, invoice);
- *     useRecordInWorkspace(api, texts, { title: () => "Textos de la institución" });
+ *     const invoice = useRecord(invoices.record, openedBy(resource));
+ *     useRecordInWorkspace(api, invoices, invoice);
+ *     useRecordInWorkspace(api, texts, text, { title: () => "Textos de la institución" });
  */
-export function useRecordInWorkspace<T extends AnyRecord>(
+export function useRecordInWorkspace<T extends object>(
   api: WorkspaceApi,
+  /** Whose record it is: where what it became opens. */
+  entity: Entity<T>,
   record: RecordReading<T>,
   options: {
     /** Its tab's name, the screen's way; `standard` is the model's display field, to extend. */
@@ -73,7 +76,7 @@ export function useRecordInWorkspace<T extends AnyRecord>(
     : (named ?? standard ?? null);
   const dirty = record.edit.unsaved || options.unsaved === true;
   const opened = api.self.id ?? "";
-  const { entity, id } = record;
+  const { id } = record;
 
   // Created here: show what it became in place of the form — or hand it to whoever asked. Not
   // while something is typed: what was written as it was being created would close with the form,
@@ -84,7 +87,7 @@ export function useRecordInWorkspace<T extends AnyRecord>(
     else api.answer(entity.ref(id));
   }, [api, opened, entity, id, dirty]);
 
-  useTellShown(record);
+  useTellShown(record as RecordReading<AnyRecord>);
 
   // Opened in one of its views, its tab says which: two of the same record are told apart.
   const view = useViewShown(entity, api.self)?.title;
@@ -114,9 +117,9 @@ function newTitle(meta: Meta | null, locale: string | undefined): string {
  *     <EntityPicker entity={customers} onChange={set} onBrowseAll={chooserIn(api, customers, set)} />
  *     <EntityPicker entity={active} onChange={set} onBrowseAll={chooserIn(api, active, set)} />
  */
-export function chooserIn<T extends AnyRecord>(
+export function chooserIn<T extends object>(
   api: WorkspaceApi,
-  entity: Entity<T> | ListDefinition<T>,
+  entity: ListedEntity<T> | ListDefinition<T>,
   onChange: (id: string) => void,
   options?: Parameters<WorkspaceApi["pick"]>[2],
 ): (query?: unknown) => void {
@@ -124,7 +127,9 @@ export function chooserIn<T extends AnyRecord>(
   return (query) => {
     const typed = typeof query === "string" ? query : undefined;
     api.pick(
-      isList(entity) ? listChooserRef(entity, typed) : entity.chooserRef(typed),
+      isList<T>(entity as ListDefinition<T>)
+        ? listChooserRef(entity as ListDefinition<T>, typed)
+        : (entity as ListedEntity<T>).chooserRef(typed),
       (ref) => ref.id === undefined || onChange(ref.id),
       options,
     );
@@ -143,17 +148,17 @@ export function chooserIn<T extends AnyRecord>(
  *
  *     function Detail({ api }: ViewProps) {
  *       const id = useFollowed(api, invoices);
- *       const invoice = useRecord(invoices, id ?? "");   // or «tick an invoice»
+ *       const invoice = useRecord(invoices.record, id ?? null);   // or «tick an invoice»
  *     }
  */
-export function useFollowed<T extends AnyRecord>(
+export function useFollowed<T extends object>(
   api: WorkspaceApi,
   entity: Entity<T>,
 ): string | undefined {
   const { focused, selection } = useWorkspaceContext(api);
   const mine = (ref: ResourceRef | null | undefined): ref is ResourceRef =>
     ref != null &&
-    ref.domain === entity.domain &&
+    ref.domain === entity.boundedContext &&
     ref.kind === entity.kind &&
     ref.id !== undefined;
   const ticked = [...selection].reverse().find(mine);

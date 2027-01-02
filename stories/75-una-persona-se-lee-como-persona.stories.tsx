@@ -65,7 +65,7 @@ const TABLES = {
 };
 
 function Tarea({ opened }: { opened?: (ref: ResourceRef) => void }) {
-  const tarea = useRecord(tareas, "T-1");
+  const tarea = useRecord(tareas.record, "T-1");
   if (tarea.record === null) return <p className="text-meta text-muted">…</p>;
   const body = (
     <div className="flex max-w-xl flex-col gap-3 p-6">

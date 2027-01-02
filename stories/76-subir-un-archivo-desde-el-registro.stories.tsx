@@ -115,7 +115,7 @@ function guardar(link: string, file: Blob): Uploaded {
 }
 
 function Organo() {
-  const organo = useRecord(organos, "o1");
+  const organo = useRecord(organos.record, "o1");
   if (organo.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">
@@ -130,7 +130,7 @@ function Organo() {
 
 /** A file the screen asks for its way: a voice note, up to a minute and a half. */
 function SuMensaje() {
-  const organo = useRecord(organos, "o1");
+  const organo = useRecord(organos.record, "o1");
   if (organo.record === null) return <p className="text-meta text-muted">…</p>;
   return (
     <div className="flex max-w-xl flex-col gap-3 p-6">
@@ -151,7 +151,7 @@ function SuMensaje() {
 
 /** The same record with a name to write and its «Guardar», which waits for the file. */
 function OrganoConGuardar() {
-  const organo = useRecord(organos, "o1");
+  const organo = useRecord(organos.record, "o1");
   if (organo.record === null) return <p className="text-meta text-muted">…</p>;
   const { edit } = organo;
   return (

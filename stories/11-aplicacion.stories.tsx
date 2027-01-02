@@ -4,8 +4,9 @@ import {
   entityView,
   factsOf,
   ListScreen,
+  openedBy,
   Refused,
-  useListing,
+  useCollection,
   useRecord,
   useRecordInWorkspace,
   UserWorkspace,
@@ -41,10 +42,11 @@ const transport = memoryTransport(servidor.tables, {
 const operations = restOperations(transport);
 
 function Facturas() {
-  const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+  const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
   return (
     <ListScreen
-      listing={listing}
+      entity={facturas}
+      collection={collection}
       selectable
       columns={["number", "customer", "state", "amount_total"]}
     />
@@ -52,9 +54,9 @@ function Facturas() {
 }
 
 function Factura({ api, resource }: ViewProps) {
-  const factura = useRecord(facturas, resource.id ?? "");
+  const factura = useRecord(facturas.record, openedBy(resource));
   const crumbs = useCrumbs(api);
-  useRecordInWorkspace(api, factura);
+  useRecordInWorkspace(api, facturas, factura);
   if (factura.status === "loading") return <Skeleton rows={4} label="Cargando" />;
   if (factura.status === "failed")
     return <Refused error={factura.error} onRetry={factura.reload} />;
@@ -82,13 +84,13 @@ function Factura({ api, resource }: ViewProps) {
 }
 
 function Clientes() {
-  const listing = useListing(clientes);
-  return <ListScreen listing={listing} />;
+  const collection = useCollection(clientes.collection);
+  return <ListScreen entity={clientes} collection={collection} />;
 }
 
 function Cliente({ api, resource }: ViewProps) {
-  const cliente = useRecord(clientes, resource.id ?? "");
-  useRecordInWorkspace(api, cliente);
+  const cliente = useRecord(clientes.record, openedBy(resource));
+  useRecordInWorkspace(api, clientes, cliente);
   if (cliente.status !== "ready") return <Skeleton rows={3} label="Cargando" />;
   return (
     <Record identity={{ title: cliente.record.name, subtitle: cliente.record.tax_id }}>

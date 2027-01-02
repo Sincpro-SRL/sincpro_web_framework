@@ -1,5 +1,5 @@
 import type { Criteria } from "@sincpro/criteria";
-import { EntityList, useListing } from "@sincpro/web-framework";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useState } from "react";
 import { expect, within } from "storybook/test";
@@ -33,9 +33,13 @@ function Pedidos({ asked }: { asked: readonly Criteria[] }) {
 }
 
 function Lista() {
-  const listing = useListing(facturas, { paging: "more", pageSize: 20 });
+  const collection = useCollection(facturas.collection, { paging: "more", pageSize: 20 });
   return (
-    <EntityList listing={listing} columns={["number", "customer", "state", "amount_total"]} />
+    <EntityList
+      entity={facturas}
+      collection={collection}
+      columns={["number", "customer", "state", "amount_total"]}
+    />
   );
 }
 
