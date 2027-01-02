@@ -182,7 +182,7 @@ being offered in ⌘K. Without that view, it chooses in the entity's list, under
 const activeCustomers = defineList(customerEntity, {
   id: "active",
   title: "Active customers",
-  criteria: criteria<Customer>().selection(["active", "=", true]),
+  criteria: ["active", "=", true],
   columns: ["name", "tax_id", "city"],
 });
 

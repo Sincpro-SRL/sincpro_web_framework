@@ -42,15 +42,11 @@ const facturas = restEntity<Factura>("ventas:factura", {
   drafts: true,
   export: "/facturas/export",
 });
-const DEL_DIA = {
-  field: "number",
-  operator: "in",
-  value: ["F-2026-0001", "F-2026-0002", "F-2026-0003"],
-} as const;
+const DEL_DIA = ["F-2026-0001", "F-2026-0002", "F-2026-0003"];
 
 function useCierre() {
   const collection = useCollection(facturas.collection, {
-    criteria: { selection: { ...DEL_DIA, value: [...DEL_DIA.value] } },
+    criteria: ["number", "in", DEL_DIA],
   });
   const chosen = useSelection(collection);
   const changing = useChangeMany(collection, facturas.record, chosen, ["notes"]);

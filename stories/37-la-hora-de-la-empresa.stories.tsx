@@ -103,7 +103,7 @@ const DESDE_LA_CITA: NamedFilter<AnyRecord>[] = [
   {
     id: "desde",
     label: "Desde la cita",
-    selection: { field: "at", operator: ">=", value: A_LAS },
+    selection: ["at", ">=", A_LAS],
   },
 ];
 

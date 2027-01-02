@@ -10,6 +10,8 @@ import {
   useLookup,
 } from "@sincpro/client-framework/react";
 import {
+  type Asking,
+  askingOf,
   keyFieldOf,
   keysOf,
   knownModelOf,
@@ -17,7 +19,7 @@ import {
   type RecordDefinition,
   type Selection,
 } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Criteria, type CriteriaLike, plain } from "@sincpro/criteria";
+import type { AnyRecord, Criteria } from "@sincpro/criteria";
 import { lookOf, type RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
   type ChosenFrom,
@@ -48,8 +50,9 @@ export type RecordTagsProps<T extends object> = {
   value: readonly string[];
   /** The keys now chosen, and the records in hand among them, each by its key. */
   onChange: (next: string[], chosen: ReadonlyMap<string, T>) => void;
-  /** Which records may be put at all: applied under what is typed, by whoever has them. */
-  criteria?: CriteriaLike<NoInfer<T>>;
+  /** Which records may be put at all, `["active", "=", true]`: applied under what is typed, by whoever
+   *  has them. */
+  criteria?: Asking<NoInfer<T>>;
   /** Open the record behind a chip. Inside a workspace, what a field points at opens by itself. */
   onOpen?: (id: string, to: OpenTarget) => void;
   /** Where the record behind a chip opens: a look (`peek`) by default. */
@@ -113,7 +116,7 @@ export function RecordTags<T extends object>({
   disabled,
   "aria-label": ariaLabel,
 }: RecordTagsProps<T>) {
-  const criteria = offers && plain<T>(offers);
+  const criteria = offers && askingOf<T>(offers);
   const { metas, operations } = useGlobalContext();
   const opening = useRecordOpening();
   const toast = useToastIfAny();

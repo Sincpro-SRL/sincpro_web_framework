@@ -31,20 +31,20 @@ const FILTROS: NamedFilter<Factura>[] = [
   {
     id: "pagadas",
     label: "Sólo pagadas",
-    selection: { field: "state", operator: "=", value: "paid" },
+    selection: ["state", "=", "paid"],
   },
   {
     id: "grandes",
     label: "Más de Bs. 5.000",
-    selection: { field: "amount_total", operator: ">", value: 5000 },
+    selection: ["amount_total", ">", 5000],
   },
   {
     id: "abiertas",
     label: "Por cobrar",
     selection: {
       any: [
-        { field: "state", operator: "=", value: "posted" },
-        { field: "state", operator: "=", value: "draft" },
+        ["state", "=", "posted"],
+        ["state", "=", "draft"],
       ],
     },
   },
@@ -170,7 +170,7 @@ const CLIENTES_FILTROS: NamedFilter<Cliente>[] = [
   {
     id: "activos",
     label: "Sólo activos",
-    selection: { field: "active", operator: "=", value: true },
+    selection: ["active", "=", true],
   },
 ];
 

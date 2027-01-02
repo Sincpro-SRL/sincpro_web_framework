@@ -43,11 +43,9 @@ type Story = StoryObj;
 /** The dues of the payment around it, wherever that payment is drawn. */
 function CuotasDelPago() {
   const { record: cobro } = useScreenRecord(cobros);
-  const criteria = useMemo(
-    () => ({ selection: { field: "cobro_id", operator: "=", value: cobro.id } }) as const,
-    [cobro.id],
-  );
-  const collection = useCollection(mensualidades.collection, { criteria });
+  const collection = useCollection(mensualidades.collection, {
+    criteria: ["cobro_id", "=", cobro.id],
+  });
   return (
     <FormSection title="Cuotas que cubre" columns={1}>
       <EntityList

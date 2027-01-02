@@ -122,7 +122,7 @@ function SeccionDeVenta() {
 function SeccionesDeEntregas() {
   const { id } = useAggregate(ventas.record);
   const { rows } = useCollection(entregas.collection, {
-    criteria: { selection: { field: "venta_id", operator: "=", value: id } },
+    criteria: ["venta_id", "=", id],
   });
   return rows.map((entrega) => (
     <RecordScreen.Aggregate

@@ -729,7 +729,7 @@ function BorradoresPropios({
 }) {
   const collection = useCollection(facturas.collection, {
     pageSize: 5,
-    criteria: { selection: BORRADOR },
+    criteria: BORRADOR,
   });
   const acciones = useActions<Factura>({
     name: "BorradoresPropios",

@@ -168,10 +168,12 @@ useCollection([{ concept: "Light", amount: 120 }]); // rows written by hand
 useCollection(rows, { meta: expenseMeta }); // the same, with what each one is
 useCollection(source); // anything that answers a criteria: a file, another thread
 useCollection(dues, { order: "-amount", pageSize: 20 }); // defineCollection(…), or a defineList(…)
+useCollection(dues, { criteria: ["state", "=", "open"] }); // only those, whatever is searched in them
 useCollection(dueEntity.collection); // the one of an entity
 ```
 
-How each is defined — `rows`, `source`, `search`, who exports them, what is done with many at once — is
+How each is defined — `rows`, `source`, `search`, who exports them, what is done with many at once — and how which
+ones, their order and their groups are written, is
 client-framework's page,
 [Many data](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/collections.md).
 

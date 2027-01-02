@@ -60,16 +60,10 @@ function Facturas({
     paging,
     pageSize,
     criteria: {
-      selection: {
-        all: [
-          ...(cliente === undefined
-            ? []
-            : [{ field: "customer_id", operator: "=", value: cliente } as const]),
-          ...(soloBorradores
-            ? [{ field: "state", operator: "=", value: "draft" } as const]
-            : []),
-        ],
-      },
+      all: [
+        ...(cliente === undefined ? [] : [["customer_id", "=", cliente] as const]),
+        ...(soloBorradores ? [["state", "=", "draft"] as const] : []),
+      ],
     },
   });
   const elegidas = useSelection(collection);

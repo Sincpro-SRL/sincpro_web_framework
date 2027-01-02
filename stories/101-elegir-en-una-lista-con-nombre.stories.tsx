@@ -33,7 +33,7 @@ type Story = StoryObj;
 const clientesDeLaPaz = defineList(clientes, {
   id: "de-la-paz",
   title: "Clientes de La Paz",
-  criteria: { selection: { field: "city", operator: "=", value: "La Paz" } },
+  criteria: ["city", "=", "La Paz"],
   columns: ["name", "tax_id"],
 });
 

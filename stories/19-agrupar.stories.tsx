@@ -323,13 +323,13 @@ const conFiltrosDeEstado = defineList(facturas, {
       id: "borradores",
       label: "Borradores",
       group: "state",
-      selection: { field: "state", operator: "=", value: "draft" },
+      selection: ["state", "=", "draft"],
     },
     {
       id: "publicadas",
       label: "Publicadas",
       group: "state",
-      selection: { field: "state", operator: "=", value: "posted" },
+      selection: ["state", "=", "posted"],
     },
   ],
 });

@@ -96,7 +96,7 @@ function TodaysBoard() {
         <Dashboard.Count
           from={cobros.collection}
           label="Aprobados"
-          criteria={{ selection: { field: "estado", operator: "=", value: "APROBADO" } }}
+          criteria={["estado", "=", "APROBADO"]}
         />
       }
     >

@@ -34,6 +34,8 @@ import {
   useCollection,
 } from "@sincpro/client-framework/react";
 import {
+  type Asking,
+  askingOf,
   explain,
   type PivotAxes,
   type PivotMeasures,
@@ -41,13 +43,11 @@ import {
 } from "@sincpro/client-framework/records";
 import {
   type Criteria,
-  type CriteriaLike,
   type Expression,
   type Fields,
   type Measure,
   merge,
   type Period,
-  plain,
 } from "@sincpro/criteria";
 import {
   type AutoReload,
@@ -128,8 +128,8 @@ export function periodCut<T extends object>(
 export type BoardReadingOptions<T> = {
   /** The date the board's period cuts this reading on. Without it, the period does not. */
   over?: Fields<T>;
-  /** What this tile always asks: the period ANDs under it. */
-  criteria?: CriteriaLike<NoInfer<T>>;
+  /** What this tile always asks, `["state", "=", "paid"]`: the period ANDs under it. */
+  criteria?: Asking<NoInfer<T>>;
 };
 
 /**
@@ -145,7 +145,7 @@ export function useBoardCollection<T extends object>(
     period === null || over === undefined
       ? undefined
       : { selection: periodCut<T>(period, over) };
-  const own = criteria && plain<T>(criteria);
+  const own = criteria && askingOf<T>(criteria);
   const asked = cut === undefined ? own : own === undefined ? cut : merge<T>(own, cut);
   return useCollection(from, {
     pageSize: 1,

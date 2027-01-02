@@ -47,16 +47,20 @@ const saleEntity = defineEntity({
   record,
 });
 const { Chart, Count } = Dashboard;
-const dear = { field: "amount", operator: ">", value: 100 } as const;
-const lost = { field: "amuont", operator: ">", value: 100 } as const;
+const dear = ["amount", ">", 100] as const;
+const lost = ["amuont", ">", 100] as const;
 const nothing = () => undefined;
 
 export function Board() {
   return (
     <>
-      <Count from={sales} label="" criteria={{ selection: dear }} />
+      <Count from={sales} label="" criteria={dear} />
+      <Count from={sales} label="" criteria={{ any: [dear, ["product", "=", "Bread"]] }} />
+      <Count from={sales} label="" criteria={{ archived: "only" }} />
       {/* @ts-expect-error — no sale has it */}
-      <Count from={sales} label="" criteria={{ selection: lost }} />
+      <Count from={sales} label="" criteria={lost} />
+      {/* @ts-expect-error — no sale has it */}
+      <Count from={sales} label="" criteria={{ any: [lost] }} />
       <Chart from={sales} title="" rows="product" measure="amount" />
       {/* @ts-expect-error — no sale has it */}
       <Chart from={sales} title="" rows="product" measure="amuont" />
@@ -121,9 +125,9 @@ export function Lists() {
       <EntityList entity={saleEntity} measures={{ Sold: measure.sum("amount") }} />
       {/* @ts-expect-error — no sale has it */}
       <EntityList entity={saleEntity} measures={{ Sold: measure.sum("amuont") }} />
-      <EntityList entity={saleEntity} criteria={{ selection: dear }} />
+      <EntityList entity={saleEntity} criteria={dear} />
       {/* @ts-expect-error — no sale has it */}
-      <EntityList entity={saleEntity} criteria={{ selection: lost }} />
+      <EntityList entity={saleEntity} criteria={lost} />
     </>
   );
 }
@@ -131,15 +135,15 @@ export function Lists() {
 export function Choices() {
   return (
     <>
-      <RecordPicker from={sales} onChange={nothing} criteria={{ selection: dear }} />
+      <RecordPicker from={sales} onChange={nothing} criteria={dear} />
       {/* @ts-expect-error — no sale has it */}
-      <RecordPicker from={sales} onChange={nothing} criteria={{ selection: lost }} />
-      <RecordTags from={sales} value={[]} onChange={nothing} criteria={{ selection: dear }} />
+      <RecordPicker from={sales} onChange={nothing} criteria={lost} />
+      <RecordTags from={sales} value={[]} onChange={nothing} criteria={dear} />
       {/* @ts-expect-error — no sale has it */}
-      <RecordTags from={sales} value={[]} onChange={nothing} criteria={{ selection: lost }} />
-      <EntityPicker entity={saleEntity} onChange={nothing} criteria={{ selection: dear }} />
+      <RecordTags from={sales} value={[]} onChange={nothing} criteria={lost} />
+      <EntityPicker entity={saleEntity} onChange={nothing} criteria={dear} />
       {/* @ts-expect-error — no sale has it */}
-      <EntityPicker entity={saleEntity} onChange={nothing} criteria={{ selection: lost }} />
+      <EntityPicker entity={saleEntity} onChange={nothing} criteria={lost} />
     </>
   );
 }

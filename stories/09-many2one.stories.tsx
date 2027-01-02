@@ -2,7 +2,7 @@ import type { Criteria } from "@sincpro/criteria";
 import { defineList, EntityPicker, lookupOf, useLookup } from "@sincpro/web-framework";
 import { Field, List, SearchField } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Escenario } from "./support/escenario";
@@ -10,7 +10,6 @@ import {
   clienteMeta,
   CLIENTES,
   clientes,
-  type Factura,
   FACTURAS,
   facturas,
   VENTAS,
@@ -68,11 +67,6 @@ export const AcotadoPorOtroCampo: Story = {
   render: function Render() {
     const [cliente, setCliente] = useState(GLOBEX.id);
     const [factura, setFactura] = useState("");
-    // Which invoices may be chosen: those of the chosen customer. The server applies it.
-    const scope = useMemo<Criteria<Factura>>(
-      () => ({ selection: { field: "customer_id", operator: "=", value: cliente } }),
-      [cliente],
-    );
     return (
       <div className="flex max-w-md flex-col gap-3 p-6">
         <Field label="Cliente">
@@ -88,7 +82,8 @@ export const AcotadoPorOtroCampo: Story = {
         <Field label="Factura del cliente">
           <EntityPicker
             entity={facturas}
-            criteria={scope}
+            // Which invoices may be chosen: those of the chosen customer. The server applies it.
+            criteria={["customer_id", "=", cliente]}
             value={factura}
             onChange={setFactura}
             aria-label="Factura del cliente"
@@ -139,7 +134,7 @@ export const AcotadoPorOtroCampo: Story = {
 const clientesActivos = defineList(clientes, {
   id: "activos",
   title: "Clientes activos",
-  criteria: { selection: { field: "active", operator: "=", value: true } },
+  criteria: ["active", "=", true],
   columns: ["name", "tax_id", "city"],
 });
 const INACTIVO = CLIENTES.find((c) => !c.active)!;

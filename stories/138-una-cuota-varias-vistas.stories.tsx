@@ -107,7 +107,7 @@ const asiento = defineView<Cuota>(cuotas, {
 const porContabilizar = defineList<Cuota>(cuotas, {
   id: "por-contabilizar",
   title: "Por contabilizar",
-  criteria: { selection: { field: "estado", operator: "=", value: "PAGADA" } },
+  criteria: ["estado", "=", "PAGADA"],
   columns: ["concepto", "estado"],
   opens: asiento,
 });

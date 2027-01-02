@@ -44,15 +44,9 @@ const porCobrar = defineList(facturas, {
   id: "por-cobrar",
   title: "Por cobrar",
   description: "publicadas, todavía sin pagar",
-  criteria: { selection: { field: "state", operator: "=", value: "posted" } },
+  criteria: ["state", "=", "posted"],
   columns: ["number", "customer", "due_date", "amount_total"],
-  filters: [
-    {
-      id: "urgentes",
-      label: "Urgentes",
-      selection: { field: "urgent", operator: "=", value: true },
-    },
-  ],
+  filters: [{ id: "urgentes", label: "Urgentes", selection: ["urgent", "=", true] }],
 });
 
 const porCliente = defineList(facturas, {

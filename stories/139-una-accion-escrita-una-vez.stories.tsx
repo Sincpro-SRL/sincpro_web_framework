@@ -1,5 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import type { Expression } from "@sincpro/criteria";
+import type { Filter } from "@sincpro/criteria";
 import type { ResourceRef, ViewProps } from "@sincpro/web-composer";
 import {
   Action,
@@ -41,11 +41,7 @@ type Story = StoryObj;
 
 const BORRADOR = "F-2026-0001";
 /** A draft and one that was paid: what is offered on each. */
-const LAS_DOS: Expression<Factura> = {
-  field: "number",
-  operator: "in",
-  value: [BORRADOR, "F-2026-0003"],
-};
+const LAS_DOS: Filter<Factura> = ["number", "in", [BORRADOR, "F-2026-0003"]];
 
 /* ── Contabilidad: conoce la factura; Ventas no la conoce a ella ───────────────────────────── */
 
@@ -189,7 +185,7 @@ function Selector() {
         value={elegida}
         onChange={elegir}
         aria-label="Factura"
-        criteria={{ selection: LAS_DOS }}
+        criteria={LAS_DOS}
         ownChooser
       />
       <p>Elegida: {elegida ?? "ninguna"}</p>
@@ -351,7 +347,7 @@ export const LaPantallaLaDiceASuManera: Story = {
 /* ── Un dibujo propio: las mismas acciones, en unas tarjetas de la aplicación ──────────────── */
 
 function Tarjetas() {
-  const collection = useCollection(facturas.collection, { criteria: { selection: LAS_DOS } });
+  const collection = useCollection(facturas.collection, { criteria: LAS_DOS });
   const actions = useActions<Factura>({
     name: "Tarjetas",
     children: <PublishedActions on={facturas} />,

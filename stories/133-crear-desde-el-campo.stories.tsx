@@ -503,7 +503,7 @@ function LaCompra() {
       <Field label="Contacto">
         <EntityPicker
           entity={contactos}
-          criteria={{ selection: { field: "supplier_id", operator: "=", value: "P-1" } }}
+          criteria={["supplier_id", "=", "P-1"]}
           value={contacto}
           onChange={setContacto}
           browse={false}

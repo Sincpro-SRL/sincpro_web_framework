@@ -38,14 +38,11 @@ type Story = StoryObj;
 
 function PagosDelSocio() {
   const { record } = useScreenRecord(socios);
-  const criteria = useMemo(
-    () => ({ selection: { field: "socio_id", operator: "=", value: record.id } }) as const,
-    [record.id],
-  );
+  const suyos = useCollection(cobros.collection, { criteria: ["socio_id", "=", record.id] });
   return (
     <EntityList
       entity={cobros}
-      collection={useCollection(cobros.collection, { criteria })}
+      collection={suyos}
       embedded
       search={false}
       columns={["detalle", "estado", "total"]}
