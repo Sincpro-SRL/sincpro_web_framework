@@ -3,7 +3,11 @@
 import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import { keyTextOf, knownModelOf, textOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
-import { lookOf, type RecordLook } from "@sincpro/web-framework/domains/fields/domain/look";
+import {
+  lookOf,
+  type RecordLook,
+  tonesOf,
+} from "@sincpro/web-framework/domains/fields/domain/look";
 import { Tag, type Tone } from "@sincpro/web-ui";
 
 /** A choice's value as a tag: its word and its tone. */
@@ -29,7 +33,7 @@ export function choiceTagOf<T extends object = AnyRecord>(
   value: unknown,
   locale?: string,
 ): ChoiceTagLook {
-  const tones = lookOf<T>(of).tones?.[field];
+  const tones = tonesOf(lookOf<T>(of).tones, field);
   return {
     label: textOf(of.meta, field, value, locale) ?? "",
     tone: tones?.[keyTextOf(value)] ?? "neutral",

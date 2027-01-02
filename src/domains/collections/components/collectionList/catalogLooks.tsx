@@ -37,6 +37,7 @@ import {
   type CollectionTimeline,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 import type { RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
+import { tonesOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import {
   type CompareField,
   ComparisonDelta,
@@ -109,8 +110,7 @@ function toneOfRecord<T extends object>(
 ): ((row: T) => Tone) | undefined {
   const state = summaryFieldsOf(collection.meta, {}, collection.definition.summary).state;
   if (tones === undefined || state === undefined) return undefined;
-  const ofState: Readonly<Record<string, Tone>> | undefined =
-    tones[state as keyof T & string];
+  const ofState = tonesOf(tones, state);
   if (ofState === undefined) return undefined;
   return (row) => ofState[keyTextOf(valueAt(collection.meta, row, state))] ?? "neutral";
 }
@@ -128,8 +128,7 @@ function compareFieldsOf<T extends object>(
   const { meta, locale } = collection;
   return names.map((name) => {
     const view = viewOf(meta, name, locale);
-    const fieldTones: Readonly<Record<string, Tone>> | undefined =
-      tones?.[name as keyof T & string];
+    const fieldTones = tonesOf(tones, name);
     const cell = cells?.[name];
     const { numeric } = view;
     const read = (item: T) => valueAt(meta, item, name);

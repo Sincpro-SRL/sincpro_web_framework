@@ -348,8 +348,10 @@ screen cannot see what that screen holds: it is told.**
 
 Not told, it takes any text. A column needs no telling: it reads them from its cell, `({ row }: { row: Due }) => …`.
 
-What a field is compared with is not checked: `["state", "=", "opne"]` compiles, and finds none. Neither are the
-values of `exits`, `only` and `tones`.
+**A value is checked too, when its field says which ones there are.** With a state that is `"open" | "paid"`, neither
+`["state", "=", "opne"]` nor `only={["opne"]}` nor `tones: { state: { piad: "good" } }` compiles, and the editor offers
+the two. What the compiler takes as it is, is little, and
+[listed with what a datum is](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/structures.md#what-it-does-not-do).
 
 ## What it does not do
 

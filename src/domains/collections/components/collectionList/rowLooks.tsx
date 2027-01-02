@@ -9,15 +9,8 @@ import {
   valueAt,
 } from "@sincpro/client-framework/records";
 import type { RecordLook, TileLook } from "@sincpro/web-framework/domains/fields/entrypoints";
-import { over } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
-import {
-  type CardWays,
-  type DataColumn,
-  RecordCard,
-  type RowOf,
-  Tag,
-  type Tone,
-} from "@sincpro/web-ui";
+import { over, tonesOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
+import { type CardWays, type DataColumn, RecordCard, type RowOf, Tag } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /** How many facts a row says beside its name. */
@@ -55,8 +48,7 @@ export function rowLooksOf<T extends object>({
 
   // A state the application gave colours to is the row's tag — and not again among its facts.
   const state = summaryFieldsOf(meta, {}, definition.summary).state;
-  const tones: Readonly<Record<string, Tone>> | undefined =
-    state === undefined ? undefined : look.tones?.[state as keyof T & string];
+  const tones = state === undefined ? undefined : tonesOf(look.tones, state);
   const tagOf = (row: T): ReactNode => {
     if (state === undefined || tones === undefined) return undefined;
     const word = textAt(row, state);

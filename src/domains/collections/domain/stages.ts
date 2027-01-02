@@ -1,22 +1,36 @@
 import type { SummaryFields } from "@sincpro/client-framework";
-import type { FieldName, StagesAsked } from "@sincpro/client-framework/records";
+import type {
+  ChoiceOf,
+  FieldName,
+  FieldValue,
+  StagesAsked,
+} from "@sincpro/client-framework/records";
 import { summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
+import {
+  type RecordStateOf,
+  tonesOf,
+} from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import type { Tone } from "@sincpro/web-ui";
 
-/** Which way is drawn, when it is not the one their look declares. */
-export type StagesProps<T extends object = AnyRecord> = {
+/** The way a field goes, by the values it holds. */
+type WayOver<Field, Value> = {
   /** The field that says where a record stands. Without it, its state
    *  (`summary.state`, or the structure's `state` / `status`). */
-  field?: FieldName<T> | undefined;
+  field: Field;
   /** The values that are ways out. Without it, the ones their look declares
    *  (`RecordLook.exits`). */
-  exits?: readonly string[] | undefined;
+  exits?: readonly ChoiceOf<Value>[] | undefined;
   /** Exactly these stages, in this order, whatever their look declares: this place looks at a
    *  stretch of the way. */
-  only?: readonly string[] | undefined;
+  only?: readonly ChoiceOf<Value>[] | undefined;
 };
+
+/** Which way is drawn, when it is not the one their look declares. */
+export type StagesProps<T extends object = AnyRecord> =
+  | { [Name in FieldName<T>]: WayOver<Name, FieldValue<T, Name>> }[FieldName<T>]
+  | Partial<WayOver<undefined, RecordStateOf<T>>>;
 
 /** The way as it is drawn: its field, its stages and the colour of each. */
 export type Way = {
@@ -56,7 +70,7 @@ export function wayOf<T>(
       `${part}: ${name} has no ${field === undefined ? "state" : `field «${field}»`}. ` +
         "Name the field that says where a record stands, or declare it: `summary: { state }`.",
     );
-  const tones = look.tones?.[field as keyof T & string];
+  const tones = tonesOf(look.tones, field);
   // A stretch asked for by name is said whole: what their look leaves out does not cut it.
   const declared = field === state && asked.only === undefined ? look.exits : undefined;
   return {

@@ -3,6 +3,7 @@ export { FilesShown } from "@sincpro/web-framework/domains/fields/components/Fil
 export {
   over,
   partLookOf,
+  type RecordStateOf,
   stateToneOf,
   tonesOf,
 } from "@sincpro/web-framework/domains/fields/domain/look";

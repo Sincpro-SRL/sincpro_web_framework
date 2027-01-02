@@ -114,7 +114,7 @@ export const Stages = recordPart<StagesProps>("Stages", (asked, { reading }) => 
 export function NextStage<T extends object = AnyRecord>(asked: StagesProps<T>) {
   const state = useScreenState("NextStage");
   const { reading } = state;
-  const { next, later } = stillAskedOf(reading, asked as StagesProps);
+  const { next, later } = stillAskedOf(reading, asked);
   const copy = stagesCopy();
   const done = next === undefined ? 0 : next.needs.length - next.missing.length;
   return (

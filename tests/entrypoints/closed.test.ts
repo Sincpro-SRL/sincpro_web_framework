@@ -40,6 +40,7 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   KeyName: { by: ["useNameOf"] },
   over: { by: ["presented"] },
   partLookOf: { by: ["presentationOf"] },
+  RecordStateOf: { detail: "the type of what a record's state holds, by its usual names" },
   stateToneOf: { by: ["presentationOf", "choiceTagOf"] },
   tonesOf: { by: ["presentationOf", "choiceTagOf"] },
   // collections

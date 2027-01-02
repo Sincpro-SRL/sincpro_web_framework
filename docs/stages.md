@@ -196,8 +196,9 @@ function ShipmentRecord() {
 | `stagesOf`, `stagesAhead`                     | The logic with no React: the way, and what each stage ahead asks for                                                            |
 
 Every part takes `field`, for a way that is not the entity's state — a payment's, a delivery's —,
-its own `exits`, and `only`: exactly those stages, in that order. The colour of a stage is its value's (`tones`); on the record, a stage toned `bad` is
-drawn as failed.
+its own `exits`, and `only`: exactly those stages, in that order. Told whose the field is
+(`<CollectionList.Stages<Shipment> only={["packed"]} />`), a stage it does not have does not compile. The colour of a stage
+is its value's (`tones`); on the record, a stage toned `bad` is drawn as failed.
 
 ## What it does not do
 

@@ -1,5 +1,5 @@
 import type { SummaryFields } from "@sincpro/client-framework";
-import { summaryFieldsOf, valueAt } from "@sincpro/client-framework/records";
+import { type ChoiceOf, summaryFieldsOf, valueAt } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
 import type { ComponentProps } from "react";
@@ -42,9 +42,17 @@ export type TileLook = Omit<CardLook, "layout">;
 
 /** The colour of each value of a choice, by field and by value as text (the Meta's own keys):
  *  `{ estado: { APROBADO: "good", RECHAZADO: "bad" } }`. */
-export type ChoiceTones<T> = Readonly<
-  Partial<Record<keyof T & string, Readonly<Record<string, Tone>>>>
->;
+export type ChoiceTones<T> = {
+  readonly [Name in keyof T & string]?: Readonly<Partial<Record<ChoiceOf<T[Name]>, Tone>>>;
+};
+
+/** What the field that says where a record stands holds, by its usual names; of one called
+ *  otherwise (`summary: { state: "situation" }`), any text. */
+export type RecordStateOf<T> = "state" extends keyof T
+  ? T["state"]
+  : "status" extends keyof T
+    ? T["status"]
+    : string;
 
 /** How the data of a structure look, by the place that draws them: what is not said stays as the
  *  structure has it. */
@@ -89,7 +97,7 @@ export type RecordLook<T> = {
    * `CollectionList.Stages`, `RecordScreen.Stages`, `RecordScreen.NextStage` and `NextStageTag`; a
    * place that looks at a stretch of the way says it there (`only`).
    */
-  exits?: readonly string[];
+  exits?: readonly ChoiceOf<RecordStateOf<T>>[];
   /** The colour of each kind of fact in its history, by its `name` — whole, or its last part
    *  (`pago_aprobado`) — over the framework's own (`FACT_TONES`). */
   facts?: Readonly<Record<string, Tone>>;
@@ -209,11 +217,11 @@ export function partLookOf<T>(look: RecordLook<T>, name: string): PartLook<AnyRe
  * `undefined` when no layer says anything.
  */
 export function tonesOver<T>(
-  ...layers: readonly (ChoiceTones<T> | undefined)[]
+  ...layers: readonly (ChoiceTones<T> | ChoiceTones<AnyRecord> | undefined)[]
 ): ChoiceTones<T> | undefined {
-  const said = layers.filter((one): one is ChoiceTones<T> => one !== undefined);
+  const said = layers.filter((one) => one !== undefined);
   if (said.length === 0) return undefined;
-  if (said.length === 1) return said[0];
+  if (said.length === 1) return said[0] as ChoiceTones<T>;
   const out: Record<string, Readonly<Record<string, Tone>>> = {};
   for (const layer of said)
     for (const [field, tones] of Object.entries(layer) as [string, Record<string, Tone>][])

@@ -1,6 +1,7 @@
 import type { RecordReading } from "@sincpro/client-framework/react";
 import {
   Action,
+  type CollectionDefinition,
   CollectionList,
   CollectionSearchBar,
   CommandButton,
@@ -14,6 +15,7 @@ import {
   type LinesLook,
   ListScreen,
   NextStageTag,
+  presented,
   RecordField,
   RecordLinesEditor,
   RecordScreen,
@@ -38,6 +40,7 @@ type Due = {
   id: string;
   concept: string;
   state: "open" | "paid";
+  priority: "low" | "high" | null;
   amount: number;
   due_on: string;
   paid_on: string | null;
@@ -194,6 +197,60 @@ export function Ways({ one }: { one: Due }) {
       <NextStageTag of={dues} record={one} field="state" />
       {/* @ts-expect-error — no due has it */}
       <NextStageTag of={dues} record={one} field="stat" />
+    </>
+  );
+}
+
+/** What is said of each value of a choice — its colour, whether it is a stage — names one it has. */
+presented(dues, {
+  tones: { state: { paid: "good" }, priority: { high: "bad" } },
+  exits: ["paid"],
+});
+// @ts-expect-error — no state of a due
+presented(dues, { tones: { state: { piad: "good" } } });
+// @ts-expect-error — no priority of a due
+presented(dues, { tones: { priority: { paid: "good" } } });
+// @ts-expect-error — no state of a due
+presented(dues, { exits: ["piad"] });
+
+export function Choices({ one }: { one: Due }) {
+  return (
+    <>
+      <CollectionList.Stages only={["whatever"]} />
+      <CollectionList.Stages<Due> only={["open"]} />
+      {/* @ts-expect-error — no state of a due */}
+      <CollectionList.Stages<Due> only={["opne"]} />
+      <CollectionList.Stages<Due> field="priority" exits={["low"]} />
+      {/* @ts-expect-error — no priority of a due */}
+      <CollectionList.Stages<Due> field="priority" exits={["open"]} />
+      {/* @ts-expect-error — no state of a due */}
+      <RecordScreen.Stages<Due> exits={["piad"]} />
+      {/* @ts-expect-error — no state of a due */}
+      <RecordScreen.NextStage<Due> only={["opne"]} />
+      <NextStageTag of={dues} record={one} only={["open"]} />
+      {/* @ts-expect-error — no state of a due */}
+      <NextStageTag of={dues} record={one} only={["opne"]} />
+      <Action<Due> id="" label="" when={["state", "=", "open"]} run={nothing} />
+      {/* @ts-expect-error — no due has it */}
+      <Action<Due> id="" label="" when={["stat", "=", "open"]} run={nothing} />
+    </>
+  );
+}
+
+/** Over any record with a state, nobody knows yet which ones there are. */
+export function Staged<T extends { id: string; state: string }>({
+  of,
+  one,
+}: {
+  of: CollectionDefinition<T>;
+  one: T;
+}) {
+  return (
+    <>
+      <CollectionList.Stages<T> field="state" only={["open"]} />
+      {/* @ts-expect-error — not every one of them has it */}
+      <CollectionList.Stages<T> field="amount" />
+      <NextStageTag of={of} record={one} exits={["cancelled"]} />
     </>
   );
 }
