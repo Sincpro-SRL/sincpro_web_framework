@@ -371,7 +371,9 @@ export function entityView<T extends object>(
     const operations = own ?? workspace.operations ?? undefined;
     // A hit reads as a choice anywhere a record is picked by name: its name and what tells it
     // apart, never its key (`findChoices`).
-    const choices = await findChoices(collection, meta, query, localeNow(), {
+    const choices = await findChoices(collection, query, {
+      meta,
+      locale: localeNow(),
       operations,
       params,
     });
@@ -402,7 +404,7 @@ export type ListViewOptions = {
  *     views: [entityView(facturas, …), listView(porCobrar), listView(borradores)]
  *
  * It is also where a picker over the list chooses: `<EntityPicker entity={porCobrar}>`'s
- * «Buscar más…» opens THIS view — its columns, filters, facets and views, or the screen given
+ * «Buscar más…» opens THIS view — its columns, filters, facets and faces, or the screen given
  * as `list` —, searched on what was typed and under the picker's cut. Registered with
  * `goto: false`, it chooses without being offered in ⌘K.
  */

@@ -99,7 +99,11 @@ test("«group by» over REST reads the groups the backend answers beside the rec
     ],
   );
   // As piles, in the model's words, counted over the whole set, each with what it adds up.
-  const { piles } = pilesOf(page.rows, [{ field: "state" }], facturaMeta, "es", () => []);
+  const { piles } = pilesOf(page.rows, {
+    levels: [{ field: "state" }],
+    meta: facturaMeta,
+    locale: "es",
+  });
   assert.deepEqual(
     piles.map((pile) => [pile.label, pile.count]),
     [
@@ -114,33 +118,28 @@ test("«group by» over REST reads the groups the backend answers beside the rec
     [{ amount_total: 1204933 }, { amount_total: 20.5 }],
   );
   // With that column on screen the group's name does not say it again.
-  const shownUnder = pilesOf(
-    page.rows,
-    [{ field: "state" }],
-    facturaMeta,
-    "es",
-    () => [],
-    undefined,
-    new Set(["amount_total"]),
-  );
+  const shownUnder = pilesOf(page.rows, {
+    levels: [{ field: "state" }],
+    meta: facturaMeta,
+    locale: "es",
+    underColumns: new Set(["amount_total"]),
+  });
   assert.equal(shownUnder.piles[0]?.detail, undefined);
   assert.deepEqual(shownUnder.piles[0]?.totals, { amount_total: 1204933 });
 });
 
 test("a group's name is the one the server sent, and a hidden record is not its id", () => {
   const pile = (value: unknown, display: string | null | undefined, grain?: "month") =>
-    pilesOf(
-      [{ field: "customer", value, count: 4, display, groups: [] } as never],
-      [
+    pilesOf([{ field: "customer", value, count: 4, display, groups: [] } as never], {
+      levels: [
         {
           field: grain === undefined ? "customer" : "invoice_date",
           ...(grain ? { grain } : {}),
         },
       ],
-      facturaMeta,
-      "es",
-      () => [],
-    ).piles[0]?.label;
+      meta: facturaMeta,
+      locale: "es",
+    }).piles[0]?.label;
   assert.equal(pile("c1", "Globex Bolivia"), "Globex Bolivia");
   assert.equal(pile("c1", null), "Sin acceso");
   assert.equal(pile(null, "Globex Bolivia"), "Sin valor");
@@ -241,10 +240,7 @@ test("a group of a field of the row's own is named by its words, though the serv
   installCopy(SPANISH_COPY);
   const label = pilesOf(
     [{ field: "state", value: "paid", count: 2, display: null, groups: [] } as never],
-    [{ field: "state" }],
-    facturaMeta,
-    "es",
-    () => [],
+    { levels: [{ field: "state" }], meta: facturaMeta, locale: "es" },
   ).piles[0]?.label;
   assert.notEqual(label, "Sin acceso");
   assert.equal(label, textOf(facturaMeta, "state", "paid", "es"));

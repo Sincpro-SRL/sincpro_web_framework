@@ -28,7 +28,7 @@ import { Download } from "lucide-react";
  */
 export function useListExport<T extends object>(
   collection: Collection<T>,
-  enabled = true,
+  { enabled = true }: { enabled?: boolean } = {},
 ): DockAction | null {
   const { operations, locale } = useGlobalContext();
   const toast = useToastIfAny();

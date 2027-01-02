@@ -77,7 +77,7 @@ test("a tree's first page is read on a server as the screen asks it, and exports
   let exports: ReturnType<typeof useListExport> = null;
   function Arbol() {
     collection = useCollection(conExportar, { pageSize: 5, tree: "tax_id" });
-    exports = useListExport(collection, true);
+    exports = useListExport(collection);
     return null;
   }
   onServer(spying, <Arbol />);

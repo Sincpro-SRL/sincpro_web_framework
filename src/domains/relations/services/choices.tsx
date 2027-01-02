@@ -42,7 +42,7 @@ export type Choice = { id: string; name: string; detail?: string };
  * record whole, read as its name and, beside it, what tells it apart — its `option` look, else its
  * summary's description or type. Never its key.
  *
- *     await findChoices(customers, customerMeta, "andres", "es", { operations })
+ *     await findChoices(customers, "andres", { meta: customerMeta, locale: "es", operations })
  *       -> [{ id: "C-7", name: "Andrés Pérez", detail: "NIT 4455667" }, …]
  *
  * Context: each record comes whole and not as a reference (identity and display), for the `option`
@@ -51,10 +51,8 @@ export type Choice = { id: string; name: string; detail?: string };
  */
 export async function findChoices<T extends object>(
   collection: CollectionDefinition<T>,
-  meta: Meta,
   text: string,
-  locale: string | undefined,
-  call: UseCaseCall = {},
+  { meta, locale, ...call }: UseCaseCall & { meta: Meta; locale?: string | undefined },
 ): Promise<Choice[]> {
   const page = await readMatching(collection as CollectionDefinition, text, {
     ...call,
@@ -115,7 +113,7 @@ export function recordsSearch(
     const meta = knownModelOf(framework.metas, target);
     if (meta === undefined) return [];
     const { operations } = framework;
-    const choices = await findChoices(collection, meta, text, locale, { operations, signal });
+    const choices = await findChoices(collection, text, { meta, locale, operations, signal });
     return choices.map((one): RecordOption => ({
       id: one.id,
       name: one.name,

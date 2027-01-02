@@ -99,16 +99,15 @@ export function useListGrouping<T extends object>({
         )
       : [],
   );
-  const { piles, bucketAt } = pilesOf(
-    groups.buckets,
-    groups.levels,
+  const { piles, bucketAt } = pilesOf(groups.buckets, {
+    levels: groups.levels,
     meta,
     locale,
-    groups.rowsOf,
-    groups.brings,
+    rowsOf: groups.rowsOf,
+    brings: groups.brings,
     underColumns,
-    groups,
-  );
+    tree: groups,
+  });
   // What is open is the groups' (it survives a search); a group above another is drawn open
   // only once its level arrived — an empty open group would read as one with no rows.
   const collapsed = [...bucketAt].flatMap(([key, bucket]) =>

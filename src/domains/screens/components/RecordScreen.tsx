@@ -167,7 +167,7 @@ function RecordScreenRoot<T extends object, Commands = RecordCommands>(
   const [isBlockUnsaved, holdUnsaved] = useUnsavedBlocks();
   const [others, offerInDock] = useOffers();
   const { screen, refused } = useKeptScreen(
-    useRecordScreen(entity, view, { ...props, unsaved: isBlockUnsaved }),
+    useRecordScreen(entity, { ...props, ...view, unsaved: isBlockUnsaved }),
     isBlockUnsaved,
   );
   const { reading } = screen;

@@ -87,7 +87,7 @@ export function useListWays<T extends object>({
   const written = contributed === undefined ? [] : contributed.offered().map(dockActionOf);
   const creating = isChoosing ? undefined : onCreate;
   // «Exportar», tucked: the list's question as a spreadsheet, when somebody exports the collection.
-  const exporting = useListExport(collection, !embedded && !isChoosing);
+  const exporting = useListExport(collection, { enabled: !embedded && !isChoosing });
   const startDock: readonly DockAction[] =
     started.drawn !== null
       ? []
