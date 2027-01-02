@@ -1,4 +1,4 @@
-import type { Criteria } from "@sincpro/criteria";
+import type { Criteria, Problem } from "@sincpro/criteria";
 import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -85,6 +85,47 @@ export const OchocientosApellidos: Story = {
     ).toBeVisible();
     // The summary still says the whole set.
     await expect(canvas.getByText(/800 grupos · 2329 registros/)).toBeVisible();
+  },
+};
+
+/** Whether the register answers. */
+const padron = { caido: false };
+const NO_RESPONDE: Problem = {
+  kind: "unavailable",
+  reason: "SERVICE_UNAVAILABLE",
+  detail: "El padrón no contesta.",
+  next_step: "retry_later",
+  retryable: true,
+  errors: [],
+  extensions: {},
+};
+const seNiega = () => (padron.caido ? NO_RESPONDE : undefined);
+
+export const LosSiguientesQueNoLlegan: Story = {
+  render: () => <Padron />,
+  decorators: [
+    (Story) => (
+      <Escenario tables={PADRON} refuse={seNiega} latency={30}>
+        <Story />
+      </Escenario>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    padron.caido = false;
+    const canvas = within(canvasElement);
+    await agruparPor(canvasElement, "Apellido paterno");
+    const siguientes = "Ver 80 grupos más de 720";
+    await canvas.findByRole("button", { name: siguientes });
+    // The next ones are refused: it says so, and the ones in hand stay.
+    padron.caido = true;
+    await userEvent.click(canvas.getByRole("button", { name: siguientes }));
+    await expect(await canvas.findByText(/El padrón no contesta/)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: /\bAlbar\b/ })).toBeVisible();
+    // Asked for again, they arrive, and nothing is said of the time they did not.
+    padron.caido = false;
+    await userEvent.click(canvas.getByRole("button", { name: siguientes }));
+    await expect(await canvas.findByRole("button", { name: /\bCabar\b/ })).toBeVisible();
+    await expect(canvas.queryByText(/El padrón no contesta/)).toBeNull();
   },
 };
 
