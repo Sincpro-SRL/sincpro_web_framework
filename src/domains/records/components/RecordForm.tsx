@@ -19,7 +19,7 @@ import { Button, FormSection, Skeleton } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
 
 /** What a `<RecordForm>` takes: the record, which of its fields, and what follows its being stored. */
-export type RecordFormProps<T extends AnyRecord> = {
+export type RecordFormProps<T extends object> = {
   /** The record, with everything that can be done with it: `useRecord(…)`, of an object in hand or of
    *  one that somebody reads and stores. */
   record: RecordReading<T>;
@@ -57,7 +57,7 @@ export type RecordFormProps<T extends AnyRecord> = {
  * stored. The screen of an entity's record — its crumbs, its stages, its actions, its history — is
  * `RecordScreen`.
  */
-export function RecordForm<T extends AnyRecord>({
+export function RecordForm<T extends object>({
   record: given,
   fields,
   columns = 1,

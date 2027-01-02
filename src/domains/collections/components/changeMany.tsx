@@ -7,7 +7,6 @@ import {
   isEmptyValue,
   type RecordDefinition,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { AskField } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   AskFields,
@@ -44,7 +43,7 @@ import { type ReactNode, useState } from "react";
  * it runs and shows what became of each (`useBatchEdit`, `BatchProgress`). Nothing is written
  * from a value nobody gave: empty is only what «Leave it empty» says.
  */
-export function useChangeMany<T extends AnyRecord>(
+export function useChangeMany<T extends object>(
   collection: Collection<T>,
   /** Who stores one of them: without it, nothing is changed. */
   record: RecordDefinition<T, unknown> | undefined,
@@ -95,7 +94,7 @@ function yesOrNo(field: AskField, isBoolean: boolean): AskField {
   };
 }
 
-function ChangeMany<T extends AnyRecord>({
+function ChangeMany<T extends object>({
   collection,
   record,
   chosen,

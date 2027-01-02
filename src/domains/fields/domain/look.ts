@@ -173,17 +173,28 @@ export function lookOf<T = AnyRecord>(given: object | undefined): RecordLook<T> 
     : {};
 }
 
+/** The colour of each value of the field `name`, by its text: of a name that comes from elsewhere — a
+ *  column, a summary — and may be none of the structure's. */
+export function tonesOf<T>(
+  tones: ChoiceTones<T> | undefined,
+  name: string,
+): Readonly<Record<string, Tone>> | undefined {
+  return (tones as Readonly<Record<string, Readonly<Record<string, Tone>>>> | undefined)?.[
+    name
+  ];
+}
+
 /** The colour given to a record's state (`tones`), or `undefined`: none was said for that value, or
  *  its structure has no state. */
 export function stateToneOf<T>(
   { look, summary }: { look: RecordLook<T>; summary: SummaryFields },
   meta: Meta | null | undefined,
-  record: AnyRecord,
+  record: object,
 ): Tone | undefined {
   const { state } = summaryFieldsOf(meta, record, summary);
-  if (state === undefined) return undefined;
-  const tones = look.tones?.[state as keyof T & string];
-  return tones?.[String(valueAt(meta, record, state))];
+  return state === undefined
+    ? undefined
+    : tonesOf(look.tones, state)?.[String(valueAt(meta, record, state))];
 }
 
 /** How the parts held under `name` look; `{}` when the record's look says nothing of them. */

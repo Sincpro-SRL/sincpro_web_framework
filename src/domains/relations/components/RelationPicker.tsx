@@ -40,7 +40,7 @@ export function RelationPicker<MayBeEmpty extends boolean = false>({
 }: RelationPickerProps<MayBeEmpty>) {
   return (
     <RecordPicker<AnyRecord, MayBeEmpty>
-      from={from}
+      from={from as ChosenFrom<AnyRecord>}
       value={value}
       {...choice}
       // «Buscar más…» is an option of the picker already: no second button beside it.

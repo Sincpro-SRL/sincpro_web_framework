@@ -1,7 +1,6 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
-import { useLatest, useSameList } from "@sincpro/client-framework/react";
+import { type Collection, useLatest, useSameList } from "@sincpro/client-framework/react";
 import type { RecordDefinition, SavedLook } from "@sincpro/client-framework/records";
 import {
   fieldStateOf,
@@ -10,7 +9,7 @@ import {
   textOf,
   valueAt,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 import type {
   CollectionListProps,
   EditableColumns,
@@ -19,6 +18,7 @@ import type {
 import { columnsOf } from "@sincpro/web-framework/domains/collections/components/columns";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
+import { tonesOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import {
   arrangeColumns,
   type ColumnLayout,
@@ -67,7 +67,7 @@ function namingColumnOf(
 }
 
 /** A cell changed where it is read, by the record's own rules. */
-function cellEditOf<T extends AnyRecord>(
+function cellEditOf<T extends object>(
   record: RecordDefinition<T, unknown>,
   meta: Meta | null | undefined,
   name: string,
@@ -99,7 +99,7 @@ function cellEditOf<T extends AnyRecord>(
  * and that costs nothing: web-ui's table asks each cell what it draws and leaves alone the rows
  * that answer the same, so `cells`, `editable` and `yesNo` are written inline.
  */
-export function useListColumns<T extends AnyRecord>({
+export function useListColumns<T extends object>({
   collection,
   record,
   look,
@@ -194,7 +194,7 @@ export function useListColumns<T extends AnyRecord>({
           numeric: column.numeric,
           // A state in a toned tag, as the table draws it — not a painted cell, which is how
           // a sheet marks a value out of range.
-          look: tones?.[column.id] === undefined ? undefined : ("tag" as const),
+          look: tonesOf(tones, column.id) === undefined ? undefined : ("tag" as const),
         }),
       ),
     [shown, specs, tones, layout],

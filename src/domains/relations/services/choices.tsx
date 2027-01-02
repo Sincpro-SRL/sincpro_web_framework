@@ -18,7 +18,7 @@ import {
   SelectionTooLarge,
   summaryOf,
 } from "@sincpro/client-framework/records";
-import type { Expression, Meta } from "@sincpro/criteria";
+import type { AnyRecord, Expression, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { Chooser } from "@sincpro/web-framework/domains/relations/services/opening";
@@ -229,7 +229,7 @@ export function recordsBrowser(
       open.chooseMany(
         target,
         (selection) =>
-          void keysOf(collection, selection, {
+          void keysOf(collection as CollectionDefinition<AnyRecord>, selection, {
             identity,
             limit: BATCH_LIMIT,
             operations,

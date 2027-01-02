@@ -47,7 +47,7 @@ export function PointedRecord({ from, id, meta, locale, relation, held, isHeld }
   const isUnsearched = "collection" in from && !isSearched(from) ? from : undefined;
   const chosen = chosenFrom(isUnsearched === undefined ? (from as ChosenFrom) : NONE);
   const target = isUnsearched ?? chosen.target;
-  const collection = useDefinition<AnyRecord>(chosen.from);
+  const collection = useDefinition(chosen.from);
   const opening = useOpeningOf(target);
   const asked = useNameOf(isHeld || isUnsearched !== undefined ? undefined : collection, id);
   const own = isHeld ? textOf(meta, relation, held, locale) : asked;

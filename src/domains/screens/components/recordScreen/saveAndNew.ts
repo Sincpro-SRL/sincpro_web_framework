@@ -19,7 +19,7 @@ import { useRef, useState } from "react";
  * stored already, or it was opened to answer a chooser — it is that one that was asked for.
  * `stored` counts the ones stored so from this form: the key of a tree that starts clean for each.
  */
-export function useSaveAndNew<T extends AnyRecord>(
+export function useSaveAndNew<T extends object>(
   entity: Entity<T>,
   reading: RecordReading<T>,
   api: WorkspaceApi,

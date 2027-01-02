@@ -7,19 +7,18 @@ import {
   pathOfAdvice,
   placeLabelOf,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Button, Callout, FormProblems } from "@sincpro/web-ui";
 
 /** What an `<EditNotices>` takes: the record being edited. */
-export type EditNoticesProps<T extends AnyRecord> = { reading: RecordReading<T> };
+export type EditNoticesProps<T extends object> = { reading: RecordReading<T> };
 
 /**
  * What happened to an edit where no record's frame says it — a cell's window, a wizard's step, a
  * record drawn as a block —, over its fields: a kept draft came back, or someone saved first.
  * `RecordScreen.Notices` says the same in the frame of a record's screen.
  */
-export function EditNotices<T extends AnyRecord>({ reading }: EditNoticesProps<T>) {
+export function EditNotices<T extends object>({ reading }: EditNoticesProps<T>) {
   const { conflict, restored, discard } = reading.edit;
   const copy = frameworkCopy().record;
   return (
@@ -43,7 +42,7 @@ export function EditNotices<T extends AnyRecord>({ reading }: EditNoticesProps<T
 }
 
 /** What an `<UnsaidNotices>` takes: the record being edited, and what is already said of it. */
-export type UnsaidNoticesProps<T extends AnyRecord> = {
+export type UnsaidNoticesProps<T extends object> = {
   /** The record being edited. */
   reading: RecordReading<T>;
   /** The fields on screen, which already say what was refused of them. */
@@ -58,10 +57,7 @@ export type UnsaidNoticesProps<T extends AnyRecord> = {
  * Context: a wizard said what was refused of its fields and nothing else. With the cash box closed,
  * «Register» came back to life and nothing on the screen said that it had not registered.
  */
-export function UnsaidNotices<T extends AnyRecord>({
-  reading,
-  drawn,
-}: UnsaidNoticesProps<T>) {
+export function UnsaidNotices<T extends object>({ reading, drawn }: UnsaidNoticesProps<T>) {
   const { edit, meta, locale } = reading;
   const isSaid = (place: string) => drawn.some((name) => isPlaceOf(meta, name, place));
   const refused = Object.entries(edit.errors).filter(([place]) => !isSaid(place));

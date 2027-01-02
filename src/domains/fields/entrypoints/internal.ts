@@ -4,4 +4,5 @@ export {
   over,
   partLookOf,
   stateToneOf,
+  tonesOf,
 } from "@sincpro/web-framework/domains/fields/domain/look";

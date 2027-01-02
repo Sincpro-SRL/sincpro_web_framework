@@ -46,7 +46,7 @@ export function openIn(
 }
 
 /** What a `<RelatedRecord>` takes: the record it names, and the control that changes it. */
-export type RelatedRecordProps<T extends AnyRecord> = {
+export type RelatedRecordProps<T extends object> = {
   /** The workspace it opens in. Without it, the view's it is drawn in (`useView()`). */
   api?: WorkspaceApi | undefined;
   /** The entity on the other side. */
@@ -68,7 +68,7 @@ export type RelatedRecordProps<T extends AnyRecord> = {
  *
  *     <RelatedRecord entity={clientes} value={factura.record.customer} />
  */
-export function RelatedRecord<T extends AnyRecord>({
+export function RelatedRecord<T extends object>({
   api: ownApi,
   entity,
   value,

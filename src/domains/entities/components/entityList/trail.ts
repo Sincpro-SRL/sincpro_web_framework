@@ -3,7 +3,7 @@
 import type { Collection } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import { keyFieldOf, trailKeyOf } from "@sincpro/client-framework/records";
-import type { AnyRecord, Criteria } from "@sincpro/criteria";
+import type { Criteria } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { useEffect, useId } from "react";
 
@@ -18,7 +18,7 @@ const TRAILS = 50;
  * the record it opened replaced it and still walks on it — so the oldest go past a ceiling
  * instead: one per list ever shown, fifty at most.
  */
-export function useListTrail<T extends AnyRecord>(
+export function useListTrail<T extends object>(
   collection: Collection<T>,
   api: WorkspaceApi | undefined,
   idOf: (row: T) => string,

@@ -2,7 +2,6 @@
 
 import { useRecord, useSummaryOf } from "@sincpro/client-framework/react";
 import { openedBy, type OpenedEntity, refusalOf } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { dirtyOf } from "@sincpro/web-framework/domains/records/entrypoints";
 import { useAuthorship } from "@sincpro/web-framework/domains/screens/components/recordScreen/authorship";
@@ -51,7 +50,7 @@ type ScreenView = Pick<ViewProps, "api" | "resource">;
  * `Record.Rail`), and a region wrapped in one of ours is not found. Before it, forge's console
  * carried these 150 lines itself (`shared/record_screen.tsx`).
  */
-export function useRecordScreen<T extends AnyRecord>(
+export function useRecordScreen<T extends object>(
   entity: OpenedEntity<T>,
   viewOrOptions: Partial<ScreenView> | RecordScreenOptions<T> = {},
   givenOptions: RecordScreenOptions<T> = {},

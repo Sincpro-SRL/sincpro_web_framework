@@ -61,7 +61,7 @@ const EMPTY = "—";
  * when it points at a record. The props of a slot, never a component around it: web-ui finds
  * its slots by type.
  */
-export function factsOf<T extends AnyRecord>(
+export function factsOf<T extends object>(
   record: T,
   meta: Meta | null | undefined,
   names: readonly string[],
@@ -113,7 +113,7 @@ function RelationFact({
   relation: { key, relation, target: aggregate, held },
   locale,
 }: {
-  record: AnyRecord;
+  record: object;
   meta: Meta | null | undefined;
   name: string;
   relation: RelationField;
@@ -137,7 +137,7 @@ function RelationFact({
 }
 
 /** How many records a relation of this record holds — the TOTAL, not the page it brought. */
-export function countOf(record: AnyRecord, name: string): number {
+export function countOf(record: object, name: string): number {
   return relatedOf(valueAt(null, record, name)).count.value;
 }
 
@@ -148,7 +148,7 @@ export function countOf(record: AnyRecord, name: string): number {
  *
  * The record's look is the one given, over the one of what the application declared for it.
  */
-export function usePartLook<T extends AnyRecord>(
+export function usePartLook<T extends object>(
   meta: Meta | null | undefined,
   name: string,
   own: {
@@ -167,7 +167,10 @@ export function usePartLook<T extends AnyRecord>(
   const relation = relationFieldOf(meta, name);
   const itself = lookFor(relation?.many === true ? relation.target : undefined);
   return {
-    columns: own.columns ?? said.columns ?? declared.columns ?? itself.columns,
+    columns: (own.columns ??
+      said.columns ??
+      declared.columns ??
+      itself.columns) as PartLook<T>["columns"],
     tones: tonesOver<T>(itself.tones, declared.tones, said.tones, own.tones),
   };
 }
@@ -176,9 +179,9 @@ export function usePartLook<T extends AnyRecord>(
  * What a `<RecordLines>` takes: the record, which of its relations, and how its parts are
  * drawn.
  */
-export type RecordLinesProps<T extends AnyRecord> = {
+export type RecordLinesProps<T extends object = AnyRecord> = {
   /** The record they are parts of. */
-  record: AnyRecord;
+  record: object;
   /** Its model. */
   meta: Meta | null | undefined;
   /** Which of its relations. */
@@ -230,7 +233,7 @@ export type RecordLinesProps<T extends AnyRecord> = {
  *     selectionActions={(chosen, clear) => [{ id: "unshare", label: `Quitar ${chosen.length}`,
  *       icon: X, onSelect: () => { void unshareAll(chosen); clear(); } }]}
  */
-export function RecordLines<T extends AnyRecord>({
+export function RecordLines<T extends object = AnyRecord>({
   record,
   meta,
   name,

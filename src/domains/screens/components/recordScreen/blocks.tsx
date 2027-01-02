@@ -55,7 +55,7 @@ export const BlockActions = part<{ children?: ReactNode }, ScreenState>(
 
 /** Reads the record again after a gesture — never over what is being typed: that one reads
  *  again when it is saved or discarded. */
-export function useReloadUntyped<T extends AnyRecord>(reading: RecordReading<T>): () => void {
+export function useReloadUntyped<T extends object>(reading: RecordReading<T>): () => void {
   const latest = useLatest(reading);
   return useCallback(() => {
     if (!latest.current.edit.dirty) latest.current.reload();
@@ -87,13 +87,13 @@ export function aggregateParts(children: ReactNode): {
 }
 
 /** An entity as a block needs it: who answers for one of its records. */
-export type BlockEntity<T extends AnyRecord> = {
+export type BlockEntity<T extends object> = {
   readonly key: string;
   readonly record: RecordDefinition<T>;
 };
 
 /** Which record a block is about, as `Aggregate` and `Summary` are told. */
-export type BlockRecord<T extends AnyRecord> = {
+export type BlockRecord<T extends object> = {
   /** Whose record it is. */
   entity: BlockEntity<T>;
   /** Which one: its key, or the key read off the record around. `null`: there is none. Among the
@@ -111,7 +111,7 @@ export type BlockRecord<T extends AnyRecord> = {
  * `id={(invoice) => invoice.sale_id}` reads its sale; on one that holds the sale already, it is
  * that one.
  */
-export function useBlockRecord<T extends AnyRecord>(
+export function useBlockRecord<T extends object>(
   part: string,
   { entity, id, name }: BlockRecord<T>,
 ): { held: AggregateReading<T> } | { held?: undefined; id: string | null | undefined } {
@@ -138,7 +138,7 @@ export function useBlockRecord<T extends AnyRecord>(
 }
 
 /** The scope of a record's `BlockActions`, and their buttons. */
-export function useBlockActions<T extends AnyRecord>(reading: RecordReading<T>) {
+export function useBlockActions<T extends object>(reading: RecordReading<T>) {
   const { definition } = reading;
   const subject = reading.status === "ready" && !reading.isNew ? reading.record : undefined;
   const scope = useActionScope<T>({
@@ -179,7 +179,7 @@ export function buttonsOf(
 
 /** How a record stands, as its header says it: its state in the model's words, and its tone.
  *  Nothing while it is not read, or when its model has no state. */
-export function useStatus<T extends AnyRecord>(
+export function useStatus<T extends object>(
   reading: RecordReading<T>,
 ): { label: string; tone?: Tone | undefined } | undefined {
   const { definition, record, meta } = reading;
@@ -200,7 +200,7 @@ export function useStatus<T extends AnyRecord>(
 
 /** The screen's state as a block about ANOTHER record gives it to what is written in it: a
  *  component there reads its own record by `useScreenRecord`, the same as on that record's screen. */
-export function stateWithin<T extends AnyRecord>(
+export function stateWithin<T extends object>(
   state: ScreenState,
   reading: ReadyRecord<T>,
 ): ScreenState {
@@ -211,7 +211,7 @@ export function stateWithin<T extends AnyRecord>(
   return {
     ...state,
     around: state,
-    reading: reading,
+    reading: reading as ReadyRecord<AnyRecord>,
     fields: layout.fields.filter((name) => name !== said),
     sections: layout.sections,
     pages: [],

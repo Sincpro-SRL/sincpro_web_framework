@@ -3,7 +3,7 @@
 import type { SummaryFields } from "@sincpro/client-framework";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import { fieldLabelOf, knownModelOf, stagesAhead } from "@sincpro/client-framework/records";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 import {
   type StagesProps,
   wayOf,
@@ -13,7 +13,7 @@ import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { Tag } from "@sincpro/web-ui";
 
 /** What a `<NextStageTag>` takes: the record, what it is one of, and how its stages are read. */
-export type NextStageTagProps<T extends AnyRecord> = StagesProps & {
+export type NextStageTagProps<T extends object> = StagesProps & {
   /** What it is one of — a collection, a record, an entity —: its structure, and how it looks. */
   of: {
     readonly key: string;
@@ -35,7 +35,7 @@ export type NextStageTagProps<T extends AnyRecord> = StagesProps & {
  * opening them one by one. Nothing is drawn when the next stage asks for nothing, on the last one
  * and off the path.
  */
-export function NextStageTag<T extends AnyRecord>({
+export function NextStageTag<T extends object>({
   of,
   record,
   ...asked

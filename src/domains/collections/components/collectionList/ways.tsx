@@ -2,7 +2,6 @@
 
 import type { ListSelection } from "@sincpro/client-framework/react";
 import { useLatest } from "@sincpro/client-framework/react";
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   actionsOf,
   type OfferedAction,
@@ -43,7 +42,7 @@ function RowOpenIn<T>({
  * Context: where a record opens is not this one's to know — a page, a window, a modal —: it is told.
  * What opens the records of an entity in a workspace is `EntityList`.
  */
-export function useListWays<T extends AnyRecord>({
+export function useListWays<T extends object>({
   collection,
   idOf,
   chosen,

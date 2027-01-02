@@ -4,6 +4,7 @@ import type { LatestWriter } from "@sincpro/client-framework/react";
 import { BATCH_LIMIT, useGlobalContext } from "@sincpro/client-framework/react";
 import {
   addManyOf,
+  type CollectionDefinition,
   keyFieldOf,
   keysOf,
   knownModelOf,
@@ -46,7 +47,7 @@ export function useAddMany(
     chooseMany(
       target,
       (selection) => {
-        void keysOf(target.collection, selection, {
+        void keysOf(target.collection as CollectionDefinition<AnyRecord>, selection, {
           operations,
           identity: keyFieldOf(knownModelOf(metas, target) ?? target),
           limit: BATCH_LIMIT,

@@ -1,4 +1,5 @@
 import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
+import type { AnyRecord } from "@sincpro/criteria";
 import { useView } from "@sincpro/web-composer";
 import {
   Action,
@@ -100,7 +101,7 @@ function RestablecerContrasena() {
 }
 
 /** One template, two ways in: the member's record and the account's are this same tree. */
-function FichaDePersona({ entity }: { entity: OpenedEntity }) {
+function FichaDePersona({ entity }: { entity: OpenedEntity<AnyRecord> }) {
   return (
     <RecordScreen
       entity={entity}

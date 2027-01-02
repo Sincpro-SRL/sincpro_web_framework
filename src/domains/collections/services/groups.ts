@@ -8,7 +8,7 @@ import {
   relationFieldOf,
   textOf,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, Bucket, FieldMeta, Meta } from "@sincpro/criteria";
+import type { Bucket, FieldMeta, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   dateLabel,
@@ -174,7 +174,7 @@ export type GroupTree<T> = Pick<
  * column in a grouped table and a sheet, as Odoo's grouped list — and, in words beside the
  * group's name (`detail`), what no column on screen says: a board's card has no columns.
  */
-export function pilesOf<T extends AnyRecord>(
+export function pilesOf<T extends object>(
   buckets: readonly Bucket<T>[],
   levels: readonly GroupLevel[],
   meta: Meta | null,

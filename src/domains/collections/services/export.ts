@@ -3,7 +3,7 @@
 import type { Collection } from "@sincpro/client-framework/react";
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import { csvOf, exportCollection, exportColumnsOf } from "@sincpro/client-framework/records";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { browserDownloads } from "@sincpro/web-framework/domains/device/entrypoints";
 import { refusalNotice } from "@sincpro/web-framework/domains/relations/entrypoints";
@@ -23,7 +23,7 @@ import { Download } from "lucide-react";
  * million of them is their work, not the page's —, and this writes what a person opens: the
  * structure's words as headers, the region's separator and decimal.
  */
-export function useListExport<T extends AnyRecord>(
+export function useListExport<T extends object>(
   collection: Collection<T>,
   enabled = true,
 ): DockAction | null {

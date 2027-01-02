@@ -14,6 +14,7 @@ import {
   Refused,
   textOf,
   useRecord,
+  valueAt,
 } from "@sincpro/web-framework";
 import { Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -68,7 +69,9 @@ function RegistroDe({
   const display = model?.display ?? "id";
   return (
     <Record
-      identity={{ title: textOf(model, display, record[display], "es") ?? resource.id }}
+      identity={{
+        title: textOf(model, display, valueAt(model, record, display), "es") ?? resource.id,
+      }}
     >
       <Record.Rail>
         {crumbs.length === 0 ? null : <Record.Crumbs crumbs={crumbs} />}

@@ -6,7 +6,7 @@ import {
   shortTextOf,
   textOf,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, Bucket, Meta } from "@sincpro/criteria";
+import type { Bucket, Meta } from "@sincpro/criteria";
 import { groupNameOf } from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
@@ -27,7 +27,7 @@ import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
  * under a chart's tick — and which lets a chart fill the months nothing fell in. Read as the
  * field's value, a month was an instant: «31/10/2026 20:00» in La Paz.
  */
-export function pivotOf<T extends AnyRecord>({
+export function pivotOf<T extends object>({
   crossed,
   byColumn,
   rows,

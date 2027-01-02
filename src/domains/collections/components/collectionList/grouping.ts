@@ -9,7 +9,7 @@ import {
   useNamesOf,
 } from "@sincpro/client-framework/react";
 import { categoryOf } from "@sincpro/client-framework/records";
-import type { AnyRecord, Expression } from "@sincpro/criteria";
+import type { Expression } from "@sincpro/criteria";
 import {
   keyedLevels,
   keysOfPiles,
@@ -41,7 +41,7 @@ function placesOf<T>(
  * answers by the group it is drawn in — one of a group chosen whole is chosen without its key ever
  * being ticked.
  */
-export function selectionInGroups<T extends AnyRecord>(
+export function selectionInGroups<T extends object>(
   drawn: NonNullable<ListProps<T>["selection"]>,
   chosen: ListSelection<T>,
   {
@@ -77,7 +77,7 @@ export function selectionInGroups<T extends AnyRecord>(
  * than it counts offers the next page of them. A table and a sheet say a group's sums under their
  * columns: beside the group's name, only what no column shown adds up.
  */
-export function useListGrouping<T extends AnyRecord>({
+export function useListGrouping<T extends object>({
   collection,
   sums,
   columns,

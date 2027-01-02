@@ -2,7 +2,6 @@
 
 import type { Collection, Groups } from "@sincpro/client-framework/react";
 import { fieldLabelOf } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Button, type DataColumn, Pagination, Tag } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
@@ -19,7 +18,7 @@ import type { ReactNode } from "react";
  * this page's; inside a record or a panel a page's sum reads as THE total, so an embedded list
  * adds up only when every row is in hand.
  */
-export function useListPaging<T extends AnyRecord>({
+export function useListPaging<T extends object>({
   collection,
   groups,
   grouped,

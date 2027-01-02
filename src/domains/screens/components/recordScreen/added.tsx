@@ -8,7 +8,6 @@ import {
   extensionPoint,
   type Piece,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { filled, Isolated } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { RecordAddition } from "@sincpro/web-framework/domains/screens/components/recordScreen/addition";
 import type { RelatedLink } from "@sincpro/web-framework/domains/screens/components/recordScreen/links";
@@ -35,7 +34,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
  * `RecordScreen.Added`. Nothing is drawn on a record that is not stored yet: another context
  * knows nothing about it.
  */
-export function recordPoint<T extends AnyRecord>(
+export function recordPoint<T extends object>(
   entity: Pick<Entity<T>, "key" | "_record">,
 ): ExtensionPoint<RecordAddition<T>> {
   return extensionPoint<RecordAddition<T>>(`record:${entity.key}`);
@@ -47,7 +46,7 @@ const NOTHING: readonly Piece<RecordAddition<never>>[] = [];
  * What was added to the record on screen, for the screen's root: its pieces, and the links they
  * hang off it. A `links` that throws loses its own links only, and is reported.
  */
-export function useRecordAdditions<T extends AnyRecord>(
+export function useRecordAdditions<T extends object>(
   entity: Pick<Entity<T>, "key" | "_record">,
   stored: T | undefined,
 ): {

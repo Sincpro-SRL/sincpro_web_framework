@@ -1,7 +1,6 @@
 "use client";
 
 import { isList } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   type Listed,
   presentationOf,
@@ -15,7 +14,7 @@ import {
 import { useMemo } from "react";
 
 /** What an `<EntityPicker>` takes: the entity chosen from, and anything a `RecordPicker` takes. */
-export type EntityPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = false> = {
+export type EntityPickerProps<T extends object, MayBeEmpty extends boolean = false> = {
   /** What is chosen from: an entity, or a named list of it (its cut, columns and title). */
   entity: Listed<T>;
 } & Omit<
@@ -36,7 +35,7 @@ export type EntityPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = 
  * workspace, its own view when it has one. Records with no name — rows, a collection — are chosen
  * with `RecordPicker from={…}`, and everything it says is true here.
  */
-export function EntityPicker<T extends AnyRecord, MayBeEmpty extends boolean = false>({
+export function EntityPicker<T extends object, MayBeEmpty extends boolean = false>({
   entity,
   ...picker
 }: EntityPickerProps<T, MayBeEmpty>) {

@@ -93,7 +93,7 @@ function useOwnWidth(): [RefObject<HTMLDivElement | null>, number] {
 }
 
 /** What a `<RecordScreen.Disclosure>` takes: its name, and what is in it. */
-export type RecordDisclosureProps<T extends AnyRecord = AnyRecord> = {
+export type RecordDisclosureProps<T extends object = AnyRecord> = {
   /** Its name in this browser's memory: the same on every record of the entity. */
   id: string;
   title: string;
@@ -128,7 +128,7 @@ export type RecordDisclosureProps<T extends AnyRecord = AnyRecord> = {
  * Context: a screen-wide «advanced mode» was the alternative. It makes two screens to learn,
  * nobody knows which one a colleague is looking at, and what it hides stays unsaid.
  */
-export function Disclosure<T extends AnyRecord = AnyRecord>({
+export function Disclosure<T extends object = AnyRecord>({
   id,
   title,
   names,

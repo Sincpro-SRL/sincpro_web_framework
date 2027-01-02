@@ -37,7 +37,7 @@ import type { ReactNode } from "react";
 /**
  * What a `<RecordField>` takes: the record, the field by its name, and what replaces a default.
  */
-export type RecordFieldProps<T extends Record<string, unknown>> = {
+export type RecordFieldProps<T extends object> = {
   /** The record on screen, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** The field, or a part of an embedded value by its path: `receipt.number`. */
@@ -111,7 +111,7 @@ const sentApartOf = (
  *     <RecordField record={pago} name="recibo.numero" />
  *     <RecordField record={visit} name="note" file={{ microphone: true, accept: "audio/*" }} />
  */
-export function RecordField<T extends Record<string, unknown>>({
+export function RecordField<T extends object>({
   record: given,
   name,
   as,
@@ -146,7 +146,12 @@ export function RecordField<T extends Record<string, unknown>>({
       // record happened to bring — and a row opens its record.
       return (
         <FieldBlock field={field}>
-          <RelatedList record={record} name={name} from={model.target} {...list} />
+          <RelatedList
+            record={record}
+            name={name}
+            from={model.target as ChosenFrom<AnyRecord>}
+            {...list}
+          />
         </FieldBlock>
       );
     case "file":

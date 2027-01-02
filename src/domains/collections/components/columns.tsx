@@ -14,9 +14,12 @@ import {
   valueAt,
   viewOf,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, FieldMeta, Meta } from "@sincpro/criteria";
+import type { FieldMeta, Meta } from "@sincpro/criteria";
 import type { ChoiceTones } from "@sincpro/web-framework/domains/fields/entrypoints";
-import { FilesShown } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
+import {
+  FilesShown,
+  tonesOf,
+} from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import { KeyName } from "@sincpro/web-framework/domains/relations/entrypoints/internal";
 import {
   type Aggregate,
@@ -72,7 +75,7 @@ type Cell<T> = (row: T) => ReactNode;
  * key alone —: that record's name. Held beside its key, the record names itself; a key alone asks
  * its name.
  */
-function keyCellOf<T extends AnyRecord>(
+function keyCellOf<T extends object>(
   meta: Meta | null | undefined,
   name: string,
   raw: (row: T) => unknown,
@@ -98,7 +101,7 @@ function keyCellOf<T extends AnyRecord>(
  * Every element is given plain values — the file as the row holds it, never one made for the cell
  * —: web-ui's table leaves alone the rows whose cells say the same.
  */
-function typeCellOf<T extends AnyRecord>(
+function typeCellOf<T extends object>(
   field: FieldMeta | undefined,
   { raw, text }: RowReader<T>,
   tones: Readonly<Record<string, Tone>> | undefined,
@@ -118,7 +121,7 @@ function typeCellOf<T extends AnyRecord>(
   return isWhole ? (row) => <span className="whitespace-nowrap">{text(row)}</span> : text;
 }
 
-function columnOf<T extends AnyRecord>(
+function columnOf<T extends object>(
   meta: Meta | null | undefined,
   name: string,
   { locale, cells, tones, yesNo }: ColumnOptions<T>,
@@ -142,7 +145,7 @@ function columnOf<T extends AnyRecord>(
       typeCellOf(
         field,
         { raw, text },
-        tones?.[name],
+        tonesOf(tones, name),
         // A code, a date, an amount is read whole: «F-2026-0060» in three lines is three values.
         isIdentity || view.numeric || DATES.has(view.type),
       ),
@@ -185,7 +188,7 @@ function columnOf<T extends AnyRecord>(
  * The fields NOT named still exist: they come after, `optional` and hidden, so the columns
  * menu offers them and nobody edits the screen to see a field that is already there.
  */
-export function columnsOf<T extends AnyRecord>(
+export function columnsOf<T extends object>(
   meta: Meta | null | undefined,
   names?: readonly string[],
   options: ColumnOptions<T> = {},

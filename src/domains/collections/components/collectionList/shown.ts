@@ -1,6 +1,6 @@
 import type { Collection, Groups } from "@sincpro/client-framework/react";
 import { explain } from "@sincpro/client-framework/records";
-import type { AnyRecord, ReadingStatus } from "@sincpro/criteria";
+import type { ReadingStatus } from "@sincpro/criteria";
 import type { FoldedPivotReading } from "@sincpro/web-framework/domains/collections/services/useFoldedPivot";
 
 /** What a list has on screen, whatever it is: how it is being read, whether any of it is in hand,
@@ -19,7 +19,7 @@ export type ShownReading = {
  * Context: only the rows and the groups were looked at. A pivot that was refused was drawn as a
  * grid with nothing in it, which reads as «there is nothing», and one still being counted too.
  */
-export function shownReadingOf<T extends AnyRecord>({
+export function shownReadingOf<T extends object>({
   collection,
   groups,
   crossing,

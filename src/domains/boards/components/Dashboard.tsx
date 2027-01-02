@@ -35,13 +35,7 @@ import {
 } from "@sincpro/client-framework/react";
 import type { GroupLevel } from "@sincpro/client-framework/records";
 import { explain } from "@sincpro/client-framework/records";
-import {
-  type AnyRecord,
-  type Criteria,
-  type Expression,
-  merge,
-  type Period,
-} from "@sincpro/criteria";
+import { type Criteria, type Expression, merge, type Period } from "@sincpro/criteria";
 import {
   type AutoReload,
   AutoReloadControl,
@@ -92,7 +86,7 @@ export function useBoardPeriod(): BoardPeriod | null {
  *     periodCut({ id: "june", label: "June", range: ["2026-06-01", "2026-06-30"] }, "sent_at")
  *       ->  { all: [ sent_at >= "2026-06-01", sent_at < "2026-07-01" ] }
  */
-export function periodCut<T extends AnyRecord>(
+export function periodCut<T extends object>(
   period: BoardPeriod,
   over: string,
 ): Expression<T> {
@@ -122,7 +116,7 @@ export type BoardReadingOptions<T> = {
  * A collection of `entity` as a board tile reads it: one row a page (the count and the question are
  * what a tile wants), cut by the board's period over `over`.
  */
-export function useBoardCollection<T extends AnyRecord>(
+export function useBoardCollection<T extends object>(
   from: CollectionFrom<T>,
   { over, criteria }: BoardReadingOptions<T> = {},
 ): Collection<T> {
@@ -260,7 +254,7 @@ export function Dashboard({
 type TileLook = { icon?: LucideIcon; hint?: ReactNode };
 
 /** What a `<Dashboard.Count>` takes: what is counted, and how the figure reads. */
-export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
+export type DashboardCountProps<T extends object> = BoardReadingOptions<T> &
   TileLook & {
     /** What is counted: a collection, rows, or whatever answers for them. */
     from: CollectionFrom<T>;
@@ -272,7 +266,7 @@ export type DashboardCountProps<T extends AnyRecord> = BoardReadingOptions<T> &
   };
 
 /** A headline figure: how many the period holds, counted by whoever has them. */
-function Count<T extends AnyRecord>({
+function Count<T extends object>({
   from,
   over,
   criteria,
@@ -305,7 +299,7 @@ function Count<T extends AnyRecord>({
 }
 
 /** What a `<Dashboard.Chart>` takes: what is crossed by what, and how it is drawn. */
-export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
+export type DashboardChartProps<T extends object> = BoardReadingOptions<T> &
   TileLook & {
     /** What is crossed: a collection, rows, or whatever answers for them. */
     from: CollectionFrom<T>;
@@ -323,7 +317,7 @@ export type DashboardChartProps<T extends AnyRecord> = BoardReadingOptions<T> &
  * A tile that crosses `entity` by two fields — the rows below, the columns as series — counted,
  * or added up by `measure`, by the server over the board's period.
  */
-function ChartTile<T extends AnyRecord>({
+function ChartTile<T extends object>({
   from,
   over,
   criteria,

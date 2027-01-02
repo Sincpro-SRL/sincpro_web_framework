@@ -35,7 +35,7 @@ const VIEW_PARAM = "view";
 const OWN = "";
 
 /** What `defineView` is told of a view: how it is named, when it is offered and what it draws. */
-export type RecordViewSpec<T extends AnyRecord> = Placement & {
+export type RecordViewSpec<T extends object> = Placement & {
   /** Unique among the views of its entity, and by custom its bounded context's name first:
    *  `accounting.journal-entry`. It is what a link keeps. */
   id: string;
@@ -120,7 +120,7 @@ const viewPoint = (entity: Pick<Entity, "key">): ExtensionPoint<ViewPiece> =>
  * It is what a module adds to an entity's place, as `recordPoint` is for a block: whoever owns the
  * record opens nothing and imports nobody, and a module that is not installed brings no view.
  */
-export function defineView<T extends AnyRecord>(
+export function defineView<T extends object>(
   entity: Entity<T>,
   spec: RecordViewSpec<T>,
 ): RecordView {

@@ -3,7 +3,6 @@
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useHistory, usePeopleOf } from "@sincpro/client-framework/react";
 import type { HistoryEntry, RecordSummary } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { Stamp } from "@sincpro/web-framework/domains/screens/components/recordScreen/options";
 
@@ -17,7 +16,7 @@ export type RecordAudit = { created?: Stamp | undefined; updated?: Stamp | undef
  * The history is not read for a record that does not exist yet, nor when the screen draws its own
  * (`history: false`); `audit` is `undefined` when the record says neither.
  */
-export function useAuthorship<T extends AnyRecord>(
+export function useAuthorship<T extends object>(
   reading: RecordReading<T>,
   summary: RecordSummary | undefined,
   options: { history?: boolean | undefined },

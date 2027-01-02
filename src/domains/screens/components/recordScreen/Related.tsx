@@ -21,7 +21,7 @@ import { Button, FormSection, Skeleton } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext, useMemo, useRef } from "react";
 
 /** The records of the card around it: their reading, and how one is opened where it can be. */
-export type RelatedRecords<T extends AnyRecord> = {
+export type RelatedRecords<T extends object> = {
   collection: Collection<T>;
   open: ((record: T) => void) | undefined;
 };
@@ -32,7 +32,7 @@ const RelatedContext = createContext<RelatedRecords<AnyRecord> | null>(null);
  * The records a `RecordScreen.Related` read, for a component of the application's written in it.
  * What it is handed is only its type: which ones they are is the card's.
  */
-export function useRelatedRecords<T extends AnyRecord>(_of?: {
+export function useRelatedRecords<T extends object>(_of?: {
   readonly _record?: T;
 }): RelatedRecords<T> {
   const related = useContext(RelatedContext);
@@ -63,14 +63,14 @@ export function useRelatedRecords<T extends AnyRecord>(_of?: {
  *     }
  *     <RecordScreen.Related entity={dues} where={…} latest={12}><DuesByMonth /></RecordScreen.Related>
  */
-export function Related<T extends AnyRecord>(props: RecordRelatedProps<T>) {
+export function Related<T extends object>(props: RecordRelatedProps<T>) {
   const { reading } = useScreenState("Related");
   // A record that does not exist yet has none, and no key to ask by.
   return reading.isNew ? null : <RelatedCard {...props} />;
 }
 
 /** What a `<RecordScreen.Related>` takes: which records, and how each one reads here. */
-export type RecordRelatedProps<T extends AnyRecord> = {
+export type RecordRelatedProps<T extends object> = {
   /** Whose records they are. */
   entity: ListedEntity<T>;
   /** Which ones: read off the screen's record. */
@@ -88,7 +88,7 @@ export type RecordRelatedProps<T extends AnyRecord> = {
   children?: ReactNode;
 };
 
-function RelatedCard<T extends AnyRecord>({
+function RelatedCard<T extends object>({
   entity,
   where,
   title,

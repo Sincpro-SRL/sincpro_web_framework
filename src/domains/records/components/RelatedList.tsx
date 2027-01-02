@@ -15,7 +15,7 @@ import {
   recordKeyOf,
   STAMPS,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Meta } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   CollectionList,
@@ -37,7 +37,7 @@ const SHORT = 10;
 
 /** What the screen says of the list: anything `CollectionList` takes but the collection, which is
  *  the record's, and that it is inside something, which it always is. */
-export type RelatedListLook<T extends AnyRecord> = Omit<
+export type RelatedListLook<T extends object> = Omit<
   CollectionListProps<T>,
   "collection" | "embedded" | "record"
 > & {
@@ -49,7 +49,7 @@ export type RelatedListLook<T extends AnyRecord> = Omit<
 /**
  * What a `<RelatedList>` takes: the record, which of its relations, and how its rows are drawn.
  */
-export type RelatedListProps<Parent extends AnyRecord, T extends AnyRecord> = {
+export type RelatedListProps<Parent extends object, T extends object> = {
   /** The record they hang from, as `useRecord` answers it. */
   record: RecordReading<Parent>;
   /** Which of its relations. */
@@ -64,7 +64,7 @@ export type RelatedListProps<Parent extends AnyRecord, T extends AnyRecord> = {
  *  object after each letter typed in it. */
 type Holder = {
   /** The record as stored, and its model. */
-  stored: AnyRecord | null;
+  stored: object | null;
   storedMeta: Meta | null;
   isNew: boolean;
   /** The relation's own hint — not whether THIS record can be written: adding stores another
@@ -72,7 +72,7 @@ type Holder = {
   isReadonly: boolean;
 };
 
-function DrawnRelatedList<T extends AnyRecord>({
+function DrawnRelatedList<T extends object>({
   stored,
   storedMeta,
   isNew,
@@ -176,7 +176,7 @@ function DrawnRelatedList<T extends AnyRecord>({
       {...ways}
       {...list}
       // The screen's own names, their look's or their structure's: every one is a field of them.
-      {...(columns === undefined ? {} : { columns: columns })}
+      {...(columns === undefined ? {} : { columns: columns as readonly FieldName<T>[] })}
       {...(adding === null && list.actions === undefined
         ? {}
         : {
@@ -225,7 +225,7 @@ const RelatedRecords = memo(DrawnRelatedList) as typeof DrawnRelatedList;
  * rules and preview. There is none while this record does not exist yet — there is nothing to
  * point back to — nor when the relation is read only or nobody stores a new one.
  */
-export function RelatedList<Parent extends AnyRecord, T extends AnyRecord>({
+export function RelatedList<Parent extends object, T extends object>({
   record,
   name,
   from,

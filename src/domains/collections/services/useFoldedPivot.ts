@@ -38,7 +38,7 @@ export type FoldedPivotReading = Pick<
  * Context: it is the same `Pivot` while nothing it is read from changed. A chart draws every mark
  * again when it is handed another one, and each screen made a new one on every draw.
  */
-export function useFoldedPivot<T extends AnyRecord>(
+export function useFoldedPivot<T extends object>(
   collection: Collection<T>,
   axes: PivotAxes | null,
 ): FoldedPivotReading {

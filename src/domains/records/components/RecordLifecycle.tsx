@@ -3,7 +3,6 @@
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { useRecordLifecycle } from "@sincpro/client-framework/react";
 import type { RecordMove } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { actionsOf } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   type ButtonAction,
@@ -27,7 +26,7 @@ const NOT_ANSWERED: ButtonAction<null> = {
 };
 
 /** What a `<RecordLifecycle>` takes: the record, and what is done once it changed. */
-export type RecordLifecycleProps<T extends AnyRecord> = {
+export type RecordLifecycleProps<T extends object> = {
   /** The record on screen, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** Which of them was done: the screen leaves a record that is gone. */
@@ -49,7 +48,7 @@ export type RecordLifecycleProps<T extends AnyRecord> = {
  * own. What happens after is the screen's (`onDone`): in a workspace the surface closes — the
  * record is gone —, and every list that showed it reads again by itself (the write is announced).
  */
-export function RecordLifecycle<T extends AnyRecord>({
+export function RecordLifecycle<T extends object>({
   record,
   onDone,
 }: RecordLifecycleProps<T>) {
@@ -91,7 +90,7 @@ export function LifecycleButtons({ actions }: { actions: readonly DockAction[] }
  *     <Record.Dock actions={[...own, ...lifecycle.actions]} />
  *     {lifecycle.dialog}
  */
-export function useRecordLifecycleActions<T extends AnyRecord>(
+export function useRecordLifecycleActions<T extends object>(
   record: RecordReading<T>,
   onDone?: (done: LifecycleDone) => void,
 ): { actions: readonly DockAction[]; dialog: ReactNode } {

@@ -6,14 +6,13 @@ import type {
   TreeBranches,
 } from "@sincpro/client-framework/react";
 import { type RecordDefinition, recordKeyOf } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   type ActionScope,
   useActionScope,
 } from "@sincpro/web-framework/domains/actions/entrypoints/internal";
 
 /** Where the `<Action>`s written in a list act from. */
-export type ListScopes<T extends AnyRecord> = {
+export type ListScopes<T extends object> = {
   /** `CollectionList.Actions`, the bar: on nothing. */
   screen: ActionScope<undefined>;
   /** `CollectionList.RowActions`: on each row, busy and refused one by one. */
@@ -23,7 +22,7 @@ export type ListScopes<T extends AnyRecord> = {
 };
 
 /** The scopes of a list's `<Action>`s: each reads the list again once it is done. */
-export function useListScopes<T extends AnyRecord>(
+export function useListScopes<T extends object>(
   collection: Collection<T>,
   record: RecordDefinition<T, unknown> | undefined,
   branches: TreeBranches<T>,

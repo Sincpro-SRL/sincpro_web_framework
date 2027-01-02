@@ -57,7 +57,7 @@ type WizardState = {
 const Held = createContext<RecordReading<AnyRecord> | null>(null);
 
 /** The record the wizard around is filling — for a part of the application's inside a step. */
-export function useWizardRecord<T extends AnyRecord = AnyRecord>(): RecordReading<T> {
+export function useWizardRecord<T extends object = AnyRecord>(): RecordReading<T> {
   const reading = useContext(Held);
   if (reading === null) throw new Error("useWizardRecord is read inside a Wizard.");
   return reading as RecordReading<T>;
@@ -98,7 +98,7 @@ const Step: Part<WizardStepProps, WizardState> = part(
  * What a `<Wizard>` takes: the entity, the record it fills in, its steps, and what is done at
  * the end.
  */
-export type WizardProps<T extends AnyRecord> = {
+export type WizardProps<T extends object> = {
   /** The record it fills, a new one or one that is there: `useRecord(…)`. */
   record: RecordReading<T>;
   /** The step on screen, when the screen holds it (a window's `params`). */
@@ -143,7 +143,7 @@ function stepsIn(children: ReactNode): WizardStepProps[] {
  * reload lands on it). Inside a step, a part of the application's reads the record with
  * `useWizardRecord()`.
  */
-export function Wizard<T extends AnyRecord>({
+export function Wizard<T extends object>({
   record: reading,
   step,
   onStepChange,
@@ -196,9 +196,10 @@ export function Wizard<T extends AnyRecord>({
     if (await store()) finishing.current = false;
   };
   const current = step ?? own;
+  const held = reading as RecordReading<AnyRecord>;
 
   return (
-    <Held.Provider value={reading}>
+    <Held.Provider value={held}>
       <StepFlow
         current={current}
         onCurrentChange={go}
@@ -206,7 +207,7 @@ export function Wizard<T extends AnyRecord>({
         onCancel={onCancel}
         busy={edit.saving}
       >
-        {resolveParts<WizardState>(children, { reading, asked, blockedOf })}
+        {resolveParts<WizardState>(children, { reading: held, asked, blockedOf })}
       </StepFlow>
     </Held.Provider>
   );

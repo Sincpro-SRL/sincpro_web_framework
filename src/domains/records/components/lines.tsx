@@ -9,6 +9,7 @@ import {
   editableLines,
   moved,
   sameLine,
+  valueAt,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -32,7 +33,7 @@ const AS_THE_MODEL_SAYS: LinesLook = {};
  * What a `<RecordLinesEditor>` takes: the record, which of its relations, and its lines on
  * screen.
  */
-export type RecordLinesEditorProps<T extends AnyRecord> = {
+export type RecordLinesEditorProps<T extends object> = {
   /** The record they belong to, as `useRecord` answers it. */
   record: RecordReading<T>;
   /** Which of its relations. */
@@ -71,7 +72,7 @@ export type RecordLinesEditorProps<T extends AnyRecord> = {
  * only (`RecordLines`, «se muestran 50 de 1000»), because a page written back whole deletes
  * every line it did not bring.
  */
-export function RecordLinesEditor<T extends AnyRecord>({
+export function RecordLinesEditor<T extends object>({
   record,
   name,
   lines,
@@ -83,7 +84,7 @@ export function RecordLinesEditor<T extends AnyRecord>({
   // A callback of `LineItems` can run long after its draw — «Deshacer» in a notice, seconds after
   // the line went —: every change starts from the list on screen THEN.
   const list = useLatestWriter<readonly AnyRecord[]>(lines, (next) => edit.set(name, next));
-  const stored = useLatest(editableLines(record.record?.[name]) ?? []);
+  const stored = useLatest(editableLines(valueAt(record.meta, record.record, name)) ?? []);
   const newLine = () => blankLine(defaultsOf(definition), identity);
   const addMany = useAddMany(model, list, newLine, look.addMany);
   const paste = useLinePaste(model, edit, list, look.extra);

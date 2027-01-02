@@ -1,7 +1,6 @@
 "use client";
 
 import { useDefinition, useNameOf } from "@sincpro/client-framework/react";
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   type ChosenFrom,
   chosenFrom,
@@ -27,6 +26,6 @@ export function KeyName({
   id: string;
 }) {
   const declared = useTarget(from === undefined ? target : undefined)?.collection;
-  const given = useDefinition<AnyRecord>(from === undefined ? NONE : chosenFrom(from).from);
+  const given = useDefinition(from === undefined ? NONE : chosenFrom(from).from);
   return <>{useNameOf(from === undefined ? declared : given, id) ?? id}</>;
 }

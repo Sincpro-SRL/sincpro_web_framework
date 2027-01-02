@@ -12,7 +12,7 @@ import { Metric as MetricFigure, Metrics as MetricsRow, type Tone } from "@sincp
 import type { LucideIcon } from "lucide-react";
 
 /** What a figure says beside its count. */
-export type ListMetricProps<T extends AnyRecord = AnyRecord> = {
+export type ListMetricProps<T extends object = AnyRecord> = {
   label: string;
   /** What it counts inside the list's search: a criteria expression. Without it, the whole set
    *  as searched. */
@@ -36,7 +36,7 @@ export type ListMetricProps<T extends AnyRecord = AnyRecord> = {
  * AND its `where`, follows every search and every write, and pins its `where` under the search
  * when pressed: the list says what the figure said. Never a page folded here.
  */
-export function Metric<T extends AnyRecord = AnyRecord>({
+export function Metric<T extends object = AnyRecord>({
   label,
   where,
   icon,

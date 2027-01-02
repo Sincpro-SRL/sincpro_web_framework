@@ -8,7 +8,6 @@ import {
   textOf,
   valueAt,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { RecordLook, TileLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { over } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import {
@@ -31,7 +30,7 @@ const FACTS = 3;
  * columns (`useListColumns`) — its name, the first fields beside it, its state as a tag —, never
  * from a second list of fields, and how its data look goes over that (`RecordLook`).
  */
-export function rowLooksOf<T extends AnyRecord>({
+export function rowLooksOf<T extends object>({
   collection,
   look,
   columns,

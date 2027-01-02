@@ -18,7 +18,7 @@ import type { ScreenState } from "@sincpro/web-framework/domains/screens/compone
  *    can be typed in now: then it is its control, not a repetition.
  * Final: what the next stage asks for is drawn there (`NextStage`), never twice.
  */
-export function formOnScreen<T extends AnyRecord>(
+export function formOnScreen<T extends object>(
   reading: ReadyRecord<T>,
   named: { fields: readonly string[] | undefined; pages: readonly string[] | undefined },
   asked: StagesProps | undefined,
@@ -29,7 +29,9 @@ export function formOnScreen<T extends AnyRecord>(
   const said = new Set([meta?.display, heading.state, heading.type]);
   const isSaid = (name: string) => !isNew && said.has(name) && edit.state(name).readonly;
   const byItsWay =
-    asked === undefined ? undefined : askedFields(stillAskedOf(reading, asked));
+    asked === undefined
+      ? undefined
+      : askedFields(stillAskedOf(reading as ReadyRecord<AnyRecord>, asked));
   const isAsked = (name: string) =>
     fieldAliasesOf(meta, name).some((one) => byItsWay?.has(one) === true);
   return {

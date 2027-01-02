@@ -23,7 +23,7 @@ import {
   valueAt,
   viewOf,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { Expression, Meta } from "@sincpro/criteria";
 import {
   askedOf,
   type CollectionCalendar,
@@ -65,7 +65,7 @@ import type { ReactNode } from "react";
  *  which those faces already skip. */
 const MISSING_DATE = new Date(NaN);
 
-function queueLookOf<T extends AnyRecord>(asked: {
+function queueLookOf<T extends object>(asked: {
   collection: Collection<T>;
   columns: readonly string[] | undefined;
   titleOf: (row: T) => string;
@@ -106,7 +106,7 @@ function shownOf(
   return asked ?? columns ?? defaultFields(meta);
 }
 
-function toneOfRecord<T extends AnyRecord>(
+function toneOfRecord<T extends object>(
   collection: Collection<T>,
   { tones }: RecordLook<T>,
 ): ((row: T) => Tone) | undefined {
@@ -121,7 +121,7 @@ function toneOfRecord<T extends AnyRecord>(
 /** The plus a difference is read with; a minus comes with the number. */
 const signOf = ({ isPositive }: { isPositive: boolean }) => (isPositive ? "+" : "");
 
-function compareFieldsOf<T extends AnyRecord>(
+function compareFieldsOf<T extends object>(
   collection: Collection<T>,
   { tones }: RecordLook<T>,
   names: readonly string[],
@@ -199,7 +199,7 @@ function compareFieldsOf<T extends AnyRecord>(
 }
 
 /** Each catalog face a list can draw, as web-ui's props; `undefined` for one it cannot. */
-export type CatalogLooks<T extends AnyRecord> = {
+export type CatalogLooks<T extends object> = {
   titleOf: (row: T) => string;
   toneOf: ((row: T) => Tone) | undefined;
   queue: ListQueue<T> | undefined;
@@ -213,7 +213,7 @@ export type CatalogLooks<T extends AnyRecord> = {
 };
 
 /** The catalog faces this list can draw, from the screen's config and the model. */
-export function catalogLooksOf<T extends AnyRecord>(asked: {
+export function catalogLooksOf<T extends object>(asked: {
   collection: Collection<T>;
   look: RecordLook<T>;
   columns: readonly string[] | undefined;
@@ -283,7 +283,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
   const rangeFor = (face: CollectionTimeline<T> | CollectionCalendar<T>) =>
     face.range
       ? (start: Date, end: Date) => {
-          collection.setViewport?.(periodOf(meta, face, start, end));
+          collection.setViewport?.(periodOf(meta, face, start, end) as Expression<T>);
           face.options?.onRangeChange?.(start, end);
         }
       : face.options?.onRangeChange;
@@ -386,7 +386,7 @@ export function catalogLooksOf<T extends AnyRecord>(asked: {
 }
 
 /** The place a map face reads: `at`, else the two coordinate fields. */
-export function mapAtOf<T extends AnyRecord>(
+export function mapAtOf<T extends object>(
   collection: Collection<T>,
   asked: CollectionMap<T>,
 ): (row: T) => { lat: number; lng: number } | null {

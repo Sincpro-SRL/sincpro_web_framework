@@ -241,7 +241,7 @@ export async function recordNamed(
   const said = text.trim();
   const names = namesOf(meta, said);
   const read = (criteria: Criteria<AnyRecord>) =>
-    readCollection<AnyRecord>(collection, criteria, { ...call, meta });
+    readCollection<object, AnyRecord>(collection, criteria, { ...call, meta });
   const [first, ...others] = names.map((field) => ({
     field,
     operator: "=" as const,

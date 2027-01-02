@@ -16,7 +16,7 @@ import {
   type RecordDefinition,
   recordKeyOf,
 } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Criteria, nameOf } from "@sincpro/criteria";
+import { type Criteria, nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf, type RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { over } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
@@ -66,7 +66,7 @@ export type RecordChoice<T, MayBeEmpty extends boolean = false> = {
 };
 
 /** What a `<RecordPicker>` takes: what is chosen from, the key chosen, and how the rest is found. */
-export type RecordPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = false> = {
+export type RecordPickerProps<T extends object, MayBeEmpty extends boolean = false> = {
   /** What is chosen from: rows, a source, a collection (`defineCollection`, `defineList`), or what a
    *  field points at. */
   from: ChosenFrom<T>;
@@ -153,7 +153,7 @@ export type RecordPickerProps<T extends AnyRecord, MayBeEmpty extends boolean = 
  * What picks one of an entity's, with its name's places and the columns of its named list, is
  * `EntityPicker`: this one, told all of that.
  */
-export function RecordPicker<T extends AnyRecord, MayBeEmpty extends boolean = false>({
+export function RecordPicker<T extends object, MayBeEmpty extends boolean = false>({
   from: given,
   meta: described,
   look: asked,
@@ -336,7 +336,7 @@ export function RecordPicker<T extends AnyRecord, MayBeEmpty extends boolean = f
 }
 
 /** The whole set in a window, as a table: literal search and pages, a row answers the field. */
-function Chooser<T extends AnyRecord>({
+function Chooser<T extends object>({
   of,
   look,
   title,

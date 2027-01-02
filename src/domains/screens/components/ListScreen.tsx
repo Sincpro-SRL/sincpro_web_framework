@@ -1,7 +1,6 @@
 "use client";
 
 import type { RecordCommands } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   EntityList,
   type EntityListProps,
@@ -15,7 +14,7 @@ import type { ReactNode } from "react";
 /**
  * What a `<ListScreen>` takes: an `EntityList`'s props, without what it reads from its view.
  */
-export type ListScreenProps<T extends AnyRecord, Commands = RecordCommands> = EntityListProps<
+export type ListScreenProps<T extends object, Commands = RecordCommands> = EntityListProps<
   T,
   Commands
 > & {
@@ -39,7 +38,7 @@ export type ListScreenProps<T extends AnyRecord, Commands = RecordCommands> = En
  * (its lines, its payments) must not become that silently. Saying which one is the screen is
  * the application's: `ListScreen` for the view, `EntityList` for a list inside something.
  */
-function ListScreenRoot<T extends AnyRecord, Commands = RecordCommands>(
+function ListScreenRoot<T extends object, Commands = RecordCommands>(
   props: ListScreenProps<T, Commands>,
 ) {
   const api = useViewApi("ListScreen", props.api);

@@ -2,7 +2,6 @@
 
 import type { Collection } from "@sincpro/client-framework/react";
 import type { FieldName, GroupLevel } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { CollectionListProps } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 import {
   type FoldedPivotReading,
@@ -15,7 +14,7 @@ const levelOf = <T>(asked: FieldName<T> | GroupLevel<T>): GroupLevel =>
 
 /** The set crossed by the two fields a list names. It is asked only while the pivot is the face on
  *  screen: `pivot` is `null` meanwhile. */
-export function useListPivot<T extends AnyRecord>(
+export function useListPivot<T extends object>(
   collection: Collection<T>,
   asked: CollectionListProps<T>["pivot"],
   isShown: boolean,

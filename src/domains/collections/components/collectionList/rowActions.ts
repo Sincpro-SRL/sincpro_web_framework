@@ -2,7 +2,6 @@
 
 import type { Collection } from "@sincpro/client-framework/react";
 import { explain, type RecordDefinition } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { OfferedAction } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { rowActionOf } from "@sincpro/web-framework/domains/actions/entrypoints/internal";
 import { useReorder } from "@sincpro/web-framework/domains/collections/services/reorder";
@@ -29,7 +28,7 @@ const SCOPE = "CollectionList.RowActions";
  * undone, so it runs on the click, and the list reads again after. Rows are reordered only on the
  * whole order, never grouped or while choosing.
  */
-export function useListRowActions<T extends AnyRecord, Commands>({
+export function useListRowActions<T extends object, Commands>({
   collection,
   record,
   trash,

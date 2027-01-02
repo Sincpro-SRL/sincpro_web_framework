@@ -3,7 +3,6 @@
 import type { Collection } from "@sincpro/client-framework/react";
 import { type ListSelection, useSelection } from "@sincpro/client-framework/react";
 import type { RecordDefinition, Selection } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { AskField } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   actionsOf,
@@ -23,7 +22,7 @@ import { useEffect, useRef } from "react";
  * for several (`onChooseMany`), else the screen's — go to the dock as data, or into the bar when
  * drawn by hand.
  */
-export function useListChoosing<T extends AnyRecord>({
+export function useListChoosing<T extends object>({
   collection,
   record,
   idOf,

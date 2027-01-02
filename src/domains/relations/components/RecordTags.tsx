@@ -34,7 +34,7 @@ import {
 import { type OpenTarget, type TagOption, TagsField, useToastIfAny } from "@sincpro/web-ui";
 
 /** What a `<RecordTags>` takes: what is chosen from, and the keys chosen. */
-export type RecordTagsProps<T extends AnyRecord> = {
+export type RecordTagsProps<T extends object> = {
   /** What is chosen from: rows, a source, a collection (`defineCollection`, `defineList`), or what a
    *  field points at. */
   from: ChosenFrom<T>;
@@ -97,7 +97,7 @@ export type RecordTagsProps<T extends AnyRecord> = {
  *     <RecordTags from={people} value={keys} onChange={(next, chosen) =>
  *       save(next.map((id) => ({ id, name: chosen.get(id)?.name ?? id })))} />
  */
-export function RecordTags<T extends AnyRecord>({
+export function RecordTags<T extends object>({
   from: given,
   meta: described,
   look: asked,

@@ -1,6 +1,5 @@
 "use client";
 
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   type Listed,
   presentationOf,
@@ -13,7 +12,7 @@ import {
 import { useMemo } from "react";
 
 /** What an `<EntityTags>` takes: the entity chosen from, and anything a `RecordTags` takes. */
-export type EntityTagsProps<T extends AnyRecord> = {
+export type EntityTagsProps<T extends object> = {
   /** What is chosen from: an entity, or a named list of it. */
   entity: Listed<T>;
 } & Omit<RecordTagsProps<T>, "from" | "meta" | "record">;
@@ -24,7 +23,7 @@ export type EntityTagsProps<T extends AnyRecord> = {
  *
  *     <EntityTags entity={personEntity} value={followers} onChange={setFollowers} />
  */
-export function EntityTags<T extends AnyRecord>({ entity, ...tags }: EntityTagsProps<T>) {
+export function EntityTags<T extends object>({ entity, ...tags }: EntityTagsProps<T>) {
   const from = useMemo(() => targetOf<T>(entity), [entity]);
   return (
     <RecordTags<T> {...tags} from={from} look={tags.look ?? presentationOf<T>(entity)} />

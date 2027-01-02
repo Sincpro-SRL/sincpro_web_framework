@@ -47,7 +47,7 @@ import { useEffect } from "react";
  *     useRecordInWorkspace(api, invoices, invoice);
  *     useRecordInWorkspace(api, texts, text, { title: () => "Textos de la institución" });
  */
-export function useRecordInWorkspace<T extends AnyRecord>(
+export function useRecordInWorkspace<T extends object>(
   api: WorkspaceApi,
   /** Whose record it is: where what it became opens. */
   entity: Entity<T>,
@@ -87,7 +87,7 @@ export function useRecordInWorkspace<T extends AnyRecord>(
     else api.answer(entity.ref(id));
   }, [api, opened, entity, id, dirty]);
 
-  useTellShown(record);
+  useTellShown(record as RecordReading<AnyRecord>);
 
   // Opened in one of its views, its tab says which: two of the same record are told apart.
   const view = useViewShown(entity, api.self)?.title;
@@ -117,7 +117,7 @@ function newTitle(meta: Meta | null, locale: string | undefined): string {
  *     <EntityPicker entity={customers} onChange={set} onBrowseAll={chooserIn(api, customers, set)} />
  *     <EntityPicker entity={active} onChange={set} onBrowseAll={chooserIn(api, active, set)} />
  */
-export function chooserIn<T extends AnyRecord>(
+export function chooserIn<T extends object>(
   api: WorkspaceApi,
   entity: ListedEntity<T> | ListDefinition<T>,
   onChange: (id: string) => void,
@@ -151,7 +151,7 @@ export function chooserIn<T extends AnyRecord>(
  *       const invoice = useRecord(invoices.record, id ?? null);   // or «tick an invoice»
  *     }
  */
-export function useFollowed<T extends AnyRecord>(
+export function useFollowed<T extends object>(
   api: WorkspaceApi,
   entity: Entity<T>,
 ): string | undefined {

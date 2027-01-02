@@ -1,4 +1,3 @@
-import type { AnyRecord } from "@sincpro/criteria";
 import {
   Actions,
   Bar,
@@ -38,7 +37,7 @@ import { kindsIn, topOf } from "@sincpro/web-framework/domains/common/entrypoint
 import type { ReactElement, ReactNode } from "react";
 
 /** What a list's tree says to its root, read once, before anything of it is drawn. */
-export type WrittenList<T extends AnyRecord> = {
+export type WrittenList<T extends object> = {
   /** The faces it writes, when it is the whole list; the ones offered are these. */
   views: readonly string[] | undefined;
   /** The cells its columns draw (`CollectionList.Column`). */
@@ -70,7 +69,7 @@ const contributes = (one: ReactElement) =>
  * Final: a rows face is always there, asked for or not. web-ui draws a NARROW list — a window, a
  * side panel, a phone — as rows whatever was asked, and one with no rows face draws nothing there.
  */
-export function readCollectionList<T extends AnyRecord>(children: ReactNode): WrittenList<T> {
+export function readCollectionList<T extends object>(children: ReactNode): WrittenList<T> {
   const top = topOf(children);
   const isDefault = top.every(contributes);
   const views = isDefault ? [] : kindsIn(children).filter((kind) => kind !== CONTRIBUTION);
@@ -134,7 +133,7 @@ function figuresOf(top: readonly ReactElement[]): ReactNode {
  * `<CollectionList.Queue category="state" />` is the one asked with `queue={{ category: "state" }}`,
  * and the part wins where both speak.
  */
-export function askedByFaces<T extends AnyRecord, Commands>(
+export function askedByFaces<T extends object, Commands>(
   props: CollectionListProps<T, Commands>,
   children: ReactNode,
 ): CollectionListProps<T, Commands> {

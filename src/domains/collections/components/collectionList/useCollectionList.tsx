@@ -45,7 +45,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react";
  * What the list's tree wrote besides its props — `CollectionList.RowActions`, `.SelectionActions`,
  * `.Actions` with actions in it, `.Column` —, as the root collected it.
  */
-export type ListContributions<T extends AnyRecord> = {
+export type ListContributions<T extends object> = {
   /** What hangs from its records, when they hang from one another (`useTree`). */
   branches?: TreeBranches<T> | undefined;
   /** What each row offers of the `<Action>`s written in `CollectionList.RowActions`. */
@@ -98,7 +98,7 @@ function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
  *
  * What the screen asks wins over how the data look (`RecordLook`), which wins over their structure.
  */
-export function useCollectionList<T extends AnyRecord, Commands = RecordCommands>(
+export function useCollectionList<T extends object, Commands = RecordCommands>(
   {
     collection,
     record,
@@ -431,6 +431,6 @@ export function useCollectionList<T extends AnyRecord, Commands = RecordCommands
 }
 
 /** What a list's root and its parts read. */
-export type CollectionListState<T extends AnyRecord = AnyRecord> = ReturnType<
+export type CollectionListState<T extends object = AnyRecord> = ReturnType<
   typeof useCollectionList<T, RecordCommands>
 >;

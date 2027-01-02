@@ -43,7 +43,7 @@ export type Reorder<T> = {
  * the list is read again when the writes are done — and also when one is refused (someone else
  * moved it: `StaleAggregate`), so the screen goes back to what is stored and says why.
  */
-export function useReorder<T extends AnyRecord>(
+export function useReorder<T extends object>(
   collection: Collection<T>,
   /** Who stores one of its rows: without it, they do not move. */
   record: RecordDefinition<T, unknown> | undefined,
@@ -92,7 +92,10 @@ export function useReorder<T extends AnyRecord>(
                   changed: [reordering.handle],
                   draft: null,
                 };
-                await saveRecord(stored, edit, { operations, changes });
+                await saveRecord(stored as RecordDefinition<AnyRecord>, edit, {
+                  operations,
+                  changes,
+                });
               }
             } catch (failure) {
               setError(failure);

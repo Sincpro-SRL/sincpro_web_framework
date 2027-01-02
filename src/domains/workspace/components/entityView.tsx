@@ -212,10 +212,7 @@ function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode
 
 /** The entity's list when the application writes none: opened under a named cut, it says
  *  whose it is («Facturas · Globex Bolivia»). One whose records nobody can search has none. */
-function listOf<T extends AnyRecord>(
-  entity: Entity<T>,
-  name: string,
-): ComponentType<ViewProps> {
+function listOf<T extends object>(entity: Entity<T>, name: string): ComponentType<ViewProps> {
   if (!isListed(entity))
     return function NoList(): never {
       throw new TypeError(
@@ -266,7 +263,7 @@ function UnderItsCut({
 }
 
 /** The entity's record when the application writes none. */
-function recordOf<T extends AnyRecord>(
+function recordOf<T extends object>(
   entity: Entity<T>,
   title: ((record: AnyRecord) => string | null) | undefined,
 ): ComponentType<ViewProps> {
@@ -277,7 +274,9 @@ function recordOf<T extends AnyRecord>(
       );
     };
   return function DefaultRecord(props: ViewProps) {
-    return <EntityRecord {...props} entity={entity as OpenedEntity<T>} title={title} />;
+    return (
+      <EntityRecord {...props} entity={entity as OpenedEntity<AnyRecord>} title={title} />
+    );
   };
 }
 
@@ -344,7 +343,7 @@ function titleOf(ref: ResourceRef, name: string): string {
  *     entityView(invoices, { name: "Facturas",
  *       load: () => import("./invoice_views").then((m) => ({ list: m.Invoices, record: m.Invoice })) })
  */
-export function entityView<T extends AnyRecord>(
+export function entityView<T extends object>(
   entity: Entity<T>,
   options: EntityViewOptions,
 ): ViewSpec {
@@ -445,7 +444,7 @@ export type ListViewOptions = {
  * as `list` —, searched on what was typed and under the picker's cut. Registered with
  * `goto: false`, it chooses without being offered in ⌘K.
  */
-export function listView<T extends AnyRecord>(
+export function listView<T extends object>(
   list: ListDefinition<T>,
   options: ListViewOptions = {},
 ): ViewSpec {
@@ -471,7 +470,7 @@ export function listView<T extends AnyRecord>(
   };
 }
 
-function definedList<T extends AnyRecord>(list: ListDefinition<T>): ComponentType<ViewProps> {
+function definedList<T extends object>(list: ListDefinition<T>): ComponentType<ViewProps> {
   function DefinedList({ api }: ViewProps) {
     return <EntityList entity={list} api={api} />;
   }

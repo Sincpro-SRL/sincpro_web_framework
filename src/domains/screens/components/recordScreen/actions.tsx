@@ -2,7 +2,7 @@
 
 import type { RecordReading } from "@sincpro/client-framework/react";
 import type { Piece, RecordDefinition } from "@sincpro/client-framework/records";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { nameOf } from "@sincpro/criteria";
 import {
   actionsOf,
   PublishedActions,
@@ -40,7 +40,7 @@ export type RecordActions = Pick<ScreenState, "docked" | "drawn" | "hostActions"
  *
  * Actions the screen draws by hand stay in the rail, with the lifecycle's buttons beside them.
  */
-export function useRecordActions<T extends AnyRecord>(
+export function useRecordActions<T extends object>(
   reading: RecordReading<T>,
   {
     actions,

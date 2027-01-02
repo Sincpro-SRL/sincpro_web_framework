@@ -192,7 +192,7 @@ export function useScreenState(part: string): RecordScreenState {
  * Another aggregate of the screen — the sale, from the invoice's block — is `useAggregate(sales)`:
  * it may still be on its way, and says so.
  */
-export function useScreenRecord<T extends AnyRecord>(of?: RecordAbout<T>): ReadyRecord<T> {
+export function useScreenRecord<T extends object>(of?: RecordAbout<T>): ReadyRecord<T> {
   const isAmongSeveral = useContext(AggregatesContext) !== null;
   const state = useBlocksState("useScreenRecord");
   let holder: ScreenState | undefined = state;

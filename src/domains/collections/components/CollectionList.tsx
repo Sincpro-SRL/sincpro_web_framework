@@ -58,7 +58,7 @@ import type { ReactNode } from "react";
  * The root reads what is written (`readCollectionList`), asks `useCollectionList` for the rest and
  * hands web-ui's `List` the tree its parts resolve to: it decides nothing by itself.
  */
-function CollectionListRoot<T extends AnyRecord, Commands = RecordCommands>({
+function CollectionListRoot<T extends object, Commands = RecordCommands>({
   children,
   ...props
 }: CollectionListProps<T, Commands> & {

@@ -56,7 +56,7 @@ export type ListCells<T> = Readonly<Partial<Record<string, (row: T) => ReactNode
  * What a screen says to a `CollectionList`: values, never regions — a region is a part
  * (`CollectionList.Bar`, `CollectionList.Table`…).
  */
-export type CollectionListProps<T extends AnyRecord, Commands = RecordCommands> = {
+export type CollectionListProps<T extends object, Commands = RecordCommands> = {
   /** What it draws, with everything that can be asked of it: `useCollection(…)`, of rows, of a
    *  source or of a collection. Its pages, its search, its order and its groups are this one's. */
   collection: Collection<T>;
@@ -300,7 +300,7 @@ export type CollectionListProps<T extends AnyRecord, Commands = RecordCommands> 
 };
 
 /** The queue as a screen names it: the field of the lane, and whether places are numbered. */
-export type CollectionQueue<T extends AnyRecord = AnyRecord> = {
+export type CollectionQueue<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Queue` takes. */
   options?: Omit<ListQueue<T>, "titleOf" | "categoryOf" | "numbered">;
   /** The field that names the lane. Without it, the groups of a grouped list, else one lane. */
@@ -310,7 +310,7 @@ export type CollectionQueue<T extends AnyRecord = AnyRecord> = {
 };
 
 /** The comparison: which fields, and which of them rank (`min` / `max`). */
-export type CollectionCompare<T extends AnyRecord = AnyRecord> = {
+export type CollectionCompare<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Compare` takes. */
   options?: Omit<ListCompare<T, string>, "fields" | "titleOf">;
   /** The fields compared, in this order. Without them, the columns on screen. */
@@ -324,7 +324,7 @@ export type CollectionCompare<T extends AnyRecord = AnyRecord> = {
 };
 
 /** The review: which fields each record shows. */
-export type CollectionReview<T extends AnyRecord = AnyRecord> = {
+export type CollectionReview<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Review` takes. */
   options?: Omit<ListReview<T>, "fields" | "titleOf">;
   /** The fields each record shows, in this order. Without them, the columns on screen. */
@@ -332,7 +332,7 @@ export type CollectionReview<T extends AnyRecord = AnyRecord> = {
 };
 
 /** The calendar: the field the record starts on, and optionally the one it ends on. */
-export type CollectionCalendar<T extends AnyRecord = AnyRecord> = {
+export type CollectionCalendar<T extends object = AnyRecord> = {
   /** The period on screen is asked of whoever has them, under the list's search. Without it, only the
    *  page's records are drawn. */
   range?: boolean;
@@ -345,7 +345,7 @@ export type CollectionCalendar<T extends AnyRecord = AnyRecord> = {
 };
 
 /** The Gantt: the fields the span starts and ends on. */
-export type CollectionGantt<T extends AnyRecord = AnyRecord> = {
+export type CollectionGantt<T extends object = AnyRecord> = {
   /** Model text below the task name, unless options.detailOf supplies the content. */
   detail?: string;
   /** Anything else web-ui's `List.Gantt` takes. */
@@ -357,7 +357,7 @@ export type CollectionGantt<T extends AnyRecord = AnyRecord> = {
 };
 
 /** The timeline: when it starts, optionally when it ends, and the field of the row. */
-export type CollectionTimeline<T extends AnyRecord = AnyRecord> = {
+export type CollectionTimeline<T extends object = AnyRecord> = {
   /** The period on screen is asked of whoever has them, under the list's search. Without it, only the
    *  page's records are drawn. */
   range?: boolean;
@@ -372,7 +372,7 @@ export type CollectionTimeline<T extends AnyRecord = AnyRecord> = {
 };
 
 /** The map: coordinate fields, or a function; routes the application already computed. */
-export type CollectionMap<T extends AnyRecord = AnyRecord> = {
+export type CollectionMap<T extends object = AnyRecord> = {
   /** What the part of the map on screen means to whoever has them: moving the map asks for the
    *  records there. Without it, only the page's records are drawn. */
   bounds?: (bounds: MapBounds) => Expression<T>;
@@ -391,7 +391,7 @@ export type CollectionMap<T extends AnyRecord = AnyRecord> = {
 };
 
 /** The floor plan: the drawing, and the box of each record. */
-export type CollectionPlan<T extends AnyRecord = AnyRecord> = {
+export type CollectionPlan<T extends object = AnyRecord> = {
   /** Anything else web-ui's `List.Plan` takes. */
   options?: Omit<ListPlan<T>, "image" | "label" | "boxOf" | "labelOf" | "onPlace">;
   /** The address of the drawing. */

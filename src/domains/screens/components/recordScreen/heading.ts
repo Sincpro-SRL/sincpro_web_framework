@@ -1,6 +1,6 @@
 import type { RecordReading } from "@sincpro/client-framework/react";
 import type { RecordSummary } from "@sincpro/client-framework/records";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { nameOf } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { stateToneOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
@@ -22,7 +22,7 @@ export type RecordHeading = {
  * has one, else the model's (`summary`). A new one is named as what is being created, and one that
  * is not read yet has no name.
  */
-export function headingOf<T extends AnyRecord>(
+export function headingOf<T extends object>(
   reading: RecordReading<T>,
   summary: RecordSummary | undefined,
   options: Pick<RecordScreenOptions<T>, "title" | "subtitle" | "tag" | "creating">,
@@ -58,7 +58,7 @@ export function headingOf<T extends AnyRecord>(
 }
 
 /** The application's word on a record's moment, for the dock: the screen's, else its look's. */
-export function momentOf<T extends AnyRecord>(
+export function momentOf<T extends object>(
   reading: RecordReading<T>,
   own: RecordScreenOptions<T>["moment"],
 ): DockMoment | undefined {

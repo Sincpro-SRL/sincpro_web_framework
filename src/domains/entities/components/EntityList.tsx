@@ -6,7 +6,6 @@ import {
   type ListDefinition,
   type RecordCommands,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { CollectionList } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { writtenFacesOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";
@@ -24,7 +23,7 @@ type Tree = {
 };
 
 /** Holds its own rows, unless the screen does: a hook is not asked for what is already there. */
-function EntityListRoot<T extends AnyRecord, Commands = RecordCommands>({
+function EntityListRoot<T extends object, Commands = RecordCommands>({
   collection,
   criteria,
   order,
@@ -44,13 +43,13 @@ function EntityListRoot<T extends AnyRecord, Commands = RecordCommands>({
   );
 }
 
-type Shown<T extends AnyRecord, Commands> = Omit<
+type Shown<T extends object, Commands> = Omit<
   Parameters<typeof useEntityList<T, Commands>>[0],
   "collection"
 > &
   Tree;
 
-function OpenedList<T extends AnyRecord, Commands>({
+function OpenedList<T extends object, Commands>({
   asked,
   ...list
 }: Shown<T, Commands> & { asked: Parameters<typeof useCollection<T>>[1] }) {
@@ -58,7 +57,7 @@ function OpenedList<T extends AnyRecord, Commands>({
   return <ShownList<T, Commands> {...list} collection={collection} />;
 }
 
-function ShownList<T extends AnyRecord, Commands>({
+function ShownList<T extends object, Commands>({
   children,
   ...given
 }: Shown<T, Commands> & { collection: Collection<T> }) {

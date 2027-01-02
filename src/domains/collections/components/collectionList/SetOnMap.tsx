@@ -1,7 +1,6 @@
 "use client";
 
 import type { Collection } from "@sincpro/client-framework/react";
-import type { AnyRecord } from "@sincpro/criteria";
 import { mapAtOf } from "@sincpro/web-framework/domains/collections/components/collectionList/catalogLooks";
 import type { CollectionMap } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 import { lazyComponent, type ListSet, type Tone } from "@sincpro/web-ui";
@@ -17,7 +16,7 @@ const RecordMap = lazyComponent(() =>
  * Context: `List` never imports the map drawing, so a table does not pull tiles. The
  * framework follows the same rule: this module is reached only from the Map part.
  */
-export function SetOnMap<T extends AnyRecord>({
+export function SetOnMap<T extends object>({
   set,
   collection,
   asked,

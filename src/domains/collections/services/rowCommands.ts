@@ -58,7 +58,7 @@ const NO_MOVES: readonly never[] = [];
 /** What a row is asked, run on it: told apart from the others by its place in what was offered. */
 type Offered<T> = RowOffer<T> & {
   id: string;
-  run: (on: { id: string; record: AnyRecord }, call: RecordCall) => Promise<unknown>;
+  run: (on: { id: string; record: object }, call: RecordCall) => Promise<unknown>;
   input: (row: T) => unknown;
 };
 
@@ -81,7 +81,7 @@ type Offered<T> = RowOffer<T> & {
  *     ]);
  *     <CollectionList collection={collection} rowActions={commands.rowActions} />
  */
-export function useRowCommands<T extends AnyRecord, Commands = RecordCommands>(
+export function useRowCommands<T extends object, Commands = RecordCommands>(
   collection: Collection<T>,
   /** Who answers for one of its rows. */
   record: RecordDefinition<T, Commands> | undefined,
@@ -131,7 +131,7 @@ export function useRowCommands<T extends AnyRecord, Commands = RecordCommands>(
               ...look,
               id: `command-${index}`,
               input: (row: T) => body?.(row) ?? {},
-              run: (on: { id: string; record: AnyRecord }, call: RecordCall) =>
+              run: (on: { id: string; record: object }, call: RecordCall) =>
                 runOnRecord(
                   own,
                   command,
@@ -145,7 +145,7 @@ export function useRowCommands<T extends AnyRecord, Commands = RecordCommands>(
             ...look,
             id: move,
             input: () => move,
-            run: (on: { id: string; record: AnyRecord }, call: RecordCall) =>
+            run: (on: { id: string; record: object }, call: RecordCall) =>
               moveRecord(own, move, on, call),
           })),
         ];

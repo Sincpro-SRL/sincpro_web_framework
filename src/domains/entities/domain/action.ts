@@ -1,5 +1,4 @@
 import * as client from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type {
   RecordAction,
   RecordActionLook,
@@ -21,7 +20,7 @@ import type {
  * It is the client's `defineAction`, whose `look` is the web's. One a screen writes itself with the
  * same `id` — `<Action id="register.charge" …>` — takes its place there.
  */
-export const defineAction: <Record extends AnyRecord>(
+export const defineAction: <Record extends object>(
   entity: client.Entity<Record>,
   spec: client.RecordActionSpec<Record, RecordActionLook>,
 ) => RecordAction = client.defineAction;

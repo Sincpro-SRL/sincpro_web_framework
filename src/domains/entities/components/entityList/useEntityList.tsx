@@ -4,6 +4,7 @@ import type { Collection, CollectionOptions } from "@sincpro/client-framework/re
 import {
   canCreate,
   choosesMany,
+  type FieldName,
   isList,
   type ListDefinition,
   ownCrumbs,
@@ -13,7 +14,6 @@ import {
   type RecordDefinition,
   recordKeyOf,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import type { CollectionListProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import {
@@ -34,13 +34,13 @@ import {
 import type { OpenTarget } from "@sincpro/web-ui";
 
 /** What an entity's list asks when it opens its own collection: what `useCollection` is told. */
-type Asked<T extends AnyRecord> = Pick<
+type Asked<T extends object> = Pick<
   CollectionOptions<T>,
   "criteria" | "order" | "pageSize" | "params" | "paging" | "maxRows" | "page" | "tree"
 >;
 
 /** What an entity's list is told of itself, and of where its records open. */
-type Opened<T extends AnyRecord, Commands> = {
+type Opened<T extends object, Commands> = {
   /** What is listed: an entity, or a named list of one (`defineList`) with its cut, its columns,
    *  its filters and its title. */
   entity: Listed<T> & {
@@ -93,7 +93,7 @@ type SaidByItself =
   | "trash";
 
 /** What an `<EntityList>` takes: what it lists, and anything a `CollectionList` takes. */
-export type EntityListProps<T extends AnyRecord, Commands = RecordCommands> = Opened<
+export type EntityListProps<T extends object, Commands = RecordCommands> = Opened<
   T,
   Commands
 > &
@@ -150,7 +150,7 @@ export function purposeOf(api: WorkspaceApi | undefined): {
  * What the screen asks wins over the named list's, which wins over how its records look, which wins
  * over their structure.
  */
-export function useEntityList<T extends AnyRecord, Commands = RecordCommands>({
+export function useEntityList<T extends object, Commands = RecordCommands>({
   entity: listed,
   collection,
   api,
@@ -221,7 +221,7 @@ export function useEntityList<T extends AnyRecord, Commands = RecordCommands>({
     columns: list.columns ?? named?.columns,
     filters: list.filters ?? named?.filters,
     facets: list.facets ?? named?.facets,
-    groupable: list.groupable ?? named?.groupable,
+    groupable: list.groupable ?? (named?.groupable as readonly FieldName<T>[] | undefined),
     trash: named?.trash === true,
     crumbs: crumbs ?? trail,
     onOpen: open,

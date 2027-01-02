@@ -1,7 +1,6 @@
 "use client";
 
 import type { Collection } from "@sincpro/client-framework/react";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { CollectionListState } from "@sincpro/web-framework/domains/collections/components/collectionList/useCollectionList";
 import { part } from "@sincpro/web-framework/domains/common/entrypoints";
 import { createContext, type ReactNode, useContext } from "react";
@@ -26,7 +25,7 @@ export function useListState(piece: string): CollectionListState {
  *       return <Map points={shown.rows.map(pointOf)} />;
  *     }
  */
-export function useScreenCollection<T extends AnyRecord>(_of?: {
+export function useScreenCollection<T extends object>(_of?: {
   readonly _record?: T;
 }): Collection<T> {
   return useListState("useScreenCollection").collection as Collection<T>;

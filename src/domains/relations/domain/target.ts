@@ -25,7 +25,7 @@ import type {
  * Said apart, they know none: an entity is one of these as it is, and so is a structure of one's
  * own that has the same.
  */
-export type RelationTarget<T extends object = AnyRecord> = {
+export type RelationTarget<T extends object = object> = {
   readonly key: string;
   readonly name: string;
   readonly identity: string;
@@ -46,13 +46,13 @@ export type RelationTarget<T extends object = AnyRecord> = {
 };
 
 /** One whose records are searched: what a picker asks for. */
-export type SearchedTarget<T extends object = AnyRecord> = RelationTarget<T> & {
+export type SearchedTarget<T extends object = object> = RelationTarget<T> & {
   readonly collection: CollectionDefinition<T>;
 };
 
 /** What records are chosen from: rows in hand, whatever answers for them, a collection — or what a
  *  field points at, which also says where one of them opens. */
-export type ChosenFrom<T extends object = AnyRecord> = CollectionFrom<T> | SearchedTarget<T>;
+export type ChosenFrom<T extends object = object> = CollectionFrom<T> | SearchedTarget<T>;
 
 /** Whether there are any to choose from. */
 export function isSearched<T extends object>(
@@ -79,7 +79,7 @@ export function chosenFrom<T extends object>(
 export function collectionOf<T extends object>(
   from: CollectionFrom<T>,
 ): CollectionDefinition<T> {
-  if (isCollectionDefinition(from)) return from as CollectionDefinition<T>;
+  if (isCollectionDefinition(from)) return from;
   return Array.isArray(from)
     ? defineCollection<T>({ rows: from as readonly T[] })
     : defineCollection<T>({ source: from as Source<T> });

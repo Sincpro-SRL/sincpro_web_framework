@@ -8,7 +8,7 @@ import type {
   SavedLook,
 } from "@sincpro/client-framework/records";
 import { filterInInstants, filterInWallTime } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Expression, matching } from "@sincpro/criteria";
+import { type Expression, matching } from "@sincpro/criteria";
 import { useSavedViews } from "@sincpro/web-framework/domains/collections/components/savedViews";
 import { groupableOf } from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -78,7 +78,7 @@ function panelOf<T>(
 }
 
 /** What a `<CollectionSearchBar>` takes: the collection it searches, and what it offers over it. */
-export type CollectionSearchBarProps<T extends AnyRecord> = {
+export type CollectionSearchBarProps<T extends object> = {
   /** The collection it searches, filters and orders. */
   collection: Collection<T>;
   /** The cuts this set offers by name: «sólo pagadas», «vencidas». */
@@ -145,7 +145,7 @@ export type CollectionSearchBarProps<T extends AnyRecord> = {
  *
  *     <List.Search><CollectionSearchBar collection={collection} filters={…} /></List.Search>
  */
-export function CollectionSearchBar<T extends AnyRecord>({
+export function CollectionSearchBar<T extends object>({
   collection,
   filters = [],
   groups,

@@ -41,6 +41,7 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   over: { by: ["presented"] },
   partLookOf: { by: ["presentationOf"] },
   stateToneOf: { by: ["presentationOf", "choiceTagOf"] },
+  tonesOf: { by: ["presentationOf", "choiceTagOf"] },
   // collections
   reloadControlOf: { by: ["AutoReloadControl", "useAutoReload"] },
   wayOf: { by: ["stagesOf"] },

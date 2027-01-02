@@ -2,7 +2,6 @@
 
 import { useGlobalContext } from "@sincpro/client-framework/react";
 import { type Entity, placeOf, stepIn, TRAIL_PARAM } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
 import type { ViewProps } from "@sincpro/web-composer";
 import { refusalNotice } from "@sincpro/web-framework/domains/relations/entrypoints";
 import { inSameView } from "@sincpro/web-framework/domains/views/entrypoints/internal";
@@ -21,7 +20,7 @@ export type RecordPager = {
  * The neighbours of a record in the list it was opened from (`Trail`): `undefined` when it was
  * opened from none, and while it is `held` — something typed would be lost by leaving it.
  */
-export function useNeighbours<T extends AnyRecord>(
+export function useNeighbours<T extends object>(
   entity: Entity<T>,
   { api, resource }: ViewProps,
   { id, held }: { id: string; held: boolean },

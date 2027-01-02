@@ -1,6 +1,6 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
+import type { ReadyRecord, RecordReading } from "@sincpro/client-framework/react";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -106,11 +106,9 @@ export const Advice = recordPart<NoProps>("Advice", (_props, { reading }) =>
  * Context: a screen at the hooks level copied the framework's notices — as `Callout`s among the
  * fields, which web-ui says not to do (#112).
  */
-export function useRecordNotices<T extends AnyRecord>(
-  reading: RecordReading<T>,
-): ReactNode[] {
+export function useRecordNotices<T extends object>(reading: RecordReading<T>): ReactNode[] {
   const [restoredAway, setRestoredAway] = useState(false);
   if (reading.status !== "ready") return [];
-  const read = reading;
+  const read = reading as ReadyRecord<AnyRecord>;
   return [...noticesOf(read, restoredAway, () => setRestoredAway(true)), ...adviceOf(read)];
 }

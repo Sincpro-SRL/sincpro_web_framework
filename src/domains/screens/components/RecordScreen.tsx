@@ -1,7 +1,11 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { AggregatesContext, ReadingsBoundary } from "@sincpro/client-framework/react";
+import {
+  AggregatesContext,
+  ReadingsBoundary,
+  type ReadyRecord,
+  type RecordReading,
+} from "@sincpro/client-framework/react";
 import type { FieldName, OpenedEntity } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
@@ -99,10 +103,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 /** A record's screen, as an application writes it: how it names its record (`RecordScreenOptions`),
  *  what it shows and what it offers. */
-export type RecordScreenProps<T extends AnyRecord> = Omit<
-  RecordScreenOptions<T>,
-  "unsaved"
-> & {
+export type RecordScreenProps<T extends object> = Omit<RecordScreenOptions<T>, "unsaved"> & {
   /** Whose record it is. */
   entity: OpenedEntity<T>;
   /** The record it shows. Without it, the view's it is drawn in (`useView()`): a view's
@@ -148,7 +149,7 @@ export type RecordScreenProps<T extends AnyRecord> = Omit<
  * The root reads what is written (`readRecordScreen`), asks each concern of its own hook and hands
  * web-ui's `Record` the tree its parts resolve to: it decides nothing by itself.
  */
-function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
+function RecordScreenRoot<T extends object>(props: RecordScreenProps<T>) {
   const { entity, links, fields, pages, autoReload } = props;
   const written = readRecordScreen(props.children);
   const view = useViewOf("RecordScreen", entity, props.api, props.resource);
@@ -203,7 +204,7 @@ function RecordScreenRoot<T extends AnyRecord>(props: RecordScreenProps<T>) {
   const form = formOnScreen(reading, { fields, pages }, written.asked);
   const state: RecordScreenState = {
     screen,
-    reading,
+    reading: reading as ReadyRecord<AnyRecord>,
     ...form,
     ...openPage,
     ...offered,
@@ -315,7 +316,7 @@ export const RecordScreen = Object.assign(RecordScreenRoot, {
 });
 
 /** What an `<EntityRecord>` takes: a record's screen, without a tree of its own. */
-export type EntityRecordProps<T extends AnyRecord> = Omit<
+export type EntityRecordProps<T extends object> = Omit<
   RecordScreenProps<T>,
   "children" | "history"
 >;
@@ -331,6 +332,6 @@ export type EntityRecordProps<T extends AnyRecord> = Omit<
  *         actions={(invoice) => <CommandButton definition={invoices.record}
  *           command={invoices.record.commands.post} … />} /> })
  */
-export function EntityRecord<T extends AnyRecord>(props: EntityRecordProps<T>) {
+export function EntityRecord<T extends object>(props: EntityRecordProps<T>) {
   return <RecordScreen {...props} />;
 }
