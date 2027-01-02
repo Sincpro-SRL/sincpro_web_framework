@@ -36,9 +36,9 @@ import {
 import {
   type Asking,
   askingOf,
-  explain,
   type PivotAxes,
   type PivotMeasures,
+  refusalOf,
   type Splitting,
 } from "@sincpro/client-framework/records";
 import {
@@ -161,14 +161,8 @@ export function boardStateOf(
   reading: { status: string; error: unknown },
   retry?: () => void,
 ): BoardState {
-  if (reading.status === "failed") {
-    const said = explain(reading.error);
-    return {
-      status: "failed",
-      sentence: said.sentence || said.heading,
-      onRetry: retry,
-    };
-  }
+  if (reading.status === "failed")
+    return { status: "failed", sentence: refusalOf(reading.error), onRetry: retry };
   return reading.status === "ready" ? { status: "ready" } : { status: "loading" };
 }
 

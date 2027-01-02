@@ -1,7 +1,7 @@
 "use client";
 
 import type { BatchState } from "@sincpro/client-framework/react";
-import { explain, SelectionTooLarge } from "@sincpro/client-framework/records";
+import { explain, refusalOf, SelectionTooLarge } from "@sincpro/client-framework/records";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Button, Callout, ProgressBar, RecordLink } from "@sincpro/web-ui";
 import type { ReactNode } from "react";
@@ -29,7 +29,7 @@ export type BatchProgressProps<Answer> = {
  *
  * Context: a batch's result is one outcome per record, and a person needs the ones that failed —
  * by name, with the server's reason —, not a count. web-ui draws (`ProgressBar`, `Callout`); the
- * words are the framework's copy, the reasons the server's (`explain`).
+ * words are the framework's copy, the reasons the server's (`refusalOf`).
  */
 export function BatchProgress<Answer>({
   batch,
@@ -104,7 +104,7 @@ export function BatchProgress<Answer>({
                 <span className="font-medium">{labelOf?.(one.item) ?? one.item}</span>
               )}
               {onOpen ? null : " — "}
-              {explain(one.error).sentence}
+              {refusalOf(one.error)}
             </li>
           ))}
         </ul>
