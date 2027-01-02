@@ -160,7 +160,7 @@ function OrganoConGuardar() {
     <div className="flex max-w-xl flex-col gap-3 p-6">
       {edit.conflict ? (
         <Callout tone="warn" title="Alguien lo guardó antes">
-          <Button size="sm" onClick={organo.reload}>
+          <Button size="sm" onClick={edit.takeTheirs}>
             Leer lo que guardó
           </Button>
         </Callout>
