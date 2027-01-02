@@ -116,7 +116,7 @@ let serverDown = true;
 const BY_STATE = defineList(facturas, {
   id: "por-estado",
   title: "Por estado",
-  groupBy: [{ field: "state" }],
+  groupBy: "state",
 });
 
 function InvoicesByState() {

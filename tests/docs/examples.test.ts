@@ -3,7 +3,7 @@
 import "@sincpro/web-framework";
 
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -19,24 +19,13 @@ import { describe, it } from "vitest";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const out = join(root, "tests/docs/.examples");
 
-const RUNNABLE = [
-  "docs/levels.md",
-  "docs/entities.md",
-  "docs/one-level-at-a-time.md",
-  "docs/values-and-records.md",
-  "docs/collections.md",
-  "docs/records.md",
-  "docs/aggregates.md",
-  "docs/interactions.md",
-  "docs/stages.md",
-  "docs/commands.md",
-  "docs/queries-and-changes.md",
-  "docs/server-rendering.md",
-  "docs/workspace.md",
-  "docs/extension.md",
-  "docs/device.md",
-  "docs/telemetry-and-errors.md",
-];
+/** Every page that has one, so that a new page is never left out. `documentation.md` shows how a block is
+ *  written, and runs nothing. */
+const RUNNABLE = readdirSync(join(root, "docs"), { encoding: "utf8", recursive: true })
+  .map((path) => `docs/${path}`)
+  .filter((path) => path.endsWith(".md") && path !== "docs/documentation.md")
+  .filter((path) => /```tsx? runnable\n/.test(readFileSync(join(root, path), "utf8")))
+  .sort();
 
 /** The runnable blocks of a page, as one module. */
 function moduleOf(page: string): string {

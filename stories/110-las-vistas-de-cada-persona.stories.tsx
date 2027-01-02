@@ -362,7 +362,7 @@ export const LoQueGuardoOtraPestana: Story = {
 const POR_ESTADO = defineList(facturas, {
   id: "por-estado",
   title: "Por estado",
-  groupBy: [{ field: "state" }],
+  groupBy: "state",
 });
 
 /** La lista con nombre abre agrupada: eso no es que alguien ya la haya tocado. */

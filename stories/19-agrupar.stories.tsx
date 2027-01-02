@@ -220,7 +220,7 @@ function FacturasPorEstado() {
 const porEstado = defineList(facturas, {
   id: "por-estado",
   title: "Facturas por estado",
-  groupBy: [{ field: "state" }],
+  groupBy: "state",
 });
 
 /** A group says how MUCH, not only how many: «Pagada · 22 · Total …», summed by the server over

@@ -136,7 +136,7 @@ let preguntas: Criteria[] = [];
 const POR_ESTADO = defineList(facturas, {
   id: "por-estado",
   title: "Por estado",
-  groupBy: [{ field: "state" }],
+  groupBy: "state",
 });
 const anotar = (_route: string, criteria: Criteria) => void preguntas.push(criteria);
 

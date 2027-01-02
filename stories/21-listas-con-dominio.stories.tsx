@@ -59,7 +59,7 @@ const porCliente = defineList(facturas, {
   id: "por-cliente",
   title: "Por cliente",
   columns: ["number", "state", "amount_total"],
-  groupBy: [{ field: "customer_name" }],
+  groupBy: "customer_name",
 });
 
 /** Each story keeps its OWN log of what reached the server: a shared one lets a story's wait be

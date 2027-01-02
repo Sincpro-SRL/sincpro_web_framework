@@ -36,8 +36,8 @@ import {
 import {
   explain,
   type PivotAxes,
-  type PivotAxis,
   type PivotMeasures,
+  type Splitting,
 } from "@sincpro/client-framework/records";
 import {
   type Criteria,
@@ -330,9 +330,9 @@ export type DashboardChartProps<
     title: string;
     description?: ReactNode;
     /** What goes below: a mark, or a group of them, for each. */
-    rows: PivotAxis<T>;
+    rows: Splitting<T>;
     /** The series. Without them there is one: what each row came to. */
-    columns?: PivotAxis<T>;
+    columns?: Splitting<T>;
     /** What is drawn of each crossing: a field, by the function its structure says, a figure of one's
      *  own (`measure.avg("amount")`), or one of `measures` by its name. Without it, how many — or the
      *  first of `measures`. */
