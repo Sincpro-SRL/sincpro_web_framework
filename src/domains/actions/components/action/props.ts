@@ -25,6 +25,18 @@ type TakenBy<Command> = Command extends { readonly operation: infer Called }
   ? CommandInput<Called>
   : CommandInput<Command>;
 
+/** What a command is asked with where it is offered on a subject — a row, the record, the ones
+ *  chosen —: what it takes, as it is or read from that subject. */
+export type CommandBody<Input, Subject> = Input | ((subject: Subject) => Input);
+
+/** What the command of an `<Action>` needs is said or asked, as on a `CommandButton`: one that takes
+ *  something, with neither `body` nor `ask`, does not compile. */
+export type ToldOrAsked<Subject, Command> =
+  Partial<TakenBy<Command>> extends TakenBy<Command>
+    ? unknown
+    : | { body: CommandBody<TakenBy<Command>, Subject> }
+      | { ask: readonly AskOf<TakenBy<Command>>[] };
+
 /** What an `<Action>` takes: its words and look, when it is offered, and what it runs. */
 export type ActionProps<
   Subject = AnyRecord,
@@ -83,8 +95,14 @@ export type ActionProps<
    *     command={dues.commands.remind}            // in CollectionList.SelectionActions
    */
   command?: Command | undefined;
-  /** What the command is asked with beside what was asked. */
-  body?: ((subject: Subject) => AnyRecord) | undefined;
+  /**
+   * What the command is asked with, beside what was asked: what it says it takes, as it is or read
+   * from its subject.
+   *
+   *     body={{ amount: 50 }}
+   *     body={(due) => ({ amount: due.pending })}
+   */
+  body?: CommandBody<Partial<TakenBy<Command>>, Subject> | undefined;
   /** The command destroys: its dry run is asked first and shown. */
   destructive?: boolean | undefined;
   /** The fields it asks for before it runs, read as the record's fields of that name.

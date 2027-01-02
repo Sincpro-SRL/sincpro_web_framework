@@ -4,6 +4,7 @@ import type { AnyRecord } from "@sincpro/criteria";
 import type {
   ActionCommand,
   ActionProps,
+  ToldOrAsked,
 } from "@sincpro/web-framework/domains/actions/components/action/props";
 import { useRegisteredAction } from "@sincpro/web-framework/domains/actions/components/action/registered";
 import { ActionScopeContext } from "@sincpro/web-framework/domains/actions/components/action/registry";
@@ -60,7 +61,7 @@ export function Action<
   Answer = unknown,
   const Fields extends readonly AskField[] = readonly AskField[],
   Command extends ActionCommand = ActionCommand,
->(props: ActionProps<Subject, Answer, Fields, Command>) {
+>(props: ActionProps<Subject, Answer, Fields, Command> & ToldOrAsked<Subject, Command>) {
   const scope = useContext(ActionScopeContext);
   if (scope === null)
     throw new Error(

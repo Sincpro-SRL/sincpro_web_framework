@@ -76,22 +76,19 @@ export type ChosenCommandProps<Answer, Input, T extends object> = CommandWords<A
 /** A command of a record that is not the one on screen — a row's, one known by its key —. */
 export type CommandActionProps<Command extends CommandOfRecord> = CommandWords<
   CommandAnswer<Command>
-> & {
-  /** Who answers for the record it acts on: `defineRecord(…)`, or an entity's `record`. */
-  definition: RecordDefinition<AnyRecord, unknown>;
-  /** What is done with the record: one of its commands, or any use case that takes one. The value
-   *  itself — `due.commands.settle` —, never its name. */
-  command: Command;
-  /** The record it acts on, by its key. Without it, the one of `record`. */
-  id?: string;
-  /** The record it acts on, when it is in hand: a use case is handed it as it is, and what it is
-   *  asked starts with what the record holds. */
-  record?: AnyRecord;
-  /** What it is asked with: what the command says it takes. */
-  body?: CommandInput<Command>;
-  /** The fields it asks for before it runs, sent in its body: `["areas"]`. */
-  ask?: readonly AskOf<CommandInput<Command>>[];
-};
+> &
+  CommandGiven<CommandInput<Command>> & {
+    /** Who answers for the record it acts on: `defineRecord(…)`, or an entity's `record`. */
+    definition: RecordDefinition<AnyRecord, unknown>;
+    /** What is done with the record: one of its commands, or any use case that takes one. The value
+     *  itself — `due.commands.settle` —, never its name. */
+    command: Command;
+    /** The record it acts on, by its key. Without it, the one of `record`. */
+    id?: string;
+    /** The record it acts on, when it is in hand: a use case is handed it as it is, and what it is
+     *  asked starts with what the record holds. */
+    record?: AnyRecord;
+  };
 
 /** How much a button stands out among the others, as web-ui's `Button`. */
 type Standing = { role?: "primary" | "secondary" | "ghost" };

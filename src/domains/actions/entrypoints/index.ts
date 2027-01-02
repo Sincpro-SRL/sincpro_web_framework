@@ -3,6 +3,7 @@ export type { OfferedAction } from "@sincpro/web-framework/domains/actions/compo
 export type {
   ActionCommand,
   ActionProps,
+  CommandBody,
 } from "@sincpro/web-framework/domains/actions/components/action/props";
 export {
   PublishedActions,

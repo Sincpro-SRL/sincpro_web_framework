@@ -25,6 +25,7 @@ import {
   useSelection,
   Wizard,
 } from "@sincpro/web-framework";
+import { Check } from "lucide-react";
 import { test } from "vitest";
 
 /**
@@ -261,7 +262,7 @@ export function Asks({ id }: { id: string }) {
   const shown = useCollection(dues);
   const chosen = useSelection(shown).selection;
   const { remind } = shown.commands;
-  const { settle } = due.commands;
+  const { settle, close } = due.commands;
   const methods = [{ value: "cash", label: "Cash" }];
   return (
     <>
@@ -288,6 +289,41 @@ export function Asks({ id }: { id: string }) {
       <Action id="" label="" command={settle} ask={["methodd"]} />
       {/* @ts-expect-error — it takes no such thing */}
       <Action id="" label="" command={settle} ask={[{ name: "methodd" }]} />
+      <Action id="" label="" command={settle} body={{ method: "cash" }} />
+      <Action
+        id=""
+        label=""
+        command={settle}
+        body={({ state }: Due) => ({ method: state })}
+      />
+      <Action id="" label="" command={settle} body={{ amount: 50 }} ask={["method"]} />
+      <Action id="" label="" command={close} />
+      {/* @ts-expect-error — by what method is neither said nor asked */}
+      <Action id="" label="" command={settle} />
+      {/* @ts-expect-error — by what method is neither said nor asked */}
+      <Action id="" label="" command={settle} body={{ amount: 50 }} />
+      {/* @ts-expect-error — it takes no such thing */}
+      <Action id="" label="" command={settle} body={{ methodd: "cash" }} />
+      {/* @ts-expect-error — it takes no such thing */}
+      <Action id="" label="" command={settle} body={() => ({ methodd: "cash" })} />
+      {/* @ts-expect-error — by what method is neither said nor asked */}
+      <CommandButton definition={due} command={settle} id={id} label="" />
+      <CollectionList
+        collection={shown}
+        record={due}
+        commands={[
+          { command: settle, label: "", icon: Check, body: { method: "cash" } },
+          {
+            command: settle,
+            label: "",
+            icon: Check,
+            body: ({ state }) => ({ method: state }),
+          },
+          { command: close, label: "", icon: Check },
+          // @ts-expect-error — by what method is not said
+          { command: settle, label: "", icon: Check },
+        ]}
+      />
     </>
   );
 }

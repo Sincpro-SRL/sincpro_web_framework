@@ -15,6 +15,7 @@ import {
   runOnRecord,
 } from "@sincpro/client-framework/records";
 import { type AnyRecord, type Filter, matches, readFilter } from "@sincpro/criteria";
+import type { CommandBody } from "@sincpro/web-framework/domains/actions/entrypoints";
 import type { RowAction } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -28,6 +29,13 @@ type RowOffer<T> = {
   when?: Filter<T>;
 };
 
+/** What the command of a row is asked with. One that needs nothing besides the row may say nothing;
+ *  one that needs something, and is not told, does not compile. */
+type RowBody<Input, T> =
+  Partial<Input> extends Input
+    ? { body?: CommandBody<Input, T> }
+    : { body: CommandBody<Input, T> };
+
 /**
  * One command offered on a row: the value itself — `due.commands.settle` —, its words, its look,
  * when it is offered and what it is asked with.
@@ -36,10 +44,7 @@ export type RowCommand<T, Commands = RecordCommands> = {
   [Name in keyof Commands]: RowOffer<T> & {
     /** One of the commands of the row's record. */
     command: Commands[Name];
-    /** What it is asked with: what the command says it takes. Without it, nothing: the row may be
-     *  all it needs. */
-    body?: (row: T) => CommandInput<Commands[Name]>;
-  };
+  } & RowBody<CommandInput<Commands[Name]>, T>;
 }[keyof Commands];
 
 /** What takes a row away or brings it back: «Restaurar» on the ones of a trash. */
@@ -59,7 +64,7 @@ const NO_MOVES: readonly never[] = [];
 type Offered<T> = RowOffer<T> & {
   id: string;
   run: (on: { id: string; record: object }, call: RecordCall) => Promise<unknown>;
-  input: (row: T) => unknown;
+  input: (row: T) => AnyRecord;
 };
 
 /**
@@ -127,24 +132,23 @@ export function useRowCommands<T extends object, Commands = RecordCommands>(
       ? []
       : [
           ...(commands as readonly RowCommand<T>[]).map(
-            ({ command, body, ...look }, index) => ({
-              ...look,
-              id: `command-${index}`,
-              input: (row: T) => body?.(row) ?? {},
-              run: (on: { id: string; record: object }, call: RecordCall) =>
-                runOnRecord(
-                  own,
-                  command,
-                  on,
-                  (body?.(on.record as T) ?? {}) as AnyRecord,
-                  call,
-                ),
-            }),
+            ({ command, body, ...look }, index) => {
+              const said = body as CommandBody<AnyRecord, T> | undefined;
+              const input = (row: T) =>
+                typeof said === "function" ? said(row) : (said ?? {});
+              return {
+                ...look,
+                id: `command-${index}`,
+                input,
+                run: (on: { id: string; record: object }, call: RecordCall) =>
+                  runOnRecord(own, command, on, input(on.record as T), call),
+              };
+            },
           ),
           ...moves.map(({ move, ...look }) => ({
             ...look,
             id: move,
-            input: () => move,
+            input: () => ({ move }),
             run: (on: { id: string; record: object }, call: RecordCall) =>
               moveRecord(own, move, on, call),
           })),

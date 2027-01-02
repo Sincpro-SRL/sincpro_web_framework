@@ -41,8 +41,9 @@ ones ran.
   application, and the button does not know which.
 - **What is on screen knows which one it is.** Its definition and its key are not written again on each button, and when
   a command is over the record — or the list — is read again, once.
-- **What it needs is said or asked.** A command that takes something does not compile on a button with neither `body` nor
-  `ask`, and what is asked is something it takes: `ask={["methodd"]}` does not compile either.
+- **What it needs is said or asked.** A command that takes something does not compile with neither `body` nor `ask` — on a
+  button, in an `<Action>`, among the commands of a row —, and what is said or asked is something it takes:
+  `ask={["methodd"]}` does not compile either.
 - **One that acts on something else says on which.** Sent without it, it would be refused for a field the person
   never saw: it fails before it leaves, and says what is missing.
 - **One key per gesture.** `runOnRecord` sends the record's id where the operation names it and the
@@ -257,7 +258,14 @@ const { selection } = useSelection(list);
 
 `useCommandAction` takes the same three, for a dock. Written as an `<Action>`, a command is the value of the
 definition, and its place says what it is run on: a row, the record, or — in `CollectionList.SelectionActions` — the
-ones chosen, by a command of their collection. Story 146.
+ones chosen, by a command of their collection. What it is sent with is said as it is, or read from that place:
+
+```tsx
+<Action id="settle" label="Settle" command={due.commands.settle} body={{ method: "cash" }} />
+<Action id="charge" label="Charge" command={due.commands.charge} body={(one) => ({ amount: one.pending })} />
+```
+
+Story 146.
 
 ### An action that asks first
 

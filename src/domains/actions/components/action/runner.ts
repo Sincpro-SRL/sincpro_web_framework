@@ -22,6 +22,7 @@ import {
   runOnRecord,
 } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
+import type { CommandBody } from "@sincpro/web-framework/domains/actions/components/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/domains/actions/components/action/registry";
 import type { Asked } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import { useRef, useState } from "react";
@@ -126,7 +127,8 @@ export function useActionRunner<Subject>(
         ? published.rehearse(record, { ...call, meta, asked })
         : published.run(record, { ...call, meta, asked, keys });
     const command = commandOf(action, scope);
-    const input = { ...action.props.current.body?.(subject), ...asked };
+    const body = action.props.current.body as CommandBody<AnyRecord, Subject> | undefined;
+    const input = { ...(typeof body === "function" ? body(subject) : body), ...asked };
     if (chosenOf !== undefined)
       return sendChosen(chosenOf, command, subject as ListSelection, input, {
         call,
