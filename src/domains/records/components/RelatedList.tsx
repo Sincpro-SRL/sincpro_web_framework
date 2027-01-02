@@ -15,7 +15,7 @@ import {
   recordKeyOf,
   STAMPS,
 } from "@sincpro/client-framework/records";
-import type { Meta } from "@sincpro/criteria";
+import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   CollectionList,
@@ -89,7 +89,7 @@ function DrawnRelatedList<T extends object>({
 } & RelatedListLook<T>) {
   const { from, target } = chosenFrom(given);
   const collection = useRelated(
-    { record: stored, meta: storedMeta },
+    { record: stored as AnyRecord | null, meta: storedMeta },
     name,
     from,
     pageSize === undefined ? {} : { pageSize },

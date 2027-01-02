@@ -1,5 +1,10 @@
 import type { ReadyRecord } from "@sincpro/client-framework/react";
-import { fieldAliasesOf, formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
+import {
+  fieldAliasesOf,
+  type FieldName,
+  formOf,
+  summaryFieldsOf,
+} from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { StagesProps } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { isPageOf } from "@sincpro/web-framework/domains/screens/components/recordScreen/pages";
@@ -27,7 +32,8 @@ export function formOnScreen<T extends object>(
   const model = formOf(meta, definition.summary);
   const heading = summaryFieldsOf(meta, record, definition.summary);
   const said = new Set([meta?.display, heading.state, heading.type]);
-  const isSaid = (name: string) => !isNew && said.has(name) && edit.state(name).readonly;
+  const isSaid = (name: string) =>
+    !isNew && said.has(name) && edit.state(name as FieldName<T>).readonly;
   const byItsWay =
     asked === undefined
       ? undefined

@@ -195,11 +195,20 @@ const sales = defineCollection({ meta: saleMeta, source: fromWorker<Sale>(worker
   views={["table", "pivot"]}
   pivot={{
     rows: "region",
-    columns: { field: "sold_on", grain: "month" },
-    measures: ["amount"],
+    columns: ["sold_on", "month"],
+    measures: {
+      Sold: measure.sum("amount"),
+      "Average ticket": measure.avg("amount"),
+      Customers: measure.countDistinct("customer_id"),
+    },
   }}
 />;
 ```
+
+A figure is a field, worked out as its structure says (`measures: ["amount"]`), or one of its own, called as it is
+written. The groups of a list, its stages and a board's chart take the same. An axis is a field, a field by a cut of
+time (`["sold_on", "month"]`), or a part of it: `{ field: "sold_on", part: "day_of_week" }` is every Monday, every
+Tuesday…
 
 Story 145 crosses three hundred thousand sales in a worker, and the page is never held longer than a frame. How much
 each source takes, and how rows are made of others, is client-framework's page,
@@ -216,7 +225,8 @@ each source takes, and how rows are made of others, is client-framework's page,
 | `views`, `faces`, and `pivot`, `queue`, `calendar`, `gantt`, `map`…      | the faces it offers                                                              |
 | `onOpen`, `onPeek`, `onOpenIn`, `onCreate`, `onChoose`, `onChooseMany`   | what a gesture does: the list opens nothing by itself                            |
 | `commands`, `rowActions`, `selectionActions`, `actions`                  | what is done with a row, with the ones chosen, and from the list                 |
-| `filters`, `facets`, `groupable`, `search`, `sums`                       | what the bar offers                                                              |
+| `filters`, `facets`, `groupable`, `search`                               | what the bar offers                                                              |
+| `measures`                                                               | what each group works out: fields, or figures of one's own by their name         |
 | `savedViews`, `recent`, `arrangeable`, `autoReload`, `embedded`, `empty` | what is remembered, when it is read again, and that it is part of something else |
 
 ### A list screen

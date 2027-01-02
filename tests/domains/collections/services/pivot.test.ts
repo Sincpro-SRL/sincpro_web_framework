@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 
 import type { AnyRecord, Bucket } from "@sincpro/criteria";
 import {
+  figuresOf,
   installFrameworkCopy,
+  measuresOf,
   pivotOf,
   SPANISH_FRAMEWORK_COPY,
 } from "@sincpro/web-framework";
@@ -13,6 +15,8 @@ import { facturaMeta } from "../../../../stories/support/ventas";
 
 installFrameworkCopy(SPANISH_FRAMEWORK_COPY);
 installCopy(SPANISH_COPY);
+/** The total of an invoice, added up as its structure says. */
+const TOTAL = figuresOf(measuresOf(["amount_total"], facturaMeta), facturaMeta, "es");
 
 /** A bucket as the server counts it: a month cut by its grain is the period, «2026-09». */
 function bucket(
@@ -46,7 +50,7 @@ const pivot = pivotOf({
   byColumn,
   rows: { field: "invoice_date", grain: "month" },
   columns: { field: "state" },
-  measures: ["amount_total"],
+  figures: TOTAL,
   meta: facturaMeta,
   locale: "es",
 });
@@ -93,7 +97,11 @@ test("a measure reads short under a chart's tick, and says whether it adds up", 
     byColumn,
     rows: { field: "invoice_date", grain: "month" },
     columns: { field: "state" },
-    measures: ["amount_total"],
+    figures: figuresOf(
+      measuresOf(["amount_total"], averaged as never),
+      averaged as never,
+      "es",
+    ),
     meta: averaged as never,
     locale: "es",
   }).measures;
@@ -106,7 +114,7 @@ test("a relation's groups are named by what the server sent, and a hidden one is
     byColumn: [bucket("state", "paid", 2)],
     rows: { field: "customer" },
     columns: { field: "state" },
-    measures: ["amount_total"],
+    figures: TOTAL,
     meta: facturaMeta,
     locale: "es",
   });
@@ -116,7 +124,7 @@ test("a relation's groups are named by what the server sent, and a hidden one is
     byColumn: [bucket("state", "paid", 2)],
     rows: { field: "customer" },
     columns: { field: "state" },
-    measures: ["amount_total"],
+    figures: TOTAL,
     meta: facturaMeta,
     locale: "es",
   });
@@ -138,7 +146,7 @@ test("two groups that read the same are two rows, each with its own figures", ()
     byColumn,
     rows: { field: "customer" },
     columns: { field: "state" },
-    measures: ["amount_total"],
+    figures: TOTAL,
     meta: facturaMeta,
     locale: "es",
   });
@@ -159,7 +167,7 @@ test("two groups that read the same are two rows, each with its own figures", ()
     byColumn: customers,
     rows: { field: "state" },
     columns: { field: "customer" },
-    measures: ["amount_total"],
+    figures: TOTAL,
     meta: facturaMeta,
     locale: "es",
   });

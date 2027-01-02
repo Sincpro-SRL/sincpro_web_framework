@@ -1,14 +1,17 @@
 import type { Groups } from "@sincpro/client-framework/react";
-import type { GroupLevel } from "@sincpro/client-framework/records";
 import {
   detailOf,
   explain,
   fieldLabelOf,
+  type Figure,
+  figuresOf,
   groupKeyOf,
+  measuresOf,
+  partTextOf,
   relationFieldOf,
   textOf,
 } from "@sincpro/client-framework/records";
-import type { Bucket, FieldMeta, Meta } from "@sincpro/criteria";
+import type { Bucket, FieldMeta, Level, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   dateLabel,
@@ -22,13 +25,21 @@ import {
  * Grouping, as web-ui draws it: which fields may split a set, and the server's groups as the
  * piles a `List` shows.
  *
- * Context: web-ui keeps «what was asked» (`GroupLevel`) apart from «what is drawn» (`Pile`)
+ * Context: web-ui keeps «what was asked» (`Level`) apart from «what is drawn» (`Pile`)
  * precisely so that piles can come counted from whoever keeps the data. These are the two
  * translations from the model and from criteria's `Bucket`.
  */
 
 /** The cuts a date offers, coarse to fine — web-ui orders the levels by them. */
 const DATE_GRAINS: readonly GroupGrain[] = ["year", "quarter", "month", "week", "day"];
+
+/** A level as web-ui draws it: its field, and its cut of time. */
+export function drawnLevel({ field, grain }: Pick<Level, "field" | "grain">): {
+  field: string;
+  grain?: GroupGrain;
+} {
+  return grain == null ? { field } : { field, grain };
+}
 
 /** A field the server will split a set by: a scalar it marked, or a to-one (a to-many is
  *  refused by name). The identity splits into groups of one; the version means nothing. */
@@ -133,13 +144,15 @@ function namesARecord(meta: Meta | null | undefined, path: string): boolean {
  *  already the caller's language. A group of a record counted without permission to read it
  *  (`display: null` on a relation) says so — never the raw id. A value of the row's own has no
  *  record behind it: the server sends `display: null` for it too, and it is named by its
- *  field's words (`textOf`). */
+ *  field's words (`textOf`). One of a part of a date — every Wednesday — is named by the part. */
 export function groupNameOf(
   bucket: { value: unknown; field: string; display?: string | null },
   meta: Meta | null | undefined,
   locale: string | undefined,
   fallback: string,
+  level?: Pick<Level, "part">,
 ): string {
+  if (level?.part != null) return partTextOf(level.part, bucket.value, locale) ?? fallback;
   if (typeof bucket.display === "string" && bucket.display !== "") return bucket.display;
   if (bucket.display === null && namesARecord(meta, bucket.field))
     return frameworkCopy().list.noAccess;
@@ -157,7 +170,7 @@ function figureOf(value: unknown): number | undefined {
  *  a time. Without it, the levels below are the ones each bucket carries (`bucket.groups`). */
 export type GroupTree<T> = Pick<
   Groups<T>,
-  "groupsOf" | "groupsCountOf" | "bringsGroups" | "isDeepest" | "errorOf"
+  "groupsOf" | "groupsCountOf" | "bringsGroups" | "isDeepest" | "errorOf" | "figures"
 > &
   Partial<Pick<Groups<T>, "fromOf">>;
 
@@ -176,7 +189,7 @@ export type GroupTree<T> = Pick<
  */
 export function pilesOf<T extends object>(
   buckets: readonly Bucket<T>[],
-  levels: readonly GroupLevel[],
+  levels: readonly Level<T>[],
   meta: Meta | null,
   locale: string | undefined,
   rowsOf: (bucket: Bucket<T>) => readonly T[] | undefined,
@@ -199,8 +212,11 @@ export function pilesOf<T extends object>(
         .flatMap((one) => (one.field === level.field && one.grain ? [one.grain] : []));
       return dateLabel(key, level.grain, within);
     }
-    return groupNameOf(bucket, meta, locale, key);
+    return groupNameOf(bucket, meta, locale, key, level);
   };
+  // Groups nobody reads through a `useGroups` say their fields by name.
+  const figuresIn = (names: readonly string[]): readonly Figure[] =>
+    tree?.figures ?? figuresOf(measuresOf(names, meta), meta, locale);
 
   const summed = (bucket: Bucket<T>) => {
     const measures = Object.entries(bucket.measures ?? {});
@@ -210,7 +226,9 @@ export function pilesOf<T extends object>(
         return figure === undefined ? [] : [[field, figure] as const];
       }),
     );
-    const inWords = measures.filter(([field]) => !underColumns.has(field));
+    const inWords = figuresIn(measures.map(([name]) => name)).filter(
+      ({ name }) => !underColumns.has(name),
+    );
     const failure = tree?.errorOf(bucket);
     const refused =
       failure === null || failure === undefined
@@ -218,7 +236,7 @@ export function pilesOf<T extends object>(
         : (({ heading, sentence }) => [heading, sentence].filter(Boolean).join(". "))(
             explain(failure),
           );
-    const detail = refused ?? detailOf(meta, Object.fromEntries(inWords), locale);
+    const detail = refused ?? detailOf(inWords, bucket.measures);
     return {
       ...(Object.keys(totals).length === 0 ? {} : { totals }),
       detail,
@@ -274,7 +292,7 @@ export function pilesOf<T extends object>(
  */
 export function keyedLevels(
   meta: Meta | null | undefined,
-  levels: readonly GroupLevel[],
+  levels: readonly Pick<Level, "field">[],
 ): ReadonlyMap<string, string> {
   return new Map(
     levels.flatMap((level) => {

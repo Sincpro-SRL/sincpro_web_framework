@@ -77,21 +77,21 @@ test("a tree's first page is read on a server as the screen asks it, and exports
   let collection: Collection<Cliente> | undefined;
   let exports: ReturnType<typeof useListExport> = null;
   function Arbol() {
-    collection = useCollection(conExportar, { pageSize: 5, tree: "parent_id" });
+    collection = useCollection(conExportar, { pageSize: 5, tree: "tax_id" });
     exports = useListExport(collection, true);
     return null;
   }
   onServer(spying, <Arbol />);
   await readFirstPage(
     clientes.collection,
-    { pageSize: 5, tree: "parent_id" },
+    { pageSize: 5, tree: "tax_id" },
     { operations: transport },
   );
   (exports as DockAction | null)?.onSelect?.();
 
   assert.deepEqual(asked, [{ route: "/clientes", criteria: collection?.question }]);
   assert.deepEqual(collection?.question.selection, {
-    field: "parent_id",
+    field: "tax_id",
     operator: "is null",
     value: true,
   });
@@ -103,7 +103,7 @@ test("a tree that opens grouped is read flat on the server too", async () => {
   const named = defineList(clientes, {
     id: "by-city",
     title: "Clientes por ciudad",
-    tree: "parent_id",
+    tree: "tax_id",
     groupBy: [{ field: "city" }],
   });
   let question: Collection<Cliente>["question"] | undefined;

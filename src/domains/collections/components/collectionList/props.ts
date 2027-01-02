@@ -1,9 +1,9 @@
-import type { Collection, ListSelection } from "@sincpro/client-framework/react";
+import type { Collection, ListSelection, PivotAxes } from "@sincpro/client-framework/react";
 import type {
   CatalogBox,
   CatalogPoint,
   FieldName,
-  GroupLevel,
+  Measures,
   NamedFilter,
   RecordCommands,
   RecordDefinition,
@@ -103,18 +103,12 @@ export type CollectionListProps<T extends object, Commands = RecordCommands> = {
    */
   views?: readonly (View | (string & {}))[] | undefined;
   /**
-   * The set crossed by two fields — `{ rows: "state", columns: "payment" }` — counted and added
-   * up by whoever has the rows (`usePivot`), offered as the `pivot` face. Only while it is on screen does
-   * it ask; never folded from the page.
+   * The set crossed by two fields — `{ rows: "state", columns: ["sold_on", "month"] }` —, counted and
+   * worked out by whoever has the rows (`usePivot`), offered as the `pivot` face. Only while it is on
+   * screen does it ask; never folded from the page. Its `measures` are fields, or figures of one's
+   * own: `{ "Average ticket": measure.avg("amount") }`.
    */
-  pivot?:
-    | {
-        rows: FieldName<T> | GroupLevel<T>;
-        columns: FieldName<T> | GroupLevel<T>;
-        /** What each crossing adds up. Without it, the figures the model computes. */
-        measures?: readonly FieldName<T>[];
-      }
-    | undefined;
+  pivot?: PivotAxes<T> | undefined;
   /** What it is called. Without it, its structure's own name. */
   title?: string | undefined;
   /** What this list is, under its name. */
@@ -188,10 +182,11 @@ export type CollectionListProps<T extends object, Commands = RecordCommands> = {
    * anywhere, remembered while the list is on screen; `false` never.
    */
   arrangeable?: boolean | undefined;
-  /** What each group adds up when the list is grouped — «Total 1.204.933,00» in its header,
-   *  summed by whoever has the rows over every one of it. Without it, the figures the structure says
-   *  are computed (read-only exact numbers, `sumsOf`); `false` adds nothing up. */
-  sums?: readonly FieldName<T>[] | false | undefined;
+  /** What each group works out when the list is grouped — «Total 1.204.933,00» in its header —, by
+   *  whoever has the rows and over every one of it: fields, or figures of one's own by their name
+   *  (`{ "Average ticket": measure.avg("amount") }`). Without it, the ones the structure says are
+   *  computed (read-only exact numbers, `sumsOf`); `false` is none. */
+  measures?: Measures<T> | false | undefined;
   /** The cuts this list offers by name: «sólo pagadas», «vencidas». */
   filters?: readonly NamedFilter<T>[] | undefined;
   /** The fields the search bar offers to look a typed text up in. Without it, the ones of the

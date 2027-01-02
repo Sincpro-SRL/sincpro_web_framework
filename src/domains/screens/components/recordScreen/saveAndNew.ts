@@ -66,7 +66,7 @@ export function useSaveAndNew<T extends object>(
     const one = await store((values) => {
       if (typeof saveAndNew !== "function") return {};
       try {
-        return saveAndNew(values as T);
+        return saveAndNew(values);
       } catch (error) {
         broken.push(error);
         return {};

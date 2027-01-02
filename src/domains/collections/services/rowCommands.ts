@@ -14,7 +14,7 @@ import {
   type RecordMove,
   runOnRecord,
 } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Expression, matches } from "@sincpro/criteria";
+import { type AnyRecord, type Filter, matches, readFilter } from "@sincpro/criteria";
 import type { RowAction } from "@sincpro/web-ui";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -25,7 +25,7 @@ type RowOffer<T> = {
   icon: LucideIcon;
   tone?: RowAction["tone"];
   /** Offered only on rows that hold it — a hint, not protection: who answers decides. */
-  when?: Expression<T>;
+  when?: Filter<T>;
 };
 
 /**
@@ -156,7 +156,7 @@ export function useRowCommands<T extends object, Commands = RecordCommands>(
         (one) =>
           meta === null ||
           one.when === undefined ||
-          matches(row, one.when, meta, { timeZone: timeZoneNow() }),
+          matches(row, readFilter(one.when), meta, { timeZone: timeZoneNow() }),
       )
       .map((one) => ({
         id: one.id,

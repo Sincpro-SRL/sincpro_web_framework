@@ -1,8 +1,15 @@
 "use client";
 
 import { type Collection, useCollection, useStages } from "@sincpro/client-framework/react";
-import { detailOf, fieldLabelOf } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Criteria, type Expression, merge } from "@sincpro/criteria";
+import { detailOf, fieldLabelOf, type Measures } from "@sincpro/client-framework/records";
+import {
+  type AnyRecord,
+  type Criteria,
+  type Expression,
+  type Filter,
+  merge,
+  readFilter,
+} from "@sincpro/criteria";
 import { useListState } from "@sincpro/web-framework/domains/collections/components/collectionList/state";
 import {
   type StagesProps,
@@ -14,9 +21,9 @@ import type { LucideIcon } from "lucide-react";
 /** What a figure says beside its count. */
 export type ListMetricProps<T extends object = AnyRecord> = {
   label: string;
-  /** What it counts inside the list's search: a criteria expression. Without it, the whole set
+  /** What it counts inside the list's search: `["state", "=", "open"]`. Without it, the whole set
    *  as searched. */
-  where?: Expression<T> | undefined;
+  where?: Filter<T> | undefined;
   icon?: LucideIcon | undefined;
   tone?: Tone | undefined;
   /** A second reading under the label, already written. */
@@ -38,12 +45,13 @@ export type ListMetricProps<T extends object = AnyRecord> = {
  */
 export function Metric<T extends object = AnyRecord>({
   label,
-  where,
+  where: counts,
   icon,
   tone,
   detail,
-  narrows = where !== undefined,
+  narrows = counts !== undefined,
 }: ListMetricProps<T>) {
+  const where = counts && readFilter<T>(counts);
   const collection = useListState("CollectionList.Metric").collection as Collection<T>;
   const {
     order: _order,
@@ -94,28 +102,29 @@ export function Metric<T extends object = AnyRecord>({
  *
  * The stages are the structure's (`useStages`): its state's values, less the ones that are said to be
  * ways out (`RecordLook.exits`). Every count comes in one question, whatever the
- * number of stages; the colour of each is its state's (`tones`). `sums={["value"]}` adds up each
- * stage in that same question and says it under its count.
+ * number of stages; the colour of each is its state's (`tones`). `measures={["value"]}` works each
+ * stage out in that same question and says it under its count.
  */
 export function Stages({
-  sums,
+  measures,
   ...asked
 }: StagesProps & {
-  /** The fields each stage adds up under its count — how many and how much: `sums={["value"]}`. */
-  sums?: readonly string[];
+  /** What each stage works out under its count — how many and how much: `measures={["value"]}`, or
+   *  figures of one's own by their name. */
+  measures?: Measures;
 }) {
   const { collection, look } = useListState("CollectionList.Stages");
   const { definition, meta, pin } = collection;
   const way = wayOf("CollectionList.Stages", { ...definition, look }, meta, asked);
-  const { stages, loading } = useStages(collection, way?.field ?? "", {
+  const { stages, figures, loading } = useStages(collection, way?.field ?? "", {
     ...way?.path,
-    sums,
+    measures,
   });
   if (way === undefined) return null;
   const pinned = JSON.stringify(collection.pinned);
   return (
     <MetricsRow ordered label={fieldLabelOf(meta, way.field, collection.locale)}>
-      {stages.map(({ id, value, label, count, measures }) => {
+      {stages.map(({ id, value, label, count, measures: worked }) => {
         const where = { field: way.field, operator: "=", value } as Expression;
         const active = pinned === JSON.stringify(where);
         return (
@@ -123,7 +132,7 @@ export function Stages({
             key={id}
             label={label}
             value={count}
-            detail={detailOf(meta, measures, collection.locale)}
+            detail={detailOf(figures, worked)}
             loading={loading}
             tone={way.toneOf(id)}
             active={active}

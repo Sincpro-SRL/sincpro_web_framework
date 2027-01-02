@@ -4,6 +4,7 @@ import { useBatchEdit, useNameOf } from "@sincpro/client-framework/react";
 import {
   type CollectionDefinition,
   fieldMetaOf,
+  type FieldValues,
   isEmptyValue,
   type RecordDefinition,
 } from "@sincpro/client-framework/records";
@@ -155,7 +156,9 @@ function ChangeMany<T extends object>({
               role="primary"
               busy={batch.running}
               disabled={!emptied && isEmptyValue(value)}
-              onClick={() => void batch.run(chosen.selection, { [name]: value })}
+              onClick={() =>
+                void batch.run(chosen.selection, { [name]: value } as FieldValues<T>)
+              }
             >
               {copy.changeIn(chosen.size)}
             </Button>

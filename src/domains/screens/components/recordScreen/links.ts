@@ -2,7 +2,7 @@
 
 import { useCounts } from "@sincpro/client-framework/react";
 import type { ListedEntity } from "@sincpro/client-framework/records";
-import type { Expression } from "@sincpro/criteria";
+import type { Filter } from "@sincpro/criteria";
 import type { ResourceRef, WorkspaceApi } from "@sincpro/web-composer";
 import type { SmartLink } from "@sincpro/web-ui";
 
@@ -13,14 +13,14 @@ import type { SmartLink } from "@sincpro/web-ui";
  *
  *     links={(pago) => [
  *       { icon: Receipt, label: "Sus pagos", list: pagos, title: pago.colegiado_nombre,
- *         where: { field: "colegiado_id", operator: "=", value: pago.colegiado_id } },
+ *         where: ["colegiado_id", "=", pago.colegiado_id] },
  *     ]}
  */
 export type RelatedLink = {
   icon: SmartLink["icon"];
   label: string;
   list: ListedEntity;
-  where: Expression;
+  where: Filter;
   /** Whose the list is: «María» of «Pagos · María». */
   title?: string;
 };

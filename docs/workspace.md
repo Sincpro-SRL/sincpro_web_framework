@@ -182,7 +182,7 @@ being offered in ⌘K. Without that view, it chooses in the entity's list, under
 const activeCustomers = defineList(customerEntity, {
   id: "active",
   title: "Active customers",
-  criteria: { selection: { field: "active", operator: "=", value: true } },
+  criteria: criteria<Customer>().selection(["active", "=", true]),
   columns: ["name", "tax_id", "city"],
 });
 
@@ -225,7 +225,7 @@ refusal: it may be stored, so no form opens — the person is told, and finds it
 What is chosen while it is being stored stands: the new one does not take its place.
 
 The new record holds what narrows the field. A contact created in a picker under
-`{ field: "customer_id", operator: "=", value: "C-4" }` is that customer's.
+`["customer_id", "=", "C-4"]` is that customer's.
 
 A many2one offers it on its own. A many2many does where the application says so, because `Enter`
 takes its first row:

@@ -67,8 +67,8 @@ export type LinesModel = {
  * A relation is named by its own name or by its key's, as anywhere in a form: `product` and
  * `product_code` are one column.
  */
-export function useLinesModel<T extends object>(
-  { meta, locale, edit, definition: record }: RecordReading<T>,
+export function useLinesModel(
+  { meta, locale, edit, definition: record }: RecordReading<AnyRecord>,
   name: string,
   lines: readonly AnyRecord[],
   look: LinesLook,

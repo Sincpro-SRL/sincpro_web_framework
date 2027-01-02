@@ -204,7 +204,7 @@ the form of the cash register. Each is a view of it, and any module brings one:
 export const journalEntry = defineView(paymentEntity, {
   id: "accounting.journal-entry",
   title: "Journal entry",
-  when: { field: "state", operator: "=", value: "posted" }, // offered only on the posted ones
+  when: ["state", "=", "posted"], // offered only on the posted ones
   load: () => import("./journal_entry"), // or `record: JournalEntry`
 });
 
@@ -257,7 +257,7 @@ export const post = defineAction(invoiceEntity, {
   id: "accounting.post",
   label: "Post",
   command: accountingClient.invoice.post,
-  when: { field: "state", operator: "=", value: "draft" }, // offered only on the drafts
+  when: ["state", "=", "draft"], // offered only on the drafts
   primary: true,
   look: { icon: BookCheck },
 });

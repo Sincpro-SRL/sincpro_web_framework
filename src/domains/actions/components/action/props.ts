@@ -1,6 +1,6 @@
 import type { Operation } from "@sincpro/client-framework";
 import type { CommandOfRecord, Gesture, Rehearsal } from "@sincpro/client-framework/records";
-import type { AnyRecord, Expression } from "@sincpro/criteria";
+import type { AnyRecord, Filter } from "@sincpro/criteria";
 import type { ActionDialog } from "@sincpro/web-framework/domains/actions/components/ActionButton";
 import type {
   AnswersOf,
@@ -38,10 +38,10 @@ export type ActionProps<
   hint?: string | undefined;
   /**
    * Offered only on the subjects that hold it — a hint, never protection: the server decides.
-   * A function of the subject, or a criteria `Expression` over a record (read with the model,
-   * as the server's hints are): `{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }`.
+   * A function of the subject, or a condition over a record (read with the model, as the server's
+   * hints are): `["estado", "=", "PENDIENTE_PAGO"]`.
    */
-  when?: ((subject: Subject) => boolean) | Expression<Subject & AnyRecord> | undefined;
+  when?: ((subject: Subject) => boolean) | Filter<Subject & AnyRecord> | undefined;
   /** Offered but not pressable right now. The server still decides. */
   disabled?: boolean | ((subject: Subject) => boolean) | undefined;
   /** The use case, on its bounded context — with what was asked, when it asks, and the gesture to

@@ -16,7 +16,7 @@ import {
   type RecordDefinition,
   recordKeyOf,
 } from "@sincpro/client-framework/records";
-import { type Criteria, nameOf } from "@sincpro/criteria";
+import { type Criteria, type CriteriaLike, nameOf, plain } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf, type RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { over } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
@@ -83,7 +83,7 @@ export type RecordPickerProps<T extends object, MayBeEmpty extends boolean = fal
   /** A button beside the field that opens the chooser: the literal search, as a table. */
   browse?: boolean;
   /** Which records may be chosen at all: applied under what is typed, by whoever has them. */
-  criteria?: Criteria<T>;
+  criteria?: CriteriaLike<T>;
   /** A first choice that is none of the records, answered as `""` — `true` says «Ninguno», a text
    *  is the screen's own word for it. */
   none?: boolean | string;
@@ -166,7 +166,7 @@ export function RecordPicker<T extends object, MayBeEmpty extends boolean = fals
   onBrowseAll,
   ownChooser = false,
   create,
-  criteria,
+  criteria: offers,
   columns,
   title,
   browse = true,
@@ -179,6 +179,7 @@ export function RecordPicker<T extends object, MayBeEmpty extends boolean = fals
   // `RecordChoice` ties the two where the picker is written: one that may be left empty was given
   // an `onChange` that takes `null`, and only that one says it.
   const latest = useLatest(onChange as (id: string | null, chosen?: T) => void);
+  const criteria = offers && plain<T>(offers);
   const answers = useRef(0);
   const say = (id: string | null, chosen?: T) => {
     answers.current += 1;

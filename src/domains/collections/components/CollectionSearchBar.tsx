@@ -1,16 +1,20 @@
 "use client";
 
 import type { Collection, Groups } from "@sincpro/client-framework/react";
-import type {
-  GroupLevel,
-  NamedFilter,
-  SavedFilter,
-  SavedLook,
-} from "@sincpro/client-framework/records";
+import type { NamedFilter, SavedFilter, SavedLook } from "@sincpro/client-framework/records";
 import { filterInInstants, filterInWallTime } from "@sincpro/client-framework/records";
-import { type Expression, matching } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Expression,
+  type Level,
+  matching,
+  readFilter,
+} from "@sincpro/criteria";
 import { useSavedViews } from "@sincpro/web-framework/domains/collections/components/savedViews";
-import { groupableOf } from "@sincpro/web-framework/domains/collections/services/groups";
+import {
+  drawnLevel,
+  groupableOf,
+} from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { facetsOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
@@ -42,13 +46,15 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /** No grouping: one constant, so the control is not handed a new array on every render. */
-const NO_LEVELS: readonly GroupLevel[] = [];
+const NO_LEVELS: readonly Level[] = [];
 
 /** The same levels, in the same order: the bar asks to group only when they changed. */
-const sameLevels = (one: readonly GroupLevel[], other: readonly GroupLevel[]) =>
+const sameLevels = (one: readonly Level[], other: readonly Level[]) =>
   one.length === other.length &&
   one.every(
-    (level, at) => level.field === other[at]?.field && level.grain === other[at]?.grain,
+    (level, at) =>
+      level.field === other[at]?.field &&
+      (level.grain ?? null) === (other[at]?.grain ?? null),
   );
 
 /** The named filters as the panel lists them: each `group` apart, in the order declared; the
@@ -146,15 +152,18 @@ export type CollectionSearchBarProps<T extends object> = {
  *     <List.Search><CollectionSearchBar collection={collection} filters={…} /></List.Search>
  */
 export function CollectionSearchBar<T extends object>({
-  collection,
+  collection: given,
   filters = [],
-  groups,
+  groups: grouped,
   groupable: only,
   facets: named,
   seed,
   recentKey,
   saved,
 }: CollectionSearchBarProps<T>) {
+  // What the bar writes is named by the structure as it is read, never by the compiler.
+  const collection = given as Collection<AnyRecord>;
+  const groups = grouped as Groups<AnyRecord> | undefined;
   const copy = frameworkCopy().list;
   const { meta, locale } = collection;
   const [put, setPut] = useState<SearchCriteria[]>([]);
@@ -194,27 +203,28 @@ export function CollectionSearchBar<T extends object>({
     if (literal === undefined) return;
     const chip = filterCriteria(literal, fillCopy(ui.search.literalChip, { text: seed }));
     setPut([chip]);
-    collection.filter(selectionOf([chip]) as Expression<T> | undefined);
+    collection.filter(selectionOf([chip]) as Expression | undefined);
     // Once the definition is known; what the person changes afterwards is theirs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, seed]);
   // How a level reads in the bar's chain: the field's label, and its grain for a date.
   const levelName = useMemo(() => levelLabeler(groupableOf(meta, locale)), [meta, locale]);
   const levels = groups?.levels ?? NO_LEVELS;
+  const drawn = useMemo(() => levels.map(drawnLevel), [levels]);
   // What the bar draws: how the set is grouped (always first), then what narrows it.
   const shown = useMemo(
-    () => (groups === undefined ? put : withLevels(put, levels, levelName)),
+    () => (groups === undefined ? put : withLevels(put, drawn, levelName)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [put, levels, levelName, groups === undefined],
+    [put, drawn, levelName, groups === undefined],
   );
   const control = useGroupingControl({
-    levels: groups?.levels ?? NO_LEVELS,
+    levels: drawn,
     onLevelsChange: (next) => groups?.group(next),
   });
 
   const place = (next: SearchCriteria[]) => {
     setPut(next);
-    collection.filter(selectionOf(next) as Expression<T> | undefined);
+    collection.filter(selectionOf(next) as Expression | undefined);
   };
   // A change made in the bar: the grouping chain to the grouping, the rest to the filter.
   const changed = (next: SearchCriteria[]) => {
@@ -274,7 +284,7 @@ export function CollectionSearchBar<T extends object>({
                       {
                         id: named.id,
                         label: named.label,
-                        selection: named.selection,
+                        selection: readFilter(named.selection),
                         group: named.group,
                       },
                       { or: ui.search.or },
@@ -353,9 +363,9 @@ export function CollectionSearchBar<T extends object>({
               );
               // The levels the builder ends with ARE the list's grouping — none ungroups it.
               if (groups !== undefined) {
-                const asked: GroupLevel[] = (built?.grouping?.group_by ?? []).map((one) => ({
+                const asked: Level[] = (built?.grouping?.group_by ?? []).map((one) => ({
                   field: one.field,
-                  ...(one.grain == null ? {} : { grain: one.grain as GroupLevel["grain"] }),
+                  ...(one.grain == null ? {} : { grain: one.grain as Level["grain"] }),
                 }));
                 if (!sameLevels(asked, levels)) groups.group(asked);
               }

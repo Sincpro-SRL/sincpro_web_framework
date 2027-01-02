@@ -135,7 +135,7 @@ How many deliveries there are is data, not a declaration: a section lists them a
 function DeliverySections() {
   const { id } = useAggregate(saleEntity.record);
   const { rows } = useCollection(deliveryEntity.collection, {
-    criteria: { selection: { field: "sale_id", operator: "=", value: id } },
+    criteria: criteria<Delivery>().selection(["sale_id", "=", id]),
   });
   return rows.map((delivery) => (
     <RecordScreen.Aggregate key={delivery.id} entity={deliveryEntity} id={delivery.id}>

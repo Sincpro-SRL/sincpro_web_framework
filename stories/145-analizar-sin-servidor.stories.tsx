@@ -8,7 +8,13 @@ import {
   type RecordOf,
 } from "@sincpro/client-framework";
 import { readEveryRow } from "@sincpro/client-framework/records";
-import { CollectionList, Dashboard, useCollection } from "@sincpro/web-framework";
+import { measure } from "@sincpro/criteria";
+import {
+  CollectionList,
+  Dashboard,
+  GlobalContext,
+  useCollection,
+} from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -21,7 +27,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Un informe de un año cerrado es un **archivo**, y no hace falta un servidor para preguntarle. Una colección no sabe de dónde salen sus filas: la misma lista, los mismos grupos y el mismo pivote funcionan sobre un archivo Parquet (`fromParquet`), sobre **otro hilo** del navegador (`fromWorker`) o sobre filas **hechas de otras** (`fromLoader`), con otra estructura.\n\n```ts\n// ventas.worker.ts — otro hilo: tiene las filas y contesta\nanswerInWorker(self, cachedSource(fromParquet("/informes/ventas-2026.parquet")));\n\n// la página: una colección como cualquiera\nconst ventas = defineCollection({ meta: ventaMeta, source: fromWorker(hilo) });\n<CollectionList collection={useCollection(ventas)} pivot={{ rows: "region", columns: { field: "fecha", grain: "month" } }} />\n```\n\nCon un millón de filas (un Parquet de 12 MB), la primera página tarda 1 s, agrupar 0,2 s y cruzar región por mes 0,75 s; y mientras tanto la pantalla sigue viva.',
+          'Un informe de un año cerrado es un **archivo**, y no hace falta un servidor para preguntarle. Una colección no sabe de dónde salen sus filas: la misma lista, los mismos grupos y el mismo pivote funcionan sobre un archivo Parquet (`fromParquet`), sobre **otro hilo** del navegador (`fromWorker`) o sobre filas **hechas de otras** (`fromLoader`), con otra estructura.\n\n```ts\n// ventas.worker.ts — otro hilo: tiene las filas y contesta\nanswerInWorker(self, cachedSource(fromParquet("/informes/ventas-2026.parquet")));\n\n// la página: una colección como cualquiera\nconst ventas = defineCollection({ meta: ventaMeta, source: fromWorker(hilo) });\n<CollectionList collection={useCollection(ventas)} pivot={{ rows: "region", columns: ["fecha", "month"] }} />\n```\n\nCon un millón de filas (un Parquet de 12 MB), la primera página tarda 1 s, agrupar 0,2 s y cruzar región por mes 0,75 s; y mientras tanto la pantalla sigue viva.',
       },
     },
   },
@@ -70,7 +76,7 @@ function DelOtroHilo() {
         views={["table", "pivot"]}
         pivot={{
           rows: "region",
-          columns: { field: "fecha", grain: "quarter" },
+          columns: ["fecha", "quarter"],
           measures: ["monto"],
         }}
       />
@@ -161,8 +167,8 @@ export const OtraEstructuraHechaDeDos: Story = {
             from={margenes}
             over="fecha"
             title="Margen por trimestre"
-            rows={{ field: "fecha", grain: "quarter" }}
-            columns={{ field: "producto" }}
+            rows={["fecha", "quarter"]}
+            columns="producto"
             measure="margen"
           />
         </Dashboard>
@@ -178,5 +184,59 @@ export const OtraEstructuraHechaDeDos: Story = {
     // Nine of paint, at 120 that cost 88: the best of them all.
     await waitFor(() => expect(canvas.getAllByText("288")[0]).toBeVisible());
     await expect(await canvas.findByText("Margen por trimestre")).toBeVisible();
+  },
+};
+
+/* ── Cifras propias, y la parte de una fecha ───────────────────────────────────────────────── */
+
+const DEL_ANIO = defineCollection({ meta: ventaMeta, rows: ventasDelAnio(5_000) });
+
+function PorDiaDeLaSemana() {
+  const collection = useCollection(DEL_ANIO, { pageSize: 6 });
+  return (
+    <div className="flex flex-col gap-4 p-6">
+      <CollectionList
+        collection={collection}
+        views={["pivot", "table"]}
+        pivot={{
+          rows: { field: "fecha", part: "day_of_week" },
+          columns: "region",
+          measures: {
+            Vendido: measure.sum("monto"),
+            "Venta promedio": measure.avg("monto"),
+            Productos: measure.countDistinct("producto"),
+          },
+        }}
+      />
+      <Dashboard title="De a cuánto">
+        <Dashboard.Chart
+          from={DEL_ANIO}
+          over="fecha"
+          title="Venta promedio por trimestre"
+          rows={["fecha", "quarter"]}
+          columns="region"
+          measure={measure.avg("monto")}
+        />
+      </Dashboard>
+    </div>
+  );
+}
+
+export const CifrasPropiasPorDiaDeLaSemana: Story = {
+  name: "Cifras propias, por día de la semana",
+  parameters: descripcion(
+    '¿Qué día se vende más, y de a cuánto? Un eje puede ser **la parte de una fecha** (`part: "day_of_week"`: todos los lunes, todos los martes…), y lo que se calcula no es solo sumar: un promedio, una mediana, cuántos distintos. Cada cifra **se llama como se la escribe** y sale en el formato de su campo.\n\n```ts\nmeasures: {\n  Vendido: measure.sum("monto"),\n  "Venta promedio": measure.avg("monto"),\n  Productos: measure.countDistinct("producto"),\n}\n```',
+  ),
+  render: () => (
+    <GlobalContext language="es" region="es-BO">
+      <PorDiaDeLaSemana />
+    </GlobalContext>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tabla = await canvas.findByRole("table");
+    await waitFor(() => expect(within(tabla).getByText("Lunes")).toBeVisible());
+    await expect(within(tabla).getByText("Domingo")).toBeVisible();
+    await expect(await canvas.findByText("Venta promedio por trimestre")).toBeVisible();
   },
 };

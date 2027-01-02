@@ -106,6 +106,7 @@ import assert from "node:assert/strict";
 
 import { defineMeta, defineRecord, field, type RecordOf } from "@sincpro/client-framework";
 import { formOf, needsToReach, readRecordOnServer } from "@sincpro/client-framework/records";
+import type { Filter } from "@sincpro/criteria";
 import { GlobalContext, RecordForm, useRecord } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 
@@ -165,7 +166,7 @@ What the next stage asks for is read from the same hints, over the record as it 
 screen says it before the person presses and is refused:
 
 ```tsx runnable
-const isDelivered = { field: "state", operator: "=", value: "delivered" } as const;
+const isDelivered: Filter = ["state", "=", "delivered"];
 const saleMeta = defineMeta({
   aggregate: "Sale",
   identity: "id",

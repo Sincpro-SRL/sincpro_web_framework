@@ -160,7 +160,7 @@ export function useBlockActions<T extends object>(reading: RecordReading<T>) {
  *  give it to. Typed into, its save comes first. */
 export function buttonsOf(
   offered: readonly OfferedAction[],
-  { edit }: Pick<RecordReading<AnyRecord>, "edit">,
+  { edit }: Pick<RecordReading<object>, "edit">,
   look: "quiet" | "workflow",
 ): ReactNode[] {
   return offered.map((one) => (

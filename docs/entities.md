@@ -75,6 +75,7 @@ import {
   field,
   type RecordOf,
 } from "@sincpro/client-framework";
+import { criteria } from "@sincpro/criteria";
 import { EntityList, presented, useCollection } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 
@@ -113,7 +114,7 @@ export const installmentEntity = presented(
 export const openInstallments = defineList(installmentEntity, {
   id: "open",
   title: "Open installments",
-  criteria: { selection: { field: "state", operator: "=", value: "open" } },
+  criteria: criteria<Installment>().selection(["state", "=", "open"]),
 });
 
 assert.equal(installmentEntity.key, "payments:installment");

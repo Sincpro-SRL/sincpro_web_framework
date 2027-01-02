@@ -8,9 +8,10 @@ import {
   useGroups,
   useNamesOf,
 } from "@sincpro/client-framework/react";
-import { categoryOf } from "@sincpro/client-framework/records";
+import { categoryOf, type Measures } from "@sincpro/client-framework/records";
 import type { Expression } from "@sincpro/criteria";
 import {
+  drawnLevel,
   keyedLevels,
   keysOfPiles,
   namedPiles,
@@ -74,24 +75,24 @@ export function selectionInGroups<T extends object>(
  * (`defineList open`). A level split by a key of another record names each group by its record,
  * as the key's column does. Every face of web-ui draws these piles,
  * the table included; each says what its next «more» brings, and a level that holds fewer groups
- * than it counts offers the next page of them. A table and a sheet say a group's sums under their
- * columns: beside the group's name, only what no column shown adds up.
+ * than it counts offers the next page of them. A table and a sheet say a group's figures under their
+ * columns: beside the group's name, only what no column shown says.
  */
 export function useListGrouping<T extends object>({
   collection,
-  sums,
+  measures,
   columns,
   present,
   idOf,
 }: {
   collection: Collection<T>;
-  sums: readonly string[] | false | undefined;
+  measures: Measures<T> | false | undefined;
   columns: readonly DataColumn<T>[];
   present: string;
   idOf: (row: T) => string;
 }) {
   const { meta, locale } = collection;
-  const groups = useGroups(collection, sums === undefined ? {} : { sums: sums || [] });
+  const groups = useGroups(collection, { measures: measures === false ? [] : measures });
   const grouped = groups.levels.length > 0;
   const columnar = present === "table" || present === "sheet";
   const underColumns = new Set(
@@ -157,7 +158,7 @@ export function useListGrouping<T extends object>({
     grouping: grouped
       ? {
           group: {
-            levels: groups.levels,
+            levels: groups.levels.map(drawnLevel),
             of: (row: T, level: { field: string }) => categoryOf(meta, row, level.field),
             piles,
             collapsed,

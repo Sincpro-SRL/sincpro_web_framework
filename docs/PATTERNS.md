@@ -136,11 +136,11 @@ with a window, a dry run, a condition, my own hooks?**
 ```tsx
 <CollectionList collection={pedidos}>
   <CollectionList.Metrics>
-    <CollectionList.Metric label="Por pagar" tone="warn" where={{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }} />
+    <CollectionList.Metric label="Por pagar" tone="warn" where={["estado", "=", "PENDIENTE_PAGO"]} />
   </CollectionList.Metrics>
   <CollectionList.RowActions>
     <Action id="pagar" label="Pagar…" icon={QrCode} primary
-      when={{ field: "estado", operator: "=", value: "PENDIENTE_PAGO" }}>
+      when={["estado", "=", "PENDIENTE_PAGO"]}>
       <PagarOrden />                 {/* its window: useActionSubject() is the row */}
     </Action>
     <AccionRecibo />                 {/* the application's own, with its hooks */}

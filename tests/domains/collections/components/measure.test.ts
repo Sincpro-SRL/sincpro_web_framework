@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 
 import { memoryTransport } from "@sincpro/client-framework";
-import type { AnyRecord, Bucket } from "@sincpro/criteria";
-import { detailOf, fieldTotalOf, measuresOf, sumsOf } from "@sincpro/web-framework";
+import { type AnyRecord, type Bucket, measure } from "@sincpro/criteria";
+import {
+  detailOf,
+  fieldTotalOf,
+  figuresOf,
+  measuresOf,
+  sumsOf,
+} from "@sincpro/web-framework";
 import { aggregateOf } from "@sincpro/web-framework/domains/collections/components/columns";
 import { test } from "vitest";
 
@@ -36,9 +42,16 @@ test("the server adds each group up over every row of it, not the page", async (
 });
 
 test("a group's measures read in the model's words and the value's format", () => {
-  assert.equal(detailOf(facturaMeta, { amount_total: "1611.00" }, "es"), "Total 1611,00");
-  assert.equal(detailOf(facturaMeta, undefined), undefined);
-  assert.equal(detailOf(facturaMeta, { amount_total: null }), undefined);
+  const total = figuresOf(measuresOf(["amount_total"], facturaMeta), facturaMeta, "es");
+  assert.equal(detailOf(total, { amount_total: "1611.00" }), "Total 1611,00");
+  assert.equal(detailOf(total, undefined), undefined);
+  assert.equal(detailOf(total, { amount_total: null }), undefined);
+  // One of one's own is called what it was asked, in the format of its field
+  const average = { "Ticket promedio": measure.avg("amount_total") };
+  assert.equal(
+    detailOf(figuresOf(average, facturaMeta, "es"), { "Ticket promedio": "537.00" }),
+    "Ticket promedio 537,00",
+  );
 });
 
 test("what the model says adds up comes first — the figure, and its function", () => {

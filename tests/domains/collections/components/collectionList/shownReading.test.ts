@@ -50,7 +50,7 @@ const crossed = (keys: readonly string[]) =>
     byColumn: [],
     rows: { field: "state" },
     columns: { field: "payment" },
-    measures: [],
+    figures: [],
     meta: facturaMeta,
     locale: "es",
   });

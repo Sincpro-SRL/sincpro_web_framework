@@ -13,7 +13,7 @@ import {
   type Placement,
   type ResourceRef,
 } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Expression, type Meta, nameOf } from "@sincpro/criteria";
+import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import type { ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { useViewOf } from "@sincpro/web-framework/domains/views/services/view";
@@ -43,8 +43,8 @@ export type RecordViewSpec<T extends object> = Placement & {
   title: string;
   icon?: LucideIcon;
   /** Offered only on the records that hold it — a hint, as an action's: a function of the record,
-   *  or an expression read with the model. */
-  when?: ((record: T) => boolean) | Expression<T>;
+   *  or a condition read with the model. */
+  when?: OfferedWhen<T>;
   /** What a record created in it starts with: the same form, in another context. */
   starting?: Readonly<Partial<T>>;
 } & (

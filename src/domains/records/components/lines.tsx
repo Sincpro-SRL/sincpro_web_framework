@@ -73,11 +73,13 @@ export type RecordLinesEditorProps<T extends object> = {
  * every line it did not bring.
  */
 export function RecordLinesEditor<T extends object>({
-  record,
+  record: given,
   name,
   lines,
   look = AS_THE_MODEL_SAYS,
 }: RecordLinesEditorProps<T>) {
+  // Its lines are records of the structure's own, whatever holds them.
+  const record = given as RecordReading<AnyRecord>;
   const { edit } = record;
   const model = useLinesModel(record, name, lines, look);
   const { definition, identity, keyOf } = model;

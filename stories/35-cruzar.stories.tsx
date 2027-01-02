@@ -60,7 +60,7 @@ export const EstadoPorFormaDePago: Story = {
     await expect(JSON.stringify(porColumna!.grouping)).toContain(
       '"group_by":[{"field":"payment"}]',
     );
-    await expect(cruzado!.pagination).toEqual({ limit: 1 });
+    await expect(cruzado!.pagination).toEqual({ limit: 0 });
 
     // Its words, not the server's values: «Pagada» by «Efectivo».
     const pivote = await canvas.findByRole("table");

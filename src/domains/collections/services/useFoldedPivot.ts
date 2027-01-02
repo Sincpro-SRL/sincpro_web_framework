@@ -1,14 +1,8 @@
 "use client";
 
 import type { Collection } from "@sincpro/client-framework/react";
-import {
-  type PivotAxes,
-  type PivotReading,
-  usePivot,
-  useSameList,
-} from "@sincpro/client-framework/react";
-import type { GroupLevel } from "@sincpro/client-framework/records";
-import type { AnyRecord } from "@sincpro/criteria";
+import { type PivotAxes, type PivotReading, usePivot } from "@sincpro/client-framework/react";
+import { type AnyRecord, type Level, readLevel } from "@sincpro/criteria";
 import { pivotOf } from "@sincpro/web-framework/domains/collections/services/pivot";
 import type { Pivot } from "@sincpro/web-ui";
 import { useMemo } from "react";
@@ -27,9 +21,9 @@ export type FoldedPivotReading = Pick<
  * `chartFromPivot`, its `Chart`.
  *
  *     const { status, pivot } = useFoldedPivot(collection, {
- *       rows: { field: "invoice_date", grain: "month" },
- *       columns: { field: "state" },
- *       measures: ["amount_total"],
+ *       rows: ["invoice_date", "month"],
+ *       columns: "state",
+ *       measures: { "Average ticket": measure.avg("amount_total") },
  *     });
  *
  * `null` axes ask for nothing: a face nobody looks at. While it is read again the last crossing
@@ -40,18 +34,18 @@ export type FoldedPivotReading = Pick<
  */
 export function useFoldedPivot<T extends object>(
   collection: Collection<T>,
-  axes: PivotAxes | null,
+  axes: PivotAxes<NoInfer<T>> | null,
 ): FoldedPivotReading {
   const reading = usePivot(collection, axes);
-  const { status, error, reload, crossed, columns: byColumn, measures } = reading;
+  const { status, error, reload, crossed, columns: byColumn, figures } = reading;
   const { meta, locale } = collection;
-  const measured = useSameList(measures);
   // Written inline they are new on every draw: what they say is what is compared.
-  const crossing = axes === null ? null : JSON.stringify([axes.rows, axes.columns]);
+  const crossing =
+    axes === null ? null : JSON.stringify([readLevel(axes.rows), readLevel(axes.columns)]);
   const pivot = useMemo(() => {
     if (crossing === null) return null;
-    const [rows, columns] = JSON.parse(crossing) as [GroupLevel, GroupLevel];
-    return pivotOf({ crossed, byColumn, rows, columns, measures: measured, meta, locale });
-  }, [crossing, crossed, byColumn, measured, meta, locale]);
+    const [rows, columns] = JSON.parse(crossing) as [Level, Level];
+    return pivotOf({ crossed, byColumn, rows, columns, figures, meta, locale });
+  }, [crossing, crossed, byColumn, figures, meta, locale]);
   return { status, error, reload, pivot };
 }

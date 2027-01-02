@@ -8,7 +8,7 @@ import {
 } from "@sincpro/client-framework/react";
 import type { RecordCommands, SavedLook } from "@sincpro/client-framework/records";
 import { explain, recordKeyOf } from "@sincpro/client-framework/records";
-import { type AnyRecord, nameOf } from "@sincpro/criteria";
+import { type AnyRecord, type Fields, nameOf } from "@sincpro/criteria";
 import type { OfferedAction } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { catalogLooksOf } from "@sincpro/web-framework/domains/collections/components/collectionList/catalogLooks";
 import { useListChoosing } from "@sincpro/web-framework/domains/collections/components/collectionList/choosing";
@@ -18,7 +18,6 @@ import {
   useListGrouping,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/grouping";
 import { useListPaging } from "@sincpro/web-framework/domains/collections/components/collectionList/paging";
-import { useListPivot } from "@sincpro/web-framework/domains/collections/components/collectionList/pivot";
 import {
   type CollectionListProps,
   configuredViews,
@@ -36,6 +35,7 @@ import {
 } from "@sincpro/web-framework/domains/collections/components/collectionList/shown";
 import { useListWays } from "@sincpro/web-framework/domains/collections/components/collectionList/ways";
 import { useAutoReload } from "@sincpro/web-framework/domains/collections/services/useAutoReload";
+import { useFoldedPivot } from "@sincpro/web-framework/domains/collections/services/useFoldedPivot";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { ColumnLayout, ListProps, TableTree } from "@sincpro/web-ui";
@@ -90,7 +90,7 @@ function tableTreeOf<T>(branches: TreeBranches<T>): TableTree<T> {
  * | what a row does, what the list starts              | `useListWays`       |
  * | the columns, the sheet's, what the faces sort by   | `useListColumns`    |
  * | a row's facts, its card, its tile                  | `rowLooksOf`        |
- * | the set crossed by two fields                      | `useListPivot`      |
+ * | the set crossed by two fields                      | `useFoldedPivot`    |
  * | the groups, counted by whoever has the rows        | `useListGrouping`   |
  * | what is on screen: waited for, refused, asked again | `shownReadingOf`   |
  * | the way through the set, the totals at the foot    | `useListPaging`     |
@@ -129,7 +129,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     recent,
     savedViews: keptAs,
     arrangeable,
-    sums,
+    measures,
     filters = NO_FILTERS,
     facets,
     groupable,
@@ -252,10 +252,11 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     openInOf: ways.openInOf,
   });
   const isPivot = present === "pivot" && views.includes("pivot");
-  const crossing = useListPivot(collection, pivot, isPivot);
+  // Only the face on screen asks.
+  const crossing = useFoldedPivot(collection, isPivot ? (pivot ?? null) : null);
   const grouping = useListGrouping({
     collection,
-    sums,
+    measures,
     columns: table.columns,
     present,
     idOf,
@@ -338,7 +339,10 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     ...(embedded ? {} : { sortable: table.sortable }),
     onSortChange: (next: readonly { key: string; direction: "asc" | "desc" }[]) =>
       collection.orderBy(
-        next.map((one) => ({ field: one.key, descending: one.direction === "desc" })),
+        next.map(({ key, direction }) => ({
+          field: key as Fields<T>,
+          descending: direction === "desc",
+        })),
       ),
     state,
     filtered: collection.selection !== undefined || collection.text !== "",

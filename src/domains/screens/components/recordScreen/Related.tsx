@@ -6,7 +6,14 @@ import {
   nameHeldBy,
   recordKeyOf,
 } from "@sincpro/client-framework/records";
-import { type AnyRecord, type Criteria, type Expression, nameOf } from "@sincpro/criteria";
+import {
+  type AnyRecord,
+  type Criteria,
+  type Expression,
+  type Filter,
+  nameOf,
+  readFilter,
+} from "@sincpro/criteria";
 import { CollectionList } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import { presentationOf } from "@sincpro/web-framework/domains/entities/entrypoints";
@@ -74,7 +81,7 @@ export type RecordRelatedProps<T extends object> = {
   /** Whose records they are. */
   entity: ListedEntity<T>;
   /** Which ones: read off the screen's record. */
-  where: Expression | ((record: never) => Expression);
+  where: Filter | ((record: never) => Filter);
   /** What they are to this record. Without it, their model's name. */
   title?: string | undefined;
   /** How many are shown, the first ones of their own order. */
@@ -98,7 +105,9 @@ function RelatedCard<T extends object>({
   children,
 }: RecordRelatedProps<T>) {
   const { reading } = useScreenState("Related");
-  const selection = typeof where === "function" ? where(reading.record as never) : where;
+  const selection = readFilter(
+    typeof where === "function" ? where(reading.record as never) : where,
+  );
   const asked = JSON.stringify(selection);
   const criteria = useMemo(
     (): Criteria<T> => ({ selection: JSON.parse(asked) as Expression<T>, count: "exact" }),

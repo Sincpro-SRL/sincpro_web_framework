@@ -154,7 +154,7 @@ function OrderInHand({ onSave }: { onSave: (note: string) => void }) {
   const order = useRecord(ORDERS[0]!, { save: ({ form }) => onSave(form.note ?? "") });
   return (
     <>
-      <PayOrderButton number={order.edit.values["number"] as string} />
+      <PayOrderButton number={order.edit.values.number ?? ""} />
       <Button disabled={!order.edit.dirty} onClick={() => void order.edit.save()}>
         Save
       </Button>
@@ -320,7 +320,7 @@ const salesModule: ApplicationModule = {
       id: "sales.pay",
       label: "Pay",
       command: ({ number }, _asked, call) => sales.execute(new CommandPayOrder(number), call),
-      when: { field: "state", operator: "=", value: "open" },
+      when: ["state", "=", "open"],
     }),
   ],
 };

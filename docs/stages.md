@@ -44,7 +44,7 @@ The day the backend adds «inspected», the screen shows nothing between two sta
 "shipped"]} />` in the warehouse's list.
 - **One question for all the counts.** The server groups the list's own search by the field and
   answers how many are in each, whatever the number of stages; a stage nobody is in reads 0. A
-  count that could not be read is «—», never 0. `sums={["value"]}` adds up each stage in that same
+  count that could not be read is «—», never 0. `measures={["value"]}` works out each stage in that same
   question: how many, and how much.
 - **A stage is a filter.** Pressed, the list is pinned to it under the search, and the other stages
   still say how many wait there: the count leaves the pin out.
@@ -109,8 +109,9 @@ import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
 import { stagesAhead, stagesOf } from "@sincpro/client-framework/records";
+import type { Filter } from "@sincpro/criteria";
 
-const from = (...value: string[]) => ({ field: "state", operator: "in", value }) as const;
+const from = (...stages: string[]): Filter => ["state", "in", stages];
 const shipmentMeta = defineMeta({
   aggregate: "Shipment",
   identity: "id",
@@ -182,16 +183,16 @@ function ShipmentRecord() {
 
 ## Reference
 
-| Piece                                         | What it does                                                                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `presented(entity, { exits })`                | Which values of the state are ways out. The rest are the way; without it, all of them                              |
-| `CollectionList.Stages` / `ListScreen.Stages` | A figure per stage, alone or in `Metrics`; pressed, the list narrowed to it. `sums` adds up its fields             |
-| `NextStageTag of record`                      | «Missing: …» or «Ready for …», in a cell, a row or a card                                                          |
-| `RecordScreen.Stages`                         | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper                       |
-| — in a screen written by parts                | At the top, as `Actions`: the bar goes to the rail, and a `Paper` left empty asks the same                         |
-| `RecordScreen.NextStage`                      | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own                            |
-| `useStages(collection, field, options)`       | `exits`, `only`, `sums` → `{ stages: [{ id, value, label, count, measures }], loading }`, to draw them another way |
-| `stagesOf`, `stagesAhead`                     | The logic with no React: the way, and what each stage ahead asks for                                               |
+| Piece                                         | What it does                                                                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `presented(entity, { exits })`                | Which values of the state are ways out. The rest are the way; without it, all of them                                           |
+| `CollectionList.Stages` / `ListScreen.Stages` | A figure per stage, alone or in `Metrics`; pressed, the list narrowed to it. `measures` works out its fields                    |
+| `NextStageTag of record`                      | «Missing: …» or «Ready for …», in a cell, a row or a card                                                                       |
+| `RecordScreen.Stages`                         | The bar in the rail. Written alone, it also puts `NextStage` at the top of the default paper                                    |
+| — in a screen written by parts                | At the top, as `Actions`: the bar goes to the rail, and a `Paper` left empty asks the same                                      |
+| `RecordScreen.NextStage`                      | The next stage's fields and «1 of 2», and the later ones folded; for a tree of your own                                         |
+| `useStages(collection, field, options)`       | `exits`, `only`, `measures` → `{ stages: [{ id, value, label, count, measures }], figures, loading }`, to draw them another way |
+| `stagesOf`, `stagesAhead`                     | The logic with no React: the way, and what each stage ahead asks for                                                            |
 
 Every part takes `field`, for a way that is not the entity's state — a payment's, a delivery's —,
 its own `exits`, and `only`: exactly those stages, in that order. The colour of a stage is its value's (`tones`); on the record, a stage toned `bad` is

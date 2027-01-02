@@ -63,7 +63,7 @@ function ImportacionesConSuValor() {
   return (
     <ListScreen entity={importaciones}>
       <ListScreen.Metrics>
-        <ListScreen.Stages sums={["value"]} />
+        <ListScreen.Stages measures={["value"]} />
       </ListScreen.Metrics>
     </ListScreen>
   );

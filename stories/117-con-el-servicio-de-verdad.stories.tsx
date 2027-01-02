@@ -52,7 +52,7 @@ function Importaciones() {
   return (
     <ListScreen entity={importaciones} views={["table"]}>
       <ListScreen.Metrics>
-        <ListScreen.Stages sums={["value"]} />
+        <ListScreen.Stages measures={["value"]} />
       </ListScreen.Metrics>
       <ListScreen.Column<Shipment>
         name="state"

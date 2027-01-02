@@ -1,13 +1,9 @@
-import type { GroupLevel } from "@sincpro/client-framework/records";
+import { fieldLabelOf, type Figure, groupKeyOf } from "@sincpro/client-framework/records";
+import type { Bucket, Level, Meta } from "@sincpro/criteria";
 import {
-  fieldLabelOf,
-  fieldTotalOf,
-  groupKeyOf,
-  shortTextOf,
-  textOf,
-} from "@sincpro/client-framework/records";
-import type { Bucket, Meta } from "@sincpro/criteria";
-import { groupNameOf } from "@sincpro/web-framework/domains/collections/services/groups";
+  drawnLevel,
+  groupNameOf,
+} from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
 
@@ -32,7 +28,7 @@ export function pivotOf<T extends object>({
   byColumn,
   rows,
   columns,
-  measures,
+  figures,
   meta,
   locale,
 }: {
@@ -40,23 +36,24 @@ export function pivotOf<T extends object>({
   crossed: readonly Bucket<T>[];
   /** Grouped by the columns alone (`usePivot().columns`). */
   byColumn: readonly Bucket<T>[];
-  rows: GroupLevel;
-  columns: GroupLevel;
-  measures: readonly string[];
+  rows: Level;
+  columns: Level;
+  /** What was worked out of each crossing (`usePivot().figures`). */
+  figures: readonly Figure[];
   meta: Meta | null | undefined;
   locale: string | undefined;
 }): Pivot {
   const none = frameworkCopy().list.noValue;
   // A period without a date is web-ui's empty key: it says «sin fecha» and a chart keeps it last.
-  const keyFor = (level: GroupLevel) => {
+  const keyFor = (level: Level) => {
     const said = new Map<string, string>();
     const taken = new Set<string>();
     return (bucket: Bucket<T>): string => {
       const key = groupKeyOf(bucket);
-      if (level.grain !== undefined) return key;
+      if (level.grain != null) return key;
       const known = said.get(key);
       if (known !== undefined) return known;
-      const read = key === "" ? none : groupNameOf(bucket, meta, locale, key);
+      const read = key === "" ? none : groupNameOf(bucket, meta, locale, key, level);
       let own = read;
       for (let nth = 2; taken.has(own); nth += 1) own = `${read} (${nth})`;
       said.set(key, own);
@@ -69,7 +66,7 @@ export function pivotOf<T extends object>({
   const cellOf = (bucket: Bucket<T>): PivotCell => ({
     count: bucket.count,
     values: Object.fromEntries(
-      measures.map((name) => {
+      figures.map(({ name }) => {
         const value = bucket.measures?.[name];
         return [name, value === null || value === undefined ? null : Number(value)];
       }),
@@ -103,22 +100,21 @@ export function pivotOf<T extends object>({
 
   return {
     rows: {
-      levels: [{ ...rows, label: fieldLabelOf(meta, rows.field, locale) }],
+      levels: [{ ...drawnLevel(rows), label: fieldLabelOf(meta, rows.field, locale) }],
       keys: rowKeys,
     },
     columns: {
-      levels: [{ ...columns, label: fieldLabelOf(meta, columns.field, locale) }],
+      levels: [{ ...drawnLevel(columns), label: fieldLabelOf(meta, columns.field, locale) }],
       keys: columnKeys.map((key) => [key]),
     },
-    measures: measures.map((name) => ({
+    measures: figures.map(({ name, label, isAdditive, textOf, shortTextOf }) => ({
       id: name,
-      header: fieldLabelOf(meta, name, locale),
-      format: (value: number) => textOf(meta, name, value, locale) ?? String(value),
+      header: label,
+      format: (value: number) => textOf(value) ?? String(value),
       // Under a chart's tick: «Bs 120 k», never the bare number.
-      formatShort: (value: number) => shortTextOf(meta, name, value, locale) ?? String(value),
-      // Folded by a sum (`measuresOf`'s default): two piles together are the sum of their folds,
-      // so a chart may gather a tail into «otros». An average, a minimum, a maximum are not.
-      additive: (fieldTotalOf(meta, name) ?? "sum") === "sum",
+      formatShort: (value: number) => shortTextOf(value) ?? String(value),
+      // Two piles together are the sum of theirs: a chart may gather a tail into «otros».
+      additive: isAdditive,
     })),
     cell: (row, column) => at.get(`${row[0] ?? ""}\u0000${column[0] ?? ""}`),
     rowTotal: (row) => rowTotals.get(row[0] ?? ""),

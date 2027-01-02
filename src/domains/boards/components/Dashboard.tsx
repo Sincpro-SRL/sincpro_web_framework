@@ -10,7 +10,7 @@
  *         <Dashboard.Count from={payments} over="sent_on" label="Pagos recibidos" />
  *       </>}>
  *       <Dashboard.Chart from={invoices} over="invoice_date" title="Facturas por mes"
- *         rows={{ field: "invoice_date", grain: "month" }} columns={{ field: "state" }} />
+ *         rows={["invoice_date", "month"]} columns="state" />
  *     </Dashboard>
  *
  * Context: web-ui's `Board` draws the tiles and folds nothing; what it asks of the application —
@@ -33,9 +33,18 @@ import {
   ReadingsBoundary,
   useCollection,
 } from "@sincpro/client-framework/react";
-import type { GroupLevel } from "@sincpro/client-framework/records";
-import { explain } from "@sincpro/client-framework/records";
-import { type Criteria, type Expression, merge, type Period } from "@sincpro/criteria";
+import { explain, type Measures } from "@sincpro/client-framework/records";
+import {
+  type Criteria,
+  type CriteriaLike,
+  type Expression,
+  type Fields,
+  type Measure,
+  merge,
+  type Period,
+  plain,
+  type WrittenLevel,
+} from "@sincpro/criteria";
 import {
   type AutoReload,
   AutoReloadControl,
@@ -107,9 +116,9 @@ export function periodCut<T extends object>(
 /** What a tile reads: its own cut, and the date the board's period cuts it on. */
 export type BoardReadingOptions<T> = {
   /** The date the board's period cuts this reading on. Without it, the period does not. */
-  over?: string;
+  over?: Fields<T>;
   /** What this tile always asks: the period ANDs under it. */
-  criteria?: Criteria<T>;
+  criteria?: CriteriaLike<T>;
 };
 
 /**
@@ -125,8 +134,8 @@ export function useBoardCollection<T extends object>(
     period === null || over === undefined
       ? undefined
       : { selection: periodCut<T>(period, over) };
-  const asked =
-    cut === undefined ? criteria : criteria === undefined ? cut : merge<T>(criteria, cut);
+  const own = criteria && plain<T>(criteria);
+  const asked = cut === undefined ? own : own === undefined ? cut : merge<T>(own, cut);
   return useCollection(from, {
     pageSize: 1,
     criteria: asked,
@@ -305,17 +314,18 @@ export type DashboardChartProps<T extends object> = BoardReadingOptions<T> &
     from: CollectionFrom<T>;
     title: string;
     description?: ReactNode;
-    rows: GroupLevel;
-    columns: GroupLevel;
-    /** The field added up in each crossing; the count without it. */
-    measure?: string;
+    rows: WrittenLevel<T>;
+    columns: WrittenLevel<T>;
+    /** What each crossing works out: a field, by the function its structure says, or a figure of
+     *  one's own (`measure.avg("amount")`). Without it, how many. */
+    measure?: Fields<T> | Measure<T>;
     kind?: ChartKind;
     span?: 1 | 2 | "full";
   };
 
 /**
- * A tile that crosses `entity` by two fields — the rows below, the columns as series — counted,
- * or added up by `measure`, by the server over the board's period.
+ * A tile that crosses a collection by two fields — the rows below, the columns as series —, counted or
+ * worked out by `measure`, by whoever has the rows and over the board's period.
  */
 function ChartTile<T extends object>({
   from,
@@ -335,10 +345,17 @@ function ChartTile<T extends object>({
     over,
     criteria,
   });
-  const { status, error, reload, pivot } = useFoldedPivot(collection, {
+  // A figure of one's own is called what the tile is.
+  const [drawn, measures]: [string, Measures<T>] =
+    measure === undefined
+      ? [COUNT_MEASURE, []]
+      : typeof measure === "object"
+        ? [title, { [title]: measure }]
+        : [measure, [measure]];
+  const { status, error, reload, pivot } = useFoldedPivot<T>(collection, {
     rows,
     columns,
-    measures: measure === undefined ? [] : [measure],
+    measures,
   });
   const again = useReadingAgain(status, collection.question);
   // The collection refused is the tile refused: the crossing never asks then.
@@ -347,9 +364,8 @@ function ChartTile<T extends object>({
       ? boardStateOf(collection, collection.reload)
       : boardStateOf({ status: again ? "ready" : status, error }, reload);
   const data = useMemo(
-    () =>
-      pivot === null ? null : chartFromPivot(pivot, { measure: measure ?? COUNT_MEASURE }),
-    [pivot, measure],
+    () => (pivot === null ? null : chartFromPivot(pivot, { measure: drawn })),
+    [pivot, drawn],
   );
   return (
     <BoardTile
