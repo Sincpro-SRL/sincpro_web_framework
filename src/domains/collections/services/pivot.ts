@@ -5,13 +5,14 @@ import {
   groupKeyOf,
   type PivotLine,
 } from "@sincpro/client-framework/records";
-import type { Bucket, Level, Meta } from "@sincpro/criteria";
+import type { AnyRecord, Bucket, Level, Meta } from "@sincpro/criteria";
 import {
   drawnLevel,
   groupNameOf,
 } from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
+  axisLabels,
   pathKey,
   type Pivot,
   type PivotAxis,
@@ -25,9 +26,20 @@ export type Crossed<T extends object> = Crossing<T> & Pick<PivotReading<T>, "fig
 /** What a crossing is read with: the structure of its set, and the language. */
 type ReadWith = { meta: Meta | null | undefined; locale: string | undefined };
 
+/** A group somebody pressed: how many it is, the question that opens its records (`criteria`), and how
+ *  it reads — «Norte · Pan». */
+export type PressedGroup<T extends object = AnyRecord> = Bucket<T> & {
+  readonly name: string;
+};
+
 /** What web-ui draws of a crossing, and the way back from what is pressed on it. */
 export type DrawnPivot<T extends object> = {
   pivot: Pivot;
+  /** What a figure is of: where a row meets a column, or the row in all without one. `undefined` where
+   *  nothing fell, and where no question opens it. */
+  groupOf: (row: PivotKey, column?: PivotKey) => PressedGroup<T> | undefined;
+  /** Whether there is a question that opens its groups: «every Monday» is no condition on a date. */
+  opens: boolean;
   /** The row a key is of — a bar pressed, a row of the grid —: how many, and the question that opens
    *  it (`total.criteria`). */
   rowOf: (key: PivotKey) => PivotLine<T> | undefined;
@@ -132,6 +144,18 @@ export function pivotOf<T extends object>(
   const columnOf = (key: PivotKey) => across.lineOf.get(pathKey(key));
   const totalOfRow = (key: PivotKey) => drawn(rowOf(key)?.total);
   const isCrossed = levels.columns.length > 0;
+  const opens = [...levels.rows, ...levels.columns].every(({ part }) => part == null);
+  const groupOf = (row: PivotKey, column?: PivotKey): PressedGroup<T> | undefined => {
+    const line = rowOf(row);
+    if (!opens || line === undefined) return undefined;
+    const said = axisLabels(down.axis, row.slice(0, line.path.length));
+    if (!isCrossed || column === undefined) return { ...line.total, name: said.join(" · ") };
+    const other = columnOf(column);
+    const group = other && cellOf(line, other);
+    if (group === undefined) return undefined;
+    const above = axisLabels(across.axis, column.slice(0, other?.path.length));
+    return { ...group, name: [...said, ...above].join(" · ") };
+  };
   const [only, ...others] = figures;
   // Several figures name themselves over their columns; one alone is named by its column.
   const alone: PivotAxis =
@@ -161,6 +185,8 @@ export function pivotOf<T extends object>(
       columnTotal: (key) => drawn(isCrossed ? columnOf(key)?.total : total),
       total: drawn(total),
     },
+    groupOf,
+    opens,
     rowOf,
     columnOf,
   };

@@ -38,7 +38,7 @@ import { useAutoReload } from "@sincpro/web-framework/domains/collections/servic
 import { useFoldedPivot } from "@sincpro/web-framework/domains/collections/services/useFoldedPivot";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf } from "@sincpro/web-framework/domains/fields/entrypoints";
-import type { ColumnLayout, ListProps, TableTree } from "@sincpro/web-ui";
+import type { ColumnLayout, ListProps, PivotKey, TableTree } from "@sincpro/web-ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 /**
@@ -118,6 +118,7 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
     onPeek,
     openTargets,
     onOpenIn,
+    onOpenGroup,
     nameCell,
     onChoose,
     onChooseMany,
@@ -417,6 +418,13 @@ export function useCollectionList<T extends object, Commands = RecordCommands>(
       sheetColumns: table.sheetColumns,
       tones: look.tones,
       folded: crossing.pivot,
+      openCrossing:
+        onOpenGroup === undefined || !crossing.opens
+          ? undefined
+          : (row: PivotKey, column: PivotKey) => {
+              const group = crossing.groupOf(row, column);
+              if (group !== undefined) onOpenGroup(group);
+            },
       cardOfRow: looks.cardOf,
       tileOfRow: looks.tileOf,
       faces: faces ?? [],

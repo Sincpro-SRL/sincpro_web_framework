@@ -2,6 +2,7 @@ import {
   calculated,
   defineCollection,
   type PivotAxes,
+  readCollection,
   readPivot,
   shareOf,
 } from "@sincpro/client-framework/records";
@@ -272,6 +273,50 @@ test("a subtotal is never taken for a product that is called as it", async () =>
   ]);
   // Below the line of a group there is nothing: never «sin fecha».
   expect(axisLabels(pivot.rows, keys[0]!)).toEqual(["Norte", "Total", " "]);
+});
+
+test("a figure pressed is a group: how it reads, and the question that opens its records", async () => {
+  const axes = {
+    rows: ["region", "product"],
+    columns: [
+      ["sold_on", "year"],
+      ["sold_on", "quarter"],
+    ],
+    measures: { Vendido },
+    subtotals: true,
+  } as const;
+  const read = { meta: sales.meta, locale: "es" };
+  const { groupOf, opens } = pivotOf(await readPivot(sales, axes), read);
+  const opened = async (row: PivotKey, column?: PivotKey) => {
+    const group = groupOf(row, column);
+    if (group === undefined) return undefined;
+    const { rows } = await readCollection(sales, group.criteria);
+    return [group.name, rows.map(({ id }) => id)];
+  };
+  expect(opens).toBe(true);
+  expect(await opened(["Norte", "Pan"], ["2026", "2026-Q1"])).toEqual([
+    "Norte · Pan · 2026 · T1",
+    [1],
+  ]);
+  // A region in a year, all its products and all its quarters; and a product, whenever it was.
+  expect(await opened(["Norte", "Total"], ["2026", "Total"])).toEqual([
+    "Norte · 2026",
+    [1, 2],
+  ]);
+  expect(await opened(["Norte", "Pan"])).toEqual(["Norte · Pan", [1]]);
+  expect(groupOf(["Sur", "Pan"], ["2027", "2027-Q1"]), "nothing fell there").toBeUndefined();
+  expect(groupOf(["Norte", "Pan"], ["otros"]), "a tail a chart gathered").toBeUndefined();
+
+  // «Every Monday» is no condition on a date, nor is what is inside it.
+  const byWeekday = pivotOf(
+    await readPivot(sales, {
+      rows: [{ field: "sold_on", part: "day_of_week" }, "region"],
+      measures: { Vendido },
+    }),
+    read,
+  );
+  const [monday] = byWeekday.pivot.rows.keys;
+  expect([byWeekday.opens, byWeekday.groupOf(monday!)]).toEqual([false, undefined]);
 });
 
 test("with no columns each row has its figures: a table, and a chart of one series", async () => {

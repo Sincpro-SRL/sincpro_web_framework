@@ -52,6 +52,7 @@ import {
 import {
   type AutoReload,
   AutoReloadControl,
+  type PressedGroup,
   useAutoReload,
   useFoldedPivot,
 } from "@sincpro/web-framework/domains/collections/entrypoints";
@@ -335,6 +336,9 @@ export type DashboardChartProps<
     measures?: PivotMeasures<T, Name>;
     kind?: ChartKind;
     span?: 1 | 2 | "full";
+    /** A mark was pressed: the group it counted, with the question that opens its records and how it
+     *  reads. Without it the marks are not buttons. */
+    onOpenGroup?: (group: PressedGroup<T>) => void;
   };
 
 /** The figure a tile draws, and the ones it asks for. One written alone is called what the tile is. */
@@ -385,13 +389,14 @@ function ChartTile<T extends object, const Name extends string = string>({
   whereMeasures,
   kind,
   span,
+  onOpenGroup,
 }: DashboardChartProps<T, Name>) {
   const collection = useBoardCollection(from, {
     over,
     criteria,
   });
   const { drawn, asked } = chartedOf<T>({ title, measure, measures });
-  const { status, error, reload, pivot } = useFoldedPivot<T>(collection, {
+  const { status, error, reload, pivot, opens, groupOf } = useFoldedPivot<T>(collection, {
     rows,
     columns,
     measures: asked,
@@ -419,7 +424,19 @@ function ChartTile<T extends object, const Name extends string = string>({
       span={span}
     >
       {data === null || (status !== "ready" && !again) ? null : (
-        <Chart data={data} label={title} kind={kind} />
+        <Chart
+          data={data}
+          label={title}
+          kind={kind}
+          onPoint={
+            onOpenGroup === undefined || !opens
+              ? undefined
+              : (row, column) => {
+                  const group = groupOf(row, column);
+                  if (group !== undefined) onOpenGroup(group);
+                }
+          }
+        />
       )}
     </BoardTile>
   );

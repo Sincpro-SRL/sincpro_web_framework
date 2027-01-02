@@ -1,4 +1,4 @@
-import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
 import {
   EntityPicker,
   EntityTags,
@@ -13,7 +13,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CONTACTOS_TABLAS, personaMeta, personas } from "./support/contactos";
 import { servidorVentas } from "./support/servidor";
-import { clienteMeta, clientes, facturaMeta, facturas } from "./support/ventas";
+import { clienteMeta, clientes, facturaMeta, FACTURAS, facturas } from "./support/ventas";
 
 const meta: Meta = {
   title: "Casos de uso/39 · Todo se abre en el workspace",
@@ -61,7 +61,19 @@ function Clientes() {
   return <ListScreen entity={clientes} />;
 }
 
-function App() {
+/** The invoices, and the same crossed: nothing says what a figure of it does. */
+function FacturasYSuCruce() {
+  return (
+    <ListScreen
+      entity={facturas}
+      columns={["number", "state", "payment", "amount_total"]}
+      views={["table", "pivot"]}
+      pivot={{ rows: "state", columns: "payment" }}
+    />
+  );
+}
+
+function App({ start = facturas.ref("F-2026-0001") }: { start?: ResourceRef }) {
   const transport = useMemo(() => {
     const servidor = servidorVentas();
     return memoryTransport(
@@ -72,7 +84,12 @@ function App() {
   const operations = useMemo(() => restOperations(transport), [transport]);
   const views = useMemo(
     () => [
-      entityView(facturas, { operations, name: "Facturas", record: Asignar }),
+      entityView(facturas, {
+        operations,
+        name: "Facturas",
+        list: FacturasYSuCruce,
+        record: Asignar,
+      }),
       entityView(clientes, { operations, name: "Clientes", list: Clientes }),
       entityView(personas, { operations, name: "Personas" }),
     ],
@@ -85,7 +102,7 @@ function App() {
         transport={transport}
         views={views}
         entities={[facturas, clientes, personas]}
-        start={facturas.ref("F-2026-0001")}
+        start={start}
         metas={{
           [facturas.key]: facturaMeta,
           [clientes.key]: clienteMeta,
@@ -161,5 +178,33 @@ export const LasEtiquetasBuscanEnElWorkspace: Story = {
       expect(canvas.getByLabelText("Seguidores elegidos")).toHaveTextContent("U-0001 U-0002"),
     );
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
+  },
+};
+
+export const UnaCifraDelCruceAbreSuLista: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Una cifra de un cruce **son registros**: al tocarla se abre la lista de la entidad, ya recortada a los que se contaron, con el camino de vuelta: «Facturas › Pagada · Efectivo». No se escribe nada: la pregunta que los abre vino con el grupo. Con otra idea, `onOpenGroup` recibe ese grupo.",
+      },
+    },
+  },
+  render: () => <App start={facturas.ref()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findAllByText(/^F-2026-\d{4}$/);
+    await userEvent.click(canvas.getByLabelText("Pivote"));
+    const pivote = await canvas.findByRole("table");
+    await userEvent.click(
+      await within(pivote).findByRole("button", { name: /Pagada × Efectivo/ }),
+    );
+    const aqui = await canvas.findByText("Pagada · Efectivo");
+    await expect(aqui.closest("[data-current]"), "the last step of the trail").not.toBeNull();
+    const contadas = FACTURAS.filter((una) => una.state === "paid" && una.payment === "cash");
+    await waitFor(() =>
+      expect(canvas.getAllByText(/^F-2026-\d{4}$/)).toHaveLength(contadas.length),
+    );
+    await expect(canvas.queryByText("Borrador")).toBeNull();
   },
 };

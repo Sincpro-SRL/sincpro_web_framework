@@ -56,7 +56,10 @@ export {
   groupableOf,
   pilesOf,
 } from "@sincpro/web-framework/domains/collections/services/groups";
-export { pivotOf } from "@sincpro/web-framework/domains/collections/services/pivot";
+export {
+  pivotOf,
+  type PressedGroup,
+} from "@sincpro/web-framework/domains/collections/services/pivot";
 export {
   type Reorder,
   useReorder,

@@ -242,8 +242,27 @@ written: measured, or made of others once they are answered. The groups of a lis
 ones that compare a group with those beside it. Every option, and what each is for, is client-framework's page,
 [A set, crossed](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/analysis.md).
 
+**A figure pressed is the records it counted.** `onOpenGroup` is handed that group: how many they are, the question that
+reads them (`criteria`) and how it reads (`name`: «North · Bread»). Where they are shown is the screen's, and the same
+collection asked that question is all it takes:
+
+```tsx
+function Counted({ criteria, name }: PressedGroup<Sale>) {
+  return <CollectionList collection={useCollection(sales, { criteria })} title={name} />;
+}
+
+const [pressed, setPressed] = useState<PressedGroup<Sale> | null>(null);
+<CollectionList collection={collection} views={["pivot"]} pivot={crossed} onOpenGroup={setPressed} />
+<Dialog open={pressed !== null} title="What it counted" onClose={() => setPressed(null)}>
+  {pressed && <Counted {...pressed} />}
+</Dialog>
+```
+
+Without it the figures are not buttons, and neither are those of a side split by a part of a date: «every Monday» is no
+question. The list of an entity has it done, where the workspace has one of its own: that one opens, cut to those.
+
 One's own drawing takes `useFoldedPivot`: web-ui's `Pivot` for a grid or a chart, and the way back from what is pressed —
-`rowOf(key)?.total.criteria` is the question that opens that bar.
+`groupOf(row, column)` is that same group.
 
 ### What the list is told
 
@@ -255,6 +274,7 @@ One's own drawing takes `useFoldedPivot`: web-ui's `Pivot` for a grid or a chart
 | `columns`, `cells`, `yesNo`, `editable`                                  | which fields, and how each one is drawn or changed                               |
 | `views`, `faces`, and `pivot`, `queue`, `calendar`, `gantt`, `map`…      | the faces it offers                                                              |
 | `onOpen`, `onPeek`, `onOpenIn`, `onCreate`, `onChoose`, `onChooseMany`   | what a gesture does: the list opens nothing by itself                            |
+| `onOpenGroup`                                                            | a figure of its pivot was pressed: the group it counted                          |
 | `commands`, `rowActions`, `selectionActions`, `actions`                  | what is done with a row, with the ones chosen, and from the list                 |
 | `filters`, `facets`, `groupable`, `search`                               | what the bar offers                                                              |
 | `measures`                                                               | what each group works out: fields, or figures of one's own by their name         |

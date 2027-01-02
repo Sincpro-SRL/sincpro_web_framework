@@ -16,6 +16,7 @@ import type {
   AskField,
   ScreenActions,
 } from "@sincpro/web-framework/domains/actions/entrypoints";
+import type { PressedGroup } from "@sincpro/web-framework/domains/collections/services/pivot";
 import type { RowCommand } from "@sincpro/web-framework/domains/collections/services/rowCommands";
 import type { AutoReload } from "@sincpro/web-framework/domains/collections/services/useAutoReload";
 import type { Hole } from "@sincpro/web-framework/domains/common/entrypoints";
@@ -146,6 +147,14 @@ export type CollectionListProps<
   openTargets?: readonly OpenTarget[] | undefined;
   /** Open a row's record there: who shows the list places it. */
   onOpenIn?: ((row: T, to: OpenTarget) => void) | undefined;
+  /**
+   * A figure of its pivot was pressed: the group it counted, with the question that opens its records
+   * and how it reads. Without it the figures are not buttons.
+   *
+   *     onOpenGroup={({ criteria, name }) => show({ title: name, criteria })}
+   *     // and there, the same collection asked that: useCollection(sales, { criteria })
+   */
+  onOpenGroup?: ((group: PressedGroup<T>) => void) | undefined;
   /** How the cell that names a row is drawn — a link to its record —, handed the name it reads. */
   nameCell?: ((row: T, name: string) => ReactNode) | undefined;
   /**

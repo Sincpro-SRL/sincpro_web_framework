@@ -18,8 +18,10 @@ import {
   CollectionList,
   Dashboard,
   GlobalContext,
+  type PressedGroup,
   useCollection,
 } from "@sincpro/web-framework";
+import { Dialog } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -254,13 +256,32 @@ export const CifrasPropiasPorDiaDeLaSemana: Story = {
 
 const Vendido = measure.sum("monto");
 
+/** The records a figure counted: the same collection, asked the question of its group. */
+function LoQueSeConto({ criteria, name }: PressedGroup<Venta>) {
+  const ventas = useCollection(DEL_ANIO, { criteria, pageSize: 5 });
+  return (
+    <CollectionList
+      collection={ventas}
+      title={name}
+      columns={["fecha", "producto", "unidades", "monto"]}
+      search={false}
+      views={["table"]}
+    />
+  );
+}
+
 function LoQueMasSeVendio() {
   const collection = useCollection(DEL_ANIO, { pageSize: 6 });
+  const [tocado, setTocado] = useState<PressedGroup<Venta> | null>(null);
   return (
     <div className="flex flex-col gap-4 p-6">
+      <Dialog open={tocado !== null} title="Lo que se contó" onClose={() => setTocado(null)}>
+        {tocado === null ? null : <LoQueSeConto {...tocado} />}
+      </Dialog>
       <CollectionList
         collection={collection}
         title="Las dos regiones que más vendieron"
+        onOpenGroup={setTocado}
         views={["pivot", "table"]}
         pivot={{
           rows: ["region", "producto"],
@@ -287,6 +308,7 @@ function LoQueMasSeVendio() {
           measures={{ Vendido }}
           order="-Vendido"
           limit={3}
+          onOpenGroup={setTocado}
         />
         <Dashboard.Chart
           from={DEL_ANIO}
@@ -344,5 +366,15 @@ export const LoQueMasSeVendioYAQuePrecio: Story = {
     await expect(
       await canvas.findByRole("heading", { name: "Cuánto creció cada trimestre" }),
     ).toBeVisible();
+    // Pressed, a figure is the records it counted: the same collection, asked its question.
+    const [mejor] = mejores;
+    await userEvent.click(
+      within(tabla).getByRole("button", { name: new RegExp(`${mejor!} · Total.*Vendido`) }),
+    );
+    const contado = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    const titulo = await within(contado).findByRole("heading", { name: mejor! });
+    await waitFor(() => expect(titulo, "the window fades in").toBeVisible());
+    const cuantas = ventas.filter(({ region }) => region === mejor).length;
+    await waitFor(() => expect(contado).toHaveTextContent(`/${escrito(cuantas)}`));
   },
 };

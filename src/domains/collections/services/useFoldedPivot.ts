@@ -15,19 +15,19 @@ export type FoldedPivotReading<T extends object = object> = Pick<
   PivotReading<T>,
   "status" | "error" | "reload" | "rowsCount"
 > &
-  Pick<DrawnPivot<T>, "rowOf" | "columnOf"> & { pivot: Pivot | null };
+  Omit<DrawnPivot<T>, "pivot"> & { pivot: Pivot | null };
 
 /**
  * A list's set crossed by two sides — counted and worked out by whoever has the rows, over every one
  * that matches — as the `Pivot` web-ui draws: its grid (`PivotTable`), its list (`List.Pivot folded`)
  * and, through `chartFromPivot`, its `Chart`.
  *
- *     const { status, pivot, rowOf } = useFoldedPivot(collection, {
+ *     const { status, pivot, groupOf } = useFoldedPivot(collection, {
  *       rows: [["invoice_date", "month"]],
  *       columns: "state",
  *       measures: { "Average ticket": measure.avg("amount_total") },
  *     });
- *     <BarList data={chartFromPivot(pivot)} onPoint={(key) => open(rowOf(key)?.total.criteria)} />
+ *     <BarList data={chartFromPivot(pivot)} onPoint={(key) => show(groupOf(key)?.criteria)} />
  *
  * `null` axes ask for nothing: a face nobody looks at. While it is read again the last crossing
  * stays, as `usePivot`'s rows do — `status` says it is an old one.
@@ -42,7 +42,7 @@ export function useFoldedPivot<T extends object, const Name extends string = str
   const { status, error, reload, figures, ...crossing } = usePivot(collection, axes);
   const { rows, columns, levels, cellOf, total, rowsCount } = crossing;
   const { meta, locale } = collection;
-  const { pivot, rowOf, columnOf } = useMemo(
+  const { pivot, ...pressed } = useMemo(
     () =>
       pivotOf<T>(
         { rows, columns, levels, cellOf, total, rowsCount, figures },
@@ -56,7 +56,6 @@ export function useFoldedPivot<T extends object, const Name extends string = str
     reload,
     rowsCount,
     pivot: axes === null ? null : pivot,
-    rowOf,
-    columnOf,
+    ...pressed,
   };
 }

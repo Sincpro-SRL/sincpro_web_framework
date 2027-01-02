@@ -91,10 +91,16 @@ const NOTHING_CROSSED: FoldedPivot = {
   cell: () => undefined,
 };
 
-/** The set crossed by two fields, counted by whoever has the rows (`CollectionList pivot`). */
+/** The set crossed by two sides, counted by whoever has the rows (`CollectionList pivot`). A figure
+ *  pressed hands the group it counted (`onOpenGroup`). */
 export const Pivot = listPart<NoProps>(
   "Pivot",
-  (_props, { face }) => <List.Pivot<AnyRecord> folded={face.folded ?? NOTHING_CROSSED} />,
+  (_props, { face }) => (
+    <List.Pivot<AnyRecord>
+      folded={face.folded ?? NOTHING_CROSSED}
+      onCell={face.openCrossing}
+    />
+  ),
   "pivot",
 );
 

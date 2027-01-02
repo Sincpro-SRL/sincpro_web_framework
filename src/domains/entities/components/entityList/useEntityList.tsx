@@ -17,7 +17,10 @@ import {
   recordKeyOf,
 } from "@sincpro/client-framework/records";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
-import type { CollectionListProps } from "@sincpro/web-framework/domains/collections/entrypoints";
+import type {
+  CollectionListProps,
+  PressedGroup,
+} from "@sincpro/web-framework/domains/collections/entrypoints";
 import {
   RowLink,
   rowRefOf,
@@ -148,6 +151,7 @@ export function purposeOf(api: WorkspaceApi | undefined): {
  * | how one looks (`presented`)                         | `look`                          |
  * | its named list: title, columns, filters, faces      | `title`, `columns`, `filters`…  |
  * | where a record opens (`ref`), and the trail it walks | `onOpen`, `onOpenIn`, `nameCell` |
+ * | where its list opens, cut to some (`listRef`)       | `onOpenGroup`                   |
  * | where a new one opens (`newRef`)                    | `onCreate`                      |
  * | that it was opened to choose (`chooserRef`)         | `onChoose`, `onChooseMany`      |
  *
@@ -166,6 +170,7 @@ export function useEntityList<T extends object, Commands = RecordCommands>({
   crumbs,
   onOpen,
   onOpenIn,
+  onOpenGroup,
   openTargets,
   ...list
 }: Omit<EntityListProps<T, Commands>, keyof Asked<T> | "collection"> & {
@@ -198,6 +203,18 @@ export function useEntityList<T extends object, Commands = RecordCommands>({
       : (row: T, to: OpenTarget) =>
           to === "page" ? api.open(refOf(row)) : api.open(refOf(row), openOptions(to)));
   usePhone(api ?? NO_WORKSPACE); // where a row opens follows the mode (`targetsFor`)
+  // What a figure of its pivot counted is a list of them, already cut to those. A reference carries
+  // conditions: under what this one hangs from (`params`), or brought by name (`specification`), the
+  // list opened there would be another set.
+  const isSaidByConditions =
+    Object.keys(collection.params).length === 0 &&
+    collection.question.specification === undefined;
+  const openGroup =
+    onOpenGroup ??
+    (choosing || !isSaidByConditions || !opensIn(api, entity.listRef({ all: [] }))
+      ? undefined
+      : ({ criteria: { selection, archived }, name }: PressedGroup<T>) =>
+          api?.open(entity.listRef(selection ?? { all: [] }, name, archived)));
 
   // 3. «Nuevo» opens the record's form with no id, where one can be created — or where the
   // application said it creates one, naming the button.
@@ -230,6 +247,7 @@ export function useEntityList<T extends object, Commands = RecordCommands>({
     crumbs: crumbs ?? trail,
     onOpen: open,
     onOpenIn: openIn,
+    onOpenGroup: openGroup,
     openTargets: openTargets ?? (api === undefined ? undefined : targetsFor(api)),
     nameCell:
       api === undefined
