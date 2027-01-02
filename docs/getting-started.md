@@ -105,8 +105,8 @@ words), cache, toasts and the workspace, in one place. `transport` is only where
 />
 ```
 
-An application with its own shell mounts the same pieces itself: `GlobalContext`, composer's
-`Composer` with `webUiSkin`, and the three copy tables.
+An application with another frame writes the pieces it is made of:
+[a shell of your own](workspace.md#a-shell-of-your-own).
 
 ## 6. The screens, the logic, the server
 
@@ -152,16 +152,16 @@ One door per level, each with the ones below it, and the main one with them all:
 | `@sincpro/web-framework/records`   | 4 · Data         | `CollectionList`, `RecordForm`, `RecordField`, `RecordPicker`, `CommandButton`, `Dashboard` | an entity's screen, a workspace |
 | `@sincpro/web-framework/views`     | 5 · Entities     | `EntityList`, `EntityPicker`, `RecordScreen`, `ListScreen`, `AggregatesScreen`              | a workspace                     |
 | `@sincpro/web-framework/workspace` | 6 · Modules      | `UserWorkspace`, `entityView`, `listView`, `screenView`, `ApplicationModule`                | —                               |
-| `@sincpro/web-framework`           | all              | The same, and the client's `./records` and `./react`                                        | —                               |
+| `@sincpro/web-framework`           | all              | The same, and what a screen writes every day of the client: `defineEntity`, `useRecord`     | —                               |
 | `…/telemetry`, `…/errors`          | optional         | `browserTracer`, `glitchtipReporter`; `/server`, a server's, never loaded by a browser      | until they are asked            |
 | `…/testing`                        | optional         | Browser tests, as what a person does ([browser tests](browser-testing.md))                  | anything that draws             |
 
 The folders are the same domains (`src/domains/`), each with its layers and its door;
 `tests/architecture.test.ts` keeps who knows whom ([AGENTS.md](../AGENTS.md)).
 
-Screens import from `@sincpro/web-framework`. What every platform shares — the transport,
-`defineEntity`, model definitions, `Feature` and `ApplicationService`, the generated client — is
-[@sincpro/client-framework](https://github.com/Sincpro-SRL/sincpro_client_framework)'s, imported
-from there and never re-exported here. What a screen holds — `useRecord`, `useCollection`, the text of a
-value — is the client's too, and is offered here as well. A server or a script that loads no screen imports
-it from `@sincpro/client-framework/records`.
+Screens import from `@sincpro/web-framework`. What every platform shares is
+[@sincpro/client-framework](https://github.com/Sincpro-SRL/sincpro_client_framework)'s. What an application
+runs — the transport, `Feature` and `ApplicationService`, the generated client — is imported from there and
+never re-exported here. What a screen says of its data and holds — `defineEntity`, `useRecord`,
+`useCollection`, the text of a value — is the client's too, and is offered here as well. A server or a
+script that loads no screen imports it from `@sincpro/client-framework`.

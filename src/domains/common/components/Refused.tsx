@@ -1,6 +1,6 @@
 "use client";
 
-import { explain } from "@sincpro/client-framework/records";
+import { explain } from "@sincpro/client-framework";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/infrastructure/copy";
 import { Button, Failed } from "@sincpro/web-ui";
 

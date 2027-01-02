@@ -1,25 +1,19 @@
 "use client";
 
+import type { CollectionCommands } from "@sincpro/client-framework/collections";
 import { type Collection, useCollection } from "@sincpro/client-framework/react";
-import {
-  type CollectionCommands,
-  isList,
-  type ListDefinition,
-  type RecordCommands,
-} from "@sincpro/client-framework/records";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { CollectionList } from "@sincpro/web-framework/domains/collections/entrypoints";
-import { writtenFacesOf } from "@sincpro/web-framework/domains/collections/entrypoints/internal";
 import {
   type EntityListProps,
-  purposeOf,
   useEntityList,
 } from "@sincpro/web-framework/domains/entities/components/entityList/useEntityList";
 import { entityOf, targetOf } from "@sincpro/web-framework/domains/entities/domain/target";
 import type { ReactNode } from "react";
 
 type Tree = {
-  /** The list's tree. Without it, the default: the bar, the faces of `views`, the notices. */
+  /** The list's tree. Without it, the default: the bar, the faces it offers, the notices. */
   children?: ReactNode;
 };
 
@@ -68,17 +62,17 @@ function ShownList<T extends object, Commands>({
   children,
   ...given
 }: Shown<T, Commands> & { collection: Collection<T> }) {
-  const { entity, api, views, publishedActions = true } = given;
-  const named = isList<T>(entity) ? (entity as ListDefinition<T>) : undefined;
+  const { entity, publishedActions = true } = given;
   const list = useEntityList<T, Commands>(given);
-  // Opened to answer whoever asked, or in the trash, nobody works on its rows.
-  const isWorkedOn = publishedActions && !purposeOf(api).choosing && named?.trash !== true;
+  const { onChoose, onChooseMany, trash } = list;
+  // Opened to choose, or in the trash, nobody works on its rows.
+  const isWorkedOn =
+    publishedActions &&
+    onChoose === undefined &&
+    onChooseMany === undefined &&
+    trash !== true;
   return (
-    <CollectionList<T, Commands>
-      {...list}
-      // The faces its tree writes are the ones it offers; else the named list's.
-      views={views ?? (writtenFacesOf(children) === undefined ? named?.views : undefined)}
-    >
+    <CollectionList<T, Commands> {...list}>
       {children}
       {isWorkedOn ? (
         <CollectionList.RowActions>

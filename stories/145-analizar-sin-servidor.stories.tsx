@@ -1,10 +1,7 @@
 import {
-  cachedSource,
   defineCollection,
   defineMeta,
   field,
-  fromLoader,
-  fromWorker,
   type RecordOf,
 } from "@sincpro/client-framework";
 import {
@@ -12,7 +9,8 @@ import {
   growthOf,
   readEveryRow,
   shareOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import { cachedSource, fromLoader, fromWorker } from "@sincpro/client-framework/sources";
 import { measure } from "@sincpro/criteria";
 import {
   CollectionList,
@@ -80,7 +78,7 @@ function DelOtroHilo() {
       <CollectionList
         collection={collection}
         columns={["fecha", "region", "producto", "unidades", "monto"]}
-        views={["table", "pivot"]}
+        faces={["table", "pivot"]}
         pivot={{
           rows: "region",
           columns: [["fecha", "quarter"]],
@@ -206,7 +204,7 @@ function PorDiaDeLaSemana() {
     <div className="flex flex-col gap-4 p-6">
       <CollectionList
         collection={collection}
-        views={["pivot", "table"]}
+        faces={["pivot", "table"]}
         pivot={{
           rows: { field: "fecha", part: "day_of_week" },
           columns: "region",
@@ -265,7 +263,7 @@ function LoQueSeConto({ criteria, name }: PressedGroup<Venta>) {
       title={name}
       columns={["fecha", "producto", "unidades", "monto"]}
       search={false}
-      views={["table"]}
+      faces={["table"]}
     />
   );
 }
@@ -282,7 +280,7 @@ function LoQueMasSeVendio() {
         collection={collection}
         title="Las dos regiones que más vendieron"
         onOpenGroup={setTocado}
-        views={["pivot", "table"]}
+        faces={["pivot", "table"]}
         pivot={{
           rows: ["region", "producto"],
           measures: {

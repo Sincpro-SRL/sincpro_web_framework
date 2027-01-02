@@ -1,11 +1,11 @@
 import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
+import type { OpenedEntity } from "@sincpro/client-framework/entities";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useView } from "@sincpro/web-composer";
 import {
   Action,
   entityView,
   ListScreen,
-  type OpenedEntity,
   RecordScreen,
   UserWorkspace,
 } from "@sincpro/web-framework";

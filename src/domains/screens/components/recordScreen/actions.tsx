@@ -1,7 +1,8 @@
 "use client";
 
+import type { RecordDefinition } from "@sincpro/client-framework";
+import type { Piece } from "@sincpro/client-framework/composition";
 import type { RecordReading } from "@sincpro/client-framework/react";
-import type { Piece, RecordDefinition } from "@sincpro/client-framework/records";
 import { nameOf } from "@sincpro/criteria";
 import {
   actionsOf,
@@ -71,7 +72,7 @@ export function useRecordActions<T extends object>(
     meta: ready ? meta : null,
     definition: definition as RecordDefinition,
     record: true,
-    afterRun: () => reading.refresh(),
+    afterRun: () => reading.reload(),
   };
   const recordScope = useActionScope<T>({ name: "RecordScreen.Actions", ...onTheRecord });
   // Other contexts' are a scope of their own: a name they repeat is not the screen's mistake.

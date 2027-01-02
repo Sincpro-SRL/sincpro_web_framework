@@ -1,13 +1,7 @@
 "use client";
 
-import {
-  fieldMetaOf,
-  sameLine,
-  valueAt,
-  valueModelOf,
-  viewOf,
-  writtenLine,
-} from "@sincpro/client-framework/records";
+import { fieldMetaOf, valueAt, valueModelOf, viewOf } from "@sincpro/client-framework/fields";
+import { sameLine, writtenLine } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints";

@@ -1,15 +1,13 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
+import type { Entity, ListDefinition } from "@sincpro/client-framework";
 import {
-  type Entity,
   isList,
   listChooserRef,
-  type ListDefinition,
   type ListedEntity,
-  nameHeldBy,
-  recordNameOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/entities";
+import { nameHeldBy, recordNameOf } from "@sincpro/client-framework/fields";
+import type { RecordReading } from "@sincpro/client-framework/react";
 import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import {
   type ResourceRef,

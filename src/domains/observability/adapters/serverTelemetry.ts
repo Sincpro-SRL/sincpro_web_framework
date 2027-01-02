@@ -1,12 +1,11 @@
 import type { TraceAPI, Tracer as OpenTelemetryTracer } from "@opentelemetry/api";
+import { configureProcess, type ProcessOptions } from "@sincpro/client-framework";
 import {
   type Attributes,
-  configureProcess,
   identityOf,
   NO_TRACER,
-  type ProcessOptions,
   type Tracer,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/observability";
 import { tracerResource } from "@sincpro/web-framework/domains/observability/adapters/telemetry";
 
 /**

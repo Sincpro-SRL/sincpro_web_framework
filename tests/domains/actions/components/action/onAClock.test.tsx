@@ -1,10 +1,10 @@
 import {
   defineMeta,
   field,
-  installTimeZone,
   memoryTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import { type AnyRecord, dynamic, type Expression, filtered } from "@sincpro/criteria";
 import {
   type Collection,

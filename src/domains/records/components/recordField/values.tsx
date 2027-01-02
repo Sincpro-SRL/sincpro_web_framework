@@ -1,6 +1,7 @@
 "use client";
 
-import { textOf, valueModelOf } from "@sincpro/client-framework/records";
+import { textOf } from "@sincpro/client-framework";
+import { valueModelOf } from "@sincpro/client-framework/fields";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
   RichTextControl,

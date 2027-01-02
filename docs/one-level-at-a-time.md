@@ -112,9 +112,9 @@ function PayOrderButton({ number }: { number: string }) {
   return (
     <OrderSummary
       number={number}
-      isPaid={pay.response !== undefined}
-      isPaying={pay.busy}
-      onPay={() => void pay.execute(new CommandPayOrder(number))}
+      isPaid={pay.answer !== undefined}
+      isPaying={pay.isRunning}
+      onPay={() => void pay.run(new CommandPayOrder(number))}
     />
   );
 }
@@ -279,11 +279,11 @@ import {
 } from "@sincpro/web-framework/records";
 import { FormSection } from "@sincpro/web-ui";
 
-/** A control of yours: it is handed the value, how to change it and its state. */
-const BigNote = ({ value, set, label }: FieldControl) => (
+/** A control of yours, for a text: it is handed the value, how to change it and its state. */
+const BigNote = ({ value, set, label }: FieldControl<string>) => (
   <textarea
     aria-label={label}
-    value={String(value ?? "")}
+    value={value ?? ""}
     onChange={(event) => set(event.target.value)}
   />
 );

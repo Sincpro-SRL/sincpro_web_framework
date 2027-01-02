@@ -1,18 +1,17 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { useAdded } from "@sincpro/client-framework/react";
+import type { Entity, ResourceRef } from "@sincpro/client-framework";
 import {
   type Addition,
-  type Entity,
   type ExtensionPoint,
   extensionPoint,
   holdsOn,
   type OfferedWhen,
   type Piece,
   type Placement,
-  type ResourceRef,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/composition";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { useAdded } from "@sincpro/client-framework/screens";
 import { type AnyRecord, type Meta, nameOf } from "@sincpro/criteria";
 import type { ViewProps } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";

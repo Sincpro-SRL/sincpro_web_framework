@@ -1,8 +1,8 @@
 "use client";
 
+import type { Entity } from "@sincpro/client-framework";
 import type { RecordReading } from "@sincpro/client-framework/react";
-import { useSummaryOf } from "@sincpro/client-framework/react";
-import type { Entity } from "@sincpro/client-framework/records";
+import { useSummaryOf } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { WorkspaceApi } from "@sincpro/web-composer";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";

@@ -8,7 +8,7 @@ server — entities, criteria, commands, drafts, events — or what an applicati
 client shares — the transport, the entities, the generated client, the application's use cases
 traced and reported — is
 [`@sincpro/client-framework`](https://github.com/Sincpro-SRL/sincpro_client_framework)'s; this
-package is the screens. They are built in [levels](docs/levels.md), each made of the one below: what draws data
+package is the screens. They are built in [levels](docs/levels.md), each made with pieces of any below: what draws data
 is handed **many** (`useCollection`) or **one** (`useRecord`) — rows written by hand, a file, a use case, a
 server — and what has a name (`defineEntity`) is drawn with nothing written. Every Sincpro framework speaks one
 [ubiquitous language](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/UBIQUITOUS_LANGUAGE.md):

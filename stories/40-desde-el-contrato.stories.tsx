@@ -1,4 +1,6 @@
-import { type ClientContract, metasOf, type Method } from "@sincpro/client-framework";
+import type { ClientContract } from "@sincpro/client-framework";
+import { metasOf } from "@sincpro/client-framework/contracts";
+import type { Method } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 import { CommandButton, EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";

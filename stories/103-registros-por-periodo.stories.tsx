@@ -31,14 +31,7 @@ const byMonth = periodFace<Factura>({
   ),
 });
 function Invoices() {
-  return (
-    <ListScreen
-      entity={facturas}
-      pageSize={8}
-      views={[byMonth.id, "table"]}
-      faces={[byMonth]}
-    />
-  );
+  return <ListScreen entity={facturas} pageSize={8} faces={[byMonth, "table"]} />;
 }
 const views = [
   entityView(facturas, { operations, name: "Facturas", meta: facturaMeta, list: Invoices }),

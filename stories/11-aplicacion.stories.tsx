@@ -1,10 +1,10 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { openedBy } from "@sincpro/client-framework/entities";
 import { useCrumbs, useWorkspace, type ViewProps } from "@sincpro/web-composer";
 import {
   entityView,
   factsOf,
   ListScreen,
-  openedBy,
   Refused,
   useCollection,
   useRecord,

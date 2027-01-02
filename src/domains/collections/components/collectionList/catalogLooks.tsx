@@ -1,29 +1,30 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
+import { numberTextOf, textOf } from "@sincpro/client-framework";
 import {
   boxOf,
   calendarDateOf,
   categoriesOf,
   categoryOf,
-  defaultFields,
   differenceOf,
-  fieldLabelOf,
-  type FieldName,
   isDayField,
-  keyTextOf,
-  nameFieldOf,
-  numberTextOf,
   operandOf,
   periodOf,
   pointOf,
-  recordNameOf,
   sameValue,
-  summaryFieldsOf,
-  textOf,
+} from "@sincpro/client-framework/collections";
+import {
+  defaultFields,
+  fieldLabelOf,
+  type FieldName,
+  keyTextOf,
+  nameFieldOf,
+  recordNameOf,
   valueAt,
   viewOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import type { Collection } from "@sincpro/client-framework/react";
+import { summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { Expression, Meta } from "@sincpro/criteria";
 import {
   askedOf,
@@ -78,7 +79,7 @@ function queueLookOf<T extends object>(asked: {
   const category = queue?.category;
   const partial =
     collection.paging === "pages"
-      ? collection.page.hasPrev || collection.page.hasNext
+      ? collection.page.hasPrevious || collection.page.hasNext
       : collection.hasMore || collection.capped;
   return {
     titleOf,
@@ -222,9 +223,10 @@ export function catalogLooksOf<T extends object>(asked: {
   timeline: CollectionTimeline<T> | undefined;
   map: CollectionMap<T> | undefined;
   plan: CollectionPlan<T> | undefined;
-  views: readonly string[];
+  /** What the faces the list offers are told apart by. */
+  offered: readonly string[];
 }): CatalogLooks<T> {
-  const { collection, look, columns, cells, views } = asked;
+  const { collection, look, columns, cells, offered } = asked;
   const { meta, locale } = collection;
   const titleOf = (row: T) => recordNameOf(meta, row, locale);
   const toneOf = toneOfRecord(collection, look);
@@ -233,7 +235,7 @@ export function catalogLooksOf<T extends object>(asked: {
   const reviewAsked = askedOf(asked.review);
 
   const queue: ListQueue<T> | undefined =
-    queueAsked === undefined && !views.includes("queue")
+    queueAsked === undefined && !offered.includes("queue")
       ? undefined
       : queueLookOf({ collection, columns, titleOf, queue: queueAsked });
 
@@ -251,7 +253,7 @@ export function catalogLooksOf<T extends object>(asked: {
       ? names
       : defaults);
   const compare: ListCompare<T, string> | undefined =
-    compareAsked === undefined && !views.includes("compare")
+    compareAsked === undefined && !offered.includes("compare")
       ? undefined
       : {
           titleOf,
@@ -261,7 +263,7 @@ export function catalogLooksOf<T extends object>(asked: {
 
   const reviewNames = reviewAsked?.fields ?? defaults;
   const review: ListReview<T> | undefined =
-    reviewAsked === undefined && !views.includes("review")
+    reviewAsked === undefined && !offered.includes("review")
       ? undefined
       : {
           titleOf,

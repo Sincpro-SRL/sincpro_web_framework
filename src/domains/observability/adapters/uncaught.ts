@@ -1,4 +1,4 @@
-import { reportError } from "@sincpro/client-framework";
+import { reportError } from "@sincpro/client-framework/observability";
 
 /**
  * What nobody caught in the browser — an error thrown in an event handler outside a use case, a

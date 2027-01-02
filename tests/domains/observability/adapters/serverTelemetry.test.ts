@@ -7,11 +7,11 @@ import {
   BoundedContext,
   Command,
   configureProcess,
-  processIdentity,
   restTransport,
   servicesWith,
-  type Transport,
 } from "@sincpro/client-framework";
+import { processIdentity } from "@sincpro/client-framework/core";
+import type { Transport } from "@sincpro/client-framework/server";
 import {
   configureServerProcess,
   registerServerTracing,

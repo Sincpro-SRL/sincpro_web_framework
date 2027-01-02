@@ -284,7 +284,7 @@ function InvoiceView({ api, resource }: ViewProps) {
           as={({ value, set }) => (
             <EntityPicker
               entity={customerEntity}
-              value={typeof value === "string" ? value : null}
+              value={value ?? null}
               onChange={set}
               clearable
             />
@@ -315,10 +315,10 @@ application says. What is the application's is said once, on the provider:
     // for an upload id for this record's field; the framework sends the bytes there, with
     // progress, and the field holds `value` — the file as the record will hold it, which is what
     // the framework's `Edit` takes. A Command of your own may take the upload's id instead.
-    publish: async (file, { entity, id, field }, signal) => {
+    publish: async (file, { entity, id, field }, call) => {
       const { upload_id, key } = await mediaBoundedContext.execute(
         new CommandStartUpload({ entity, id, field, name: file.name }),
-        { signal },
+        call,
       );
       return {
         link: `/files/uploads/${upload_id}`,
@@ -510,7 +510,8 @@ const payment = useRecord(paymentEntity.record, { new: {} });
 `Wizard` fills ONE record in steps: «Next» waits for what is missing of the step's own fields, by any
 of their names, and finishing is the record's save. What the server refuses takes the person to the
 step that asks for it; what no step asks — the cash box is closed, a field of another screen — is said
-over the step they are on. Story 91.
+over the step they are on. What the application writes inside a step reads the record with
+`useWizardRecord(payment)`: that one, or an error that says which the wizard fills. Story 91.
 
 An edit of the application's own with no record's frame around — a popover, a card with two fields —
 says the same with the pieces the wizard uses: `<EditNotices reading={…} />`, a kept draft that came

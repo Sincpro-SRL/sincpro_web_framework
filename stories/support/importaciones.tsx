@@ -1,19 +1,9 @@
-import {
-  defineMeta,
-  field,
-  type MemoryTable,
-  type Method,
-  TransportError,
-  type Uploaded,
-} from "@sincpro/client-framework";
+import { defineMeta, field, TransportError } from "@sincpro/client-framework";
+import type { Uploads } from "@sincpro/client-framework/files";
+import { needsToReach, stagesOf } from "@sincpro/client-framework/records";
+import type { MemoryTable, Method, Uploaded } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
-import {
-  needsToReach,
-  NextStageTag,
-  presented,
-  stagesOf,
-  type Uploads,
-} from "@sincpro/web-framework";
+import { NextStageTag, presented } from "@sincpro/web-framework";
 
 import { restEntity } from "./entidad";
 

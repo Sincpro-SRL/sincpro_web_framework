@@ -13,5 +13,6 @@ export {
   actionsIn,
   createViewActions,
   useOfferedInSearch,
+  type ViewActions,
   ViewActionsContext,
 } from "@sincpro/web-framework/domains/views/services/viewActions";

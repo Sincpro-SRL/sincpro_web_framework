@@ -1,6 +1,5 @@
 "use client";
 
-import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
 import {
   fieldMetaOf,
   isEmptyValue,
@@ -11,7 +10,8 @@ import {
   type ValueModel,
   valueModelOf,
   viewOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import { useGlobalContextIfAny } from "@sincpro/client-framework/screens";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { ValueControl } from "@sincpro/web-framework/domains/fields/entrypoints";

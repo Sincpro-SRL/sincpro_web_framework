@@ -1,6 +1,6 @@
+import type { OpenedEntity } from "@sincpro/client-framework/entities";
 import {
   GlobalContext,
-  type OpenedEntity,
   RecordField,
   type RecordReading,
   Refused,
@@ -49,13 +49,13 @@ function Hoja({ compra }: { compra: RecordReading<Compra> }) {
           <Button size="sm" onClick={compra.reload}>
             Volver a leer
           </Button>
-          <Button size="sm" onClick={() => void edit.keep?.()}>
+          <Button size="sm" onClick={() => void edit.saveDraft?.()}>
             Guardar borrador
           </Button>
           <Button
             size="sm"
             role="primary"
-            busy={edit.saving}
+            busy={edit.isSaving}
             disabled={!edit.dirty}
             onClick={() => void edit.save()}
           >

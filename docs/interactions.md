@@ -73,12 +73,8 @@ sequenceDiagram
 ```ts runnable
 import assert from "node:assert/strict";
 
-import {
-  type InteractionGroup,
-  interactionSession,
-  operation,
-  type OperationTransport,
-} from "@sincpro/client-framework";
+import { operation, type OperationTransport } from "@sincpro/client-framework";
+import { type InteractionGroup, interactionSession } from "@sincpro/client-framework/server";
 
 const member = (name: string) =>
   operation<unknown, unknown>({
@@ -141,7 +137,7 @@ On screen, the same session with its root and parts:
 | `InteractionScreen.Gesture name` | one step as a button, `name` a member of the interaction — another one throws —: `label`, `icon`, `input`, `primary`, `danger`, `blocked`, `onDone` |
 | `InteractionScreen.Presence`     | who else is here; `activityOf` puts each activity in the application's words                                                                        |
 | `useScreenInteraction(group)`    | the process around, for a block of the application: its `state` is always there                                                                     |
-| `useInteraction(group, options)` | the hook: the snapshot, `busy`, `error`, each member as a gesture                                                                                   |
+| `useInteraction(group, options)` | the hook: the snapshot, `isRunning`, `error`, each member as a gesture                                                                              |
 
 `statusOf` reads the status when the state does not call it `status`. Whether another device's
 write arrives by itself depends on the provider's `notices` ([LIVE](LIVE.md)); without them, it is

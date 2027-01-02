@@ -13,11 +13,11 @@ import {
   BoundedContext,
   Command,
   configureProcess,
-  processContext,
   restTransport,
   servicesWith,
-  type Transport,
 } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import type { Transport } from "@sincpro/client-framework/server";
 import {
   registerServerErrors,
   reportRequestError,

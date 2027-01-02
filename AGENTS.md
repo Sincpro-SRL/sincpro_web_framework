@@ -27,7 +27,7 @@ parts, when something is a hook, a screen, where a component goes; this file is 
 
 - **Levels, each used by itself** (`docs/levels.md`). What draws data (4) is HANDED a collection or a record (3)
   and never looks for who has it; what has a name (5) tells the piece below what it knows, as the properties it
-  already takes. A screen must be able to drop any level and keep the one below. Never make a hook depend on a
+  already takes. A screen must be able to drop any level and keep those below. Never make a hook depend on a
   component, or a component the only way to reach some state; and never one component that does it all: when a
   piece grows, something in it belongs to another level.
 - **Many are not one.** A collection has pages, a search, groups and the ones chosen; a record has what was typed,
@@ -361,7 +361,8 @@ together, a file each by what it does, its hooks included.
   (on its way) and `edit.notSent(name, is)` (did not get there); leaving, paging and «save and new»
   read `edit.unsaved`, never `edit.dirty` alone; and what a control keeps beside its value is keyed
   by `edit.key`, never by the record's id — a person may be typing it. After the screen did
-  something, `reading.refresh()`; `reload()` in a conflict drops what was typed (story 127).
+  something, `reading.reload()`, which never drops what was typed; in a conflict that is the person's:
+  `edit.takeTheirs()` (story 127).
 - **A timer asks with what is known when it ends, never with the render that armed it**
   (`CollectionSession`'s typing pause). The pause armed before the model arrived used to ask with a refine
   that had no model — unfiltered — after the right question had gone out: on a slow network the list
@@ -418,12 +419,12 @@ together, a file each by what it does, its hooks included.
   (TypeScript never infers part of a list).
 - **A Command executed on a gesture is `useServiceCommand`; a Command that reads is
   `useServiceQuery`.** Both take the bounded context and the Command, never a function around it:
-  `useServiceCommand(boundedContext, CommandX)` then `execute(new CommandX(…))` — the class types
-  the Response —, and `useServiceQuery(boundedContext, new CommandX(…))`. A command never runs on
+  `useServiceCommand(boundedContext, CommandX)` then `run(new CommandX(…))` — the class types
+  the answer —, and `useServiceQuery(boundedContext, new CommandX(…))`. A command never runs on
   mount and follows nothing; a query is keyed by its bounded context, its Command's identity and
   its values (`queryKeyOf`), cached and shared by the provider (`QueryCache`), fetched again when
-  invalidated — another context, a followed write, `refetch()` —, and never shows another key's
-  Response. Who is signed in is the application's, not the process's context: it clears the
+  invalidated — another context, a followed write, `reload()` —, and never shows another key's
+  answer. Who is signed in is the application's, not the process's context: it clears the
   cache when another person signs in or out (`useQueryCache().clear()`), so a query that names
   nobody («my orders») never shows the last person's Response. The names are the known ones
   (query, command, cache, prefetch, hydrate): no word of our own where the industry has one.
@@ -446,7 +447,7 @@ together, a file each by what it does, its hooks included.
   reads a `DELETE` from its URL and refuses a field in its body. `memoryTransport` hands them to
   `handle` as the body, so a fake answers a `Delete` from `body` — and returns `null` for «done»:
   `undefined` reads as a failure in `ActionButton` / `useServiceCommand`.
-- **The cache forwards a call's own options** (`OperationOptions`): `cachedOperations` hands
+- **The cache forwards a call's own options** (`SendOptions`): `cachedOperations` hands
   them down and keeps answers by the question alone — operation and input —; the headers are a
   use case's trace.
 - **A Command's record goes where its operation names it** (`targets`, `targeted`):

@@ -1,5 +1,5 @@
-import type { SendingFile } from "@sincpro/client-framework/react";
-import { renditionUrl, storedFileOf, storedFilesOf } from "@sincpro/client-framework/records";
+import { renditionUrl, storedFileOf, storedFilesOf } from "@sincpro/client-framework/fields";
+import type { SendingFile } from "@sincpro/client-framework/screens";
 import type { AttachmentFile } from "@sincpro/web-ui";
 
 /**

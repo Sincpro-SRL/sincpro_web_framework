@@ -1,20 +1,22 @@
 "use client";
 
-import type { RecordReading } from "@sincpro/client-framework/react";
-import { useGlobalContext, useRelated } from "@sincpro/client-framework/react";
-import type { FieldName } from "@sincpro/client-framework/records";
+import type { RecordDefinition } from "@sincpro/client-framework";
 import {
   backReference,
-  canCreate,
   defaultFields,
-  fieldStateOf,
+  type FieldName,
   isKeyValue,
   keyFieldOf,
   knownModelOf,
-  type RecordDefinition,
   recordKeyOf,
   STAMPS,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import {
+  type RecordReading,
+  useGlobalContext,
+  useRelated,
+} from "@sincpro/client-framework/react";
+import { canCreate, fieldStateOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
@@ -142,7 +144,7 @@ function DrawnRelatedList<T extends object>({
           onOpenIn: (row, to) => opening.open(refOf(row, target), to),
           openTargets: opening.targets,
           // Not on a page, a list inside the form starts as rows; the table stays a click away.
-          ...(opening.narrow === true ? { views: ["rows", "table"] as const } : {}),
+          ...(opening.narrow === true ? { faces: ["rows", "table"] as const } : {}),
         };
   // The value the rows point back with.
   const here = pointing?.value;

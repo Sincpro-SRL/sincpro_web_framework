@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 
 import { defineEntity, operation } from "@sincpro/client-framework";
-import { AdditionsProvider } from "@sincpro/client-framework/react";
-import { joinedModules } from "@sincpro/client-framework/records";
+import { joinedModules } from "@sincpro/client-framework/composition";
+import { AdditionsProvider } from "@sincpro/client-framework/screens";
 import {
   type ApplicationModule,
   defineList,

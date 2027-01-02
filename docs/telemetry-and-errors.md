@@ -93,7 +93,8 @@ and where the context lives, once, in `main`; without them, everything runs the 
 
 ```ts
 // entrypoints/main.tsx
-import { configureProcess, processContext } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
 import { glitchtipReporter, reportUncaught } from "@sincpro/web-framework/errors"; // optional
 import { browserTracer } from "@sincpro/web-framework/telemetry"; // optional
 

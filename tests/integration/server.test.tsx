@@ -6,14 +6,13 @@ import {
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import { firstQuestion, readFirstPage } from "@sincpro/client-framework/collections";
 import type { Criteria } from "@sincpro/criteria";
 import {
   type Collection,
   defineList,
-  firstQuestion,
   GlobalContext,
   installFrameworkCopy,
-  readFirstPage,
   SPANISH_FRAMEWORK_COPY,
   useCollection,
 } from "@sincpro/web-framework";
@@ -78,7 +77,7 @@ test("a tree's first page is read on a server as the screen asks it, and exports
   let exports: ReturnType<typeof useListExport> = null;
   function Arbol() {
     collection = useCollection(conExportar, { pageSize: 5, tree: "tax_id" });
-    exports = useListExport(collection, true);
+    exports = useListExport(collection);
     return null;
   }
   onServer(spying, <Arbol />);

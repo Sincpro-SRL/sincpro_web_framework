@@ -1,4 +1,4 @@
-import type { Entity } from "@sincpro/client-framework/records";
+import type { Entity } from "@sincpro/client-framework";
 import { useViewOrNull, type ViewProps, type WorkspaceApi } from "@sincpro/web-composer";
 import { usePageView } from "@sincpro/web-framework/domains/views/adapters/page";
 import { useCallback } from "react";

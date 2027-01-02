@@ -1,6 +1,7 @@
 "use client";
+import type { RecordDefinition } from "@sincpro/client-framework";
+import { isPlaceOf } from "@sincpro/client-framework/fields";
 import { useRecord } from "@sincpro/client-framework/react";
-import { isPlaceOf, type RecordDefinition } from "@sincpro/client-framework/records";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {
@@ -88,7 +89,7 @@ export function CellEdit({
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!edit.dirty || edit.saving || edit.missing.length > 0) return;
+        if (!edit.dirty || edit.isSaving || edit.missing.length > 0) return;
         void edit.save().then((saved) => {
           if (saved) done();
         });
@@ -103,14 +104,14 @@ export function CellEdit({
         ))}
       </OwnChooser>
       <div className="flex justify-end gap-2">
-        <Button size="sm" role="secondary" disabled={edit.saving} onClick={done}>
+        <Button size="sm" role="secondary" disabled={edit.isSaving} onClick={done}>
           {frameworkCopy().command.cancel}
         </Button>
         <Button
           size="sm"
           role="primary"
           type="submit"
-          busy={edit.saving}
+          busy={edit.isSaving}
           disabled={!edit.dirty || edit.missing.length > 0}
         >
           {copy.saveAggregate}

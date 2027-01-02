@@ -27,7 +27,7 @@ export function dirtyOfAggregates(aggregates: Aggregates): DirtyState | undefine
       void aggregates.save();
     },
     onDiscard: aggregates.discard,
-    saving: aggregates.saving,
+    saving: aggregates.isSaving,
     changes: changes === 0 ? undefined : changes,
     detail: pending.length > 1 ? copy.savesTogether(pending.map(aggregateNameOf)) : undefined,
     blocked: missing.length === 0 ? undefined : copy.missing(missing),

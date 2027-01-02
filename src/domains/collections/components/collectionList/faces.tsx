@@ -1,20 +1,27 @@
 "use client";
 
-import { keyTextOf, textOf, valueAt } from "@sincpro/client-framework/records";
+import { textOf } from "@sincpro/client-framework";
+import type { FaceName } from "@sincpro/client-framework/collections";
+import { keyTextOf, valueAt } from "@sincpro/client-framework/fields";
 import type { AnyRecord } from "@sincpro/criteria";
-import type {
-  CollectionCalendar,
-  CollectionCompare,
-  CollectionGantt,
-  CollectionMap,
-  CollectionPlan,
-  CollectionQueue,
-  CollectionReview,
-  CollectionTimeline,
+import {
+  type CollectionCalendar,
+  type CollectionCompare,
+  type CollectionFace,
+  type CollectionGantt,
+  type CollectionMap,
+  type CollectionPlan,
+  type CollectionQueue,
+  type CollectionReview,
+  type CollectionTimeline,
+  EVERY_FACE,
 } from "@sincpro/web-framework/domains/collections/components/collectionList/props";
 import { SetOnMap } from "@sincpro/web-framework/domains/collections/components/collectionList/SetOnMap";
 import { listPart } from "@sincpro/web-framework/domains/collections/components/collectionList/state";
-import type { NoProps } from "@sincpro/web-framework/domains/common/entrypoints";
+import {
+  type NoProps,
+  resolveParts,
+} from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   List,
   type ListSet,
@@ -234,37 +241,44 @@ export const Plan = listPart<ListPlanProps>(
   "plan",
 );
 
-/** The faces the screen gave as data (`faces`), each one web-ui's `List.Present`. */
-export const Faces = listPart<NoProps>("Faces", (_props, { face }) =>
-  face.faces.map((one) => (
-    <List.Present<AnyRecord>
-      key={one.id}
-      id={one.id}
-      label={one.label}
-      icon={one.icon}
-      wide={one.wide}
-    >
-      {(set: ListSet<AnyRecord>) =>
-        one.render({ ...set, actionsOf: face.rowActions ?? NO_ACTIONS })
-      }
-    </List.Present>
-  )),
-);
+/** A face the screen draws, as web-ui's `List.Present`. */
+const Own = listPart<{ of: CollectionFace<AnyRecord> }>("Own", ({ of }, { face }) => (
+  <List.Present<AnyRecord> id={of.id} label={of.label} icon={of.icon} wide={of.wide}>
+    {(set: ListSet<AnyRecord>) =>
+      of.render({ ...set, actionsOf: face.rowActions ?? NO_ACTIONS })
+    }
+  </List.Present>
+));
 
-/** The built-in faces in the order the switcher offers them. */
-export const FACES = [
-  ["table", Table],
-  ["rows", Rows],
-  ["sheet", Sheet],
-  ["pivot", Pivot],
-  ["board", Board],
-  ["tiles", Tiles],
-  ["queue", Queue],
-  ["compare", Compare],
-  ["review", Review],
-  ["calendar", Calendar],
-  ["gantt", Gantt],
-  ["timeline", Timeline],
-  ["map", MapFace],
-  ["plan", Plan],
-] as const;
+/** The built-in faces, by their name. */
+const BUILT_IN = {
+  table: Table,
+  rows: Rows,
+  sheet: Sheet,
+  pivot: Pivot,
+  board: Board,
+  tiles: Tiles,
+  queue: Queue,
+  compare: Compare,
+  review: Review,
+  calendar: Calendar,
+  gantt: Gantt,
+  timeline: Timeline,
+  map: MapFace,
+  plan: Plan,
+} satisfies Record<FaceName, unknown>;
+
+/** Every face the list offers (`faces`), in order, the screen's own among the built-in ones. */
+export const Faces = listPart<NoProps>(
+  "Faces",
+  (_props, state) =>
+    resolveParts(
+      state.faces.together.map((one) => {
+        if (typeof one !== "string") return <Own key={one.id} of={one} />;
+        const BuiltIn = BUILT_IN[one];
+        return <BuiltIn key={one} />;
+      }),
+      state,
+    ),
+  EVERY_FACE,
+);

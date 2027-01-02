@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { CircuitOpen } from "@sincpro/client-framework";
+import { CircuitOpen } from "@sincpro/client-framework/server";
 import {
   BatchProgress,
   type BatchProgressProps,
@@ -24,10 +24,10 @@ const SAID = "El servicio no está disponible. Reintentá en unos minutos.";
 
 test("a record of a batch that failed says what happened to it, and what to do", () => {
   const batch: BatchProgressProps<unknown>["batch"] = {
-    running: false,
+    isRunning: false,
     progress: null,
     error: null,
-    result: {
+    answer: {
       outcomes: [{ item: "F-118", status: "failed", error: unavailable }],
       done: 0,
       failed: 1,

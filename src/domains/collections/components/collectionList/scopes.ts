@@ -1,11 +1,12 @@
 "use client";
 
+import type { RecordDefinition } from "@sincpro/client-framework";
+import { recordKeyOf } from "@sincpro/client-framework/fields";
 import type {
   Collection,
   ListSelection,
   TreeBranches,
 } from "@sincpro/client-framework/react";
-import { type RecordDefinition, recordKeyOf } from "@sincpro/client-framework/records";
 import {
   type ActionScope,
   useActionScope,

@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  fieldNameOf,
-  isPlaceOf,
-  lineIdentityOf,
-  lineKey,
-  placeLabelOf,
-  relatedOf,
-} from "@sincpro/client-framework/records";
+import { relatedOf } from "@sincpro/client-framework";
+import { fieldNameOf, isPlaceOf, placeLabelOf } from "@sincpro/client-framework/fields";
+import { lineIdentityOf, lineKey } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useScreenState } from "@sincpro/web-framework/domains/screens/components/recordScreen/state";
 import { FormProblems, goToRow, revealField } from "@sincpro/web-ui";

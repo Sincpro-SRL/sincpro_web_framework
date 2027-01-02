@@ -1,12 +1,11 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { SavedView, SavedViews } from "@sincpro/client-framework/collections";
 import {
   browserSavedViews,
   defineList,
   EntityList,
   entityView,
   type ListDefinition,
-  type SavedView,
-  type SavedViews,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -139,7 +138,7 @@ export const GuardarEnLaRedDeLaOficina: Story = {
     await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Todas");
     await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
-    const kept = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    const kept = await browserSavedViews({ owner: "ana" }).read(facturas.key);
     await expect(kept.map((one) => one.name)).toEqual(["Todas"]);
   },
 };
@@ -147,7 +146,7 @@ export const GuardarEnLaRedDeLaOficina: Story = {
 export const AbrirConLaSuya: Story = {
   beforeEach: async () => {
     olvidar();
-    await browserSavedViews({ owner: "ana" }).write(facturas.kind, [PAGADAS]);
+    await browserSavedViews({ owner: "ana" }).write(facturas.key, [PAGADAS]);
   },
   render: () => <Ventas />,
   play: async ({ canvasElement }) => {
@@ -201,7 +200,7 @@ export const ElMismoNombreReemplaza: Story = {
     await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "pagadas");
     await userEvent.click(ventana.getByRole("button", { name: "Reemplazar" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
-    const kept = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    const kept = await browserSavedViews({ owner: "ana" }).read(facturas.key);
     await expect(kept.map((one) => one.name)).toEqual(["pagadas"]);
   },
 };
@@ -230,7 +229,7 @@ export const LasColumnasQueEligio: Story = {
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     // Se guarda lo que cambió y no la lista entera: una columna que la pantalla gane mañana
     // aparece también en esta vista.
-    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.key);
     await expect(guardada?.layout).toEqual({ hidden: ["due_date"] });
     await expect(guardada).not.toHaveProperty("columns");
     await elegir();
@@ -238,50 +237,6 @@ export const LasColumnasQueEligio: Story = {
     await abrirCortes(canvasElement);
     await userEvent.click(await page.findByText("Sin vencimiento"));
     await waitFor(() => expect(columna()).toBeNull());
-  },
-};
-
-/** Una vista guardada antes de la 6.0 decía todas las columnas que tenía a la vista: se sigue
- *  abriendo como quedó, y al cambiarle una se guarda como las de ahora. */
-export const UnaVistaDeAntes: Story = {
-  beforeEach: async () => {
-    olvidar();
-    await browserSavedViews({ owner: "ana" }).write(facturas.kind, [
-      {
-        ...PAGADAS,
-        columns: ["number", "customer_id", "state"],
-        layout: { pinned: ["state"] },
-      },
-    ]);
-  },
-  render: () => <Ventas />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByText("Estado: Pagada");
-    const page = within(canvasElement.ownerDocument.body);
-    const titulos = () =>
-      canvas
-        .getAllByRole("columnheader")
-        .map((una) => una.textContent?.trim() ?? "")
-        .filter((una) => una !== "");
-    await waitFor(() => expect(titulos()).toHaveLength(3));
-    await expect(titulos()[0]).toMatch(/^Estado/);
-
-    await userEvent.click(canvas.getByRole("button", { name: /columnas/i }));
-    await userEvent.click(await page.findByRole("checkbox", { name: "Mostrar Total" }));
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(titulos()).toHaveLength(4));
-    await abrirCortes(canvasElement);
-    await userEvent.click(await page.findByText("Guardar esta vista…"));
-    const ventana = within(await page.findByRole("dialog", { name: "Guardar esta vista" }));
-    await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "Pagadas");
-    await userEvent.click(ventana.getByRole("button", { name: "Reemplazar" }));
-    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
-    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
-    await expect(guardada).not.toHaveProperty("columns");
-    await expect(guardada?.layout?.pinned).toEqual(["state"]);
-    await expect(guardada?.layout?.hidden).toContain("due_date");
-    await expect(guardada?.layout?.hidden).not.toContain("amount_total");
   },
 };
 
@@ -321,7 +276,7 @@ export const LasColumnasComoLasOrdeno: Story = {
     await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "El cierre");
     await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
-    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.kind);
+    const [guardada] = await browserSavedViews({ owner: "ana" }).read(facturas.key);
     await expect(guardada?.layout?.pinned).toEqual(["amount_total"]);
 
     // Vuelve a como venía, y la vista la pone otra vez.
@@ -344,8 +299,8 @@ export const LoQueGuardoOtraPestana: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText("Estado: Pagada");
     const otra = browserSavedViews({ owner: "ana" });
-    await otra.write(facturas.kind, [
-      ...(await otra.read(facturas.kind)),
+    await otra.write(facturas.key, [
+      ...(await otra.read(facturas.key)),
       { ...PAGADAS, id: "otra", name: "La de la otra pestaña" },
     ]);
     const page = await abrirCortes(canvasElement);
@@ -354,7 +309,7 @@ export const LoQueGuardoOtraPestana: Story = {
     await userEvent.type(ventana.getByRole("textbox", { name: "Nombre" }), "La mía");
     await userEvent.click(ventana.getByRole("button", { name: "Guardar" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
-    const quedaron = (await otra.read(facturas.kind)).map((one) => one.name);
+    const quedaron = (await otra.read(facturas.key)).map((one) => one.name);
     await expect(quedaron).toEqual(["Pagadas", "La de la otra pestaña", "La mía"]);
   },
 };

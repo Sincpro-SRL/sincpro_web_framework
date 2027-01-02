@@ -1,17 +1,10 @@
 "use client";
 
-import {
-  type InteractionGroup,
-  type InteractionMembers,
-  newEntityId,
-} from "@sincpro/client-framework";
-import {
-  type Interaction,
-  type StateOf,
-  useInteraction,
-  useLatest,
-} from "@sincpro/client-framework/react";
-import { isLate } from "@sincpro/client-framework/records";
+import { newEntityId } from "@sincpro/client-framework";
+import { isLate } from "@sincpro/client-framework/queries";
+import { type Interaction, useInteraction } from "@sincpro/client-framework/react";
+import { type StateOf, useLatest } from "@sincpro/client-framework/screens";
+import type { InteractionGroup, InteractionMembers } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import { Avatar, Button, Callout, Skeleton } from "@sincpro/web-ui";

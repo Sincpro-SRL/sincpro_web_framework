@@ -1,16 +1,15 @@
 "use client";
 
+import { type FieldName, type LineOf, valueAt } from "@sincpro/client-framework/fields";
 import type { RecordReading } from "@sincpro/client-framework/react";
-import { useLatest, useLatestWriter } from "@sincpro/client-framework/react";
-import type { FieldName, LineOf } from "@sincpro/client-framework/records";
 import {
   blankLine,
   defaultsOf,
   editableLines,
   moved,
   sameLine,
-  valueAt,
 } from "@sincpro/client-framework/records";
+import { useLatest, useLatestWriter } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { broughtBack } from "@sincpro/web-framework/domains/records/components/linesEditor/broughtBack";

@@ -102,7 +102,7 @@ function CuotasEnPlanilla() {
       collection={collection}
       embedded
       search={false}
-      views={["sheet"]}
+      faces={["sheet"]}
     />
   );
 }

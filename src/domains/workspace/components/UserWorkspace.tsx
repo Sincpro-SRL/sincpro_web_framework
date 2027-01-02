@@ -1,30 +1,25 @@
 "use client";
 
-import {
-  boundedContextOperations,
-  type ChangeFeed,
-  type OperationTransport,
-  processChanges,
-  processContext,
-  reportError,
-} from "@sincpro/client-framework";
-import {
-  AdditionsProvider,
-  GlobalContext,
-  type GlobalContextProps,
-  type GlobalContextValue,
-  ModelDefinitions,
-  useGlobalContextIfAny,
-  useSameList,
-} from "@sincpro/client-framework/react";
+import type { Entity, OperationTransport } from "@sincpro/client-framework";
+import { joinedModules } from "@sincpro/client-framework/composition";
+import { processContext } from "@sincpro/client-framework/context";
+import { boundedContextOperations } from "@sincpro/client-framework/core";
+import type { DateStyle } from "@sincpro/client-framework/fields";
+import { reportError } from "@sincpro/client-framework/observability";
 import {
   type CachedOperations,
   cachedOperations,
   type CacheOptions,
-  type DateStyle,
-  type Entity,
-  joinedModules,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/queries";
+import { GlobalContext, type GlobalContextProps } from "@sincpro/client-framework/react";
+import {
+  AdditionsProvider,
+  type GlobalContextValue,
+  ModelDefinitions,
+  useGlobalContextIfAny,
+  useSameList,
+} from "@sincpro/client-framework/screens";
+import { type ChangeFeed, processChanges } from "@sincpro/client-framework/server";
 import type { Meta } from "@sincpro/criteria";
 import {
   Composer,
@@ -37,7 +32,7 @@ import {
   type ViewSpec,
   type WorkspaceStore,
 } from "@sincpro/web-composer";
-import { createRegistry, formatRef } from "@sincpro/web-composer/domain";
+import { formatRef } from "@sincpro/web-composer/domain";
 import { PublishedActionsProvider } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   installFrameworkCopy,
@@ -45,28 +40,17 @@ import {
   SPANISH_FRAMEWORK_COPY_TU,
 } from "@sincpro/web-framework/domains/common/entrypoints";
 import { useSearchRecords } from "@sincpro/web-framework/domains/relations/entrypoints";
-import {
-  actionsIn,
-  createViewActions,
-  useWindowPhone,
-  ViewActionsContext,
-} from "@sincpro/web-framework/domains/views/entrypoints/internal";
-import {
-  WorkspaceSearch,
-  WorkspaceViewsProvider,
-} from "@sincpro/web-framework/domains/workspace/components/entityView";
-import { printed } from "@sincpro/web-framework/domains/workspace/components/printed";
+import { useWindowPhone } from "@sincpro/web-framework/domains/views/entrypoints/internal";
 import { WorkspaceShortcuts } from "@sincpro/web-framework/domains/workspace/components/shortcuts";
 import { webUiSkin } from "@sincpro/web-framework/domains/workspace/components/skin";
 import {
-  type ApplicationModule,
-  type ModuleView,
-  workspaceViewsOf,
+  useWorkspaceViews,
+  WorkspaceViewsProvider,
+} from "@sincpro/web-framework/domains/workspace/components/workspaceViews";
+import type {
+  ApplicationModule,
+  ModuleView,
 } from "@sincpro/web-framework/domains/workspace/domain/applicationModules";
-import {
-  searchedIn,
-  type WorkspaceAnswers,
-} from "@sincpro/web-framework/domains/workspace/services/viewSearch";
 import {
   installCopy,
   SearchProvider,
@@ -188,7 +172,9 @@ export type UserWorkspaceProps = Omit<
  *
  * Context: forge's `main.tsx` + `console.tsx` installed three copy tables, a toast provider, a
  * context of its own and a composer by hand. This is that, once. It is a convenience, not the
- * only door: everything it mounts is exported, and an app with its own shell mounts them itself.
+ * only door: it is made of public pieces — `useWorkspaceViews`, `WorkspaceViewsProvider`,
+ * `WorkspaceShortcuts`, `webUiSkin`, composer's `Composer` —, and an app with its own shell writes
+ * the ones it wants.
  * What it does NOT own: the session (the app builds the operations with its headers) and what the
  * application bar says. The bar is the app's (`bar`), drawn above the workspace inside every
  * provider; a menu in it opens views through the workspace the app holds (`workspace`, from
@@ -283,23 +269,7 @@ export function UserWorkspace({
   const phone = useWindowPhone();
   const own = useWorkspace();
   const workspace = given ?? own;
-  // Each view as this workspace searches, acts on and prints it, one for as long as it is mounted:
-  // the composer keeps a view's screen by its spec, and another one would draw it from nothing.
-  const [{ answers, screens, ownView }] = useState(() => {
-    const answers: WorkspaceAnswers = { metas: null, operations: null };
-    const screens = createViewActions();
-    const made = new WeakMap<ViewSpec, ViewSpec>();
-    const ownView = (spec: ViewSpec): ViewSpec => {
-      const kept = made.get(spec) ?? printed(actionsIn(searchedIn(spec, answers), screens));
-      made.set(spec, kept);
-      return kept;
-    };
-    return { answers, screens, ownView };
-  });
-  const registry = useMemo(
-    () => createRegistry([...views, ...workspaceViewsOf(joined.views)].map(ownView)),
-    [views, joined, ownView],
-  );
+  const registry = useWorkspaceViews([...views, ...joined.views]);
   const known = useMemo(
     () => ({
       entities: [...new Set([...(entities ?? []), ...joined.entities])],
@@ -318,7 +288,6 @@ export function UserWorkspace({
     <AdditionsProvider additions={joined.additions}>
       <PublishedActionsProvider actions={joined.actions}>
         <FrameworkSearch>
-          <WorkspaceSearch answers={answers} />
           {shortcuts === false ? null : (
             <WorkspaceShortcuts workspace={workspace} groups={shortcuts} />
           )}
@@ -327,15 +296,13 @@ export function UserWorkspace({
               {bar}
               <div className="flex min-h-0 flex-1 flex-col">
                 <WorkspaceViewsProvider value={registry}>
-                  <ViewActionsContext.Provider value={screens}>
-                    <Composer
-                      workspace={workspace}
-                      registry={registry}
-                      skin={skin}
-                      onViewError={onViewError}
-                      empty={empty ?? undefined}
-                    />
-                  </ViewActionsContext.Provider>
+                  <Composer
+                    workspace={workspace}
+                    registry={registry}
+                    skin={skin}
+                    onViewError={onViewError}
+                    empty={empty ?? undefined}
+                  />
                 </WorkspaceViewsProvider>
               </div>
             </div>

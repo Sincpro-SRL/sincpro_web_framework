@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 
-import { archivedOfRef, scopeOfRef } from "@sincpro/client-framework";
-import { ListScopeProvider, useListScope } from "@sincpro/client-framework/react";
+import { firstQuestion } from "@sincpro/client-framework/collections";
 import {
-  defineList,
-  EntityPicker,
-  EntityTags,
-  firstQuestion,
+  archivedOfRef,
   listChooserRef,
+  scopeOfRef,
   trashOf,
-} from "@sincpro/web-framework";
+} from "@sincpro/client-framework/entities";
+import { ListScopeProvider, useListScope } from "@sincpro/client-framework/screens";
+import { defineList, EntityPicker, EntityTags } from "@sincpro/web-framework";
 import { targetOf } from "@sincpro/web-framework/domains/entities/domain/target";
 import { chooserScopeOf } from "@sincpro/web-framework/domains/relations/services/opening";
 import type { ComponentProps, Dispatch, SetStateAction } from "react";

@@ -1,8 +1,9 @@
 "use client";
 
-import type { Editing, LatestWriter } from "@sincpro/client-framework/react";
-import { useGlobalContext } from "@sincpro/client-framework/react";
-import { knownModelOf, sameLine, writtenLine } from "@sincpro/client-framework/records";
+import { knownModelOf } from "@sincpro/client-framework/fields";
+import { type Editing, useGlobalContext } from "@sincpro/client-framework/react";
+import { sameLine, writtenLine } from "@sincpro/client-framework/records";
+import type { LatestWriter } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { LineColumn } from "@sincpro/web-framework/domains/records/components/linesEditor/look";

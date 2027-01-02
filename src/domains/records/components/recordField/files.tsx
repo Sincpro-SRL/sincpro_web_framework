@@ -1,9 +1,12 @@
 "use client";
 
-import { changeNamesOf } from "@sincpro/client-framework";
-import type { Editing, RecordReading } from "@sincpro/client-framework/react";
-import { useGlobalContext } from "@sincpro/client-framework/react";
-import type { RecordDefinition } from "@sincpro/client-framework/records";
+import type { RecordDefinition } from "@sincpro/client-framework";
+import { changeNamesOf } from "@sincpro/client-framework/contracts";
+import {
+  type Editing,
+  type RecordReading,
+  useGlobalContext,
+} from "@sincpro/client-framework/react";
 import {
   attachmentOf,
   attachmentsOf,
@@ -32,7 +35,7 @@ export type SentApart = {
   stored: unknown;
   hold: Editing["hold"];
   notSent: Editing["notSent"];
-  refresh: RecordReading<unknown>["refresh"];
+  reload: RecordReading<unknown>["reload"];
   /** Another edit — another record, a discarded one —, or another field drawn in the same place,
    *  starts with nothing on its way. */
   sitting: string;
@@ -46,8 +49,8 @@ export type SentApart = {
 function useStoredApart({
   definition,
   recordId,
-  refresh,
-}: Pick<SentApart, "definition" | "recordId" | "refresh">): () => void {
+  reload,
+}: Pick<SentApart, "definition" | "recordId" | "reload">): () => void {
   const { changes } = useGlobalContext();
   return () => {
     const entities = changeNamesOf(definition);
@@ -57,7 +60,7 @@ function useStoredApart({
       entities,
       keys: recordId === "" ? {} : Object.fromEntries(keys),
     });
-    refresh();
+    reload();
   };
 }
 

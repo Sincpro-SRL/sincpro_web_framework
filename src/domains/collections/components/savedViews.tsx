@@ -1,14 +1,15 @@
 "use client";
 
 import { newEntityId } from "@sincpro/client-framework";
-import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
 import {
   type SavedView,
   type SavedViews,
   viewsFrom,
   withInitial,
   withView,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { useLatest } from "@sincpro/client-framework/screens";
 import { frameworkCopy, Refused } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   useCursorOnOpen,
@@ -18,13 +19,13 @@ import { Button, Checkbox, Dialog, Field, type MenuGroup, TextInput } from "@sin
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 /**
- * A person's views kept in this browser, under who they are: two people who share a computer
+ * A person's views stored in this browser, under who they are: two people who share a computer
  * never see each other's.
  *
  *     <GlobalContext savedViews={useMemo(() => browserSavedViews({ owner: person.id }), [person.id])}>
  *
  * They do not follow the person to another computer: that is a store of the application's own.
- * A browser that keeps nothing refuses the write, and the window that saves says so.
+ * A browser that stores nothing refuses the write, and the window that saves says so.
  */
 export function browserSavedViews({ owner }: { owner: string }): SavedViews {
   const place = (list: string) => `sincpro/saved-views/${owner}/${list}`;
@@ -60,7 +61,7 @@ export function useSavedViews({
   apply,
   untouched,
 }: {
-  /** The list's name in the store; `undefined`: this list keeps none. */
+  /** The list's name in the store; `undefined`: this list has none. */
   list: string | undefined;
   current: () => Omit<SavedView, "id" | "name">;
   apply: (view: SavedView) => void;
@@ -98,9 +99,9 @@ export function useSavedViews({
     };
   }, [store, list, asked, latest]);
   const write = useCallback(
-    async (change: (kept: readonly SavedView[]) => readonly SavedView[]) => {
+    async (change: (stored: readonly SavedView[]) => readonly SavedView[]) => {
       if (store === undefined || list === undefined) return;
-      // Over what is kept NOW, never what this screen read: the set is written whole, and
+      // Over what is stored NOW, never what this screen read: the set is written whole, and
       // another tab may have saved one since. Unread, it fails and nothing is written.
       const next = change(await store.read(list));
       await store.write(list, next);
@@ -138,8 +139,8 @@ export function useSavedViews({
           views={views}
           onClose={() => setOpened(null)}
           onSave={(name, initial) =>
-            write((kept) =>
-              withView(kept, {
+            write((stored) =>
+              withView(stored, {
                 ...current(),
                 id: newEntityId(),
                 name,
@@ -186,7 +187,7 @@ function SaveView({
             {copy.command.cancel}
           </Button>
           <Button size="sm" role="primary" onClick={save} busy={busy} disabled={named === ""}>
-            {named !== "" && replaces ? copy.list.replaceView : copy.list.keepView}
+            {named !== "" && replaces ? copy.list.replaceView : copy.list.storeView}
           </Button>
         </div>
       }
@@ -216,7 +217,7 @@ function ManageViews({
   onClose,
 }: {
   views: readonly SavedView[];
-  onWrite: (change: (kept: readonly SavedView[]) => readonly SavedView[]) => Promise<void>;
+  onWrite: (change: (stored: readonly SavedView[]) => readonly SavedView[]) => Promise<void>;
   onClose: () => void;
 }) {
   const copy = frameworkCopy().list;
@@ -233,7 +234,9 @@ function ManageViews({
                 disabled={busy}
                 label={copy.viewInitial}
                 onChange={(on) =>
-                  void run(() => onWrite((kept) => withInitial(kept, on ? view.id : null)))
+                  void run(() =>
+                    onWrite((stored) => withInitial(stored, on ? view.id : null)),
+                  )
                 }
               />
               <Button
@@ -241,7 +244,9 @@ function ManageViews({
                 role="ghost"
                 disabled={busy}
                 onClick={() =>
-                  void run(() => onWrite((kept) => kept.filter((one) => one.id !== view.id)))
+                  void run(() =>
+                    onWrite((stored) => stored.filter((one) => one.id !== view.id)),
+                  )
                 }
               >
                 {copy.removeView}

@@ -1,5 +1,5 @@
+import { explain } from "@sincpro/client-framework";
 import type { Collection, Groups } from "@sincpro/client-framework/react";
-import { explain } from "@sincpro/client-framework/records";
 import type { ReadingStatus } from "@sincpro/criteria";
 import type { FoldedPivotReading } from "@sincpro/web-framework/domains/collections/services/useFoldedPivot";
 

@@ -1,21 +1,17 @@
 "use client";
 
-import type {
-  AggregateReading,
-  ReadyRecord,
-  RecordReading,
-} from "@sincpro/client-framework/react";
+import type { RecordDefinition } from "@sincpro/client-framework";
+import { isDefinedBy } from "@sincpro/client-framework/contracts";
+import type { RecordReading } from "@sincpro/client-framework/react";
+import { formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
 import {
   aggregateIn,
+  type AggregateReading,
   AggregatesContext,
+  type ReadyRecord,
   useLatest,
   useSummaryOf,
-} from "@sincpro/client-framework/react";
-import {
-  formOf,
-  type RecordDefinition,
-  summaryFieldsOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { OfferedAction } from "@sincpro/web-framework/domains/actions/entrypoints";
 import { useActionScope } from "@sincpro/web-framework/domains/actions/entrypoints/internal";
@@ -121,7 +117,7 @@ export function useBlockRecord<T extends object>(
     const held =
       typeof id === "string"
         ? Object.values(aggregates.records).find(
-            (one) => one.definition.key === entity.key && one.id === id,
+            (one) => one.id === id && isDefinedBy(one.definition, entity),
           )
         : aggregateIn(aggregates.records, entity.record, name);
     if (held !== undefined) return { held: held as AggregateReading<T> };
@@ -169,7 +165,7 @@ export function buttonsOf(
       size="sm"
       role={one.danger ? "danger" : one.primary && look === "workflow" ? "primary" : "ghost"}
       icon={one.icon}
-      disabled={one.disabled || edit.dirty || edit.saving}
+      disabled={one.disabled || edit.dirty || edit.isSaving}
       onClick={one.start}
     >
       {one.label}

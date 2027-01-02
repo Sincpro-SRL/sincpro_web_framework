@@ -1,12 +1,12 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
-import { type ListSelection, useSelection } from "@sincpro/client-framework/react";
-import type {
-  FieldName,
-  RecordDefinition,
-  Selection,
-} from "@sincpro/client-framework/records";
+import type { RecordDefinition, Selection } from "@sincpro/client-framework";
+import type { FieldName } from "@sincpro/client-framework/fields";
+import {
+  type Collection,
+  type ListSelection,
+  useSelection,
+} from "@sincpro/client-framework/react";
 import type { AskField } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
   actionsOf,

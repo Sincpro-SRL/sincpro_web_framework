@@ -67,7 +67,7 @@ function FacturasYSuCruce() {
     <ListScreen
       entity={facturas}
       columns={["number", "state", "payment", "amount_total"]}
-      views={["table", "pivot"]}
+      faces={["table", "pivot"]}
       pivot={{ rows: "state", columns: "payment" }}
     />
   );

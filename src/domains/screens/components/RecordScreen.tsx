@@ -1,16 +1,10 @@
 "use client";
 
-import {
-  AggregatesContext,
-  ReadingsBoundary,
-  type ReadyRecord,
-  type RecordReading,
-} from "@sincpro/client-framework/react";
-import type {
-  FieldName,
-  OpenedEntity,
-  RecordCommands,
-} from "@sincpro/client-framework/records";
+import type { OpenedEntity } from "@sincpro/client-framework/entities";
+import type { FieldName } from "@sincpro/client-framework/fields";
+import { ReadingsBoundary, type RecordReading } from "@sincpro/client-framework/react";
+import type { RecordCommands } from "@sincpro/client-framework/records";
+import { AggregatesContext, type ReadyRecord } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import { usePhone, type ViewProps } from "@sincpro/web-composer";
 import type { ScreenActions } from "@sincpro/web-framework/domains/actions/entrypoints";
@@ -173,7 +167,7 @@ function RecordScreenRoot<T extends object, Commands = RecordCommands>(
   const [isBlockUnsaved, holdUnsaved] = useUnsavedBlocks();
   const [others, offerInDock] = useOffers();
   const { screen, refused } = useKeptScreen(
-    useRecordScreen(entity, view, { ...props, unsaved: isBlockUnsaved }),
+    useRecordScreen(entity, { ...props, ...view, unsaved: isBlockUnsaved }),
     isBlockUnsaved,
   );
   const { reading } = screen;

@@ -1,10 +1,10 @@
 "use client";
 
-import { type Conversation, useConversation } from "@sincpro/client-framework/react";
 import type {
   ConversationMessage,
   ConversationSource,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/conversations";
+import { type Conversation, useConversation } from "@sincpro/client-framework/react";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import {
   Activity,

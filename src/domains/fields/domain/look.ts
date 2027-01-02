@@ -1,5 +1,7 @@
-import type { SummaryFields } from "@sincpro/client-framework";
-import { type ChoiceOf, summaryFieldsOf, valueAt } from "@sincpro/client-framework/records";
+import type { FaceName } from "@sincpro/client-framework/collections";
+import type { SummaryFields } from "@sincpro/client-framework/contracts";
+import { type ChoiceOf, valueAt } from "@sincpro/client-framework/fields";
+import { summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { DockMoment, PickerItem, RecordCard, RowOf, Tone } from "@sincpro/web-ui";
 import type { ComponentProps } from "react";
@@ -109,6 +111,9 @@ export type RecordLook<T> = {
   /** The fields a table of them shows when the screen names none — on its own list and
    *  inside another record (a one2many) alike. Without it, every field but the stamps. */
   columns?: readonly (keyof T & string)[];
+  /** The faces a list of them offers, the first one shown, when neither the screen (`faces`) nor its
+   *  tree names any: `["board", "table"]`. */
+  faces?: readonly FaceName[];
   /**
    * How the parts one holds look — the rows of a relation with no collection of its own (an
    * issue's runs, a tenant's members), by the relation's name, typed by the part:

@@ -82,10 +82,10 @@ function CobrarCuota({ cuota }: { cuota: Cuota }) {
   return (
     <ResumenDeCuota
       concepto={cuota.concepto}
-      pendiente={cobrar.response ? "0.00" : cuota.pendiente}
-      cobrando={cobrar.busy}
+      pendiente={cobrar.answer ? "0.00" : cuota.pendiente}
+      cobrando={cobrar.isRunning}
       error={cobrar.error ? explain(cobrar.error).sentence : undefined}
-      alCobrar={() => void cobrar.execute({ id: cuota.id })}
+      alCobrar={() => void cobrar.run({ id: cuota.id })}
     />
   );
 }

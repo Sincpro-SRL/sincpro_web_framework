@@ -4,7 +4,7 @@ import type {
   createTransport,
   TransportRequest,
 } from "@sentry/core";
-import { type ErrorReporter, outcomeOf } from "@sincpro/client-framework";
+import { type ErrorReporter, outcomeOf } from "@sincpro/client-framework/observability";
 import {
   clientOptionsOf,
   digestOf,

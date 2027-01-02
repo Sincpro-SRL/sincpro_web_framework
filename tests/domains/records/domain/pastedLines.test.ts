@@ -3,16 +3,13 @@ import assert from "node:assert/strict";
 import {
   defineMeta,
   field,
-  installTimeZone,
   memoryTransport,
   Money,
+  numberTextOf,
   restOperations,
 } from "@sincpro/client-framework";
-import {
-  installCurrency,
-  installRegion,
-  numberTextOf,
-} from "@sincpro/client-framework/records";
+import { installCurrency, installRegion } from "@sincpro/client-framework/fields";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   installFrameworkCopy,

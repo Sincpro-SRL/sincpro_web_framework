@@ -167,7 +167,7 @@ sequenceDiagram
   participant server as sincpro_framework
 
   person->>screen: presses «Close»
-  screen->>service: run(input) — busy
+  screen->>service: run(input) — isRunning
   service->>service: interceptor opens project/CloseAndNotify
   service->>feature: this.feature.Issues.close(…)
   feature->>feature: child span project/Issues.close
@@ -184,10 +184,10 @@ idempotency key per gesture, the same until it answers or the input changes:
 
 ```tsx
 function CloseButton({ issueId }: { issueId: string }) {
-  const close = useServiceCommand(projectClient.issue.close); // execute · busy · response · error
+  const close = useServiceCommand(projectClient.issue.close); // run · isRunning · answer · error
   return (
     <>
-      <Button disabled={close.busy} onClick={() => close.execute({ issue_id: issueId })}>
+      <Button disabled={close.isRunning} onClick={() => close.run({ issue_id: issueId })}>
         Close
       </Button>
       {close.error ? <Refused error={close.error} /> : null}
@@ -201,7 +201,7 @@ context and its Command:
 
 ```tsx
 const close = useServiceCommand(projectBoundedContext, CommandCloseAndNotify);
-await close.execute(new CommandCloseAndNotify(issueId));
+await close.run(new CommandCloseAndNotify(issueId));
 ```
 
 Pressed again after a failure, it is the same gesture: closing asks with the key it had, and only

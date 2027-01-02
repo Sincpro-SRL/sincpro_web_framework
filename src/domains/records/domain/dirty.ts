@@ -1,5 +1,5 @@
+import { placeLabelsOf } from "@sincpro/client-framework/fields";
 import type { RecordReading } from "@sincpro/client-framework/react";
-import { placeLabelsOf } from "@sincpro/client-framework/records";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { handInTyped } from "@sincpro/web-framework/domains/records/domain/handIn";
 import type { DirtyState } from "@sincpro/web-ui";
@@ -24,7 +24,7 @@ export function dirtyOf<T extends object>(record: RecordReading<T>): DirtyState 
       void edit.save();
     },
     onDiscard: edit.discard,
-    saving: edit.saving,
+    saving: edit.isSaving,
     ...(changes === 0 ? {} : { changes }),
     ...(missing.length === 0 ? {} : { blocked: frameworkCopy().record.missing(missing) }),
   };

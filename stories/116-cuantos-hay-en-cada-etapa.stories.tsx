@@ -1,4 +1,5 @@
-import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { Transport } from "@sincpro/client-framework/server";
 import type { Criteria } from "@sincpro/criteria";
 import {
   Action,
@@ -49,7 +50,7 @@ function Etapa({ row }: { row: Importacion }) {
 /** The list: how many wait in each stage over the rows, and the same set as a board. */
 function Importaciones() {
   return (
-    <ListScreen entity={importaciones} views={["table", "rows", "board"]}>
+    <ListScreen entity={importaciones} faces={["table", "rows", "board"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages />
       </ListScreen.Metrics>

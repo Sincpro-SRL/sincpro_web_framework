@@ -149,7 +149,7 @@ entity + JSX, it meets its purpose. What does not disappear is what is missing.
 
 - **Conversations**: sincpro_framework's conversation (`EntityConversation`) publishes
   `timeline`, `post_message`, `edit_message`, `change_message` and `react_to_message` on the
-  entity; `useEntityConversation(entity, { viewer, notes })` is its `ConversationSource`. An
+  entity; `useConversationSource(entity, { viewer, notes })` is its `ConversationSource`. An
   application with routes of its own still hands its own source, and the framework draws and
   keeps either (`RecordScreen conversation`, `useConversation`).
 - **What changed on the server**: the provider's `notices` (`noticeHub` over `GET /changes`,

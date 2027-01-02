@@ -165,9 +165,9 @@ export const Formulario1YaHecho: Story = {
   ...conCobranza(FormularioYaHecho, seCorrigeYSeGuarda),
 };
 
-/** A control of one's own: it is handed the value, how to change it and its state. */
-function DeADiez({ value, set, label }: FieldControl) {
-  const ahora = Number(value ?? 0);
+/** A control of one's own, for a number: it is handed the value, how to change it and its state. */
+function DeADiez({ value, set, label }: FieldControl<number>) {
+  const ahora = value ?? 0;
   return (
     <div role="group" aria-label={label} className="flex items-center gap-3">
       <IconButton
@@ -237,7 +237,7 @@ function FormularioTodoTuyo({ cuota }: Cobranza) {
         <button
           type="button"
           className="rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-40"
-          disabled={commands.cobrar.busy || edit.values.pendiente === 0}
+          disabled={commands.cobrar.isRunning || edit.values.pendiente === 0}
           onClick={() => void commands.cobrar.run({ monto: 50 })}
         >
           Cobrar Bs 50
@@ -245,7 +245,7 @@ function FormularioTodoTuyo({ cuota }: Cobranza) {
         <button
           type="button"
           className="rounded-full border border-data-soft px-4 py-2 disabled:opacity-40"
-          disabled={!edit.dirty || edit.missing.length > 0 || edit.saving}
+          disabled={!edit.dirty || edit.missing.length > 0 || edit.isSaving}
           onClick={() => void edit.save()}
         >
           Guardar
@@ -412,7 +412,7 @@ function ListaTodaTuya({ cuotas }: Cobranza) {
         ))}
       </ul>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={!lista.page.hasPrev} onClick={lista.prev}>
+        <button type="button" disabled={!lista.page.hasPrevious} onClick={lista.previous}>
           ← Antes
         </button>
         <span role="status" className="text-meta text-muted">
@@ -424,7 +424,7 @@ function ListaTodaTuya({ cuotas }: Cobranza) {
         <button
           type="button"
           className="ml-auto flex items-center gap-2 rounded-full bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-40"
-          disabled={elegidas.size === 0 || avisar.busy}
+          disabled={elegidas.size === 0 || avisar.isRunning}
           onClick={() => void avisar.run(elegidas.selection, { texto: "Vence mañana" })}
         >
           <BellRing size={16} aria-hidden /> Avisar a {elegidas.size}

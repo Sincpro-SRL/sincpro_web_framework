@@ -1,10 +1,5 @@
-import {
-  defineMeta,
-  field,
-  type MemoryTable,
-  memoryTransport,
-  type Transport,
-} from "@sincpro/client-framework";
+import { defineMeta, field, memoryTransport } from "@sincpro/client-framework";
+import type { MemoryTable, Transport } from "@sincpro/client-framework/server";
 import type { AnyRecord, FieldMeta } from "@sincpro/criteria";
 import { presented } from "@sincpro/web-framework";
 

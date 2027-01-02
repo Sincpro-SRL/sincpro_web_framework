@@ -1,6 +1,7 @@
 "use client";
 
-import type { CollectionCommands, RecordCommands } from "@sincpro/client-framework/records";
+import type { CollectionCommands } from "@sincpro/client-framework/collections";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import {
   EntityList,
   type EntityListProps,

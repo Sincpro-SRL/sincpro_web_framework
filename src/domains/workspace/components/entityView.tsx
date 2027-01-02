@@ -1,26 +1,27 @@
 "use client";
 
-import {
-  isEntityId,
-  type OperationTransport,
-  processContext,
-  screensOperations,
+import type {
+  Entity,
+  ListDefinition,
+  OperationTransport,
+  ResourceRef,
+  Selection,
 } from "@sincpro/client-framework";
-import { ListScopeProvider, useGlobalContext } from "@sincpro/client-framework/react";
+import { processContext } from "@sincpro/client-framework/context";
 import {
   archivedOfRef,
   CHOOSE_MANY,
-  type Entity,
   isListed,
-  knownModelOf,
-  type ListDefinition,
   NEW_PARAM,
   type OpenedEntity,
-  type ResourceRef,
   scopeNameOf,
   scopeOfRef,
-  type Selection,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/entities";
+import { knownModelOf } from "@sincpro/client-framework/fields";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { ListScopeProvider } from "@sincpro/client-framework/screens";
+import { screensOperations } from "@sincpro/client-framework/server";
+import { isEntityId } from "@sincpro/client-framework/values";
 import {
   type AnyRecord,
   type Archived,
@@ -54,19 +55,10 @@ import {
 } from "@sincpro/web-framework/domains/relations/entrypoints";
 import { EntityRecord } from "@sincpro/web-framework/domains/screens/entrypoints";
 import { openIn, RecordInView } from "@sincpro/web-framework/domains/views/entrypoints";
-import {
-  searchedByWorkspace,
-  type WorkspaceAnswers,
-} from "@sincpro/web-framework/domains/workspace/services/viewSearch";
+import { useViewsAround } from "@sincpro/web-framework/domains/workspace/components/workspaceViews";
+import { searchedByWorkspace } from "@sincpro/web-framework/domains/workspace/services/viewSearch";
 import { ShortcutScope, useToastIfAny } from "@sincpro/web-ui";
-import {
-  type ComponentType,
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-} from "react";
+import { type ComponentType, type ReactNode, useMemo } from "react";
 
 /**
  * How an entity is seen in the workspace: its name, its screens, how it is searched, and what
@@ -106,26 +98,6 @@ export type EntityViewOptions = {
   }>;
 };
 
-const Views = createContext<Registry | null>(null);
-
-/**
- * The views the mounted workspace holds — given by `UserWorkspace`; an application that mounts the
- * composer itself gives its own registry here.
- *
- * Context: «Buscar más…» over a named list chooses in the list's own view (`listView`) when the
- * workspace has one, and in the entity's list when it does not — a reference to a kind nobody
- * registered opens nothing. Only the registry knows which; the views read it, nothing writes it.
- */
-export function WorkspaceViewsProvider({
-  value,
-  children,
-}: {
-  value: Registry;
-  children: ReactNode;
-}) {
-  return <Views.Provider value={value}>{children}</Views.Provider>;
-}
-
 /**
  * Where «Buscar más…» chooses: in the view of what is chosen from — a named list's own (`listView`),
  * when the workspace registered it —, else in the list of what it is a cut of: both on what was typed
@@ -154,7 +126,7 @@ function chooserRefIn(
 function InWorkspace({ api, children }: { api: WorkspaceApi; children: ReactNode }) {
   usePhone(api); // the places follow the mode: on a phone, no side panel and no window
   const targets = targetsFor(api);
-  const views = useContext(Views);
+  const views = useViewsAround();
   const { focused } = useWorkspaceContext(api);
   const opening = useMemo<RecordOpening>(() => {
     // Never a modal over a modal: from inside one, what answers docks beside it.
@@ -280,16 +252,6 @@ function recordOf<T extends object>(
   };
 }
 
-/** Inside the `GlobalContext`: hands `answers` its models and who answers it, for the searches of
- *  the views of this workspace. */
-export function WorkspaceSearch({ answers }: { answers: WorkspaceAnswers }) {
-  const { metas, operations } = useGlobalContext();
-  useEffect(() => {
-    Object.assign(answers, { metas, operations });
-  }, [answers, metas, operations]);
-  return null;
-}
-
 /** The language the screens speak now — the provider puts it in the process's context. */
 function localeNow(): string | undefined {
   const lang = processContext.get("lang");
@@ -409,7 +371,9 @@ export function entityView<T extends object>(
     const operations = own ?? workspace.operations ?? undefined;
     // A hit reads as a choice anywhere a record is picked by name: its name and what tells it
     // apart, never its key (`findChoices`).
-    const choices = await findChoices(collection, meta, query, localeNow(), {
+    const choices = await findChoices(collection, query, {
+      meta,
+      locale: localeNow(),
       operations,
       params,
     });
@@ -440,7 +404,7 @@ export type ListViewOptions = {
  *     views: [entityView(facturas, …), listView(porCobrar), listView(borradores)]
  *
  * It is also where a picker over the list chooses: `<EntityPicker entity={porCobrar}>`'s
- * «Buscar más…» opens THIS view — its columns, filters, facets and views, or the screen given
+ * «Buscar más…» opens THIS view — its columns, filters, facets and faces, or the screen given
  * as `list` —, searched on what was typed and under the picker's cut. Registered with
  * `goto: false`, it chooses without being offered in ⌘K.
  */

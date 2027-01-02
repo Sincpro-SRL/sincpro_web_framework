@@ -1,11 +1,6 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
-import {
-  type ApplicationRoutes,
-  type EntityPages,
-  GlobalContext,
-  ListScreen,
-  RecordScreen,
-} from "@sincpro/web-framework";
+import type { ApplicationRoutes, EntityPages } from "@sincpro/client-framework/composition";
+import { GlobalContext, ListScreen, RecordScreen } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileText } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";

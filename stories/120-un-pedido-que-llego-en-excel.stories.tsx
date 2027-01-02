@@ -1,4 +1,4 @@
-import type { Method } from "@sincpro/client-framework";
+import type { Method } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 import { dirtyOf, RecordField, useRecord } from "@sincpro/web-framework";
 import { Record, Skeleton, ToastProvider } from "@sincpro/web-ui";

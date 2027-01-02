@@ -1,8 +1,9 @@
 "use client";
 
-import { useCounts } from "@sincpro/client-framework/react";
-import type { ListedEntity } from "@sincpro/client-framework/records";
-import type { Filter } from "@sincpro/criteria";
+import type { CollectionDefinition } from "@sincpro/client-framework/collections";
+import type { ListedEntity } from "@sincpro/client-framework/entities";
+import { type CountAsked, useCounts } from "@sincpro/client-framework/react";
+import { type AnyRecord, type Filter, readFilter } from "@sincpro/criteria";
 import type { ResourceRef, WorkspaceApi } from "@sincpro/web-composer";
 import type { SmartLink } from "@sincpro/web-ui";
 
@@ -37,16 +38,19 @@ export function useSmartLinks(
   shows: (ref: ResourceRef) => boolean,
 ): SmartLink[] {
   const related = links.filter(isRelated);
-  const counts = useCounts(
-    related.map((one) => ({ collection: one.list.collection, where: one.where })),
-  );
+  // The button says a number, and not «at least»: how many there are is asked for whole.
+  const asked: CountAsked[] = related.map(({ list, where }) => ({
+    collection: list.collection as CollectionDefinition<AnyRecord>,
+    criteria: { selection: readFilter(where), count: "exact" },
+  }));
+  const counts = useCounts(asked);
   return links.map((one) => {
     if (!isRelated(one)) return one;
     const list = one.list.listRef(one.where, one.title);
     return {
       icon: one.icon,
       label: one.label,
-      count: counts[related.indexOf(one)] ?? undefined,
+      count: counts[related.indexOf(one)]?.value,
       onClick: shows(list) ? () => open(list) : undefined,
     };
   });

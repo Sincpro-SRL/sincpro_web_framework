@@ -1,4 +1,4 @@
-import type * as client from "@sincpro/client-framework/records";
+import type * as client from "@sincpro/client-framework/composition";
 import type { ViewSpec } from "@sincpro/web-composer";
 import type { RecordView } from "@sincpro/web-framework/domains/views/entrypoints";
 

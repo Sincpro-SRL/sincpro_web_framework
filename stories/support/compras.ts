@@ -1,13 +1,13 @@
 import {
   defineMeta,
-  type Draft,
   field,
   memoryTransport,
-  type Method,
   type OperationTransport,
   restOperations,
   TransportError,
 } from "@sincpro/client-framework";
+import type { Draft } from "@sincpro/client-framework/contracts";
+import type { Method } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 
 import { compuerta } from "./compuerta";

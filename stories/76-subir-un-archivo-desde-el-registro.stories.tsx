@@ -1,6 +1,8 @@
-import { defineMeta, field, TransportError, type Uploaded } from "@sincpro/client-framework";
+import { defineMeta, field, TransportError } from "@sincpro/client-framework";
+import type { Uploads } from "@sincpro/client-framework/files";
+import type { Uploaded } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
-import { RecordField, type Uploads, useRecord } from "@sincpro/web-framework";
+import { RecordField, useRecord } from "@sincpro/web-framework";
 import { Button, Callout } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
@@ -158,7 +160,7 @@ function OrganoConGuardar() {
     <div className="flex max-w-xl flex-col gap-3 p-6">
       {edit.conflict ? (
         <Callout tone="warn" title="Alguien lo guardó antes">
-          <Button size="sm" onClick={organo.reload}>
+          <Button size="sm" onClick={edit.takeTheirs}>
             Leer lo que guardó
           </Button>
         </Callout>
@@ -168,7 +170,7 @@ function OrganoConGuardar() {
       <div>
         <Button
           role="primary"
-          busy={edit.saving}
+          busy={edit.isSaving}
           disabled={!edit.dirty}
           onClick={() => void edit.save()}
         >

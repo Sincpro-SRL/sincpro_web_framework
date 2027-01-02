@@ -1,11 +1,6 @@
-import type { SummaryFields } from "@sincpro/client-framework";
-import type {
-  ChoiceOf,
-  FieldName,
-  FieldValue,
-  StagesAsked,
-} from "@sincpro/client-framework/records";
-import { summaryFieldsOf } from "@sincpro/client-framework/records";
+import type { SummaryFields } from "@sincpro/client-framework/contracts";
+import type { ChoiceOf, FieldName, FieldValue } from "@sincpro/client-framework/fields";
+import { type StagesAsked, summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import {

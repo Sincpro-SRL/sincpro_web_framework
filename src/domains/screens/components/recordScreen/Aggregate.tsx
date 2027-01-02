@@ -1,12 +1,12 @@
 "use client";
 
+import { isDefinedBy } from "@sincpro/client-framework/contracts";
 import {
-  AggregatesContext,
   type RecordReading,
   useJoinedAggregate,
-  useLatest,
   useRecord,
 } from "@sincpro/client-framework/react";
+import { AggregatesContext, useLatest } from "@sincpro/client-framework/screens";
 import { nameOf } from "@sincpro/criteria";
 import { PublishedActions } from "@sincpro/web-framework/domains/actions/entrypoints";
 import {
@@ -117,7 +117,7 @@ export function Aggregate<T extends object>(props: RecordAggregateProps<T>): Rea
     ) : (
       <AggregateBlock {...props} reading={which.held} isBeingTyped={which.held.edit.dirty} />
     );
-  if (!isAmongSeveral && entity.key === reading?.definition.key)
+  if (!isAmongSeveral && reading !== null && isDefinedBy(reading.definition, entity))
     return <OwnAggregate {...props} />;
   // Another one opened starts its block over — once what is typed in this one is saved or
   // discarded: a refresh that points elsewhere never drops it.
@@ -232,14 +232,14 @@ function OtherAggregate<T extends object>({ id, onTyped, ...props }: ReadAggrega
       editControls={
         editing ? (
           <>
-            <Button size="sm" role="secondary" onClick={discard} disabled={edit.saving}>
+            <Button size="sm" role="secondary" onClick={discard} disabled={edit.isSaving}>
               {copy.discardAggregate}
             </Button>
             <Button
               size="sm"
               role="primary"
               onClick={save}
-              busy={edit.saving}
+              busy={edit.isSaving}
               disabled={!edit.dirty || edit.missing.length > 0}
             >
               {copy.saveAggregate}

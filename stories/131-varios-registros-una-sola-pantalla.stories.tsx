@@ -1,9 +1,9 @@
 import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
+import type { AggregatesOptions } from "@sincpro/client-framework/screens";
 import { useView } from "@sincpro/web-composer";
 import {
   Action,
   type Aggregates,
-  type AggregatesOptions,
   AggregatesProvider,
   AggregatesScreen,
   dirtyOfAggregates,

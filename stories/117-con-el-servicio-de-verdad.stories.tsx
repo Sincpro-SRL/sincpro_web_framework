@@ -1,4 +1,5 @@
 import { restOperations, restTransport } from "@sincpro/client-framework";
+import type { Uploads } from "@sincpro/client-framework/files";
 import {
   Action,
   ChoiceTag,
@@ -7,7 +8,6 @@ import {
   NextStageTag,
   presented,
   RecordScreen,
-  type Uploads,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import { Callout } from "@sincpro/web-ui";
@@ -50,7 +50,7 @@ const importaciones = presented(shipmentEntity, {
 
 function Importaciones() {
   return (
-    <ListScreen entity={importaciones} views={["table"]}>
+    <ListScreen entity={importaciones} faces={["table"]}>
       <ListScreen.Metrics>
         <ListScreen.Stages measures={["value"]} />
       </ListScreen.Metrics>

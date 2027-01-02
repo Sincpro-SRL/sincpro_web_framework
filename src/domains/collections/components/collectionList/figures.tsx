@@ -1,7 +1,8 @@
 "use client";
 
+import { detailOf, type Measures } from "@sincpro/client-framework/collections";
+import { fieldLabelOf } from "@sincpro/client-framework/fields";
 import { type Collection, useCollection, useStages } from "@sincpro/client-framework/react";
-import { detailOf, fieldLabelOf, type Measures } from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Criteria,
@@ -117,7 +118,7 @@ export function Stages<T extends object = AnyRecord>(given: ListStagesProps<T>) 
   const { collection, look } = useListState("CollectionList.Stages");
   const { definition, meta, pin } = collection;
   const way = wayOf("CollectionList.Stages", { ...definition, look }, meta, asked);
-  const { stages, figures, loading } = useStages(collection, way?.field ?? "", {
+  const { stages, figures, status } = useStages(collection, way?.field ?? "", {
     ...way?.path,
     measures,
   });
@@ -134,7 +135,7 @@ export function Stages<T extends object = AnyRecord>(given: ListStagesProps<T>) 
             label={label}
             value={count}
             detail={detailOf(figures, worked)}
-            loading={loading}
+            loading={status === "loading"}
             tone={way.toneOf(id)}
             active={active}
             onClick={pin === undefined ? undefined : () => pin(active ? undefined : where)}

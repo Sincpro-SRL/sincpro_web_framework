@@ -1,12 +1,8 @@
 import assert from "node:assert/strict";
 
-import {
-  chosen,
-  memoryTransport,
-  metaStore,
-  restOperations,
-} from "@sincpro/client-framework";
-import { nameBook } from "@sincpro/client-framework/records";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { chosen, nameBook } from "@sincpro/client-framework/collections";
+import { metaStore } from "@sincpro/client-framework/contracts";
 import type { Criteria } from "@sincpro/criteria";
 import { modelLoader, modelOf, recordsBrowser, recordsSearch } from "@sincpro/web-framework";
 import { test } from "vitest";

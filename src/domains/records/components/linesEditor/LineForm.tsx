@@ -1,17 +1,9 @@
 "use client";
 
-import {
-  type Editing,
-  type FieldsHolder,
-  readField,
-  useLatestWriter,
-} from "@sincpro/client-framework/react";
-import {
-  fieldKindOf,
-  fieldPathOf,
-  sameLine,
-  writtenLine,
-} from "@sincpro/client-framework/records";
+import { fieldKindOf, fieldPathOf } from "@sincpro/client-framework/fields";
+import { type Editing, readField } from "@sincpro/client-framework/react";
+import { sameLine, writtenLine } from "@sincpro/client-framework/records";
+import { type FieldsHolder, useLatestWriter } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import type { LinesModel } from "@sincpro/web-framework/domains/records/components/linesEditor/model";
 import { cellRefusalOf } from "@sincpro/web-framework/domains/records/components/linesEditor/said";
@@ -51,7 +43,7 @@ export function LineForm({ model, edit, draft, set }: LineFormProps) {
       [line, definition],
     ),
     // A line travels whole, and its cell names at once what was chosen here.
-    keepsChosen: true,
+    storesChosen: true,
     owner: definition?.aggregate ?? name,
     ownerId: id === null || id === undefined || id === "" ? null : String(id),
   };

@@ -1,11 +1,9 @@
 "use client";
 
-import { type PageOnScreen, usePageOnScreen } from "@sincpro/client-framework/react";
-import {
-  type ApplicationRouter,
-  type ResourceRef,
-  scopeNameOf,
-} from "@sincpro/client-framework/records";
+import type { ResourceRef } from "@sincpro/client-framework";
+import type { ApplicationRouter } from "@sincpro/client-framework/composition";
+import { scopeNameOf } from "@sincpro/client-framework/entities";
+import { type PageOnScreen, usePageOnScreen } from "@sincpro/client-framework/screens";
 import type { Crumb, ViewProps, WorkspaceApi } from "@sincpro/web-composer";
 import { Surface } from "@sincpro/web-composer/domain";
 import { pageCopy } from "@sincpro/web-framework/domains/common/entrypoints/internal";

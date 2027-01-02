@@ -3,7 +3,7 @@ import {
   identityOf,
   type Span,
   type Tracer,
-} from "@sincpro/client-framework";
+} from "@sincpro/client-framework/observability";
 
 /** Who sends a browser's traces, to which endpoint, and how many of them. */
 export type BrowserTracerOptions = {

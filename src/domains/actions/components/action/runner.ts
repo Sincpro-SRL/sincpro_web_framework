@@ -1,26 +1,19 @@
 "use client";
 
-import { type RetryKeys, retryKeys } from "@sincpro/client-framework";
+import { defineRecord, type RecordDefinition } from "@sincpro/client-framework";
+import { rehearseOnChosen, runOnChosen } from "@sincpro/client-framework/collections";
+import type { Rehearsal } from "@sincpro/client-framework/contracts";
+import { keyFieldOf, recordKeyOf } from "@sincpro/client-framework/fields";
+import { asGesture } from "@sincpro/client-framework/queries";
+import type { Collection, ListSelection } from "@sincpro/client-framework/react";
 import {
-  BATCH_LIMIT,
-  type Collection,
-  type ListSelection,
-  useGlobalContextIfAny,
-} from "@sincpro/client-framework/react";
-import {
-  asGesture,
   type CommandOfRecord,
-  defineRecord,
-  keyFieldOf,
   type RecordCall,
-  type RecordDefinition,
-  recordKeyOf,
-  type Rehearsal,
-  rehearseOnChosen,
   rehearseOnRecord,
-  runOnChosen,
   runOnRecord,
 } from "@sincpro/client-framework/records";
+import { BATCH_LIMIT, useGlobalContextIfAny } from "@sincpro/client-framework/screens";
+import { type RetryKeys, retryKeys } from "@sincpro/client-framework/server";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { CommandBody } from "@sincpro/web-framework/domains/actions/components/action/props";
 import type { RegisteredAction } from "@sincpro/web-framework/domains/actions/components/action/registry";
@@ -46,9 +39,9 @@ export type ActionRunnerOptions<Subject> = {
 };
 
 /** How an action goes on one subject. */
-export type ActionRun = { busy: boolean; error: unknown; rehearsal: Rehearsal | null };
+export type ActionRun = { isRunning: boolean; error: unknown; rehearsal: Rehearsal | null };
 
-const IDLE: ActionRun = { busy: false, error: null, rehearsal: null };
+const IDLE: ActionRun = { isRunning: false, error: null, rehearsal: null };
 
 /** How a run ended; what failed is in its `ActionRun`, never thrown. */
 export type ActionOutcome = { ok: true; answer: unknown } | { ok: false };
@@ -165,19 +158,19 @@ export function useActionRunner<Subject>(
     dry: boolean,
   ): Promise<ActionOutcome> => {
     const gesture = gestureOf(action.id, subject);
-    change(gesture, { busy: true, error: null, ...(dry ? { rehearsal: null } : {}) });
+    change(gesture, { isRunning: true, error: null, ...(dry ? { rehearsal: null } : {}) });
     try {
       const answer = await performed(action, subject, asked, dry);
       change(
         gesture,
         dry
-          ? { busy: false, rehearsal: (answer as Rehearsal | undefined) ?? null }
-          : { busy: false },
+          ? { isRunning: false, rehearsal: (answer as Rehearsal | undefined) ?? null }
+          : { isRunning: false },
       );
       if (!dry) afterRun?.();
       return { ok: true, answer };
     } catch (failure) {
-      change(gesture, { busy: false, error: failure });
+      change(gesture, { isRunning: false, error: failure });
       return { ok: false };
     }
   };

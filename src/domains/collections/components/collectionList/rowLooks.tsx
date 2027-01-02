@@ -1,13 +1,13 @@
-import type { Collection } from "@sincpro/client-framework/react";
+import { textOf } from "@sincpro/client-framework";
 import {
   keyFieldOf,
   nameFieldOf,
   recordKeyOf,
   recordNameOf,
-  summaryFieldsOf,
-  textOf,
   valueAt,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import type { Collection } from "@sincpro/client-framework/react";
+import { summaryFieldsOf } from "@sincpro/client-framework/records";
 import type { RecordLook, TileLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import { over, tonesOf } from "@sincpro/web-framework/domains/fields/entrypoints/internal";
 import { type CardWays, type DataColumn, RecordCard, type RowOf, Tag } from "@sincpro/web-ui";

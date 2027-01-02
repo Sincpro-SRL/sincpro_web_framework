@@ -1,14 +1,9 @@
 "use client";
 
-import { failureOf } from "@sincpro/client-framework";
-import type { Lookup } from "@sincpro/client-framework/react";
-import { useGlobalContext, useLatest } from "@sincpro/client-framework/react";
-import {
-  canCreate,
-  newChoiceOf,
-  type RecordDefinition,
-  storeNew,
-} from "@sincpro/client-framework/records";
+import { failureOf, type RecordDefinition } from "@sincpro/client-framework";
+import { type Lookup, useGlobalContext } from "@sincpro/client-framework/react";
+import { canCreate, newChoiceOf, storeNew } from "@sincpro/client-framework/records";
+import { useLatest } from "@sincpro/client-framework/screens";
 import type { Archived, Expression, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import type { RelationTarget } from "@sincpro/web-framework/domains/relations/domain/target";

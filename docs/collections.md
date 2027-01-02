@@ -53,8 +53,14 @@ total.
   `.Board`, `.Pager`, `.Queue`, `.Compare`…) leave one region yours; `useCollection` gives the state to draw your
   own. `readFirstPage` reads a page with no React at all.
 - **A block of yours goes where you write it.** Before the first face it is over the rows, and after it under them;
-  it reads the list it is in with `useScreenCollection`. How the set is looked at — its order, its columns, its
-  faces — is offered at the end of the bar whatever is written in it.
+  it reads the list it is in with `useScreenCollection(dues)`: those ones — alone, cut or in an entity's list —,
+  or an error that says which are around. Rows in hand that nobody defined are asked by their type,
+  `useScreenCollection<Due>()`. How the set is looked at — its order, its columns, its faces — is offered at the
+  end of the bar whatever is written in it.
+- **The ways of looking at it are one list, in order.** `faces={["table", "board", byMonth]}`: a built-in one by its
+  name, or one of yours whole — its word, its icon and what it draws of the same set —, and the first is the one
+  shown. Nobody saying which, a screen offers the ones the columns make and the ones it configured (`calendar`,
+  `pivot`…), and a list inside a record its table.
 - **It says what happened, and opens nothing.** A press is `onOpen`, «New» is `onCreate`, a choice is `onChoose`:
   where a record opens is the screen's, or the entity's.
 - **What is done with ONE row is the record's.** `record={due}` gives the list who stores one and its commands:
@@ -100,12 +106,8 @@ import {
 } from "@sincpro/client-framework";
 import type { Criteria } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
-import {
-  type Collection,
-  CollectionList,
-  readFirstPage,
-  useCollection,
-} from "@sincpro/web-framework";
+import { readFirstPage } from "@sincpro/client-framework/collections";
+import { type Collection, CollectionList, useCollection } from "@sincpro/web-framework";
 import { renderToString } from "react-dom/server";
 
 const lineMeta = defineMeta({
@@ -197,7 +199,7 @@ const sales = defineCollection({ meta: saleMeta, source: fromWorker<Sale>(worker
 
 <CollectionList
   collection={useCollection(sales)}
-  views={["table", "pivot"]}
+  faces={["table", "pivot"]}
   pivot={{ rows: "region", columns: [["sold_on", "month"]], measures: ["amount"] }}
 />;
 ```
@@ -215,7 +217,7 @@ it as a face, and a board as a chart:
 ```tsx
 <CollectionList
   collection={sales}
-  views={["pivot", "table"]}
+  faces={["pivot", "table"]}
   pivot={{
     rows: ["region", "product"],
     columns: [["sold_on", "quarter"]],
@@ -261,7 +263,7 @@ function Counted({ criteria, name }: PressedGroup<Sale>) {
 }
 
 const [pressed, setPressed] = useState<PressedGroup<Sale> | null>(null);
-<CollectionList collection={collection} views={["pivot"]} pivot={crossed} onOpenGroup={setPressed} />
+<CollectionList collection={collection} faces={["pivot"]} pivot={crossed} onOpenGroup={setPressed} />
 <Dialog open={pressed !== null} title="What it counted" onClose={() => setPressed(null)}>
   {pressed && <Counted {...pressed} />}
 </Dialog>
@@ -275,19 +277,19 @@ One's own drawing takes `useFoldedPivot`: web-ui's `Pivot` for a grid or a chart
 
 ### What the list is told
 
-| Property                                                                 | What it says                                                                     |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `collection`                                                             | what is drawn: its pages, its search, its order and its groups are this one's    |
-| `record`                                                                 | who answers for one of its rows: what is edited in place, ordered and commanded  |
-| `look`                                                                   | the columns, the colour of each state, the card: `presented(dues, { tones })`    |
-| `columns`, `cells`, `yesNo`, `editable`                                  | which fields, and how each one is drawn or changed                               |
-| `views`, `faces`, and `pivot`, `queue`, `calendar`, `gantt`, `map`…      | the faces it offers                                                              |
-| `onOpen`, `onPeek`, `onOpenIn`, `onCreate`, `onChoose`, `onChooseMany`   | what a gesture does: the list opens nothing by itself                            |
-| `onOpenGroup`                                                            | a figure of its pivot was pressed: the group it counted                          |
-| `commands`, `rowActions`, `selectionActions`, `actions`                  | what is done with a row, with the ones chosen, and from the list                 |
-| `filters`, `facets`, `groupable`, `search`                               | what the bar offers                                                              |
-| `measures`                                                               | what each group works out: fields, or figures of one's own by their name         |
-| `savedViews`, `recent`, `arrangeable`, `autoReload`, `embedded`, `empty` | what is remembered, when it is read again, and that it is part of something else |
+| Property                                                                 | What it says                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `collection`                                                             | what is drawn: its pages, its search, its order and its groups are this one's            |
+| `record`                                                                 | who answers for one of its rows: what is edited in place, ordered and commanded          |
+| `look`                                                                   | the columns, the faces, the colour of each state, the card: `presented(dues, { tones })` |
+| `columns`, `cells`, `yesNo`, `editable`                                  | which fields, and how each one is drawn or changed                                       |
+| `faces`, and what `pivot`, `queue`, `calendar`, `gantt`, `map`… show     | the ways of looking at it, in order: built-in ones by name, and one's own                |
+| `onOpen`, `onPeek`, `onOpenIn`, `onCreate`, `onChoose`, `onChooseMany`   | what a gesture does: the list opens nothing by itself                                    |
+| `onOpenGroup`                                                            | a figure of its pivot was pressed: the group it counted                                  |
+| `commands`, `rowActions`, `selectionActions`, `actions`                  | what is done with a row, with the ones chosen, and from the list                         |
+| `filters`, `facets`, `groupable`, `search`                               | what the bar offers                                                                      |
+| `measures`                                                               | what each group works out: fields, or figures of one's own by their name                 |
+| `savedViews`, `recent`, `arrangeable`, `autoReload`, `embedded`, `empty` | what is remembered, when it is read again, and that it is part of something else         |
 
 ### A list screen
 
@@ -308,10 +310,10 @@ function InvoiceList() {
 ### A person's saved views
 
 A person builds the same list every morning: its filters, its grouping, its order, its face, its columns. They
-save it under a name from the search bar's favourites, and may open the list on it. What is kept
+save it under a name from the search bar's favourites, and may open the list on it. What is stored
 is the question, never the records.
 
-Where it is kept is the application's to say; without it, no list offers it — a search may name a
+Where it is stored is the application's to say; without it, no list offers it — a search may name a
 customer.
 
 ```tsx
@@ -330,21 +332,22 @@ const savedViews: SavedViews = {
 };
 ```
 
-`list` is the name they are kept under: `<CollectionList savedViews="expenses" />`. An `EntityList` says its own —
-the named list's key (`defineList`), else its entity's kind — and `savedViews={false}` offers none; a list inside a
-record, or opened to choose, never does. A screen with its own `List` hands `saved` to `CollectionSearchBar`. Story 110.
+`list` is the name they are stored under: `<CollectionList savedViews="expenses" />`. An `EntityList` says its own, the
+key of what it lists — `payments:due`, or `payments:due-open` of a named list (`defineList`) —; with a name they are
+stored under that one, and `savedViews={false}` offers none. A list inside a record, or opened to choose, offers none by
+itself. A screen with its own `List` hands `saved` to `CollectionSearchBar`. Story 110.
 
 ### The columns each person arranges
 
-Where views are kept, the table lets each person put its columns in their order, leave some in
+Where views are stored, the table lets each person put its columns in their order, leave some in
 sight at the left while the rest scrolls, and widen one by the edge of its header. The arrangement
-is kept with the view — `SavedView.layout` —, so «mine, by due date» comes back as it was left.
-What the screen declares is where everyone starts, and one press returns to it. What is kept is
+is stored with the view — `SavedView.layout` —, so «mine, by due date» comes back as it was left.
+What the screen declares is where everyone starts, and one press returns to it. What is stored is
 only what the person changed — which columns they took off, brought, moved —: a column added
 later to the screen appears in its own place, in their views too.
 
 ```tsx
-<CollectionList collection={collection} arrangeable />          // also where no view is kept: while on screen
+<CollectionList collection={collection} arrangeable />          // also where no view is stored: while on screen
 <CollectionList collection={collection} arrangeable={false} />  // never
 ```
 
@@ -619,7 +622,7 @@ part on screen is of, as any condition:
 ```tsx
 <CollectionList
   collection={branches}
-  views={["map", "table"]}
+  faces={["map", "table"]}
   map={{
     lat: "latitude",
     lng: "longitude",
@@ -650,7 +653,7 @@ hold a component with its own actions and hooks.
 ```tsx
 <CollectionList
   collection={invoices}
-  views={["table", "gantt"]}
+  faces={["table", "gantt"]}
   gantt={{
     start: "invoice_date",
     end: "due_date",
@@ -689,7 +692,7 @@ const plan = periodFace<Subscription>({
   ),
 });
 
-<CollectionList collection={collection} views={[plan.id, "table"]} faces={[plan]} />;
+<CollectionList collection={collection} faces={[plan, "table"]} />;
 ```
 
 A figure is `{ value, detail? }`. Null leaves the cell empty. Use `groupsOf(set)` for

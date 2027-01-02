@@ -8,9 +8,9 @@ import {
   field,
   Query,
   type RecordOf,
-  type RowsAnswer,
   servicesWith,
 } from "@sincpro/client-framework";
+import type { RowsAnswer } from "@sincpro/client-framework/contracts";
 import type { Criteria } from "@sincpro/criteria";
 import { answer } from "@sincpro/criteria/engine";
 import {
@@ -137,7 +137,7 @@ export const ConLoQueEsCadaDato: Story = {
         <CollectionList
           collection={salas}
           columns={["sala", "capacidad", "estado"]}
-          views={["table", "board"]}
+          faces={["table", "board"]}
         />
       </Pantalla>
     );

@@ -1,17 +1,15 @@
 "use client";
 
-import type { Collection, Groups } from "@sincpro/client-framework/react";
-import type {
-  FieldName,
-  NamedFilter,
-  SavedFilter,
-  SavedLook,
-} from "@sincpro/client-framework/records";
 import {
   filterInInstants,
   filterInWallTime,
   groupableOf,
-} from "@sincpro/client-framework/records";
+  type SavedFilter,
+  type SavedLook,
+} from "@sincpro/client-framework/collections";
+import type { NamedFilter } from "@sincpro/client-framework/entities";
+import type { FieldName } from "@sincpro/client-framework/fields";
+import type { Collection, Groups } from "@sincpro/client-framework/react";
 import {
   type AnyRecord,
   type Expression,
@@ -252,7 +250,7 @@ export function CollectionSearchBar<T extends object>({
       place(view.filters as SearchCriteria[]);
       collection.orderBy(view.order);
       if (groups !== undefined && !sameLevels(view.levels, levels)) groups.group(view.levels);
-      saved?.onLook({ face: view.face, columns: view.columns, layout: view.layout });
+      saved?.onLook({ face: view.face, layout: view.layout });
     },
     untouched: () =>
       put.length === 0 &&

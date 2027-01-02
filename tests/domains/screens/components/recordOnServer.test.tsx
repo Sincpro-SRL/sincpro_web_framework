@@ -1,20 +1,17 @@
 import assert from "node:assert/strict";
 
 import {
-  type CallOptions,
   configureProcess,
-  installTimeZone,
   memoryTransport,
+  type NewRecord,
   type OperationTransport,
   restOperations,
-  type Transport,
 } from "@sincpro/client-framework";
-import {
-  type NewRecord,
-  readRecordOnServer,
-  type RecordRead,
-} from "@sincpro/client-framework/records";
+import type { CallOptions } from "@sincpro/client-framework/contracts";
+import { readRecordOnServer, type RecordRead } from "@sincpro/client-framework/records";
+import type { Transport } from "@sincpro/client-framework/server";
 import { memoryLogger, memoryTracer } from "@sincpro/client-framework/testing";
+import { installTimeZone } from "@sincpro/client-framework/values";
 import type { AnyRecord } from "@sincpro/criteria";
 import { createTestApi } from "@sincpro/web-composer";
 import {
@@ -58,11 +55,11 @@ function spied(base: Transport = memoryTransport(VENTAS)) {
   const asked: { one: string[]; list: string[] } = { one: [], list: [] };
   const wire: Transport = {
     ...base,
-    read: (route, signal, options) => {
+    read: (route, options) => {
       const [path = ""] = route.split("?");
       if (path.split("/").length > 2) asked.one.push(path);
       else asked.list.push(path);
-      return base.read!(route, signal, options);
+      return base.read!(route, options);
     },
   };
   return { transport: restOperations(wire), asked };
@@ -122,8 +119,8 @@ test("a record read on the server crosses as plain JSON: the record, its model, 
   // A transport that answers a value as an instance — a date —, as a decoder may.
   const transport = restOperations({
     ...base,
-    read: async <T,>(route: string, signal?: AbortSignal, options?: CallOptions) => {
-      const answer = await base.read!<{ record: AnyRecord }>(route, signal, options);
+    read: async <T,>(route: string, options?: CallOptions) => {
+      const answer = await base.read!<{ record: AnyRecord }>(route, options);
       const seen_at = new Date(Date.UTC(2026, 10, 19));
       return { ...answer, record: { ...answer.record, seen_at } } as T;
     },

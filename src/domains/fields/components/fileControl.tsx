@@ -1,7 +1,7 @@
 "use client";
 
+import type { Published } from "@sincpro/client-framework/files";
 import { useUpload } from "@sincpro/client-framework/react";
-import type { Published } from "@sincpro/client-framework/records";
 import { FileShown } from "@sincpro/web-framework/domains/fields/components/FileShown";
 import type { FieldControl } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
 import { attachmentOf } from "@sincpro/web-framework/domains/fields/domain/files";
@@ -135,14 +135,14 @@ export function FileControl({
       accept={accept}
       camera={camera}
       microphone={microphone}
-      busy={upload.busy}
+      busy={upload.isRunning}
       progress={upload.percent ?? 0}
-      fileName={upload.busy ? (upload.name ?? undefined) : undefined}
+      fileName={upload.isRunning ? (upload.name ?? undefined) : undefined}
       value={held}
       error={upload.error}
       // Cancelled while it is on its way, taken out when it did not get there, taken back while
       // it is not saved. What is stored is the backend's: this field does not remove it.
-      onCancel={upload.busy || failed !== null ? cancel : taken ? takeBack : undefined}
+      onCancel={upload.isRunning || failed !== null ? cancel : taken ? takeBack : undefined}
       // A refused file is not sent twice: another is chosen. After anything else the same one goes
       // again, through `take`: the field takes what the new link answers.
       onSendAgain={upload.retryable && last !== null ? () => take(last) : undefined}

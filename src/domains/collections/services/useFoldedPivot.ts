@@ -1,8 +1,11 @@
 "use client";
 
-import type { Collection } from "@sincpro/client-framework/react";
-import { type PivotReading, usePivot } from "@sincpro/client-framework/react";
-import type { PivotAxes } from "@sincpro/client-framework/records";
+import type { PivotAxes } from "@sincpro/client-framework/collections";
+import {
+  type Collection,
+  type PivotReading,
+  usePivot,
+} from "@sincpro/client-framework/react";
 import {
   type DrawnPivot,
   pivotOf,

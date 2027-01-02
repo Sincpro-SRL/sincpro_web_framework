@@ -1,4 +1,5 @@
-import { memoryTransport, restOperations, type Transport } from "@sincpro/client-framework";
+import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import type { Transport } from "@sincpro/client-framework/server";
 import type { Criteria } from "@sincpro/criteria";
 import {
   defineList,
@@ -134,7 +135,7 @@ function SinAgrupar() {
     const memory = memoryTransport(VENTAS, { latency: 30 });
     return {
       ...memory,
-      read: (route, signal, options) => {
+      read: (route, options) => {
         const [path = route, query = ""] = route.split("?");
         const params = new URLSearchParams(query);
         const written = params.get("criteria");
@@ -142,7 +143,7 @@ function SinAgrupar() {
           const { grouping: _, ...plain } = JSON.parse(written) as Criteria;
           params.set("criteria", JSON.stringify(plain));
         }
-        return memory.read!(`${path}?${params.toString()}`, signal, options);
+        return memory.read!(`${path}?${params.toString()}`, options);
       },
     };
   }, []);

@@ -1,11 +1,11 @@
 "use client";
 
+import type { CollectionDefinition } from "@sincpro/client-framework";
+import type { CollectionCommands } from "@sincpro/client-framework/collections";
+import { type Definition, isDefinedBy } from "@sincpro/client-framework/contracts";
+import type { ListedEntity } from "@sincpro/client-framework/entities";
+import { nameHeldBy, recordKeyOf } from "@sincpro/client-framework/fields";
 import { type Collection, useCollection } from "@sincpro/client-framework/react";
-import {
-  type ListedEntity,
-  nameHeldBy,
-  recordKeyOf,
-} from "@sincpro/client-framework/records";
 import {
   type AnyRecord,
   type Criteria,
@@ -28,8 +28,8 @@ import { Button, FormSection, Skeleton } from "@sincpro/web-ui";
 import { createContext, type ReactNode, useContext, useMemo, useRef } from "react";
 
 /** The records of the card around it: their reading, and how one is opened where it can be. */
-export type RelatedRecords<T extends object> = {
-  collection: Collection<T>;
+export type RelatedRecords<T extends object, Commands = CollectionCommands> = {
+  collection: Collection<T, Commands>;
   open: ((record: T) => void) | undefined;
 };
 
@@ -37,14 +37,22 @@ const RelatedContext = createContext<RelatedRecords<AnyRecord> | null>(null);
 
 /**
  * The records a `RecordScreen.Related` read, for a component of the application's written in it.
- * What it is handed is only its type: which ones they are is the card's.
+ * Which ones they are is the card's; whose they are is asked, and those of another card are an error.
  */
-export function useRelatedRecords<T extends object>(_of?: {
-  readonly _record?: T;
-}): RelatedRecords<T> {
+export function useRelatedRecords<T extends object, Commands = CollectionCommands>(
+  of: ListedEntity<T, Commands> | CollectionDefinition<T, Commands>,
+): RelatedRecords<T, Commands>;
+export function useRelatedRecords<T extends object>(of?: Definition<T>): RelatedRecords<T>;
+export function useRelatedRecords<T extends object>(of?: Definition<T>): RelatedRecords<T> {
   const related = useContext(RelatedContext);
   if (related === null)
     throw new Error("useRelatedRecords is read inside a RecordScreen.Related.");
+  const { definition } = related.collection;
+  if (of !== undefined && !isDefinedBy(definition, of))
+    throw new Error(
+      `useRelatedRecords("${of.key}") is read inside the RecordScreen.Related of them: the one ` +
+        `around is of "${definition.key}".`,
+    );
   return related as RelatedRecords<T>;
 }
 

@@ -1,12 +1,12 @@
-import type { SummaryFields } from "@sincpro/client-framework";
-import type { CollectionFrom } from "@sincpro/client-framework/react";
 import {
   type CollectionDefinition,
   defineCollection,
-  isCollectionDefinition,
   type RecordDefinition,
   type ResourceRef,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework";
+import { isCollectionDefinition } from "@sincpro/client-framework/collections";
+import type { SummaryFields } from "@sincpro/client-framework/contracts";
+import type { CollectionFrom } from "@sincpro/client-framework/screens";
 import type { AnyRecord, Archived, Expression, Meta, Source } from "@sincpro/criteria";
 
 /**

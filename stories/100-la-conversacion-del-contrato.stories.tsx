@@ -5,11 +5,11 @@ import {
   type OperationTransport,
   restOperations,
 } from "@sincpro/client-framework";
+import type { EntityMessage } from "@sincpro/client-framework/conversations";
 import {
-  type EntityMessage,
   entityView,
   RecordScreen,
-  useEntityConversation,
+  useConversationSource,
   UserWorkspace,
 } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -25,7 +25,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          "Cuando el backend guarda la conversación de un registro (sincpro_framework `RecordConversation`), su entidad generada trae `timeline`, `post_message`, `edit_message`, `change_message` y `react_to_message`, y la conversación sale de ahí: **`useEntityConversation(entidad, { viewer, notes })`**. La aplicación no escribe ninguna fuente: solo dice quién lee y si escribe notas. Se lee sin los hechos del historial, por páginas; editar es `edit_message`, borrar y fijar `change_message`, reaccionar `react_to_message`. Con `notices` en el proveedor, se vuelve a leer cuando otro escribe.",
+          "Cuando el backend guarda la conversación de un registro (sincpro_framework `RecordConversation`), su entidad generada trae `timeline`, `post_message`, `edit_message`, `change_message` y `react_to_message`, y la conversación sale de ahí: **`useConversationSource(entidad, { viewer, notes })`**. La aplicación no escribe ninguna fuente: solo dice quién lee y si escribe notas. Se lee sin los hechos del historial, por páginas; editar es `edit_message`, borrar y fijar `change_message`, reaccionar `react_to_message`. Con `notices` en el proveedor, se vuelve a leer cuando otro escribe.",
       },
     },
   },
@@ -146,7 +146,7 @@ function conversacionEnMemoria(base: OperationTransport): OperationTransport {
 }
 
 function Ficha() {
-  const source = useEntityConversation(facturasConversadas, { viewer: "yo", notes: true });
+  const source = useConversationSource(facturasConversadas, { viewer: "yo", notes: true });
   return (
     <RecordScreen<Factura>
       entity={facturas}

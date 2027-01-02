@@ -1,6 +1,6 @@
 "use client";
 
-import type { ResourceRef, Selection } from "@sincpro/client-framework/records";
+import type { ResourceRef, Selection } from "@sincpro/client-framework";
 import {
   type AnyRecord,
   type Archived,

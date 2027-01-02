@@ -1,6 +1,6 @@
 "use client";
 
-import type { RecordAction } from "@sincpro/client-framework/records";
+import type { RecordAction } from "@sincpro/client-framework";
 import type { Meta } from "@sincpro/criteria";
 import type { ActionProps } from "@sincpro/web-framework/domains/actions/components/action/props";
 import { inDocumentOrder } from "@sincpro/web-framework/domains/common/entrypoints/internal";

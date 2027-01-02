@@ -1,12 +1,10 @@
 "use client";
 
-import { type RecordReading, useRecord, useSummaryOf } from "@sincpro/client-framework/react";
-import {
-  openedBy,
-  type OpenedEntity,
-  type RecordCommands,
-  refusalOf,
-} from "@sincpro/client-framework/records";
+import { refusalOf } from "@sincpro/client-framework";
+import { openedBy, type OpenedEntity } from "@sincpro/client-framework/entities";
+import { type RecordReading, useRecord } from "@sincpro/client-framework/react";
+import type { RecordCommands } from "@sincpro/client-framework/records";
+import { useSummaryOf } from "@sincpro/client-framework/screens";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import { dirtyOf } from "@sincpro/web-framework/domains/records/entrypoints";
 import { useAuthorship } from "@sincpro/web-framework/domains/screens/components/recordScreen/authorship";
@@ -23,8 +21,10 @@ import {
   useViewOf,
 } from "@sincpro/web-framework/domains/views/entrypoints/internal";
 
-/** The view a record screen is drawn in: given, or read from the view (`useView()`). */
-type ScreenView = Pick<ViewProps, "api" | "resource">;
+/** What a record screen is told: how it names, tags and reads its record, and the view it is drawn
+ *  in when it is not the one around it (`useView()`). */
+type Asked<T extends object> = RecordScreenOptions<T> &
+  Partial<Pick<ViewProps, "api" | "resource">>;
 
 /**
  * What every record screen in a workspace does before drawing its own — what `EntityRecord`
@@ -36,7 +36,9 @@ type ScreenView = Pick<ViewProps, "api" | "resource">;
  * (`RecordLook.tones`, `RecordLook.facts`).
  *
  *     function InvoiceScreen() {
- *       const screen = useRecordScreen(invoices);   // the view's record — or (invoices, { title })
+ *       const screen = useRecordScreen(invoices);   // the view's record, as it is
+ *       // useRecordScreen(invoices, { title })                     said the screen's way
+ *       // useRecordScreen(invoices, { api, resource, title })      in a view it was handed
  *       if (screen.reading.status !== "ready") return <Skeleton rows={6} />;
  *       return (
  *         <Record {...screen.record}>
@@ -57,15 +59,10 @@ type ScreenView = Pick<ViewProps, "api" | "resource">;
  */
 export function useRecordScreen<T extends object, Commands = RecordCommands>(
   opened: OpenedEntity<T, Commands>,
-  viewOrOptions: Partial<ScreenView> | RecordScreenOptions<T> = {},
-  givenOptions: RecordScreenOptions<T> = {},
+  options: Asked<T> = {},
 ) {
   const entity = opened as OpenedEntity<T>;
-  // `(entity, options)` reads the view; `(entity, { api, resource }, options)` is given it.
-  const given = "api" in viewOrOptions || "resource" in viewOrOptions;
-  const own = given ? viewOrOptions : {};
-  const options = given ? givenOptions : (viewOrOptions as RecordScreenOptions<T>);
-  const view = useViewOf("useRecordScreen", entity, own.api, own.resource);
+  const view = useViewOf("useRecordScreen", entity, options.api, options.resource);
   const { api, resource } = view;
   const reading = useRecord(entity.record, openedBy(resource), { initial: options.initial });
   const crumbs = useCrumbs(api);

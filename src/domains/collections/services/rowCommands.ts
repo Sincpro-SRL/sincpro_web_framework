@@ -1,19 +1,19 @@
 "use client";
 
-import { retryKeys, timeZoneNow } from "@sincpro/client-framework";
-import type { Collection } from "@sincpro/client-framework/react";
-import { useGlobalContext } from "@sincpro/client-framework/react";
+import type { RecordDefinition } from "@sincpro/client-framework";
+import type { CommandInput } from "@sincpro/client-framework/contracts";
+import { recordKeyOf } from "@sincpro/client-framework/fields";
+import { asGesture } from "@sincpro/client-framework/queries";
+import { type Collection, useGlobalContext } from "@sincpro/client-framework/react";
 import {
-  asGesture,
-  type CommandInput,
   moveRecord,
   type RecordCall,
   type RecordCommands,
-  type RecordDefinition,
-  recordKeyOf,
   type RecordMove,
   runOnRecord,
 } from "@sincpro/client-framework/records";
+import { retryKeys } from "@sincpro/client-framework/server";
+import { timeZoneNow } from "@sincpro/client-framework/values";
 import { type AnyRecord, type Filter, matches, readFilter } from "@sincpro/criteria";
 import type { CommandBody } from "@sincpro/web-framework/domains/actions/entrypoints";
 import type { RowAction } from "@sincpro/web-ui";
@@ -53,9 +53,9 @@ export type RowMove<T> = RowOffer<T> & { move: RecordMove };
 /** The actions of each row, for `CollectionList rowActions`, and why the last one was refused. */
 export type RowCommands<T> = {
   rowActions: (row: T) => readonly RowAction[];
-  /** The last refusal, until `dismiss`. */
+  /** The last refusal, until `reset`. */
   error: unknown;
-  dismiss: () => void;
+  reset: () => void;
 };
 
 const NO_MOVES: readonly never[] = [];
@@ -171,5 +171,5 @@ export function useRowCommands<T extends object, Commands = RecordCommands>(
         onSelect: () => void run(one, row),
       }));
 
-  return { rowActions, error, dismiss: () => setError(null) };
+  return { rowActions, error, reset: () => setError(null) };
 }

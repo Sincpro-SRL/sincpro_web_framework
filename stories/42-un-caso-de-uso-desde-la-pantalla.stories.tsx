@@ -3,13 +3,14 @@ import {
   Command,
   configureProcess,
   memoryTransport,
-  processContext,
   servicesWith,
-  type Transport,
   TransportError,
 } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import { useContextValues } from "@sincpro/client-framework/screens";
+import type { Transport } from "@sincpro/client-framework/server";
 import { memoryReporter, memoryTracer } from "@sincpro/client-framework/testing";
-import { Refused, useContextValues, useServiceCommand } from "@sincpro/web-framework";
+import { Refused, useServiceCommand } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -124,12 +125,12 @@ function Screen({ project }: { project: Project }) {
   return (
     <div className="flex max-w-md flex-col gap-3 p-6">
       <Button
-        disabled={close.busy}
-        onClick={() => void close.execute(new CommandCloseIssue("acme-3"))}
+        disabled={close.isRunning}
+        onClick={() => void close.run(new CommandCloseIssue("acme-3"))}
       >
-        {close.busy ? "Cerrando…" : "Cerrar la incidencia"}
+        {close.isRunning ? "Cerrando…" : "Cerrar la incidencia"}
       </Button>
-      {close.response?.closed ? <p className="text-meta">Cerrada</p> : null}
+      {close.answer?.closed ? <p className="text-meta">Cerrada</p> : null}
       {close.error ? <Refused error={close.error} /> : null}
     </div>
   );
@@ -230,13 +231,13 @@ function ScreenWithCompany({ project }: { project: Project }) {
         Cambiar a la empresa 2
       </Button>
       <Button
-        disabled={close.busy}
-        onClick={() => void close.execute(new CommandCloseIssue("acme-3"))}
+        disabled={close.isRunning}
+        onClick={() => void close.run(new CommandCloseIssue("acme-3"))}
       >
         Cerrar la incidencia
       </Button>
-      {close.response?.closed ? (
-        <p className="text-meta">{`Cerrada en la empresa ${close.response.company}`}</p>
+      {close.answer?.closed ? (
+        <p className="text-meta">{`Cerrada en la empresa ${close.answer.company}`}</p>
       ) : null}
     </div>
   );

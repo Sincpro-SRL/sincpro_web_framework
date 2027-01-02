@@ -1,5 +1,6 @@
+import { lookupOf } from "@sincpro/client-framework/records";
 import type { Criteria } from "@sincpro/criteria";
-import { defineList, EntityPicker, lookupOf, useLookup } from "@sincpro/web-framework";
+import { defineList, EntityPicker, useLookup } from "@sincpro/web-framework";
 import { Field, List, SearchField } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -300,7 +301,7 @@ function SelectorPropio({ onChoose }: { onChoose: (id: string) => void }) {
       present="rows"
       onOpen={(one) => onChoose(one.id)}
       // The skeleton only before anything is shown: refining keeps the rows (see AGENTS.md).
-      state={{ loading: lookup.loading && lookup.options.length === 0 }}
+      state={{ loading: lookup.status === "loading" && lookup.options.length === 0 }}
     >
       <List.Bar>
         <List.Search>

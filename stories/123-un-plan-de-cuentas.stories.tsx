@@ -1,4 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { type ListScope, ListScopeProvider } from "@sincpro/client-framework/screens";
 import type { Criteria, Problem } from "@sincpro/criteria";
 import {
   Action,
@@ -6,8 +7,6 @@ import {
   EntityList,
   EntityPicker,
   GlobalContext,
-  type ListScope,
-  ListScopeProvider,
   useCollection,
   useCount,
 } from "@sincpro/web-framework";
@@ -41,7 +40,7 @@ const plan = defineList(cuentas, {
   columns: ["codigo", "nombre", "estado", "saldo"],
   tree: { parent: "padre_id", holds: "debajo" },
   groupable: ["estado"],
-  views: ["table", "rows"],
+  faces: ["table", "rows"],
 });
 
 /** Lo que se le preguntó al servidor, y si ahora contesta. */

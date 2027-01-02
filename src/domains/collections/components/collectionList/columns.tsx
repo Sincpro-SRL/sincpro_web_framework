@@ -1,14 +1,10 @@
 "use client";
 
-import { type Collection, useLatest, useSameList } from "@sincpro/client-framework/react";
-import type { RecordDefinition, SavedLook } from "@sincpro/client-framework/records";
-import {
-  fieldStateOf,
-  keyFieldOf,
-  recordKeyOf,
-  textOf,
-  valueAt,
-} from "@sincpro/client-framework/records";
+import { type RecordDefinition, textOf } from "@sincpro/client-framework";
+import { keyFieldOf, recordKeyOf, valueAt } from "@sincpro/client-framework/fields";
+import type { Collection } from "@sincpro/client-framework/react";
+import { fieldStateOf } from "@sincpro/client-framework/records";
+import { useLatest, useSameList } from "@sincpro/client-framework/screens";
 import type { Meta } from "@sincpro/criteria";
 import type {
   CollectionListProps,
@@ -24,7 +20,6 @@ import {
   type ColumnLayout,
   type DataColumn,
   laidOutIds,
-  layoutShowing,
   lazyComponent,
   Skeleton,
   specsFromColumns,
@@ -107,7 +102,7 @@ export function useListColumns<T extends object>({
   cells,
   yesNo,
   editable,
-  columnsLeft,
+  layout,
   embedded,
   choosing,
   nameCell,
@@ -121,7 +116,7 @@ export function useListColumns<T extends object>({
   yesNo: CollectionListProps<T>["yesNo"];
   editable: EditableColumns | undefined;
   /** How the person left the columns: the sheet reads them as the table does. */
-  columnsLeft: Pick<SavedLook, "columns" | "layout">;
+  layout: ColumnLayout | undefined;
   embedded: boolean;
   choosing: boolean;
   /** How the cell that names a row is drawn. */
@@ -176,15 +171,6 @@ export function useListColumns<T extends object>({
   );
 
   const specs = useMemo(() => specsFromColumns(shown, false), [shown]);
-  // A view kept before 6.0 says every column it had on screen: read here, where the list's own are
-  // known, and from the first change on it is only what changed.
-  const layout: ColumnLayout | undefined = useMemo(
-    () =>
-      columnsLeft.columns === undefined
-        ? columnsLeft.layout
-        : layoutShowing(specs, columnsLeft.layout, columnsLeft.columns),
-    [specs, columnsLeft],
-  );
   const sheetColumns = useMemo(
     () =>
       visibleColumns(arrangeColumns(shown, layout), laidOutIds(specs, layout)).map(
@@ -215,5 +201,5 @@ export function useListColumns<T extends object>({
       ),
     [shown],
   );
-  return { columns: shown, naming, layout, sheetColumns, sort, sortable };
+  return { columns: shown, naming, sheetColumns, sort, sortable };
 }

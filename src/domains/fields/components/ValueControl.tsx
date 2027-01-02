@@ -1,6 +1,5 @@
 "use client";
 
-import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework";
 import {
   keyTextOf,
   numberHeldBy,
@@ -8,12 +7,14 @@ import {
   type ValueChoice,
   valueKindOf,
   type ValueSaid,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import { dayOf, instantOf, timeZoneNow, wallTimeOf } from "@sincpro/client-framework/values";
 import { MoneyControl } from "@sincpro/web-framework/domains/fields/components/MoneyControl";
 import {
   type FieldControl,
   ownWordsOf,
 } from "@sincpro/web-framework/domains/fields/domain/fieldControl";
+import { EVERY_DIGIT } from "@sincpro/web-framework/domains/fields/domain/numbers";
 import { useFieldControls } from "@sincpro/web-framework/domains/fields/infrastructure/fieldControls";
 import {
   Checkbox,
@@ -85,12 +86,13 @@ function BooleanControl({ control }: Controlled) {
   );
 }
 
-/** A decimal travels as text (`isExact`) so no digit is lost; the server reads it that way back. */
+/** A decimal travels as text (`isExact`), with the digits it was typed with. */
 function NumberControl({ control, isExact }: Controlled & { isExact: boolean }) {
   const { value, set } = control;
   return (
     <NumberInput
       value={numberHeldBy(value)}
+      format={EVERY_DIGIT}
       onChange={(next) => set(typedNumber(value, next, { isExact }))}
       {...ownWordsOf(control)}
     />

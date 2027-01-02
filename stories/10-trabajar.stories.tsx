@@ -36,7 +36,7 @@ type Servidor = ReturnType<typeof servidorVentas>;
 
 function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
   const factura = useRecord(facturas.record, number);
-  const historia = useHistory(facturas.record, number, [factura.record]);
+  const historia = useHistory(facturas.record, number, { dependencies: [factura.record] });
   const copy = frameworkCopy().record;
 
   if (factura.status === "loading") return <Skeleton rows={6} label="Cargando la factura" />;
@@ -80,7 +80,7 @@ function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
         <div className="flex max-w-xl flex-col gap-3 p-4">
           {edit.conflict ? (
             <Callout tone="warn" title={copy.conflict}>
-              <Button size="sm" role="secondary" onClick={factura.reload}>
+              <Button size="sm" role="secondary" onClick={edit.takeTheirs}>
                 {copy.reload}
               </Button>
             </Callout>
@@ -101,7 +101,7 @@ function Factura({ number, servidor }: { number: string; servidor: Servidor }) {
           ))}
         </div>
       </Record.Paper>
-      {historia === undefined ? null : <Record.Activity events={historia} />}
+      {historia.entries === undefined ? null : <Record.Activity events={historia.entries} />}
     </Record>
   );
 }

@@ -1,10 +1,9 @@
+import type { Entity, ListDefinition } from "@sincpro/client-framework";
 import {
-  type Entity,
   isList,
   listChooserRef,
-  type ListDefinition,
   type ListedEntity,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/entities";
 import { lookOf, type RecordLook } from "@sincpro/web-framework/domains/fields/entrypoints";
 import type { SearchedTarget } from "@sincpro/web-framework/domains/relations/entrypoints";
 

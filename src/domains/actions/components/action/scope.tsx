@@ -1,7 +1,8 @@
 "use client";
 
-import { useGlobalContextIfAny, useLatest } from "@sincpro/client-framework/react";
-import { knownModelOf, type RecordDefinition } from "@sincpro/client-framework/records";
+import type { RecordDefinition } from "@sincpro/client-framework";
+import { knownModelOf } from "@sincpro/client-framework/fields";
+import { useGlobalContextIfAny, useLatest } from "@sincpro/client-framework/screens";
 import type { Meta } from "@sincpro/criteria";
 import {
   disabledOn,
@@ -86,7 +87,7 @@ export function useActionScope<Subject>({
         .filter((action) => offeredOn(action.props.current, subject, meta))
         .map((action) => {
           const props = action.props.current;
-          const { busy } = runner.runOf(action.id, subject);
+          const { isRunning } = runner.runOf(action.id, subject);
           return {
             id: action.id,
             label: labelOn(props, subject),
@@ -96,8 +97,8 @@ export function useActionScope<Subject>({
             tucked: props.tucked === true,
             shortcut: props.shortcut,
             hint: props.hint,
-            busy,
-            disabled: busy || disabledOn(props, subject),
+            isRunning,
+            disabled: isRunning || disabledOn(props, subject),
             start: () => start(action, subject),
           };
         }),

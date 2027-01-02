@@ -1,7 +1,8 @@
 "use client";
 
+import type { CollectionCommands } from "@sincpro/client-framework/collections";
 import { ReadingsBoundary, useTree } from "@sincpro/client-framework/react";
-import type { CollectionCommands, RecordCommands } from "@sincpro/client-framework/records";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   Actions,
@@ -110,7 +111,7 @@ function CollectionListRoot<
   children,
   ...given
 }: CollectionListProps<T, Commands, Many> & {
-  /** The list's tree. Without it, the default: the bar, the faces of `views`, the notices. */
+  /** The list's tree. Without it, the default: the bar, the faces it offers, the notices. */
   children?: ReactNode;
 }) {
   // Which commands the collection has is for who writes the list: here they are any.
@@ -119,7 +120,7 @@ function CollectionListRoot<
   const written = readCollectionList<T>(children);
   const branches = useTree(collection);
   const { screen, rows, selection } = useListScopes(collection, record, branches);
-  const state = useCollectionList(askedByFaces(props, children), written.views, {
+  const state = useCollectionList(askedByFaces(props, children), written.faces, {
     branches,
     rows,
     selection,
@@ -130,7 +131,7 @@ function CollectionListRoot<
     <ReadingsBoundary readings={state.readings}>
       <ListContext.Provider value={state}>
         <List<AnyRecord> {...state.root}>
-          {whereWritten(resolveParts(written.treeOf(state.views), state))}
+          {whereWritten(resolveParts(written.treeOf(state.faces.ids), state))}
         </List>
         {/* What the tree wrote as actions — drawn by the list with its own, from here. */}
         {screen.host(written.actions.screen)}

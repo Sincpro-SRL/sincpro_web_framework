@@ -1,4 +1,5 @@
-import { defineMeta, field, type Method, TransportError } from "@sincpro/client-framework";
+import { defineMeta, field, TransportError } from "@sincpro/client-framework";
+import type { Method } from "@sincpro/client-framework/server";
 import { RecordField, useRecord } from "@sincpro/web-framework";
 import { Button, FormSection } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";

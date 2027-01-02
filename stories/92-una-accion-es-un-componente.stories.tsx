@@ -458,7 +458,6 @@ function Tarjetas() {
     <EntityList
       entity={facturas}
       collection={collection}
-      views={["tarjetas"]}
       faces={[
         {
           id: "tarjetas",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLatest } from "@sincpro/client-framework/react";
+import { useLatest } from "@sincpro/client-framework/screens";
 import type { Action, ResourceRef, ViewSpec, WorkspaceApi } from "@sincpro/web-composer";
 import { sameRef } from "@sincpro/web-composer/domain";
 import { redefinedView } from "@sincpro/web-framework/domains/views/domain/redefinedView";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLatest } from "@sincpro/client-framework/react";
+import { useLatest } from "@sincpro/client-framework/screens";
 import { useEffect } from "react";
 
 /**

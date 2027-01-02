@@ -1,4 +1,5 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
+import { openedBy } from "@sincpro/client-framework/entities";
 import type { Criteria } from "@sincpro/criteria";
 import { useCrumbs, type ViewProps } from "@sincpro/web-composer";
 import {
@@ -9,7 +10,6 @@ import {
   factsOf,
   ListScreen,
   listView,
-  openedBy,
   textOf,
   useCollection,
   useRecord,

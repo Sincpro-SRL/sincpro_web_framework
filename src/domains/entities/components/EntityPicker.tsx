@@ -1,6 +1,6 @@
 "use client";
 
-import { isList } from "@sincpro/client-framework/records";
+import { isList } from "@sincpro/client-framework/entities";
 import {
   type Listed,
   presentationOf,

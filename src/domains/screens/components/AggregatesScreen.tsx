@@ -1,11 +1,11 @@
 "use client";
 
+import type { ResourceRef } from "@sincpro/client-framework";
 import {
   type Aggregates,
   AggregatesProvider,
   refusalOfAggregates,
 } from "@sincpro/client-framework/react";
-import type { ResourceRef } from "@sincpro/client-framework/records";
 import { useCrumbs, usePhone, type WorkspaceApi } from "@sincpro/web-composer";
 import {
   actionsOf,

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 
 import { defineMeta, field } from "@sincpro/client-framework";
+import { stagesAhead, stagesOf } from "@sincpro/client-framework/records";
 import type { Meta } from "@sincpro/criteria";
-import { lookOf, presented, stagesAhead, stagesOf } from "@sincpro/web-framework";
+import { lookOf, presented } from "@sincpro/web-framework";
 import {
   type StagesProps,
   wayOf,

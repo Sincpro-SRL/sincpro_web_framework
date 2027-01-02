@@ -58,7 +58,11 @@ them when it comes after.
 | Root             | At its top                                       | Inside                                                                                                                                      |
 | ---------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `RecordScreen`   | `Rail`, `Notices`, `Advice`, `Paper`, `Activity` | `Rail`: `Crumbs`, `Pager`, `Smart`, `Metrics`, `Actions` · `Paper`: `Notices`, `Problems`, `Fields`, `Sections`, `Advice`, `Pages`, `Audit` |
-| `CollectionList` | `Bar`, the faces, `Faces`, `Notices`             | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                                   |
+| `CollectionList` | `Bar`, `Faces` or each one, `Notices`            | `Bar`: `Crumbs`, `Identity`, `Search`, `Actions`, `Pager`                                                                                   |
+
+**The faces a list tree offers are the ones it writes**, in its order, and where it writes
+`<CollectionList.Faces />`, the ones the root was asked for (`faces`): a list with one's own block over the rows is
+`Bar`, the block and `Faces`.
 
 **What a tree CONTRIBUTES adds; what it lays out replaces.** `CollectionList.RowActions`,
 `.SelectionActions`, `.Metrics`, `.Column` — and `.Actions` / `RecordScreen.Actions` with
@@ -208,7 +212,7 @@ actions, and `RecordScreen.Stages` puts its bar in the rail — with or without 
 
 ## 2. Each level is used without the one above
 
-**Question: which piece do I take?** The one that solves the screen, and the one below only in the part that does
+**Question: which piece do I take?** The one that solves the screen, and one of a level below only in the part that does
 not fit ([the levels](levels.md)):
 
 | You have…                            | Many                                         | One                                              |
@@ -244,8 +248,8 @@ A hook exists when it does one of these, and its name says which:
 | reads the root around it                            | `useScreen<Thing>`       | `useScreenRecord`                               |
 
 A hook that only renames another hook, or passes its arguments through, is not written: call the
-one below. The pure function a binding hook wraps is `@sincpro/client-framework/records`', so a server or a
-test uses it without React.
+one below. The pure function a binding hook wraps is the client's — `textOf` of `@sincpro/client-framework`,
+`summaryOf` of its `/records` —, so a server or a test uses it without React.
 
 A reading answers a union by `status` (`loading | ready | failed`); a screen narrows it once, at
 the root, never in every block.
@@ -372,7 +376,7 @@ one face: a folder in `<context>/entrypoints/<face>/`, named by its files.
 pagos/entrypoints/admin/
   pagos/      pagos.ts (entityView)  pagos.list.tsx  pago.record.tsx  index.ts (exports only)
   menu.ts  panel.ts   what this context brings to the admin's menu and panel
-  cobrar/     cobrar.view.tsx (a <Wizard> over the payment)  resumen.step.tsx (a block of one step: useWizardRecord)
+  cobrar/     cobrar.view.tsx (a <Wizard> over the payment)  resumen.step.tsx (a block of one step: useWizardRecord(payment))
   hosts/dashboard/   what this context brings to the admin's dashboard (ARCHITECTURE §9)
 ```
 

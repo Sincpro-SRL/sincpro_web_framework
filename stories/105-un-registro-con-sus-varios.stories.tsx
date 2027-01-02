@@ -1,9 +1,9 @@
 import { memoryTransport, type ResourceRef, restOperations } from "@sincpro/client-framework";
+import type { OpenedEntity } from "@sincpro/client-framework/entities";
 import {
   Action,
   EntityList,
   entityView,
-  type OpenedEntity,
   RecordScreen,
   useCollection,
   UserWorkspace,

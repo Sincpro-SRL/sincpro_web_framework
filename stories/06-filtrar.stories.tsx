@@ -1,4 +1,5 @@
-import { EntityList, type NamedFilter, useCollection } from "@sincpro/web-framework";
+import type { NamedFilter } from "@sincpro/client-framework/entities";
+import { EntityList, useCollection } from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 

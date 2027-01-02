@@ -1,6 +1,6 @@
 "use client";
 
-import type { Rehearsal } from "@sincpro/client-framework";
+import type { Rehearsal } from "@sincpro/client-framework/contracts";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import {
   labelOn,

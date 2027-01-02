@@ -1,7 +1,12 @@
 import { memoryTransport, restOperations } from "@sincpro/client-framework";
 import { Composer, useWorkspace } from "@sincpro/web-composer";
-import { createRegistry } from "@sincpro/web-composer/domain";
-import { entityView, GlobalContext, webUiSkin } from "@sincpro/web-framework";
+import {
+  entityView,
+  GlobalContext,
+  useWorkspaceViews,
+  webUiSkin,
+  WorkspaceViewsProvider,
+} from "@sincpro/web-framework";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo } from "react";
 import { expect, userEvent, within } from "storybook/test";
@@ -26,29 +31,18 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+const VISTAS = [
+  entityView(inscripciones, { name: "Inscripciones" }),
+  entityView(cuentas, { name: "Cuentas", noun: "Cuenta del personal" }),
+];
+
 function Espacio() {
   const transport = useMemo(() => {
     const servidor = servidorColegio();
     return memoryTransport(servidor.tables, { latency: 40 });
   }, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
-  const registry = useMemo(
-    () =>
-      createRegistry([
-        entityView(inscripciones, {
-          operations,
-          name: "Inscripciones",
-          meta: MODELOS[inscripciones.key]!,
-        }),
-        entityView(cuentas, {
-          operations,
-          name: "Cuentas",
-          noun: "Cuenta del personal",
-          meta: MODELOS[cuentas.key]!,
-        }),
-      ]),
-    [operations],
-  );
+  const registry = useWorkspaceViews(VISTAS);
   const workspace = useWorkspace();
   useEffect(() => {
     workspace.start(cuentas.ref());
@@ -61,7 +55,9 @@ function Espacio() {
       language="es"
     >
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
-        <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
+        <WorkspaceViewsProvider value={registry}>
+          <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
+        </WorkspaceViewsProvider>
       </div>
     </GlobalContext>
   );

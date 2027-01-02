@@ -4,30 +4,32 @@ import {
   AnsweredByServer,
   apiOf,
   ApplicationService,
-  bindableOperations,
   BoundedContext,
-  boundedContextOperations,
   Command,
-  commandOf,
   configureProcess,
   defineRecord,
   operation,
-  type OperationOptions,
   type OperationTransport,
-  processChanges,
   Query,
   type RecordDefinition,
-  type RemoteCommand,
-  type RemoteOperation,
   TransportError,
 } from "@sincpro/client-framework";
+import type { RemoteOperation, SendOptions } from "@sincpro/client-framework/contracts";
+import {
+  boundedContextOperations,
+  commandOf,
+  type RemoteCommand,
+} from "@sincpro/client-framework/core";
 import {
   getQueryData,
-  GlobalContext,
-  HydrationBoundary,
   prefetchQueries,
   queryKeyOf,
   queryOf,
+} from "@sincpro/client-framework/queries";
+import { bindableOperations, processChanges } from "@sincpro/client-framework/server";
+import {
+  GlobalContext,
+  HydrationBoundary,
   type ServiceCommand,
   type ServiceQuery,
   useServiceCommand,
@@ -88,7 +90,7 @@ function paymentsOver(
 ) {
   const asked: Asked[] = [];
   const server = bindableOperations({
-    call: async <T,>(one: RemoteOperation, input: unknown, options?: OperationOptions) => {
+    call: async <T,>(one: RemoteOperation, input: unknown, options?: SendOptions) => {
       const call = { identity: one.identity, input, key: options?.idempotencyKey };
       asked.push(call);
       return answer(call) as T;
@@ -149,7 +151,7 @@ test("a screen shows what an operation answers, and asks again when a write touc
   }
   const leave = await mounted(<Due />, { call: async () => ({}) as never });
   assert.equal(due.status, "ready");
-  assert.equal(due.response?.pending, 60);
+  assert.equal(due.answer?.pending, 60);
 
   pending = 0;
   await act(async () =>
@@ -160,7 +162,7 @@ test("a screen shows what an operation answers, and asks again when a write touc
     }),
   );
   assert.equal(
-    due.response?.pending,
+    due.answer?.pending,
     0,
     "its contract says it reads Due: no `follows` written",
   );
@@ -181,12 +183,12 @@ test("on a gesture, a retry of what went unanswered carries the same key; anothe
   }
   const leave = await mounted(<Charge />, { call: async () => ({}) as never });
 
-  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
+  await act(async () => void (await charge.run({ due_id: "c-7", amount: 60 })));
   assert.ok(charge.error instanceof TransportError);
   dropped = false;
-  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
-  assert.equal(charge.response?.receipt, "R-1");
-  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
+  await act(async () => void (await charge.run({ due_id: "c-7", amount: 60 })));
+  assert.equal(charge.answer?.receipt, "R-1");
+  await act(async () => void (await charge.run({ due_id: "c-7", amount: 60 })));
 
   const [first, retried, again] = asked.map((one) => one.key);
   assert.ok(first);
@@ -235,14 +237,14 @@ test("a use case of several writes keeps the gesture's key until it answers: wha
   const press = () =>
     act(async () => {
       const proof = new File(["proof"], "proof.pdf");
-      await pay.execute(new CommandPay(["c-7", "c-8"], proof, () => {}));
+      await pay.run(new CommandPay(["c-7", "c-8"], proof, () => {}));
     });
 
   await press(); // c-7 is paid, c-8 is not
   assert.ok(pay.error instanceof TransportError);
   refused = "";
   await press();
-  assert.equal(pay.response?.receipt, "R-c-8");
+  assert.equal(pay.answer?.receipt, "R-c-8");
   await press(); // it answered: this is another payment
 
   const keys = asked.map((one) => one.key);
@@ -274,9 +276,9 @@ test("charged but not printed: pressing again prints, and charges nothing", asyn
   }
   const leave = await mounted(<Charge />, { call: async () => ({}) as never });
 
-  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
+  await act(async () => void (await charge.run({ due_id: "c-7", amount: 60 })));
   hasPaper = true;
-  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
+  await act(async () => void (await charge.run({ due_id: "c-7", amount: 60 })));
   assert.deepEqual(printed, ["R-1"]);
   assert.ok(asked[0]?.key);
   assert.equal(asked[1]?.key, asked[0]?.key, "the server answers the charge it already made");
@@ -424,7 +426,7 @@ test("the application's own code answers the screen, and the screen does not cha
     return null;
   }
   const leave = await mounted(<Charge />, { call: async () => ({}) as never });
-  await act(async () => void (await charge.execute({ due_id: "c-7", amount: 60 })));
+  await act(async () => void (await charge.run({ due_id: "c-7", amount: 60 })));
   assert.ok(charge.error instanceof CashIsClosed);
   assert.equal(asked.length, 0);
   await leave();
@@ -468,7 +470,7 @@ test("prefetched on the server by its method, the screen finds it and asks nothi
 
   function Due({ id }: { id: string }) {
     const due = useServiceQuery(paymentsClient.due.read, { due_id: id });
-    return <p>{`${due.status}:${due.response?.pending ?? "-"}`}</p>;
+    return <p>{`${due.status}:${due.answer?.pending ?? "-"}`}</p>;
   }
   const html = renderToString(
     <GlobalContext operations={{ call: async () => ({}) as never }} language="es">
@@ -486,7 +488,7 @@ test("prefetched on the server by its method, the screen finds it and asks nothi
 function useMistakesTheCompilerCatches() {
   const { paymentsClient, paymentsBoundedContext } = paymentsOver(() => ({}));
   const due = useServiceQuery(paymentsClient.due.read, { due_id: "c-7" });
-  const pending: number | undefined = due.response?.pending;
+  const pending: number | undefined = due.answer?.pending;
   void pending;
   useServiceQuery(paymentsClient.readSummary);
   useServiceQuery(paymentsClient.readSummary, { month: "2027-01" }, { enabled: false });
@@ -495,19 +497,19 @@ function useMistakesTheCompilerCatches() {
   // @ts-expect-error — what it requires is left out
   useServiceQuery(paymentsClient.due.read);
   // @ts-expect-error — it answers no `total`
-  void due.response?.total;
+  void due.answer?.total;
   const charge = useServiceCommand(paymentsClient.due.charge);
   // @ts-expect-error — the amount is a number
-  void charge.execute({ due_id: "c-7", amount: "60" });
+  void charge.run({ due_id: "c-7", amount: "60" });
   // @ts-expect-error — what it requires is left out
-  void charge.execute();
-  void useServiceCommand(paymentsClient.readSummary).execute();
+  void charge.run();
+  void useServiceCommand(paymentsClient.readSummary).run();
   // A query may be run on a gesture too: «Look for it now».
-  void useServiceCommand(paymentsClient.due.read).execute({ due_id: "c-7" });
+  void useServiceCommand(paymentsClient.due.read).run({ due_id: "c-7" });
   // @ts-expect-error — it would be charged when the screen opens, and again after each charge
   useServiceQuery(paymentsClient.due.charge, { due_id: "c-7", amount: 60 });
   class CommandClose extends Command<string> {}
-  void useServiceCommand(paymentsBoundedContext, CommandClose).execute(new CommandClose());
+  void useServiceCommand(paymentsBoundedContext, CommandClose).run(new CommandClose());
   // @ts-expect-error — a Command of one's own that does not say it only reads
   useServiceQuery(paymentsBoundedContext, new CommandClose());
 }

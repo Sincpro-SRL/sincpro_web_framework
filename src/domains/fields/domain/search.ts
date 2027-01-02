@@ -1,4 +1,4 @@
-import { fieldLabelOf } from "@sincpro/client-framework/records";
+import { fieldLabelOf } from "@sincpro/client-framework/fields";
 import { choiceLabelOf, isRelational, type Meta } from "@sincpro/criteria";
 import type { ModelDefinition, SearchFacet } from "@sincpro/web-ui";
 

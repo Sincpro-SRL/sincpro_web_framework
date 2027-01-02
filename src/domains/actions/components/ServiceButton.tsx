@@ -1,8 +1,9 @@
 "use client";
 
-import { retryKeys } from "@sincpro/client-framework";
-import { useRunning } from "@sincpro/client-framework/react";
-import { asGesture, type Gesture, type Rehearsal } from "@sincpro/client-framework/records";
+import type { Rehearsal } from "@sincpro/client-framework/contracts";
+import { asGesture, type Gesture } from "@sincpro/client-framework/queries";
+import { useRunning } from "@sincpro/client-framework/screens";
+import { retryKeys } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   ActionButton,
@@ -164,7 +165,7 @@ function useServiceGesture<Answer, Fields extends readonly AskField[]>({
     action: {
       run: running.run,
       rehearse: rehearse && rehearsing.run,
-      busy: running.busy || rehearsing.busy,
+      isRunning: running.isRunning || rehearsing.isRunning,
       error: running.error ?? rehearsing.error,
       rehearsal: rehearsing.answer ?? null,
       reset: () => {

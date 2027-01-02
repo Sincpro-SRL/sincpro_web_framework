@@ -1,23 +1,24 @@
 "use client";
 
-import type { MetaStore, OperationTransport, UseCaseCall } from "@sincpro/client-framework";
-import { BATCH_LIMIT, useGlobalContext } from "@sincpro/client-framework/react";
 import {
   type CollectionDefinition,
   type Entity,
   explain,
-  fieldErrorsOf,
-  keyFieldOf,
+  type OperationTransport,
+  type Selection,
+} from "@sincpro/client-framework";
+import {
   keysOf,
-  knownModelOf,
-  lookupOf,
   type NameBook,
   readMatching,
   searchedAlone,
-  type Selection,
   SelectionTooLarge,
-  summaryOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import type { MetaStore, UseCaseCall } from "@sincpro/client-framework/contracts";
+import { keyFieldOf, knownModelOf } from "@sincpro/client-framework/fields";
+import { useGlobalContext } from "@sincpro/client-framework/react";
+import { fieldErrorsOf, lookupOf, summaryOf } from "@sincpro/client-framework/records";
+import { BATCH_LIMIT } from "@sincpro/client-framework/screens";
 import type { AnyRecord, Expression, Meta } from "@sincpro/criteria";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
 import { lookOf, modelOf } from "@sincpro/web-framework/domains/fields/entrypoints";
@@ -41,7 +42,7 @@ export type Choice = { id: string; name: string; detail?: string };
  * record whole, read as its name and, beside it, what tells it apart — its `option` look, else its
  * summary's description or type. Never its key.
  *
- *     await findChoices(customers, customerMeta, "andres", "es", { operations })
+ *     await findChoices(customers, "andres", { meta: customerMeta, locale: "es", operations })
  *       -> [{ id: "C-7", name: "Andrés Pérez", detail: "NIT 4455667" }, …]
  *
  * Context: each record comes whole and not as a reference (identity and display), for the `option`
@@ -50,10 +51,8 @@ export type Choice = { id: string; name: string; detail?: string };
  */
 export async function findChoices<T extends object>(
   collection: CollectionDefinition<T>,
-  meta: Meta,
   text: string,
-  locale: string | undefined,
-  call: UseCaseCall = {},
+  { meta, locale, ...call }: UseCaseCall & { meta: Meta; locale?: string | undefined },
 ): Promise<Choice[]> {
   const page = await readMatching(collection as CollectionDefinition, text, {
     ...call,
@@ -114,7 +113,7 @@ export function recordsSearch(
     const meta = knownModelOf(framework.metas, target);
     if (meta === undefined) return [];
     const { operations } = framework;
-    const choices = await findChoices(collection, meta, text, locale, { operations, signal });
+    const choices = await findChoices(collection, text, { meta, locale, operations, signal });
     return choices.map((one): RecordOption => ({
       id: one.id,
       name: one.name,

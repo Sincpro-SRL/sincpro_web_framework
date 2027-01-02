@@ -1,12 +1,7 @@
-import {
-  bindableTransport,
-  type CallOptions,
-  configureProcess,
-  memoryTransport,
-  processContext,
-  restOperations,
-  type Transport,
-} from "@sincpro/client-framework";
+import { configureProcess, memoryTransport, restOperations } from "@sincpro/client-framework";
+import { processContext } from "@sincpro/client-framework/context";
+import type { CallOptions } from "@sincpro/client-framework/contracts";
+import { bindableTransport, type Transport } from "@sincpro/client-framework/server";
 import { EntityList, GlobalContext, useCollection } from "@sincpro/web-framework";
 import { Button } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -55,13 +50,12 @@ function serverByCompany() {
   };
   // A transport of the platform's own: it says a run may bind it, so the run's context reaches it.
   const transport: Transport = bindableTransport({
-    list: (route, criteria, signal, options) =>
-      companyOf(options).list(route, criteria, signal, options),
-    one: (route, signal, options) => companyOf(options).one(route, signal, options),
-    read: <T,>(route: string, signal?: AbortSignal, options?: CallOptions) =>
-      companyOf(options).read!<T>(route, signal, options),
-    send: (method, route, body, signal, options) =>
-      companyOf(options).send(method, route, body, signal, options),
+    list: (route, criteria, options) => companyOf(options).list(route, criteria, options),
+    one: (route, options) => companyOf(options).one(route, options),
+    read: <T,>(route: string, options?: CallOptions) =>
+      companyOf(options).read!<T>(route, options),
+    send: (method, route, body, options) =>
+      companyOf(options).send(method, route, body, options),
   });
   return { transport, said };
 }

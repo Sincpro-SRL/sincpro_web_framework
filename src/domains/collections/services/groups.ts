@@ -1,13 +1,13 @@
-import type { Groups } from "@sincpro/client-framework/react";
+import { explain } from "@sincpro/client-framework";
 import {
   detailOf,
-  explain,
   type Figure,
   figuresOf,
   groupKeyOf,
   groupNameOf,
   measuresOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import type { Groups } from "@sincpro/client-framework/react";
 import type { Bucket, Level, Meta } from "@sincpro/criteria";
 import { type GroupGrain, pathKey, type Pile } from "@sincpro/web-ui";
 
@@ -48,9 +48,13 @@ export type GroupTree<T> = Pick<
 > &
   Partial<Pick<Groups<T>, "fromOf">>;
 
+const NO_COLUMNS: ReadonlySet<string> = new Set();
+
 /**
  * The server's groups as piles, with the words a person reads, and each pile's group so that
  * opening one reads its rows. Rows sit only on the deepest level, once read.
+ *
+ *     pilesOf(groups.buckets, { levels: groups.levels, meta, locale, rowsOf: groups.rowsOf, tree: groups })
  *
  * With `tree` (a `useGroups`), the level below a pile is the one read when it opened, and the
  * pile says how many groups that level makes in all (`pilesCount`) and what its next page
@@ -63,15 +67,27 @@ export type GroupTree<T> = Pick<
  */
 export function pilesOf<T extends object>(
   buckets: readonly Bucket<T>[],
-  levels: readonly Level<T>[],
-  meta: Meta | null,
-  locale: string | undefined,
-  rowsOf: (bucket: Bucket<T>) => readonly T[] | undefined,
-  /** What a group's next «more» brings (`Pile.more`); omitted, web-ui says nothing about it. */
-  brings?: (bucket: Bucket<T>) => number | false | undefined,
-  /** The figures a column on screen already says under itself: not said again in words. */
-  underColumns: ReadonlySet<string> = new Set(),
-  tree?: GroupTree<T>,
+  {
+    levels,
+    meta,
+    locale,
+    rowsOf = () => undefined,
+    brings,
+    underColumns = NO_COLUMNS,
+    tree,
+  }: {
+    /** What the set was split by, the outermost first. */
+    levels: readonly Level<T>[];
+    meta: Meta | null;
+    locale?: string | undefined;
+    /** The rows of a group, once read. */
+    rowsOf?: ((bucket: Bucket<T>) => readonly T[] | undefined) | undefined;
+    /** What a group's next «more» brings (`Pile.more`); omitted, web-ui says nothing about it. */
+    brings?: ((bucket: Bucket<T>) => number | false | undefined) | undefined;
+    /** The figures a column on screen already says under itself: not said again in words. */
+    underColumns?: ReadonlySet<string> | undefined;
+    tree?: GroupTree<T> | undefined;
+  },
 ): { piles: Pile<T>[]; bucketAt: ReadonlyMap<string, Bucket<T>>; deepest: number } {
   const bucketAt = new Map<string, Bucket<T>>();
   const nameOf = (bucket: Bucket<T>, depth: number): string =>

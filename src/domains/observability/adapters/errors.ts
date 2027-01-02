@@ -1,4 +1,4 @@
-import type { ErrorAbout, ErrorReporter } from "@sincpro/client-framework";
+import type { ErrorAbout, ErrorReporter } from "@sincpro/client-framework/observability";
 import {
   clientOptionsOf,
   digestOf,

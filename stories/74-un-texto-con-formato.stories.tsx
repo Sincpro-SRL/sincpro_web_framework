@@ -1,5 +1,6 @@
 import { defineMeta, field, TransportError } from "@sincpro/client-framework";
-import { factsOf, RecordField, type Uploads, useRecord } from "@sincpro/web-framework";
+import type { Uploads } from "@sincpro/client-framework/files";
+import { factsOf, RecordField, useRecord } from "@sincpro/web-framework";
 import { Record as Sheet } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";

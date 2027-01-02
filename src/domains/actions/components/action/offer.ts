@@ -1,4 +1,4 @@
-import { holdsOn } from "@sincpro/client-framework/records";
+import { holdsOn } from "@sincpro/client-framework/composition";
 import type { AnyRecord, Meta } from "@sincpro/criteria";
 import type { ActionProps } from "@sincpro/web-framework/domains/actions/components/action/props";
 import type { ScopeView } from "@sincpro/web-framework/domains/actions/components/action/registry";
@@ -17,7 +17,7 @@ export type OfferedAction = {
   hint: string | undefined;
   /** Off: it said so, or it is running on this subject. */
   disabled: boolean;
-  busy: boolean;
+  isRunning: boolean;
   start: () => void;
 };
 

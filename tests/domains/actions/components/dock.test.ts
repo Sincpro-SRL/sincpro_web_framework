@@ -41,7 +41,7 @@ test("an action that brings its window goes to the dock, and its window to the s
 });
 
 test("an action's gesture as a dock's action: its look as given, off while it runs", () => {
-  const gesture = { start: () => {}, busy: false, dialog: null };
+  const gesture = { start: () => {}, isRunning: false, dialog: null };
   // Its id is its label unless the screen says one.
   const { action } = dockedOf(gesture, "Aprobar", { primary: true, id: undefined });
   assert.deepEqual(action, {
@@ -53,6 +53,9 @@ test("an action's gesture as a dock's action: its look as given, off while it ru
   });
   assert.equal(dockedOf(gesture, "Eliminar", { id: "delete" }).action.id, "delete");
   // Running, it is not offered again; the screen may turn it off too.
-  assert.equal(dockedOf({ ...gesture, busy: true }, "Aprobar", {}).action.disabled, true);
+  assert.equal(
+    dockedOf({ ...gesture, isRunning: true }, "Aprobar", {}).action.disabled,
+    true,
+  );
   assert.equal(dockedOf(gesture, "Aprobar", {}, true).action.disabled, true);
 });

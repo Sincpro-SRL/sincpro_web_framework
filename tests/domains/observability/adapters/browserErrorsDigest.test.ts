@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { configureProcess, reportError } from "@sincpro/client-framework";
+import { configureProcess } from "@sincpro/client-framework";
+import { reportError } from "@sincpro/client-framework/observability";
 import { glitchtipReporter } from "@sincpro/web-framework/errors";
 import { afterAll, beforeAll, test } from "vitest";
 

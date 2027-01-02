@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import * as clientCollections from "@sincpro/client-framework/collections";
+import * as clientEntities from "@sincpro/client-framework/entities";
+import * as clientRecords from "@sincpro/client-framework/records";
+import * as clientScreens from "@sincpro/client-framework/screens";
 import * as entry from "@sincpro/web-framework";
 import { test } from "vitest";
 
@@ -46,7 +50,6 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   // collections
   reloadControlOf: { by: ["AutoReloadControl", "useAutoReload"] },
   wayOf: { by: ["stagesOf"] },
-  writtenFacesOf: { detail: "which faces a list's tree writes, for a list made of another" },
   // entities
   opensIn: { by: ["targetsFor"] },
   openOptions: { by: ["useOpen", "targetsFor"] },
@@ -62,9 +65,10 @@ const CLOSED: Readonly<Record<string, Reason>> = {
   useOpeningOf: { by: ["useRecordOpening"] },
   useTarget: { by: ["useEntityFor"] },
   // views
-  actionsIn: { by: ["entityView"] },
-  createViewActions: { detail: "what ⌘K reads of the screens of one workspace" },
-  ViewActionsContext: { detail: "what ⌘K reads of the screens of one workspace" },
+  actionsIn: { by: ["useWorkspaceViews"] },
+  createViewActions: { by: ["useWorkspaceViews"] },
+  ViewActions: { by: ["useWorkspaceViews"] },
+  ViewActionsContext: { by: ["WorkspaceViewsProvider"] },
   useOfferedInSearch: { by: ["RecordScreen", "AggregatesScreen"] },
   inSameView: { by: ["defineView"] },
   OpensOnPage: { by: ["RecordOpeningProvider"] },
@@ -96,10 +100,19 @@ test("every closed name says which public one does the same, or why nobody would
   assert.deepEqual([...given].sort(), Object.keys(CLOSED).sort());
 });
 
+/** Where an application takes a public piece from: this package, or the client's doors of what it draws. */
+const PUBLIC = {
+  ...clientCollections,
+  ...clientRecords,
+  ...clientEntities,
+  ...clientScreens,
+  ...entry,
+};
+
 test("the public piece each one names is there", () => {
   const missing = Object.entries(CLOSED).flatMap(([name, reason]) =>
     "by" in reason
-      ? reason.by.filter((one) => !(one in entry)).map((one) => `${name} -> ${one}`)
+      ? reason.by.filter((one) => !(one in PUBLIC)).map((one) => `${name} -> ${one}`)
       : [],
   );
   assert.deepEqual(missing, []);

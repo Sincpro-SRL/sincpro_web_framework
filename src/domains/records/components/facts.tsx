@@ -1,20 +1,18 @@
 "use client";
 
-import { useGlobalContextIfAny } from "@sincpro/client-framework/react";
+import { relatedOf, textOf } from "@sincpro/client-framework";
 import {
   fieldMetaOf,
   type FieldName,
   holdsRichText,
   isKeyValue,
-  lineIdentityOf,
-  lineKey,
-  relatedOf,
   type RelationField,
   relationFieldOf,
-  textOf,
   valueAt,
   viewOf,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/fields";
+import { lineIdentityOf, lineKey } from "@sincpro/client-framework/records";
+import { useGlobalContextIfAny } from "@sincpro/client-framework/screens";
 import { type AnyRecord, describeRows, type Meta } from "@sincpro/criteria";
 import { columnsOf } from "@sincpro/web-framework/domains/collections/entrypoints";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";

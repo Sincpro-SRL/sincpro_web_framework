@@ -1,16 +1,16 @@
-import type { Collection, ListSelection } from "@sincpro/client-framework/react";
+import type { RecordDefinition, Selection } from "@sincpro/client-framework";
 import type {
   CatalogBox,
   CatalogPoint,
   CollectionCommands,
-  FieldName,
+  FaceName,
   Measures,
-  NamedFilter,
   PivotAxes,
-  RecordCommands,
-  RecordDefinition,
-  Selection,
-} from "@sincpro/client-framework/records";
+} from "@sincpro/client-framework/collections";
+import type { NamedFilter } from "@sincpro/client-framework/entities";
+import type { FieldName, FieldValue } from "@sincpro/client-framework/fields";
+import type { Collection, ListSelection } from "@sincpro/client-framework/react";
+import type { RecordCommands } from "@sincpro/client-framework/records";
 import type { AnyRecord, Filter } from "@sincpro/criteria";
 import type {
   AskField,
@@ -50,7 +50,10 @@ import type { ReactNode } from "react";
 /** The columns changed from the list, by field (`CollectionList editable`). */
 export type EditableColumns<T = AnyRecord> =
   | readonly FieldName<T>[]
-  | Readonly<Partial<Record<FieldName<T>, true | ((control: FieldControl) => ReactNode)>>>;
+  | {
+      readonly [Name in FieldName<T>]?:
+        true | ((control: FieldControl<FieldValue<T, Name>>) => ReactNode);
+    };
 
 /** The cells a screen draws its way, by the name of their column, wherever that name comes from. */
 export type ListCells<T> = Readonly<Partial<Record<string, (row: T) => ReactNode>>>;
@@ -102,14 +105,19 @@ export type CollectionListProps<
    */
   yesNo?: Readonly<Partial<Record<FieldName<T>, YesNoColumn<T>>>> | undefined;
   /**
-   * The ways to look at the set, the first one shown: `table` (columns), `rows` (a name and
-   * its facts, what a narrow panel wants), `board` (cards), `sheet` (a spreadsheet, every
-   * cell a value — web-ui's, windowed) and `tiles` (a grid of pictures — a till's products, a
-   * shop's items; asked for, never offered by itself: a set of invoices has no picture). The
-   * same set, the same search, the same page in each. Without it, the first four on a screen, and
-   * the table (rows when narrow) inside a record. The id of one of `faces` opens on that face.
+   * The ways of looking at the set, in order, the first one shown. A built-in one by its name —
+   * `table` (columns), `rows` (a name and its facts, what a narrow panel wants), `board` (cards),
+   * `sheet` (a spreadsheet, every cell a value), `tiles` (a grid of pictures: a till's products, a
+   * shop's items; asked for, never offered by itself) — or one the SCREEN draws, whole:
+   *
+   *     faces={["table", "board", { id: "gallery", label: "Gallery", icon: Images, render }]}
+   *
+   * The same set, the same search and the same page in each: one of the screen's is handed what the
+   * others draw (`CollectionSet`). Without it, the ones its look says (`RecordLook.faces`), or the
+   * first four on a screen and the table inside a record. In a tree, `<CollectionList.Faces />`
+   * draws them where it is written.
    */
-  views?: readonly (View | (string & {}))[] | undefined;
+  faces?: readonly (FaceName | CollectionFace<T>)[] | undefined;
   /**
    * The set crossed — `{ rows: ["region", "product"], columns: [["sold_on", "month"]] }` —, counted and
    * worked out by whoever has the rows (`usePivot`), offered as the `pivot` face. Only while it is on
@@ -189,13 +197,13 @@ export type CollectionListProps<
    * name a customer, and whether a browser may keep it is the application's call.
    */
   recent?: string | undefined;
-  /** Offers the person's saved views under this name, where the application keeps them
+  /** Offers the person's saved views under this name, where the application stores them
    *  (`GlobalContext savedViews`). Without one, none. */
   savedViews?: string | undefined;
   /**
    * The person arranges the table's columns: their order and which ones stay at the left, in
    * the columns panel; their widths, by the edge of a header. By default, where their views are
-   * kept — the arrangement is kept with the view, as the columns they chose. `true` lets them
+   * stored — the arrangement is stored with the view, as the columns they chose. `true` lets them
    * anywhere, remembered while the list is on screen; `false` never.
    */
   arrangeable?: boolean | undefined;
@@ -265,13 +273,6 @@ export type CollectionListProps<
   commands?: readonly RowCommand<T, Commands>[] | undefined;
   /** Any other action of a row — or the commands built by hand with `useRowCommands`. */
   rowActions?: ((row: T) => readonly (RowAction | Hole)[]) | undefined;
-  /**
-   * Ways of looking at the set the SCREEN writes — a gallery, a map, a record with its lines and
-   * its buttons — offered beside the built-in ones (web-ui's `List.Present`). Each is handed the
-   * same set the others draw: the page, the search's grouping, the selection and what a press
-   * does (`ListSet`). Offered after `views`; name one in `views` to open on it.
-   */
-  faces?: readonly CollectionFace<T>[] | undefined;
   /**
    * The queue: records of the page in lanes. `category` is the field that names the lane
    * (a state, a counter); without it, a grouped list uses its groups, else one lane.
@@ -430,7 +431,7 @@ export type CollectionPlan<T extends object = AnyRecord> = {
 /** A face of a list written by the screen: its name and icon in the switcher, and how it draws
  *  the set. */
 export type CollectionFace<T> = {
-  /** What `views` names it by. */
+  /** What it is told apart by: in the switcher, and in a view a person saved of the list. */
   id: string;
   /** Its word in the switcher. */
   label: string;
@@ -477,25 +478,13 @@ export function emptyOf(
 /** No commands: one constant, so the hook is not handed a new array on every render. */
 export const NO_COMMANDS: readonly never[] = [];
 
-/** A built-in face of a list, by the name `views` offers it. */
-export type View =
-  | "table"
-  | "rows"
-  | "board"
-  | "tiles"
-  | "sheet"
-  | "pivot"
-  | "queue"
-  | "compare"
-  | "review"
-  | "calendar"
-  | "gantt"
-  | "timeline"
-  | "map"
-  | "plan";
-
 /** What a list offers when nobody said: every face that needs no configuration. */
-export const EVERY_VIEW: readonly View[] = ["table", "rows", "board", "sheet"];
+const DEFAULT_FACES = [
+  "table",
+  "rows",
+  "sheet",
+  "board",
+] as const satisfies readonly FaceName[];
 
 /** The faces offered only when a screen says what they show, in switcher order. */
 const CONFIGURED = [
@@ -508,33 +497,62 @@ const CONFIGURED = [
   "timeline",
   "map",
   "plan",
-] as const satisfies readonly View[];
+] as const satisfies readonly FaceName[];
 
 /** The faces a screen asked for by saying what they show, in switcher order. */
-export function configuredViews(
+export function configuredFaces(
   asked: Readonly<Partial<Record<(typeof CONFIGURED)[number], unknown>>>,
-): View[] {
-  return CONFIGURED.filter((view) => asked[view] !== undefined);
+): readonly FaceName[] {
+  return CONFIGURED.filter((face) => asked[face] !== undefined);
 }
 
+/** What `<CollectionList.Faces />` is among the faces a tree writes. */
+export const EVERY_FACE = "every-face";
+
+/** What a face is told apart by: the name of a built-in one, the id of the screen's. */
+export const faceIdOf = (face: FaceName | Pick<CollectionFace<never>, "id">): string =>
+  typeof face === "string" ? face : face.id;
+
+/** The faces of a list: which ones it offers, and which of them is shown first. */
+export type OfferedFaces<T> = {
+  /** What each one offered is told apart by, in switcher order. */
+  ids: readonly string[];
+  /** The one shown as it opens. */
+  first: string;
+  /** The ones `<CollectionList.Faces />` draws. */
+  together: readonly (FaceName | CollectionFace<T>)[];
+};
+
 /**
- * The faces a list offers, in switcher order: the ones the screen names, else those its tree writes.
- * With none said, every one the columns make and the ones `configured`; inside a record, the table.
+ * The faces a list offers.
+ *
+ * 1. The ones the screen asks for, else the ones its data look by (`RecordLook.faces`), else every
+ *    one the columns make and the ones `configured`; inside a record, the table.
+ * 2. Written as a tree, the ones it writes, in its order — and those of 1 where it says `Faces`.
+ * Final: the first one shown is the first the screen asks for, of those drawn; else the first drawn.
  */
-export function viewsOf({
+export function offeredFaces<T>({
   asked,
   written,
+  looked,
   configured,
   embedded,
 }: {
-  asked: readonly string[] | undefined;
+  asked: readonly (FaceName | CollectionFace<T>)[] | undefined;
   written: readonly string[] | undefined;
-  configured: readonly View[];
+  looked: readonly FaceName[] | undefined;
+  configured: readonly FaceName[];
   embedded: boolean;
-}): readonly string[] {
-  const said = asked ?? written;
-  if (said !== undefined) return said;
-  return embedded ? ["table"] : [...EVERY_VIEW, ...configured];
+}): OfferedFaces<T> {
+  const said =
+    asked ?? looked ?? (embedded ? (["table"] as const) : [...DEFAULT_FACES, ...configured]);
+  // One the tree writes by its name is drawn there, and not twice.
+  const together = said.filter((face) => written?.includes(faceIdOf(face)) !== true);
+  const ids = (written ?? [EVERY_FACE]).flatMap((id) =>
+    id === EVERY_FACE ? together.map(faceIdOf) : [id],
+  );
+  const first = asked?.map(faceIdOf).find((id) => ids.includes(id)) ?? ids[0] ?? "rows";
+  return { ids, first, together };
 }
 
 /** `true` is the face with its defaults; an object is those defaults with what it says. */

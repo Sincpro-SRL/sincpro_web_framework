@@ -5,17 +5,13 @@ import {
   type ResourceRef,
   restOperations,
   TransportError,
-  type Uploaded,
 } from "@sincpro/client-framework";
+import type { StoredFileValue } from "@sincpro/client-framework/fields";
+import type { Uploads } from "@sincpro/client-framework/files";
+import type { Uploaded } from "@sincpro/client-framework/server";
 import type { AnyRecord } from "@sincpro/criteria";
 import { useWorkspace, type ViewProps } from "@sincpro/web-composer";
-import {
-  EntityRecord,
-  entityView,
-  type StoredFileValue,
-  type Uploads,
-  UserWorkspace,
-} from "@sincpro/web-framework";
+import { EntityRecord, entityView, UserWorkspace } from "@sincpro/web-framework";
 import { useEffect, useMemo } from "react";
 import { within } from "storybook/test";
 

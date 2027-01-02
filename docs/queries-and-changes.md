@@ -79,11 +79,8 @@ import {
   restOperations,
   servicesWith,
 } from "@sincpro/client-framework";
-import {
-  cachedOperations,
-  queryKeyOf,
-  readCollection,
-} from "@sincpro/client-framework/records";
+import { readCollection } from "@sincpro/client-framework/collections";
+import { cachedOperations, queryKeyOf } from "@sincpro/client-framework/queries";
 
 const invoiceMeta = defineMeta({
   aggregate: "Invoice",

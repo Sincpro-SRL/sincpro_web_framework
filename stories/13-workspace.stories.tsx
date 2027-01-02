@@ -1,4 +1,5 @@
 import { restOperations, restTransport } from "@sincpro/client-framework";
+import { openedBy } from "@sincpro/client-framework/entities";
 import {
   Composer,
   type ResourceRef,
@@ -8,20 +9,20 @@ import {
   type ViewSpec,
   Zone,
 } from "@sincpro/web-composer";
-import { createRegistry } from "@sincpro/web-composer/domain";
 import {
   dirtyOf,
   entityView,
   factsOf,
   GlobalContext,
   ListScreen,
-  openedBy,
   RecordField,
   Refused,
   useCollection,
   useRecord,
   useRecordInWorkspace,
+  useWorkspaceViews,
   webUiSkin,
+  WorkspaceViewsProvider,
 } from "@sincpro/web-framework";
 import { Button, Record, Skeleton } from "@sincpro/web-ui";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -31,7 +32,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { metasOfTables } from "./support/entidad";
 import { restServer } from "./support/rest";
 import { servidorVentas } from "./support/servidor";
-import { clienteMeta, clientes, facturaMeta, facturas, VENTAS } from "./support/ventas";
+import { clientes, facturas, VENTAS } from "./support/ventas";
 
 /** What the contract gives the screens (`metasOf`): here, the tables' own models. */
 const MODELOS = metasOfTables(VENTAS);
@@ -123,38 +124,23 @@ function Seleccion({ api }: ViewProps) {
 
 const SELECCION: ResourceRef = { domain: "ventas", kind: "seleccion" };
 
+const VISTAS = [
+  entityView(facturas, { name: "Facturas", list: Facturas, record: Factura }),
+  entityView(clientes, { name: "Clientes", list: Clientes, record: Cliente }),
+  {
+    ...SELECCION,
+    title: () => "Selección",
+    load: async () => Seleccion,
+  } satisfies ViewSpec,
+];
+
 function Workspace({ conPanel = false }: { conPanel?: boolean }) {
   const transport = useMemo(() => {
     const server = restServer(servidorVentas());
     return restTransport({ base: server.base, fetch: server.fetch });
   }, []);
   const operations = useMemo(() => restOperations(transport), [transport]);
-  const registry = useMemo(
-    () =>
-      createRegistry([
-        entityView(facturas, {
-          operations,
-          name: "Facturas",
-          meta: facturaMeta,
-          list: Facturas,
-          record: Factura,
-        }),
-        entityView(clientes, {
-          operations,
-          name: "Clientes",
-          meta: clienteMeta,
-          list: Clientes,
-          record: Cliente,
-        }),
-        {
-          domain: "ventas",
-          kind: "seleccion",
-          title: () => "Selección",
-          load: async () => Seleccion,
-        } satisfies ViewSpec,
-      ]),
-    [operations],
-  );
+  const registry = useWorkspaceViews(VISTAS);
   const workspace = useWorkspace();
   useEffect(() => {
     workspace.start(facturas.ref());
@@ -169,7 +155,9 @@ function Workspace({ conPanel = false }: { conPanel?: boolean }) {
       language="es"
     >
       <div className="flex h-dvh min-h-0 flex-col bg-ground">
-        <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
+        <WorkspaceViewsProvider value={registry}>
+          <Composer workspace={workspace} registry={registry} skin={webUiSkin} />
+        </WorkspaceViewsProvider>
       </div>
     </GlobalContext>
   );

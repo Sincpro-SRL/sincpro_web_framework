@@ -1,6 +1,6 @@
 "use client";
 
-import type { FieldName } from "@sincpro/client-framework/records";
+import type { FieldName } from "@sincpro/client-framework/fields";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
   CONTRIBUTION,
