@@ -251,6 +251,10 @@ const OrdersOnScreen = () => (
   <OrdersOf collection={useCollection(orders, { pageSize: 20 })} />
 );
 const OrderForm = ({ id }: { id: string }) => <RecordForm record={useRecord(order, id)} />;
+
+// Nobody answered yet: each one says that it is on its way
+assert.match(renderToString(<OrdersOnScreen />), /Orders.*Loading/s);
+assert.match(renderToString(<OrderForm id="o-7" />), /Loading the record/);
 ```
 
 **You get** the search bar, the filters, the groups, the pages and the faces of a list; the draft, what is missing

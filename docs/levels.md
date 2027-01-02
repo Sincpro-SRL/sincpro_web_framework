@@ -264,23 +264,22 @@ const DueScreen = () => (
 );
 
 // Level 6 · a module: where it is found. Level 7 mounts it: <UserWorkspace modules={[payments]} />
+const duesView = entityView(dueEntity, {
+  name: "Dues",
+  list: ({ api }) => <EntityList entity={dueEntity} api={api} />,
+  record: DueScreen,
+});
 const payments: ApplicationModule = {
   name: "payments",
   entities: [dueEntity],
-  views: [
-    entityView(dueEntity, {
-      name: "Dues",
-      list: ({ api }) => <EntityList entity={dueEntity} api={api} />,
-      record: DueScreen,
-    }),
-  ],
+  views: [duesView],
 };
 
 // Levels 0 to 4 need nothing around them: no provider, no workspace, no name
 assert.match(renderToString(<ChargeButton due={DUES[1]!} />), /October.*Owes.*60.*Charge/s);
 assert.match(renderToString(<InHand />), /September.*October/s);
-assert.equal(payments.views?.[0]?.kind, "due");
-void [Answered, DueDate];
+assert.equal(duesView.kind, "due");
+void [Answered, DueDate, payments];
 ```
 
 Story `144 · Un nivel a la vez` runs them in a browser, and `137 · La misma cuota, nivel por nivel` proves that
