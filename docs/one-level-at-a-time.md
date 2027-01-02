@@ -261,6 +261,69 @@ assert.match(renderToString(<OrderForm id="o-7" />), /Loading the record/);
 and the conflict with somebody else's write in a form; and a control for each field. Both call the sale an «Order»:
 storing one reads the list again. **Go up** when it has to be found, linked and opened from anywhere.
 
+**Drawn your way.** Under every drawing there is the record or the collection of level 3, so a drawing is replaced
+and nothing of them is lost: what is missing, what was refused, the draft, the pages, the search.
+
+|             | One                                           | Many                                               |
+| ----------- | --------------------------------------------- | -------------------------------------------------- |
+| As it comes | `<RecordForm record={one} />`                 | `<CollectionList collection={many} />`             |
+| By parts    | `RecordField`s and blocks of yours, inside it | `CollectionList.*` and blocks of yours, inside it  |
+| All yours   | `one.edit.values`, `edit.set`, `edit.save`    | `many.rows`, `search`, `filter`, `orderBy`, `next` |
+
+```tsx runnable
+import {
+  Action,
+  type FieldControl,
+  RecordField,
+  useScreenCollection,
+} from "@sincpro/web-framework/records";
+
+/** A control of yours: it is handed the value, how to change it and its state. */
+const BigNote = ({ value, set, label }: FieldControl) => (
+  <textarea
+    aria-label={label}
+    value={String(value ?? "")}
+    onChange={(event) => set(event.target.value)}
+  />
+);
+/** By parts: what is inside takes the place of the fields, and what stores them is still the form's. */
+function NoteForm({ id }: { id: string }) {
+  const one = useRecord(order, id);
+  return (
+    <RecordForm record={one} saveLabel="Keep the note">
+      <p>{one.edit.values.note?.length ?? 0} letters</p>
+      <RecordField record={one} name="note" as={BigNote} />
+    </RecordForm>
+  );
+}
+
+/** A block of yours reads the list it is written in. */
+function HowMany() {
+  const many = useScreenCollection(orders);
+  return <p>{many.rows.length} on screen</p>;
+}
+/** By parts: there is what is written, and no more. */
+const OrdersToAnnotate = () => (
+  <CollectionList collection={useCollection(orders)} record={order}>
+    <CollectionList.Bar>
+      <CollectionList.Search />
+      <CollectionList.Pager />
+    </CollectionList.Bar>
+    <HowMany />
+    <CollectionList.Table />
+    <CollectionList.RowActions>
+      <Action id="write" label="Write a note…">
+        <p>A window of yours</p>
+      </Action>
+    </CollectionList.RowActions>
+  </CollectionList>
+);
+assert.match(renderToString(<OrdersToAnnotate />), /on screen/);
+assert.match(renderToString(<NoteForm id="o-7" />), /Loading the record/);
+```
+
+Story 147 has the six of them working, and the same test passes in the three of each.
+
 ### Level 5 · a name
 
 An **entity** is a name for the two. With it there is a whole screen of one — its heading, its bar, its history —
