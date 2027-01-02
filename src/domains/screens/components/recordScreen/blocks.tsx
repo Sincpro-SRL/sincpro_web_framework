@@ -1,6 +1,7 @@
 "use client";
 
 import type { RecordDefinition } from "@sincpro/client-framework";
+import { isDefinedBy } from "@sincpro/client-framework/contracts";
 import type { RecordReading } from "@sincpro/client-framework/react";
 import { formOf, summaryFieldsOf } from "@sincpro/client-framework/records";
 import {
@@ -116,7 +117,7 @@ export function useBlockRecord<T extends object>(
     const held =
       typeof id === "string"
         ? Object.values(aggregates.records).find(
-            (one) => one.definition.key === entity.key && one.id === id,
+            (one) => one.id === id && isDefinedBy(one.definition, entity),
           )
         : aggregateIn(aggregates.records, entity.record, name);
     if (held !== undefined) return { held: held as AggregateReading<T> };

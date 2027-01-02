@@ -1,5 +1,6 @@
 "use client";
 
+import { isDefinedBy } from "@sincpro/client-framework/contracts";
 import {
   type RecordReading,
   useJoinedAggregate,
@@ -116,7 +117,7 @@ export function Aggregate<T extends object>(props: RecordAggregateProps<T>): Rea
     ) : (
       <AggregateBlock {...props} reading={which.held} isBeingTyped={which.held.edit.dirty} />
     );
-  if (!isAmongSeveral && entity.key === reading?.definition.key)
+  if (!isAmongSeveral && reading !== null && isDefinedBy(reading.definition, entity))
     return <OwnAggregate {...props} />;
   // Another one opened starts its block over — once what is typed in this one is saved or
   // discarded: a refresh that points elsewhere never drops it.

@@ -1,5 +1,7 @@
 "use client";
 
+import type { RecordDefinition } from "@sincpro/client-framework";
+import { type Definition, isDefinedBy } from "@sincpro/client-framework/contracts";
 import {
   fieldAliasesOf,
   type FieldName,
@@ -7,7 +9,7 @@ import {
   placeLabelsOf,
 } from "@sincpro/client-framework/fields";
 import type { RecordReading } from "@sincpro/client-framework/react";
-import { errorAt } from "@sincpro/client-framework/records";
+import { errorAt, type RecordCommands } from "@sincpro/client-framework/records";
 import { useStored } from "@sincpro/client-framework/screens";
 import type { AnyRecord } from "@sincpro/criteria";
 import {
@@ -58,10 +60,37 @@ type WizardState = {
 
 const Held = createContext<RecordReading<AnyRecord> | null>(null);
 
-/** The record the wizard around is filling — for a part of the application's inside a step. */
-export function useWizardRecord<T extends object = AnyRecord>(): RecordReading<T> {
+/** What has a record: an entity is one, and a wizard does not know it. */
+type HasRecord<T extends object, Commands> = {
+  readonly key: string;
+  readonly record: RecordDefinition<T, Commands>;
+};
+
+/**
+ * The record the wizard around is filling — for a part of the application's inside a step.
+ *
+ *     function Summary() {
+ *       const { edit } = useWizardRecord(invoice);
+ *       return <Money value={edit.values.total} />;
+ *     }
+ *
+ * Asked for by a record or an entity, it is that one, or an error. With no argument, whichever it is.
+ */
+export function useWizardRecord<T extends object, Commands = RecordCommands>(
+  of: RecordDefinition<T, Commands> | HasRecord<T, Commands>,
+): RecordReading<T, Commands>;
+export function useWizardRecord<T extends object = AnyRecord>(
+  of?: Definition<T>,
+): RecordReading<T>;
+export function useWizardRecord<T extends object>(of?: Definition<T>): RecordReading<T> {
   const reading = useContext(Held);
   if (reading === null) throw new Error("useWizardRecord is read inside a Wizard.");
+  const { definition } = reading;
+  if (of !== undefined && !isDefinedBy(definition, of))
+    throw new Error(
+      `useWizardRecord("${of.key}") is read inside the Wizard that fills it: the one around ` +
+        `fills "${definition.key}".`,
+    );
   return reading as RecordReading<T>;
 }
 
@@ -143,7 +172,7 @@ function stepsIn(children: ReactNode): WizardStepProps[] {
  * `Wizard.Step` is a MARK the root resolves (`resolveParts`), never a component that draws one.
  * The step on screen can be the screen's (`step` / `onStepChange`: a window's `params`, so a
  * reload lands on it). Inside a step, a part of the application's reads the record with
- * `useWizardRecord()`.
+ * `useWizardRecord(invoice)`.
  */
 export function Wizard<T extends object>({
   record: reading,

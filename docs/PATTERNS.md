@@ -372,7 +372,7 @@ one face: a folder in `<context>/entrypoints/<face>/`, named by its files.
 pagos/entrypoints/admin/
   pagos/      pagos.ts (entityView)  pagos.list.tsx  pago.record.tsx  index.ts (exports only)
   menu.ts  panel.ts   what this context brings to the admin's menu and panel
-  cobrar/     cobrar.view.tsx (a <Wizard> over the payment)  resumen.step.tsx (a block of one step: useWizardRecord)
+  cobrar/     cobrar.view.tsx (a <Wizard> over the payment)  resumen.step.tsx (a block of one step: useWizardRecord(payment))
   hosts/dashboard/   what this context brings to the admin's dashboard (ARCHITECTURE §9)
 ```
 
