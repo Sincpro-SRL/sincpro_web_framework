@@ -14,7 +14,7 @@ import type { ComponentType, ReactNode } from "react";
  *
  *     <CollectionList.RowActions>
  *       <Action id="confirmar" label="Confirmar" icon={Check} command="confirmar"
- *         when={{ field: "state", operator: "=", value: "draft" }} />
+ *         when={["state", "=", "draft"]} />
  *       <AccionRecibo />
  *     </CollectionList.RowActions>
  *
@@ -42,7 +42,7 @@ export const SelectionActions = listPart<{ children?: ReactNode }>(
  *
  *     <CollectionList.Metrics>
  *       <CollectionList.Metric label="Pendientes" icon={Hourglass} tone="info"
- *         where={{ field: "estado", operator: "=", value: "EN_REVISION" }} />
+ *         where={["estado", "=", "EN_REVISION"]} />
  *     </CollectionList.Metrics>
  */
 export const Metrics = listPart<{ children?: ReactNode }>(

@@ -191,7 +191,7 @@ function cobros(): ApplicationModule {
     id: "cobros.condonar",
     label: "Condonar",
     command: cuotaEntity.record.commands.condonar,
-    when: { field: "estado", operator: "=", value: "abierta" },
+    when: ["estado", "=", "abierta"],
     primary: true,
     look: { icon: HandCoins },
   });

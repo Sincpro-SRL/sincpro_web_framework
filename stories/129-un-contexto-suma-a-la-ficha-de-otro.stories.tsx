@@ -81,7 +81,7 @@ const logistica: ApplicationModule = {
           label: "Entregas",
           list: entregas,
           title: factura.number,
-          where: { field: "factura", operator: "=", value: factura.number },
+          where: ["factura", "=", factura.number],
         },
       ],
     }),

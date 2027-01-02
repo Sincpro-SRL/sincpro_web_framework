@@ -53,7 +53,7 @@ const comprobante = defineView<Cuota>(cuotas, {
   id: "pagos.comprobante",
   title: "Comprobante",
   icon: ReceiptText,
-  when: { field: "estado", operator: "=", value: "PAGADA" },
+  when: ["estado", "=", "PAGADA"],
   record: () => (
     <RecordScreen entity={cuotas}>
       <RecordScreen.Rail />

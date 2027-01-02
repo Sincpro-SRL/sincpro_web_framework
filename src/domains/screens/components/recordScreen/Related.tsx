@@ -53,7 +53,7 @@ export function useRelatedRecords<T extends object>(_of?: {
  * done about them.
  *
  *     <RecordScreen.Related entity={dues} title="Dues"
- *       where={(member) => ({ field: "member_id", operator: "=", value: member.id })}>
+ *       where={(member) => ["member_id", "=", member.id]}>
  *       <RecordScreen.Actions><RegisterPayment /></RecordScreen.Actions>
  *     </RecordScreen.Related>
  *

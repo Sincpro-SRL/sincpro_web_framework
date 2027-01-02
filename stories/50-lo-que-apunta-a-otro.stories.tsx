@@ -64,11 +64,8 @@ function Cliente({ api, resource }: ViewProps) {
   const cliente = useRecord(clientes.record, id);
   const crumbs = useCrumbs(api);
   useRecordInWorkspace(api, clientes, cliente);
-  const suyas = useMemo(
-    () => ({ field: "customer_id", operator: "=", value: id }) as const,
-    [id],
-  );
-  const cuantas = useCount(facturas.collection, { selection: suyas });
+  const suyas = ["customer_id", "=", id] as const;
+  const cuantas = useCount(facturas.collection, suyas);
   if (cliente.status !== "ready") return <Skeleton rows={2} label="Cargando" />;
   return (
     <Record identity={{ title: cliente.record.name, subtitle: cliente.record.city }}>

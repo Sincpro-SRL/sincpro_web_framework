@@ -110,7 +110,7 @@ function FichaDePersona({ entity }: { entity: OpenedEntity<AnyRecord> }) {
           icon: Receipt,
           label: "Pagos",
           list: cobros,
-          where: { field: "socio_id", operator: "=", value: String(persona.id) },
+          where: ["socio_id", "=", String(persona.id)],
           title: "Pagos",
         },
       ]}
@@ -340,9 +340,7 @@ export const UnaCuentaSinSocio: Story = {
 };
 
 export const UnaSolaLista: Story = {
-  render: () => (
-    <App start={personas.listRef({ field: "cuenta", operator: "=", value: "DESACTIVADA" })} />
-  ),
+  render: () => <App start={personas.listRef(["cuenta", "=", "DESACTIVADA"])} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     // Filtered by the account, read by the member.

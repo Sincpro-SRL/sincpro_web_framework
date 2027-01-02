@@ -158,7 +158,7 @@ const reciboMeta = defineMeta({
   fields: {
     numero: field.text({
       label: "Número",
-      readonlyWhen: { field: "banco", operator: "=", value: "Unión" },
+      readonlyWhen: ["banco", "=", "Unión"],
     }),
     banco: field.text({ label: "Banco" }),
   },

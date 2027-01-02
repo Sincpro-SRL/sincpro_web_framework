@@ -96,7 +96,7 @@ function UnCliente() {
           icon: FileText,
           label: "Sus facturas",
           list: facturas,
-          where: { field: "customer_id", operator: "=", value: id },
+          where: ["customer_id", "=", id],
           title: name,
         },
       ]}

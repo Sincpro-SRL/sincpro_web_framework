@@ -53,7 +53,7 @@ export const CAMINO = [
 
 /** Asked for from a stage on: that is what makes it a requirement to reach it. */
 const desde = (state: (typeof CAMINO)[number]) =>
-  ({ field: "state", operator: "in", value: CAMINO.slice(CAMINO.indexOf(state)) }) as const;
+  ["state", "in", CAMINO.slice(CAMINO.indexOf(state))] as const;
 
 const archivoMeta = defineMeta({
   aggregate: "StoredFile",

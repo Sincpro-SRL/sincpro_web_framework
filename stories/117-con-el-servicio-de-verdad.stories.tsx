@@ -78,7 +78,7 @@ function UnaImportacion() {
           icon={ArrowRight}
           primary
           command={importaciones.record.commands.advance}
-          when={{ field: "state", operator: "not in", value: ["received", "cancelled"] }}
+          when={["state", "not in", ["received", "cancelled"]]}
         />
       </RecordScreen.Actions>
     </RecordScreen>

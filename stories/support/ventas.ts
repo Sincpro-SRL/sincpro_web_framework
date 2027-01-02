@@ -125,14 +125,14 @@ export const facturaMeta = defineMeta({
       label: "Forma de pago",
       default: "cash",
       labels: { cash: "Efectivo", card: "Tarjeta" },
-      readonlyWhen: { field: "state", operator: "!=", value: "draft" },
+      readonlyWhen: ["state", "!=", "draft"],
     }),
     // Required and shown only when paid by card — the hint the server publishes, evaluated over
     // what is on screen.
     card_reference: field.text({
       label: "Referencia de la tarjeta",
-      requiredWhen: { field: "payment", operator: "=", value: "card" },
-      visibleWhen: { field: "payment", operator: "=", value: "card" },
+      requiredWhen: ["payment", "=", "card"],
+      visibleWhen: ["payment", "=", "card"],
     }),
     notes: field.text({ label: "Nota" }),
     discount: field.number({ label: "Descuento %", exact: true, default: "0" }),

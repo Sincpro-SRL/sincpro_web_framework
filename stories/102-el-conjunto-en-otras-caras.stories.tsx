@@ -1,6 +1,9 @@
 import { field } from "@sincpro/client-framework";
+import { GlobalContext } from "@sincpro/client-framework/react";
+import { defineCollection } from "@sincpro/client-framework/records";
 import type { Meta as ModelMeta } from "@sincpro/criteria";
 import {
+  CollectionList,
   comparisonOf,
   EntityList,
   numberTextOf,
@@ -338,6 +341,8 @@ const SEDES: Sede[] = CLIENTES.map((cliente, i) => ({
   y: 20 + (i % 3) * 15,
 }));
 
+const sedes = defineCollection<Sede>({ meta: sedeMeta, rows: SEDES });
+
 const PLANO =
   "data:image/svg+xml," +
   encodeURIComponent(
@@ -376,6 +381,51 @@ export const EnElMapaYElPlano: Story = {
     await expect(canvas.queryByText(/Arrastr/)).toBeNull();
     await userEvent.click(canvas.getByLabelText("Plano"));
     await expect(await canvas.findByRole("button", { name: sede })).toBeVisible();
+  },
+};
+
+/** **Mover el mapa pide lo que queda a la vista**, y no solo lo que trajo la página. */
+export const ElMapaPideLoQueMuestra: Story = {
+  render: function Render() {
+    const collection = useCollection(sedes, { pageSize: 8 });
+    return (
+      <>
+        <CollectionList
+          collection={collection}
+          columns={["name", "city"]}
+          views={["map", "table"]}
+          map={{
+            lat: "lat",
+            lng: "lng",
+            bounds: ({ south, north, west, east }) => ({
+              all: [
+                ["lat", "between", [south, north]],
+                ["lng", "between", [west, east]],
+              ],
+            }),
+          }}
+        />
+        <output aria-label="Sedes">{collection.count?.value ?? 0} a la vista</output>
+      </>
+    );
+  },
+  decorators: [
+    (Story) => (
+      <GlobalContext language="es">
+        <Story />
+      </GlobalContext>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByRole("application", { name: "Mapa" })).toBeVisible();
+    const acercar = await canvas.findByRole("button", { name: "Zoom in" });
+    const aLaVista = () =>
+      Number.parseInt(canvas.getByRole("status", { name: "Sedes" }).textContent);
+    const antes = aLaVista();
+    await userEvent.click(acercar);
+    await waitFor(() => expect(aLaVista()).toBeLessThan(antes));
+    await expect(aLaVista()).toBeGreaterThan(0);
   },
 };
 

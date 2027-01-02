@@ -609,11 +609,29 @@ distinct count, rank (ties share a place), sum, min, max, average, median and ra
 and omits the percentage at zero. Division defaults to two decimal places.
 
 `range: true` asks for events starting in or overlapping the visible half-open period.
-Calendar includes its leading and trailing days. A map's `bounds` callback can return
-a criteria expression over its own coordinate fields. In both cases the cut
-is independent of the search and pin, stays paged and clears on changing presentation.
-The default remains the list's page. The application owns the meaning of a coordinate,
-the selection of a tile provider and the command that saves a move.
+Calendar includes its leading and trailing days. A map says with `bounds` which records the
+part on screen is of, as any condition:
+
+```tsx
+<CollectionList
+  collection={branches}
+  views={["map", "table"]}
+  map={{
+    lat: "latitude",
+    lng: "longitude",
+    bounds: ({ south, north, west, east }) => ({
+      all: [
+        ["latitude", "between", [south, north]],
+        ["longitude", "between", [west, east]],
+      ],
+    }),
+  }}
+/>
+```
+
+In both cases the cut is independent of the search and pin, stays paged and clears on changing
+presentation. The default remains the list's page. The application owns the meaning of a
+coordinate, the selection of a tile provider and the command that saves a move. Story 102.
 
 ### Gantt with a record preview
 

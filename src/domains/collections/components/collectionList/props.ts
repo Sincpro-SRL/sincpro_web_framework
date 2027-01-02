@@ -11,7 +11,7 @@ import type {
   RecordDefinition,
   Selection,
 } from "@sincpro/client-framework/records";
-import type { AnyRecord, Expression } from "@sincpro/criteria";
+import type { AnyRecord, Filter } from "@sincpro/criteria";
 import type {
   AskField,
   ScreenActions,
@@ -388,9 +388,9 @@ export type CollectionTimeline<T extends object = AnyRecord> = {
 
 /** The map: coordinate fields, or a function; routes the application already computed. */
 export type CollectionMap<T extends object = AnyRecord> = {
-  /** What the part of the map on screen means to whoever has them: moving the map asks for the
-   *  records there. Without it, only the page's records are drawn. */
-  bounds?: (bounds: MapBounds) => Expression<T>;
+  /** Which records the part of the map on screen is of, as any condition: moving the map asks for
+   *  the ones there. Without it, only the page's records are drawn. */
+  bounds?: (bounds: MapBounds) => Filter<T>;
   /** Anything else web-ui's `RecordMap` takes. */
   options?: Omit<RecordMapViewProps<T>, "set" | "at" | "labelOf" | "onMove" | "routes">;
   /** The field of its latitude. */

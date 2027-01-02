@@ -50,7 +50,7 @@ const descuentoMeta = defineMeta({
   },
 });
 
-const esDevolucion = { field: "tipo", operator: "=", value: "devolucion" } as const;
+const esDevolucion = ["tipo", "=", "devolucion"] as const;
 
 const lineaMeta = defineMeta({
   aggregate: "LineaCompra",

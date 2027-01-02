@@ -76,11 +76,7 @@ function Member() {
         <RecordScreen.Related
           entity={cobros}
           title="Pagos"
-          where={(member: Socio) => ({
-            field: "socio_id",
-            operator: "=",
-            value: member.id,
-          })}
+          where={(member: Socio) => ["socio_id", "=", member.id]}
         />
       </RecordScreen.Paper>
     </RecordScreen>

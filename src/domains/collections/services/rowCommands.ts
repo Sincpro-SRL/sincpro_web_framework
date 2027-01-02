@@ -77,7 +77,7 @@ type Offered<T> = RowOffer<T> & {
  *
  *     const commands = useRowCommands(collection, due, [
  *       { command: due.commands.settle, label: "Settle", icon: Check,
- *         when: { field: "state", operator: "=", value: "open" } },
+ *         when: ["state", "=", "open"] },
  *     ]);
  *     <CollectionList collection={collection} rowActions={commands.rowActions} />
  */

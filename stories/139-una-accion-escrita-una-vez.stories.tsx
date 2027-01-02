@@ -49,7 +49,7 @@ const publicar = defineAction<Factura>(facturas, {
   id: "contabilidad.publicar",
   label: "Publicar",
   command: facturas.record.commands.confirmar,
-  when: { field: "state", operator: "=", value: "draft" },
+  when: ["state", "=", "draft"],
   primary: true,
   hint: "Entra al libro de ventas",
   look: { icon: BookCheck },

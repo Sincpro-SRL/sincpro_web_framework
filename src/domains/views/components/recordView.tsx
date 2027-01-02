@@ -104,7 +104,7 @@ const viewPoint = (entity: Pick<Entity, "key">): ExtensionPoint<ViewPiece> =>
  *     export const journalEntry = defineView(payments, {
  *       id: "accounting.journal-entry",
  *       title: "Journal entry",
- *       when: { field: "state", operator: "=", value: "posted" },
+ *       when: ["state", "=", "posted"],
  *       load: () => import("./journal_entry"),
  *     });
  *

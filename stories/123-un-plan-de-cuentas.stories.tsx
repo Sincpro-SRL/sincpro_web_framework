@@ -69,7 +69,7 @@ function Plan({ porPagina }: { porPagina?: number }) {
           label="Desactivar"
           icon={Ban}
           command={cuentas.record.commands.desactivar}
-          when={{ field: "estado", operator: "=", value: "activa" }}
+          when={["estado", "=", "activa"]}
         />
       </EntityList.RowActions>
     </EntityList>
@@ -432,7 +432,7 @@ export const ContarYElegir: Story = {
 
 const SOLO_DOS: ListScope = {
   key: cuentas.key,
-  selection: { field: "nombre", operator: "in", value: ["Muebles", "Bancos"] },
+  selection: ["nombre", "in", ["Muebles", "Bancos"]],
 };
 
 /** Un selector abre esta lista con su recorte. Lo que deja puede colgar de una que no deja: se

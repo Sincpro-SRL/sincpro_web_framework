@@ -255,7 +255,7 @@ export const LoContestaUnCasoDeUso: Story = {
               command: sala.commands.cerrar,
               label: "Cerrar",
               icon: DoorClosed,
-              when: { field: "estado", operator: "!=", value: "cerrada" },
+              when: ["estado", "!=", "cerrada"],
             },
           ]}
         />

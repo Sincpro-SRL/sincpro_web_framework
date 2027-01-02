@@ -12,7 +12,7 @@ import type {
  *       id: "register.charge",
  *       label: "Charge",
  *       command: (due, { amount }, call) => register.execute(new ChargeDue(due.id, amount), call),
- *       when: { field: "state", operator: "=", value: "open" },
+ *       when: ["state", "=", "open"],
  *       look: { icon: Coins, ask: ["amount"] },
  *     });
  *     export const register: ApplicationModule = { name: "register", actions: [charge] };

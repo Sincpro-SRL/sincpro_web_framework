@@ -59,7 +59,7 @@ function FichaDeFactura() {
           icon: FileText,
           label: "Facturas del cliente",
           list: facturas,
-          where: { field: "customer_id", operator: "=", value: f.customer_id },
+          where: ["customer_id", "=", f.customer_id],
           title: f.customer.name,
         },
       ]}

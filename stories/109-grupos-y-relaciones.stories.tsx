@@ -79,7 +79,7 @@ function Ficha() {
         <RecordScreen.Related
           entity={cobros}
           title="Pagos"
-          where={(socio: Socio) => ({ field: "socio_id", operator: "=", value: socio.id })}
+          where={(socio: Socio) => ["socio_id", "=", socio.id]}
         >
           <RecordScreen.Actions>
             <Action
@@ -320,8 +320,7 @@ function Contador() {
 }
 
 function FichaPropia() {
-  const deSocio = (socio: Socio) =>
-    ({ field: "socio_id", operator: "=", value: socio.id }) as const;
+  const deSocio = (socio: Socio) => ["socio_id", "=", socio.id] as const;
   return (
     <RecordScreen entity={socios}>
       <RecordScreen.Rail>
@@ -455,11 +454,7 @@ function FichaConSusCobros() {
       <RecordScreen.Related
         entity={cobros}
         title="Pagos"
-        where={(socio: Socio) => ({
-          field: "socio_id",
-          operator: "=",
-          value: socio.id.toString(),
-        })}
+        where={(socio: Socio) => ["socio_id", "=", socio.id.toString()]}
       >
         <RecordScreen.BlockActions>
           <Action

@@ -46,7 +46,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-const BORRADOR = { field: "state", operator: "=", value: "draft" } as const;
+const BORRADOR = ["state", "=", "draft"] as const;
 
 const filas = (root: HTMLElement) => [...root.querySelectorAll("tbody tr")] as HTMLElement[];
 const filaDe = (root: HTMLElement, number: string) =>

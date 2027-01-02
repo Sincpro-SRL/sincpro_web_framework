@@ -27,7 +27,7 @@ const CONFIRMAR: readonly RowCommand<Factura, typeof facturas.record.commands>[]
     command: facturas.record.commands.confirmar,
     label: "Confirmar",
     icon: Check,
-    when: { field: "state", operator: "=", value: "draft" },
+    when: ["state", "=", "draft"],
   },
 ];
 
