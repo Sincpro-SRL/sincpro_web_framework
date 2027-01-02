@@ -7,7 +7,12 @@ import {
   fromWorker,
   type RecordOf,
 } from "@sincpro/client-framework";
-import { readEveryRow } from "@sincpro/client-framework/records";
+import {
+  calculated,
+  growthOf,
+  readEveryRow,
+  shareOf,
+} from "@sincpro/client-framework/records";
 import { measure } from "@sincpro/criteria";
 import {
   CollectionList,
@@ -27,7 +32,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'Un informe de un año cerrado es un **archivo**, y no hace falta un servidor para preguntarle. Una colección no sabe de dónde salen sus filas: la misma lista, los mismos grupos y el mismo pivote funcionan sobre un archivo Parquet (`fromParquet`), sobre **otro hilo** del navegador (`fromWorker`) o sobre filas **hechas de otras** (`fromLoader`), con otra estructura.\n\n```ts\n// ventas.worker.ts — otro hilo: tiene las filas y contesta\nanswerInWorker(self, cachedSource(fromParquet("/informes/ventas-2026.parquet")));\n\n// la página: una colección como cualquiera\nconst ventas = defineCollection({ meta: ventaMeta, source: fromWorker(hilo) });\n<CollectionList collection={useCollection(ventas)} pivot={{ rows: "region", columns: ["fecha", "month"] }} />\n```\n\nCon un millón de filas (un Parquet de 12 MB), la primera página tarda 1 s, agrupar 0,2 s y cruzar región por mes 0,75 s; y mientras tanto la pantalla sigue viva.',
+          'Un informe de un año cerrado es un **archivo**, y no hace falta un servidor para preguntarle. Una colección no sabe de dónde salen sus filas: la misma lista, los mismos grupos y el mismo pivote funcionan sobre un archivo Parquet (`fromParquet`), sobre **otro hilo** del navegador (`fromWorker`) o sobre filas **hechas de otras** (`fromLoader`), con otra estructura.\n\n```ts\n// ventas.worker.ts — otro hilo: tiene las filas y contesta\nanswerInWorker(self, cachedSource(fromParquet("/informes/ventas-2026.parquet")));\n\n// la página: una colección como cualquiera\nconst ventas = defineCollection({ meta: ventaMeta, source: fromWorker(hilo) });\n<CollectionList collection={useCollection(ventas)} pivot={{ rows: "region", columns: [["fecha", "month"]] }} />\n```\n\nCon un millón de filas (un Parquet de 12 MB), la primera página tarda 1 s, agrupar 0,2 s y cruzar región por mes 0,75 s; y mientras tanto la pantalla sigue viva.',
       },
     },
   },
@@ -76,7 +81,7 @@ function DelOtroHilo() {
         views={["table", "pivot"]}
         pivot={{
           rows: "region",
-          columns: ["fecha", "quarter"],
+          columns: [["fecha", "quarter"]],
           measures: ["monto"],
         }}
       />
@@ -167,7 +172,7 @@ export const OtraEstructuraHechaDeDos: Story = {
             from={margenes}
             over="fecha"
             title="Margen por trimestre"
-            rows={["fecha", "quarter"]}
+            rows={[["fecha", "quarter"]]}
             columns="producto"
             measure="margen"
           />
@@ -183,7 +188,9 @@ export const OtraEstructuraHechaDeDos: Story = {
     const canvas = within(canvasElement);
     // Nine of paint, at 120 that cost 88: the best of them all.
     await waitFor(() => expect(canvas.getAllByText("288")[0]).toBeVisible());
-    await expect(await canvas.findByText("Margen por trimestre")).toBeVisible();
+    await expect(
+      await canvas.findByRole("heading", { name: "Margen por trimestre" }),
+    ).toBeVisible();
   },
 };
 
@@ -213,7 +220,7 @@ function PorDiaDeLaSemana() {
           from={DEL_ANIO}
           over="fecha"
           title="Venta promedio por trimestre"
-          rows={["fecha", "quarter"]}
+          rows={[["fecha", "quarter"]]}
           columns="region"
           measure={measure.avg("monto")}
         />
@@ -237,6 +244,86 @@ export const CifrasPropiasPorDiaDeLaSemana: Story = {
     const tabla = await canvas.findByRole("table");
     await waitFor(() => expect(within(tabla).getByText("Lunes")).toBeVisible());
     await expect(within(tabla).getByText("Domingo")).toBeVisible();
-    await expect(await canvas.findByText("Venta promedio por trimestre")).toBeVisible();
+    await expect(
+      await canvas.findByRole("heading", { name: "Venta promedio por trimestre" }),
+    ).toBeVisible();
+  },
+};
+
+/* ── Lo que se pregunta de verdad ──────────────────────────────────────────────────────────── */
+
+const Vendido = measure.sum("monto");
+
+function LoQueMasSeVendio() {
+  const collection = useCollection(DEL_ANIO, { pageSize: 6 });
+  return (
+    <div className="flex flex-col gap-4 p-6">
+      <CollectionList
+        collection={collection}
+        title="Las dos regiones que más vendieron"
+        views={["pivot", "table"]}
+        pivot={{
+          rows: ["region", "producto"],
+          measures: {
+            Vendido,
+            Unidades: measure.sum("unidades"),
+            "Precio medio": calculated(
+              ["Vendido", "Unidades"],
+              (vendido, unidades) => vendido / unidades,
+            ),
+            Parte: shareOf("Vendido"),
+          },
+          order: "-Vendido",
+          limit: 2,
+        }}
+      />
+      <Dashboard title="Cómo fue el año">
+        <Dashboard.Chart
+          from={DEL_ANIO}
+          over="fecha"
+          title="Lo que más se vendió"
+          rows="producto"
+          measures={{ Vendido }}
+          order="-Vendido"
+          limit={3}
+        />
+        <Dashboard.Chart
+          from={DEL_ANIO}
+          over="fecha"
+          title="Cuánto creció cada trimestre"
+          rows={[["fecha", "quarter"]]}
+          measures={{ Vendido, Creció: growthOf("Vendido") }}
+          measure="Creció"
+        />
+      </Dashboard>
+    </div>
+  );
+}
+
+export const LoQueMasSeVendioYAQuePrecio: Story = {
+  name: "Lo que más se vendió, y a qué precio",
+  parameters: descripcion(
+    'Un lado del cruce puede tener **los niveles que hagan falta** —el producto dentro de su región—, y las columnas pueden no estar: cada fila con sus cifras. `order` y `limit` traen las que más vendieron. Una cifra puede **estar hecha de otras**, una vez contestadas: el precio medio es lo vendido entre las unidades de todo el grupo, nunca un promedio de promedios.\n\n```ts\npivot={{\n  rows: ["region", "producto"],\n  measures: {\n    Vendido: measure.sum("monto"),\n    Unidades: measure.sum("unidades"),\n    "Precio medio": calculated(["Vendido", "Unidades"], (vendido, unidades) => vendido / unidades),\n    Parte: shareOf("Vendido"),\n  },\n  order: "-Vendido",\n  limit: 2,\n}}\n```\n\nEscribir mal una cifra, u ordenar por una que nadie calcula, no compila.',
+  ),
+  render: () => (
+    <GlobalContext language="es" region="es-BO">
+      <LoQueMasSeVendio />
+    </GlobalContext>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const tabla = await canvas.findByRole("table");
+    await waitFor(() => expect(within(tabla).getByText("Precio medio")).toBeVisible());
+    const filas = within(tabla).getAllByRole("row").slice(1);
+    // Two regions, every product inside each.
+    const regiones = new Set(ventasDelAnio(5_000).map(({ region }) => region));
+    await expect(regiones.size).toBeGreaterThan(2);
+    const productos = new Set(ventasDelAnio(5_000).map(({ producto }) => producto));
+    await expect(filas.filter((fila) => /%/.test(fila.textContent ?? ""))).toHaveLength(
+      2 * productos.size,
+    );
+    await expect(
+      await canvas.findByRole("heading", { name: "Cuánto creció cada trimestre" }),
+    ).toBeVisible();
   },
 };

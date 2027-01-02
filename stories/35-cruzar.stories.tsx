@@ -12,7 +12,7 @@ const meta: Meta = {
     docs: {
       description: {
         component:
-          'La cara **pivote** cruza el conjunto por dos campos —estado por forma de pago— y en cada cruce dice cuántos y cuánto suman. Lo cuenta y lo suma **el servidor**, sobre todas las filas que coinciden: dos preguntas agrupadas (por los dos campos, y por las columnas solas para su total), ninguna fila traída, ningún total sumado en la pantalla. Sólo pregunta mientras es la cara que se mira. `EntityList pivot={{ rows: "state", columns: "payment" }}`; el pivote de web-ui (`folded`) lo dibuja.',
+          'La cara **pivote** cruza el conjunto —estado por forma de pago— y en cada cruce dice cuántos y cuánto suman. Lo cuenta y lo suma **el servidor**, sobre todas las filas que coinciden: dos preguntas agrupadas (por los dos campos, y por las columnas solas para su total), ninguna fila traída, ningún total sumado en la pantalla. Sólo pregunta mientras es la cara que se mira. `EntityList pivot={{ rows: "state", columns: "payment" }}`; el pivote de web-ui (`folded`) lo dibuja.',
       },
     },
   },

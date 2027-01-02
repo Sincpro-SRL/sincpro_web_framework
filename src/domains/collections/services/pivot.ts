@@ -1,17 +1,89 @@
-import { fieldLabelOf, type Figure, groupKeyOf } from "@sincpro/client-framework/records";
+import type { PivotReading } from "@sincpro/client-framework/react";
+import {
+  type Crossing,
+  fieldLabelOf,
+  groupKeyOf,
+  type PivotLine,
+} from "@sincpro/client-framework/records";
 import type { Bucket, Level, Meta } from "@sincpro/criteria";
 import {
   drawnLevel,
   groupNameOf,
 } from "@sincpro/web-framework/domains/collections/services/groups";
 import { frameworkCopy } from "@sincpro/web-framework/domains/common/entrypoints";
-import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
+import {
+  pathKey,
+  type Pivot,
+  type PivotAxis,
+  type PivotCell,
+  type PivotKey,
+} from "@sincpro/web-ui";
+
+/** A crossing with what says how its figures read: what `usePivot` and `readPivot` answer. */
+export type Crossed<T extends object> = Crossing<T> & Pick<PivotReading<T>, "figures">;
+
+/** What a crossing is read with: the structure of its set, and the language. */
+type ReadWith = { meta: Meta | null | undefined; locale: string | undefined };
+
+/** What web-ui draws of a crossing, and the way back from what is pressed on it. */
+export type DrawnPivot<T extends object> = {
+  pivot: Pivot;
+  /** The row a key is of — a bar pressed, a row of the grid —: how many, and the question that opens
+   *  it (`total.criteria`). */
+  rowOf: (key: PivotKey) => PivotLine<T> | undefined;
+  columnOf: (key: PivotKey) => PivotLine<T> | undefined;
+};
+
+/** One side of a crossing as web-ui draws it, each of its keys with the line it is of. */
+function drawnSide<T extends object>(
+  lines: readonly PivotLine<T>[],
+  levels: readonly Level[],
+  { meta, locale }: ReadWith,
+): { axis: PivotAxis; lineOf: ReadonlyMap<string, PivotLine<T>> } {
+  const none = frameworkCopy().list.noValue;
+  const known = new Map<string, string>();
+  const taken = new Set<string>();
+  /** How a group reads, told apart from the ones beside it that read the same. */
+  const nameOf = (bucket: Bucket<T>, level: Level | undefined, inside: PivotKey): string => {
+    const key = groupKeyOf(bucket);
+    // The period itself: web-ui reads it by the level's grain.
+    if (level?.grain != null) return key;
+    const place = pathKey([...inside, "", key]);
+    const said = known.get(place);
+    if (said !== undefined) return said;
+    const read = key === "" ? none : groupNameOf(bucket, meta, locale, key, level);
+    let own = read;
+    for (let nth = 2; taken.has(pathKey([...inside, own])); nth += 1)
+      own = `${read} (${String(nth)})`;
+    known.set(place, own);
+    taken.add(pathKey([...inside, own]));
+    return own;
+  };
+  const lineOf = new Map<string, PivotLine<T>>();
+  const keys = lines.map((line) => {
+    const key = line.path.reduce<PivotKey>(
+      (inside, bucket, depth) => [...inside, nameOf(bucket, levels[depth], inside)],
+      [],
+    );
+    lineOf.set(pathKey(key), line);
+    return key;
+  });
+  return {
+    axis: {
+      levels: levels.map((level) => ({
+        ...drawnLevel(level),
+        label: fieldLabelOf(meta, level.field, locale),
+      })),
+      keys,
+    },
+    lineOf,
+  };
+}
 
 /**
- * web-ui's `Pivot` (`folded`), from what the SERVER counted (`usePivot`): the rows axis is the
- * outer groups, the columns axis every inner value that appeared, each crossing an inner group,
- * each row's total its outer group, each column's total the grouping by the columns alone.
- * Nothing is added up here — a margin is read from the base, never summed from cells.
+ * web-ui's `Pivot` (`folded`) of a crossing: its sides, as many levels as each one has, and where they
+ * meet. Nothing is added up here — a margin is what was worked out of the whole row, never the sum of
+ * its cells.
  *
  * A key is how its value READS («Pagada», «Efectivo»): the grid draws keys, and the server's
  * value («paid») is not a word for a person. Two groups that read the same — two customers of
@@ -22,102 +94,58 @@ import type { Pivot, PivotCell, PivotKey } from "@sincpro/web-ui";
  * («2026-11»), which web-ui reads by the level's grain — «Noviembre de 2026» in the grid, «nov»
  * under a chart's tick — and which lets a chart fill the months nothing fell in. Read as the
  * field's value, a month was an instant: «31/10/2026 20:00» in La Paz.
+ *
+ * With no columns, each row's own figures are its only column: a table of a set by one of its fields, and
+ * a chart of one series.
  */
-export function pivotOf<T extends object>({
-  crossed,
-  byColumn,
-  rows,
-  columns,
-  figures,
-  meta,
-  locale,
-}: {
-  /** Grouped by rows, then columns (`usePivot().crossed`). */
-  crossed: readonly Bucket<T>[];
-  /** Grouped by the columns alone (`usePivot().columns`). */
-  byColumn: readonly Bucket<T>[];
-  rows: Level;
-  columns: Level;
-  /** What was worked out of each crossing (`usePivot().figures`). */
-  figures: readonly Figure[];
-  meta: Meta | null | undefined;
-  locale: string | undefined;
-}): Pivot {
-  const none = frameworkCopy().list.noValue;
-  // A period without a date is web-ui's empty key: it says «sin fecha» and a chart keeps it last.
-  const keyFor = (level: Level) => {
-    const said = new Map<string, string>();
-    const taken = new Set<string>();
-    return (bucket: Bucket<T>): string => {
-      const key = groupKeyOf(bucket);
-      if (level.grain != null) return key;
-      const known = said.get(key);
-      if (known !== undefined) return known;
-      const read = key === "" ? none : groupNameOf(bucket, meta, locale, key, level);
-      let own = read;
-      for (let nth = 2; taken.has(own); nth += 1) own = `${read} (${nth})`;
-      said.set(key, own);
-      taken.add(own);
-      return own;
+export function pivotOf<T extends object>(
+  { rows, columns, levels, cellOf, figures }: Crossed<T>,
+  read: ReadWith,
+): DrawnPivot<T> {
+  const down = drawnSide(rows, levels.rows, read);
+  const across = drawnSide(columns, levels.columns, read);
+  const drawn = (bucket: Bucket<T> | undefined): PivotCell | undefined =>
+    bucket && {
+      count: bucket.count,
+      values: Object.fromEntries(
+        figures.map(({ name }) => {
+          const value = bucket.measures?.[name];
+          return [name, value === null || value === undefined ? null : Number(value)];
+        }),
+      ),
     };
-  };
-  const rowKeyOf = keyFor(rows);
-  const columnKeyOf = keyFor(columns);
-  const cellOf = (bucket: Bucket<T>): PivotCell => ({
-    count: bucket.count,
-    values: Object.fromEntries(
-      figures.map(({ name }) => {
-        const value = bucket.measures?.[name];
-        return [name, value === null || value === undefined ? null : Number(value)];
-      }),
-    ),
-  });
-
-  const rowKeys: PivotKey[] = crossed.map((bucket) => [rowKeyOf(bucket)]);
-  // Columns in the server's order of the columns alone; any value only a crossing has, after.
-  const seen = new Set<string>(byColumn.map(columnKeyOf));
-  const columnKeys: string[] = [...seen];
-  for (const outer of crossed)
-    for (const inner of outer.groups ?? []) {
-      const key = columnKeyOf(inner);
-      if (!seen.has(key)) {
-        seen.add(key);
-        columnKeys.push(key);
-      }
-    }
-
-  const at = new Map<string, PivotCell>();
-  const rowTotals = new Map<string, PivotCell>();
-  for (const outer of crossed) {
-    const row = rowKeyOf(outer);
-    rowTotals.set(row, cellOf(outer));
-    for (const inner of outer.groups ?? [])
-      at.set(`${row}\u0000${columnKeyOf(inner)}`, cellOf(inner));
-  }
-  const columnTotals = new Map(
-    byColumn.map((bucket) => [columnKeyOf(bucket), cellOf(bucket)]),
-  );
-
+  const rowOf = (key: PivotKey) => down.lineOf.get(pathKey(key));
+  const columnOf = (key: PivotKey) => across.lineOf.get(pathKey(key));
+  const totalOfRow = (key: PivotKey) => drawn(rowOf(key)?.total);
+  const isCrossed = levels.columns.length > 0;
+  const [only, ...others] = figures;
+  // Several figures name themselves over their columns; one alone is named by its column.
+  const alone: PivotAxis =
+    only === undefined || others.length > 0
+      ? { levels: [], keys: [[]] }
+      : { levels: [{ field: only.name, label: "" }], keys: [[only.label]] };
   return {
-    rows: {
-      levels: [{ ...drawnLevel(rows), label: fieldLabelOf(meta, rows.field, locale) }],
-      keys: rowKeys,
+    pivot: {
+      rows: down.axis,
+      columns: isCrossed ? across.axis : alone,
+      measures: figures.map(({ name, label, isAdditive, textOf, shortTextOf }) => ({
+        id: name,
+        header: label,
+        format: (value: number) => textOf(value) ?? String(value),
+        // Under a chart's tick: «Bs 120 k», never the bare number.
+        formatShort: (value: number) => shortTextOf(value) ?? String(value),
+        // Two piles together are the sum of theirs: a chart may gather a tail into «otros».
+        additive: isAdditive,
+      })),
+      cell: (row, column) => {
+        if (!isCrossed) return totalOfRow(row);
+        const [line, other] = [rowOf(row), columnOf(column)];
+        return line && other && drawn(cellOf(line, other));
+      },
+      rowTotal: isCrossed ? totalOfRow : undefined,
+      columnTotal: isCrossed ? (key) => drawn(columnOf(key)?.total) : undefined,
     },
-    columns: {
-      levels: [{ ...drawnLevel(columns), label: fieldLabelOf(meta, columns.field, locale) }],
-      keys: columnKeys.map((key) => [key]),
-    },
-    measures: figures.map(({ name, label, isAdditive, textOf, shortTextOf }) => ({
-      id: name,
-      header: label,
-      format: (value: number) => textOf(value) ?? String(value),
-      // Under a chart's tick: «Bs 120 k», never the bare number.
-      formatShort: (value: number) => shortTextOf(value) ?? String(value),
-      // Two piles together are the sum of theirs: a chart may gather a tail into «otros».
-      additive: isAdditive,
-    })),
-    cell: (row, column) => at.get(`${row[0] ?? ""}\u0000${column[0] ?? ""}`),
-    rowTotal: (row) => rowTotals.get(row[0] ?? ""),
-    columnTotal: (column) => columnTotals.get(column[0] ?? ""),
+    rowOf,
+    columnOf,
   };
 }

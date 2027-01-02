@@ -193,26 +193,52 @@ const sales = defineCollection({ meta: saleMeta, source: fromWorker<Sale>(worker
 <CollectionList
   collection={useCollection(sales)}
   views={["table", "pivot"]}
-  pivot={{
-    rows: "region",
-    columns: ["sold_on", "month"],
-    measures: {
-      Sold: measure.sum("amount"),
-      "Average ticket": measure.avg("amount"),
-      Customers: measure.countDistinct("customer_id"),
-    },
-  }}
+  pivot={{ rows: "region", columns: [["sold_on", "month"]], measures: ["amount"] }}
 />;
 ```
-
-A figure is a field, worked out as its structure says (`measures: ["amount"]`), or one of its own, called as it is
-written. The groups of a list, its stages and a board's chart take the same. An axis is a field, a field by a cut of
-time (`["sold_on", "month"]`), or a part of it: `{ field: "sold_on", part: "day_of_week" }` is every Monday, every
-Tuesday…
 
 Story 145 crosses three hundred thousand sales in a worker, and the page is never held longer than a frame. How much
 each source takes, and how rows are made of others, is client-framework's page,
 [Who has the rows](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/sources.md).
+
+### Crossing the set: the pivot, and a board's chart
+
+What sold most, where and at what margin is asked of whoever has the rows, over every one that matches. A side is a
+field by its name, or a list of levels, the outermost first; with no `columns` each row has its figures. The list draws
+it as a face, and a board as a chart:
+
+```tsx
+<CollectionList
+  collection={sales}
+  views={["pivot", "table"]}
+  pivot={{
+    rows: ["region", "product"],
+    columns: [["sold_on", "quarter"]],
+    measures: {
+      Sold: measure.sum("amount"),
+      Cost: measure.sum("cost"),
+      Margin: calculated(["Sold", "Cost"], (sold, cost) => (sold - cost) / sold, "percent"),
+      Share: shareOf("Sold"),
+    },
+    order: "-Sold",
+    limit: 10,
+  }}
+/>
+
+<Dashboard.Chart from={sales} over="sold_on" title="What sold most"
+  rows="product" measures={{ Sold: measure.sum("amount") }} order="-Sold" limit={10} />
+<Dashboard.Chart from={sales} over="sold_on" title="Growth by quarter"
+  rows={[["sold_on", "quarter"]]} measures={{ Sold: measure.sum("amount"), Growth: growthOf("Sold") }}
+  measure="Growth" />
+```
+
+A figure is a field, worked out as its structure says (`measures: ["amount"]`), or one of its own, called as it is
+written: measured, or made of others once they are answered. The groups of a list and its stages take the same, but the
+ones that compare a group with those beside it. Every option, and what each is for, is client-framework's page,
+[A set, crossed](https://github.com/Sincpro-SRL/sincpro_client_framework/blob/main/docs/records/analysis.md).
+
+One's own drawing takes `useFoldedPivot`: web-ui's `Pivot` for a grid or a chart, and the way back from what is pressed —
+`rowOf(key)?.total.criteria` is the question that opens that bar.
 
 ### What the list is told
 

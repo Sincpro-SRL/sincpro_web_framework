@@ -38,24 +38,21 @@ const groups = (more: Partial<Groups<AnyRecord>> = {}) =>
     ...more,
   }) as Groups<AnyRecord>;
 
-const crossed = (keys: readonly string[]) =>
-  pivotOf({
-    crossed: keys.map((value) => ({
-      field: "state",
-      value,
-      count: 1,
-      measures: {},
-      groups: [],
-    })) as never,
-    byColumn: [],
-    rows: { field: "state" },
-    columns: { field: "payment" },
-    figures: [],
-    meta: facturaMeta,
-    locale: "es",
+const crossed = (values: readonly string[]) => {
+  const rows = values.map((value) => {
+    const total = { field: "state", value, count: 1, criteria: {} };
+    return { key: value, path: [total], total };
   });
+  const levels = { rows: [{ field: "state" }], columns: [{ field: "payment" }] };
+  const answered = { rows, columns: [], levels, rowsCount: rows.length, figures: [] };
+  return pivotOf(
+    { ...answered, cellOf: () => undefined },
+    { meta: facturaMeta, locale: "es" },
+  ).pivot;
+};
 
-const crossing = (more: Partial<FoldedPivotReading> = {}): FoldedPivotReading => ({
+type Crossing = Pick<FoldedPivotReading, "status" | "error" | "reload" | "pivot">;
+const crossing = (more: Partial<Crossing> = {}): Crossing => ({
   status: "ready",
   error: null,
   reload: reload("crossing"),

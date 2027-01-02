@@ -10,7 +10,7 @@
  *         <Dashboard.Count from={payments} over="sent_on" label="Pagos recibidos" />
  *       </>}>
  *       <Dashboard.Chart from={invoices} over="invoice_date" title="Facturas por mes"
- *         rows={["invoice_date", "month"]} columns="state" />
+ *         rows={[["invoice_date", "month"]]} columns="state" />
  *     </Dashboard>
  *
  * Context: web-ui's `Board` draws the tiles and folds nothing; what it asks of the application —
@@ -33,7 +33,12 @@ import {
   ReadingsBoundary,
   useCollection,
 } from "@sincpro/client-framework/react";
-import { explain, type Measures } from "@sincpro/client-framework/records";
+import {
+  explain,
+  type PivotAxes,
+  type PivotAxis,
+  type PivotMeasures,
+} from "@sincpro/client-framework/records";
 import {
   type Criteria,
   type CriteriaLike,
@@ -43,7 +48,6 @@ import {
   merge,
   type Period,
   plain,
-  type WrittenLevel,
 } from "@sincpro/criteria";
 import {
   type AutoReload,
@@ -308,26 +312,63 @@ function Count<T extends object>({
 }
 
 /** What a `<Dashboard.Chart>` takes: what is crossed by what, and how it is drawn. */
-export type DashboardChartProps<T extends object> = BoardReadingOptions<T> &
-  TileLook & {
+export type DashboardChartProps<
+  T extends object,
+  Name extends string = string,
+> = BoardReadingOptions<T> &
+  TileLook &
+  Pick<PivotAxes<T, Name>, "order" | "limit" | "whereMeasures"> & {
     /** What is crossed: a collection, rows, or whatever answers for them. */
     from: CollectionFrom<T>;
     title: string;
     description?: ReactNode;
-    rows: WrittenLevel<T>;
-    columns: WrittenLevel<T>;
-    /** What each crossing works out: a field, by the function its structure says, or a figure of
-     *  one's own (`measure.avg("amount")`). Without it, how many. */
-    measure?: Fields<T> | Measure<T>;
+    /** What goes below: a mark, or a group of them, for each. */
+    rows: PivotAxis<T>;
+    /** The series. Without them there is one: what each row came to. */
+    columns?: PivotAxis<T>;
+    /** What is drawn of each crossing: a field, by the function its structure says, a figure of one's
+     *  own (`measure.avg("amount")`), or one of `measures` by its name. Without it, how many — or the
+     *  first of `measures`. */
+    measure?: Fields<T> | Measure<T> | NoInfer<Name>;
+    /** The figures by their names, when the one drawn is made of others, or the rows come by one:
+     *  `measures={{ Sold: measure.sum("amount") }} order="-Sold" limit={10}`. */
+    measures?: PivotMeasures<T, Name>;
     kind?: ChartKind;
     span?: 1 | 2 | "full";
   };
 
+/** The figure a tile draws, and the ones it asks for. One written alone is called what the tile is. */
+function chartedOf<T extends object>({
+  title,
+  measure,
+  measures,
+}: Pick<DashboardChartProps<T>, "title" | "measure" | "measures">): {
+  drawn: string;
+  asked: PivotMeasures<T>;
+} {
+  if (measures !== undefined) {
+    const names = Array.isArray(measures)
+      ? (measures as readonly string[])
+      : Object.keys(measures);
+    return {
+      drawn: typeof measure === "string" ? measure : (names[0] ?? COUNT_MEASURE),
+      asked: measures,
+    };
+  }
+  if (measure === undefined) return { drawn: COUNT_MEASURE, asked: [] };
+  return typeof measure === "object"
+    ? { drawn: title, asked: { [title]: measure } }
+    : { drawn: measure, asked: [measure as Fields<T>] };
+}
+
 /**
- * A tile that crosses a collection by two fields — the rows below, the columns as series —, counted or
- * worked out by `measure`, by whoever has the rows and over the board's period.
+ * A tile that crosses a collection — the rows below, the columns as series —, counted or worked out by
+ * whoever has the rows and over the board's period:
+ *
+ *     <Dashboard.Chart from={sales} over="sold_on" title="What sold most"
+ *       rows="product" measures={{ Sold: measure.sum("amount") }} order="-Sold" limit={10} />
  */
-function ChartTile<T extends object>({
+function ChartTile<T extends object, const Name extends string = string>({
   from,
   over,
   criteria,
@@ -338,24 +379,25 @@ function ChartTile<T extends object>({
   rows,
   columns,
   measure,
+  measures,
+  order,
+  limit,
+  whereMeasures,
   kind,
   span,
-}: DashboardChartProps<T>) {
+}: DashboardChartProps<T, Name>) {
   const collection = useBoardCollection(from, {
     over,
     criteria,
   });
-  // A figure of one's own is called what the tile is.
-  const [drawn, measures]: [string, Measures<T>] =
-    measure === undefined
-      ? [COUNT_MEASURE, []]
-      : typeof measure === "object"
-        ? [title, { [title]: measure }]
-        : [measure, [measure]];
+  const { drawn, asked } = chartedOf<T>({ title, measure, measures });
   const { status, error, reload, pivot } = useFoldedPivot<T>(collection, {
     rows,
     columns,
-    measures,
+    measures: asked,
+    order,
+    limit,
+    whereMeasures,
   });
   const again = useReadingAgain(status, collection.question);
   // The collection refused is the tile refused: the crossing never asks then.

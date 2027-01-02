@@ -1,4 +1,4 @@
-import type { Collection, ListSelection, PivotAxes } from "@sincpro/client-framework/react";
+import type { Collection, ListSelection } from "@sincpro/client-framework/react";
 import type {
   CatalogBox,
   CatalogPoint,
@@ -6,6 +6,7 @@ import type {
   FieldName,
   Measures,
   NamedFilter,
+  PivotAxes,
   RecordCommands,
   RecordDefinition,
   Selection,
@@ -109,10 +110,11 @@ export type CollectionListProps<
    */
   views?: readonly (View | (string & {}))[] | undefined;
   /**
-   * The set crossed by two fields — `{ rows: "state", columns: ["sold_on", "month"] }` —, counted and
+   * The set crossed — `{ rows: ["region", "product"], columns: [["sold_on", "month"]] }` —, counted and
    * worked out by whoever has the rows (`usePivot`), offered as the `pivot` face. Only while it is on
-   * screen does it ask; never folded from the page. Its `measures` are fields, or figures of one's
-   * own: `{ "Average ticket": measure.avg("amount") }`.
+   * screen does it ask; never folded from the page. With no `columns`, each row has its figures. Its
+   * `measures` are fields, or figures of one's own — measured, or made of others (`calculated`,
+   * `shareOf`) —; `order` and `limit` bring the ten that sold most.
    */
   pivot?: PivotAxes<T> | undefined;
   /** What it is called. Without it, its structure's own name. */

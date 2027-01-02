@@ -28,7 +28,7 @@ export function shownReadingOf<T extends object>({
   /** While the set is grouped. */
   groups: Groups<T> | null;
   /** While its pivot is the face on screen. */
-  crossing: FoldedPivotReading | null;
+  crossing: Pick<FoldedPivotReading, "status" | "error" | "reload" | "pivot"> | null;
 }): ShownReading {
   // Without its model there is nothing to cross: what is missing is the collection's.
   if (crossing !== null && collection.meta !== null) {
